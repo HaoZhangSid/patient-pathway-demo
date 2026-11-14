@@ -10,6 +10,7 @@
 ## Product Demo Goal
 
 - Before changing the pathway generator or its UI, read [the product demo goal and acceptance plan](docs/product-demo-plan.md). Treat it as the working product target; do not rely on chat history as the only specification.
+- Treat [the fixed patient-consistency progress table](docs/patient-consistency-progress.md) as the only current status and next-task source. Dated plans and walkthroughs are evidence for their named work, not current instructions unless the progress table links them.
 - Keep implementation work tied to the plan's phase gates. A passing test suite does not replace the patient-view walkthrough and buyer-demo acceptance checks.
 - Record new ideas as open decisions before expanding scope. Do not silently replace the patient-friendly, step-by-step pathway experience with a developer inspection tool.
 

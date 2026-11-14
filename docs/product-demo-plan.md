@@ -110,7 +110,9 @@ After each walkthrough, ask the tester to rate these from 1 (not at all) to 5 (v
 
 The key buyer walkthrough must pass the stage, next action, status separation, reschedule, correction, information-load, and patient-recall checks. Record each result as `pass` or `fail`, including the exact point where the tester became uncertain. A polished colour scheme, a developer's explanation, or a passing automated test cannot override a failed patient answer.
 
-## Anti-Drift Routine
+## Historical Progress Notes
+
+This section records earlier implementation snapshots. Some dates, ports, versions, and next steps are obsolete. Use [the fixed patient-consistency progress table](patient-consistency-progress.md) as the only current status and next-task source. This plan defines the stable product goal and acceptance gates; dated walkthroughs preserve evidence for their own scope and do not grant ongoing authorization.
 
 最新接续（2026-11-13）：第 5 项[阅读负担实际复查](patient-reading-burden-walkthrough-2026-11-13.md)已完成开发、独立技术与聚焦页面复查，最终展示 2.7.3／患者脚本 5.28。完整药卡、护士职责及回执、日期复述中性分层、旧说明与报告可达性已收尾；真实新流感第 5→6 批的未知范围缺药信息单独直显，不升当前用药任务。当前仅接续第 6 项[从空完整走查与独立患者体验](consistency-final-walkthrough-plan-2026-11-13.md)，完整 Gate 5 仍开放。固定进度以[六项表](patient-consistency-progress.md)为准，下面较早的接续记录保留历史。
 
