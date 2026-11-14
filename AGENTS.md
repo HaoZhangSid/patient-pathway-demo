@@ -1,45 +1,45 @@
-# Agent Guidelines
+# Agent 工作规则
 
-## Non-Negotiable Case Standard
+## 不可降低的病例标准
 
-- Follow [the Case Fidelity and Completeness Standard](docs/case-fidelity-standard.md) for every active synthetic patient case. The current active set is two cases: type 1 diabetes with diabetic-foot debridement, and influenza. Both must meet the same acceptance gates; neither may be labeled compact, illustrative, or complete at a lower level of detail.
-- Do not use passing JSON, replay, or export checks as proof that a case is complete or realistic. A case with missing pathway-relevant facts, weak source documents, or unresolved material clinical questions is not accepted.
-- Judge completeness by source-to-pathway fact coverage and evidence traceability, never by matching line counts or adding filler. Record unknowns as unknown; never invent details to make a record look complete.
-- Do not claim literal equivalence to a real hospital record or clinical validation unless the required named-system comparison and qualified review actually occurred. State limitations plainly.
+- 所有当前合成病例都必须遵守[病例完整性与拟真标准](docs/case-fidelity-standard.md)。当前有两个病例：伴糖尿病足清创术的 1 型糖尿病，以及流感。两者使用相同的验收门槛，不能把任何一个病例标成 compact、illustrative 或 complete，也不能用较低细节标准接受其中一个。
+- 不能用通过的 JSON、回放或导出检查证明病例完整或拟真。只要病例缺少与路径有关的事实、来源文档薄弱，或仍有重要临床问题未解决，就不能接受。
+- 完整性要按“来源 → 路径”的事实覆盖和证据追溯判断，不能按行数匹配或添加填充内容判断。未知就记录为未知，不能为了让记录看起来完整而编造细节。
+- 除非已经完成要求的具体系统比较和具备资质的审核，否则不能声称病例与真实医院记录完全等价，也不能声称完成临床验证。要明确写出限制。
 
-## Product Demo Goal
+## 产品演示目标
 
-- Before changing the pathway generator or its UI, read [the product demo goal and acceptance plan](docs/product-demo-plan.md). Treat it as the working product target; do not rely on chat history as the only specification.
-- Treat [the fixed patient-consistency progress table](docs/patient-consistency-progress.md) as the only current status and next-task source. Dated plans and walkthroughs are evidence for their named work, not current instructions unless the progress table links them.
-- Keep implementation work tied to the plan's phase gates. A passing test suite does not replace the patient-view walkthrough and buyer-demo acceptance checks.
-- Record new ideas as open decisions before expanding scope. Do not silently replace the patient-friendly, step-by-step pathway experience with a developer inspection tool.
+- 修改路径生成器或页面前，先阅读[产品目标与演示验收](docs/product-demo-plan.md)。把它当作当前产品目标，不能只依赖聊天记录作为规格说明。
+- [患者体验进度表](docs/patient-consistency-progress.md)是唯一的当前状态和下一项工作来源。带日期的计划和走查记录只说明它们当时对应的工作，除非进度表重新链接，否则不是当前指令。
+- 实现工作要和产品目标的阶段门槛对应。测试套件通过不能替代患者页面走查和买家演示验收。
+- 扩大范围前，先把新想法记录为待决定事项。不能悄悄把面向患者、一步一步的路径体验改成开发者检查工具。
 
-## Local Server And Test Data
+## 本地服务和测试数据
 
-- Run exactly one project server: port `8782`, bound to `0.0.0.0` so the user can open it on the same Wi-Fi. Clinician and patient pages use different paths on this same server.
-- Never start a second project server on another port for testing, preview, parallel work, or an AI tester. Do not create a second browser-backed demo instance. Use the running `8782` service for the agreed walkthrough; use in-process tests with temporary databases for code checks.
-- Before restarting the canonical server, tell the user in commentary and preserve its configured database. Do not switch its port or database to work around a conflict; find and stop the duplicate project service first.
-- Do not save generated test databases, screenshots, reports, logs, or temporary scripts in the project. Use operating-system temporary storage and remove them when the test ends. Keep only authored source data, maintained knowledge assets, and the small set of current project specifications in the repository.
-- The active server databases are configured in `.env.local`; do not delete them during output cleanup. Back them up before any operation that could affect them.
+- 项目只运行一个服务：端口 `8782`，绑定 `0.0.0.0`，这样用户可以在同一 Wi-Fi 下访问。医护页和患者页使用同一服务上的不同路径。
+- 不能为了测试、预览、并行工作或 AI 测试人员在其他端口启动第二个项目服务，也不能创建第二个浏览器演示实例。约定的走查使用正在运行的 `8782`；代码检查使用进程内测试和临时数据库。
+- 重启主服务前，先在 commentary 中告知用户，并保留当前配置的数据库。不能为了绕过冲突更换端口或数据库；要先找到并停止重复的项目服务。
+- 不要把生成的测试数据库、截图、报告、日志或临时脚本保存到项目中。测试使用操作系统临时目录，结束后删除。仓库只保留作者维护的源数据、知识资产和少量当前项目规格。
+- 主服务使用的数据库配置在 `.env.local` 中；清理输出时不能删除它们。任何可能影响数据库的操作前都要先备份。
 
-## Patient Experience Priority
+## 患者体验优先
 
-- This product is Finland-only. Interpret local times without an explicit timezone using `Europe/Helsinki` and the event date's winter/summer offset; display explicit instants in Finnish time. Never invent a clock time for a date-only record.
-- The primary agent owns patient understanding, useful information, and visual quality. Delegate technical verification to another AI where practical; do not make test counts the main progress report or proof of product quality.
-- Design for someone who is unwell, anxious, unfamiliar with medicine, and slow to read. Reduce what they must search for, remember, or infer. Important times, places, preparation, results, and responsibilities belong in the visible patient experience.
-- Ground substantial patient UI changes in actual comparable healthcare interfaces and the [patient experience direction](docs/patient-experience-direction-2026-11-10.md). A colour change alone does not solve the experience.
+- 产品只面向芬兰。没有明确时区的本地时间按 `Europe/Helsinki` 和事件日期对应的冬令时/夏令时解释；明确的时间点按芬兰时间显示。只有日期的记录不能虚构具体时刻。
+- 主代理负责患者是否理解、信息是否有用以及视觉质量。可以把技术检查交给另一位 AI，但不能把测试数量当成主要进度或产品质量证明。
+- 面向身体不舒服、焦虑、不熟悉医学、阅读较慢的人设计。减少他们需要查找、记忆和猜测的内容。重要时间、地点、准备事项、结果和负责方要出现在患者能看见的页面中。
+- 重要的患者页面变化要参考真实可比的医疗界面和[患者体验方向](docs/patient-experience-direction-2026-11-10.md)。只换颜色不能解决体验问题。
 
-## Repository Hygiene
+## 仓库整理
 
-- The maintained project instructions are `AGENTS.md`, `README.md`, `docs/product-demo-plan.md`, `docs/patient-consistency-progress.md`, `docs/case-fidelity-standard.md`, `docs/case-fixture-template.md`, `docs/lifecycle-fixture-format.md`, `docs/record-import-contract.md`, `docs/patient-experience-direction-2026-11-10.md`, `docs/knowledge-base-design.md`, and `docs/knowledge-patient-experience.md`.
-- Keep the linked Nordic/NHS interface research and `artifacts/patient-ui-research-2026-11-10/` as visual design references. Keep active synthetic/FHIR case inputs and maintained knowledge sources.
-- Remove obsolete dated plans, completed handoff notes, test reports, output snapshots, and temporary databases after extracting any still-current decision into the maintained files above. Do not keep parallel copies of current status.
+- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
+- 保留链接到的 Nordic/NHS 界面调研和 `artifacts/patient-ui-research-2026-11-10/` 视觉参考，也保留当前合成/FHIR 病例输入和维护中的知识来源。
+- 提取过时文档中的仍然有效决定后，删除过期的带日期计划、完成的交接说明、测试报告、输出快照和临时数据库。不要保留多份并行的当前状态。
 
-## Communication
+## 沟通方式
 
-- Use plain, natural Chinese when communicating with the user.
-- Explain technical terms in everyday language the first time they appear.
-- Avoid unexplained abbreviations, jargon, and overly formal wording.
-- Lead with the practical answer, then add only the detail needed to make it clear.
-- After each single-issue investigation, implementation, or acceptance session, update [the fixed six-item progress table](docs/patient-consistency-progress.md) and repeat the complete table in the final response. Keep its numbering and completed rows; distinguish planning completed, implementation completed, and independent patient-experience acceptance.
-- Project documentation written or updated by the agent must be in Chinese. Keep code identifiers, API paths, JSON keys, source quotations, official product names, and patient-facing English fixture content unchanged when translation would alter their meaning.
+- 和用户沟通时使用自然、易懂的中文。
+- 第一次出现技术词时，用日常语言解释。
+- 不使用没有解释的缩写、术语或过于正式的表达。
+- 先说实际结论，再补充理解它所需的细节。
+- 每次完成单个问题的调查、实现或验收后，更新[固定的六项患者体验进度表](docs/patient-consistency-progress.md)，并在最终回复中再次完整列出表格。保留编号和已完成行，区分计划完成、实现完成和独立患者体验验收。
+- 代理编写或更新的项目文档必须使用中文。代码标识符、接口路径、JSON 键、来源原文、官方产品名称，以及病例页面要求使用的英文内容，在翻译会改变含义时保留原样。
