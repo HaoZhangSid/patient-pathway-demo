@@ -1,0 +1,389 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-023",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-023"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-08T12:50:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-881f1d6cfc888d732cb6f8db7725062c9960027b3f7c28ad",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-08T12:50:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-018-antibiotic-order",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-018"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Discharge electronic prescription and counselling record"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-08T12:40:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IERpc2NoYXJnZSBlbGVjdHJvbmljIHByZXNjcmlwdGlvbiBhbmQgY291bnNlbGxpbmcgcmVjb3JkLgpNZWRpY2F0aW9uIG9yZGVyOiBGbHVjbG94YWNpbGxpbiBPcmlvbiA3NTAgbWcgZmlsbS1jb2F0ZWQgdGFibGV0czogdGFrZSBvbmUgdGFibGV0IGJ5IG1vdXRoIHRocmVlIHRpbWVzIGRhaWx5IGZyb20gOCBPY3RvYmVyLCB3aXRoIHRoZSBsYXN0IGRvc2VzIG9uIDE4IE9jdG9iZXIgMjAyNSwgdG8gY29tcGxldGUgMTQgY2FsZW5kYXIgZGF5cyBvZiBhbnRpbWljcm9iaWFsIHRyZWF0bWVudCBzdGFydGluZyA1IE9jdG9iZXIuCk1lZGljYXRpb24gb3JkZXI6IEZpcnN0IG9yYWwgZG9zZSBhdCAxNTowMCBvbiA4IE9jdG9iZXIsIHRoZW4gMjM6MDA7IGZyb20gOSB0aHJvdWdoIDE4IE9jdG9iZXIgdGFrZSBkb3NlcyBhdCAwNzowMCwgMTU6MDAgYW5kIDIzOjAwLiBEaXNwZW5zZSAzMiB0YWJsZXRzOyBubyByZXBlYXRzLgpNZWRpY2F0aW9uIHNhZmV0eTogVGFrZSBlYWNoIHRhYmxldCBhdCBsZWFzdCBvbmUgaG91ciBiZWZvcmUgZm9vZCBvciB0d28gaG91cnMgYWZ0ZXIgZm9vZCwgd2l0aCBhIGZ1bGwgZ2xhc3Mgb2Ygd2F0ZXIgKDI1MCBtTCksIGFuZCBkbyBub3QgbGllIGRvd24gaW1tZWRpYXRlbHkgYWZ0ZXJ3YXJkcy4gVGhlIHdhcmQgbnVyc2UgcmV2aWV3ZWQgdGhlc2UgaW5zdHJ1Y3Rpb25zIHdpdGggdGhlIHBhdGllbnQu",
+              "title": "Discharge electronic prescription and counselling record",
+              "creation": "2025-10-08T12:40:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Discharging physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "proj-assert-t1d-018-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-08T12:40:00+03:00",
+        "dispenseRequest": {
+          "quantity": {
+            "value": 32,
+            "unit": "tablets"
+          },
+          "numberOfRepeatsAllowed": 0
+        },
+        "medicationCodeableConcept": {
+          "text": "Flucloxacillin Orion 750 mg film-coated tablets"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Flucloxacillin Orion 750 mg film-coated tablets: take one tablet by mouth three times daily from 8 October, with the last doses on 18 October 2025, to complete 14 calendar days of antimicrobial treatment starting 5 October. First oral dose at 15:00 on 8 October, then 23:00; from 9 through 18 October take doses at 07:00, 15:00 and 23:00. Dispense 32 tablets; no repeats. Take each tablet at least one hour before food or two hours after food, with a full glass of water (250 mL), and do not lie down immediately afterwards. The ward nurse reviewed these instructions with the patient.",
+            "timing": {
+              "repeat": {
+                "boundsPeriod": {
+                  "start": "2025-10-08",
+                  "end": "2025-10-18"
+                },
+                "frequency": 3,
+                "period": 1,
+                "periodUnit": "d"
+              }
+            },
+            "route": {
+              "text": "Oral"
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 750,
+                  "unit": "mg",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "mg"
+                }
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "requester": {
+          "display": "Surgical ward physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-85e28ddc2e9cc6b1474698973722d790e5ced568757d4655",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationRequest/proj-assert-t1d-018-01"
+          }
+        ],
+        "recorded": "2025-10-08T12:50:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-018-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "proj-assert-t1d-018-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2025-10-08T12:40:00+03:00",
+        "payload": [
+          {
+            "contentString": "Take each tablet at least one hour before food or two hours after food, with a full glass of water (250 mL), and do not lie down immediately afterwards. The ward nurse reviewed these instructions with the patient."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "sender": {
+          "display": "Ward nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-69961af40060e3868b2d12486079f374a07937faead1a354",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/proj-assert-t1d-018-03"
+          }
+        ],
+        "recorded": "2025-10-08T12:50:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-018-antibiotic-order"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

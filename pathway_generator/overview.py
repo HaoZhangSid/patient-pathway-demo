@@ -1,0 +1,549 @@
+"""Choose the patient overview from recorded activity states, across conditions.
+
+This module selects and labels existing facts. It does not infer a diagnosis,
+treatment, responsible service, or an unrecorded future contact. The selection
+explanation is intended for internal inspection, not patient copy.
+"""
+from copy import deepcopy
+from datetime import datetime, timezone
+import re
+
+from .patient_copy import patient_text, patient_title
+from .instruction_applicability import item_has_current_patient_task
+from .patient_organization import arrangement_key
+
+
+_DONE = {"performed", "final", "completed"}
+_INACTIVE = {"cancelled", "refuted", "stopped", "unknown", "conditional"}
+_PLANNED = {"ordered", "planned", "booked"}
+
+
+def _stamp(value):
+    if not value:
+        return float("-inf")
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=timezone.utc)
+        return parsed.timestamp()
+    except (ValueError, TypeError):
+        return float("-inf")
+
+
+def _time(item):
+    own = _stamp(item.get("performed_end") or item.get("performed_start") or
+                 item.get("occurred_at") or item.get("clinical_time"))
+    return max([own] + [_time(f) for f in item.get("facts", []) if not f.get("is_historical")])
+
+
+def _refs(item):
+    return {"report_id": item.get("report_id"),
+            "activity_id": item.get("activity_id") or item.get("id"),
+            "track_id": item.get("track_id") or item.get("care_track"),
+            "fact_ids": list(dict.fromkeys(item.get("fact_ids") or
+                         ([item["fact_id"]] if item.get("fact_id") else
+                          [f["fact_id"] for f in item.get("facts", []) if f.get("fact_id")]))),
+            "source_keys": list(dict.fromkeys(item.get("source_keys") or
+                            ([item["source_key"]] if item.get("source_key") else [])))}
+
+
+def _text(item):
+    return patient_text(item.get("patient_text") or item.get("text") or item.get("description") or "")
+
+
+def _title(item):
+    return patient_title(item.get("patient_title") or item.get("title") or item.get("activity_name") or "Recorded care")
+
+
+def _facts(activity):
+    return [f for f in activity.get("facts", []) if not f.get("is_historical")]
+
+
+def _has_current_care_context(activity):
+    facts = _facts(activity)
+    current_facts = [fact for fact in facts
+                     if fact.get("status") not in _DONE | _INACTIVE and not fact.get("is_negated")]
+    if not current_facts:
+        return False
+    instructions = [fact for fact in current_facts
+                    if fact.get("fact_type") in {"instruction", "order", "work_plan"}]
+    if not instructions or len(instructions) != len(current_facts):
+        return True
+    applicability = activity.get("instruction_applicability", {})
+    return any(applicability.get(fact.get("fact_id"), {}).get("state") == "current"
+               for fact in current_facts if fact.get("fact_type") in {"instruction", "order", "work_plan"})
+
+
+def _item(activity):
+    result = {**deepcopy(activity), **deepcopy(activity.get("patient_display") or {})}
+    result["activity_id"] = activity.get("id") or activity.get("activity_id")
+    result.setdefault("fact_ids", [f["fact_id"] for f in _facts(activity) if f.get("fact_id")])
+    result.setdefault("scheduled_start", activity.get("planned_start"))
+    result.setdefault("scheduled_end", activity.get("planned_end"))
+    return result
+
+
+def _transition(fact):
+    """Recognize explicit care setting/end statements, never a disease name."""
+    if fact.get("is_negated") or fact.get("is_historical"):
+        return None
+    if fact.get("fact_type") not in {"care_transition", "outcome"}:
+        return None
+    if fact.get("status") not in _DONE | {"confirmed"}:
+        return None
+    concepts = set(fact.get("concept_keys") or [])
+    words = fact.get("text", "").casefold()
+    if concepts & {"episode_resolved", "episode_completed", "care_episode_closed"} or re.search(
+            r"\bepisode\b.{0,50}\b(?:resolved|complete[d]?|closed)\b", words):
+        return "closed"
+    if concepts & {"discharge_home", "discharged_home"} or re.search(r"\bdischarged (?:to |back )?home\b", words):
+        return "home"
+    if concepts & {"hospital_admission", "inpatient_admission"} or re.search(r"\b(?:was |is |has been )?admitted (?:to |for |as )", words):
+        return "hospital"
+    return None
+
+
+def _is_patient_arrangement(item, activities):
+    activity = activities.get(item.get("activity_id"), {})
+    facts = _facts(activity)
+    # A staff task with a date is not a patient booking.
+    if facts and all(f.get("fact_type") == "work_plan" for f in facts):
+        return False
+    if item.get("bucket") in {"now", "ongoing", "waiting", "conditional", "information"}:
+        return False
+    has_appointment = any(f.get("fact_type") == "appointment" and not f.get("is_negated") for f in facts)
+    contact = item.get("contact") or {}
+    planned_contact = item.get("activity_type") in {"contact", "communication"} and (
+        contact.get("mode") is not None or item.get("scheduled_start") or item.get("planned_start"))
+    return (item.get("status") not in _INACTIVE | _DONE and not item.get("conditional") and
+            (has_appointment or planned_contact or item.get("bucket") == "scheduled"))
+
+
+def _is_collection(activity):
+    words = " ".join([activity.get("title", "")] + [f.get("activity_name", "") for f in _facts(activity)])
+    return bool(re.search(r"\b(?:sample|specimen|blood|urine)\b.{0,25}\b(?:collect|collection|sampling)|\b(?:sample|specimen) collection\b", words, re.I))
+
+
+def _is_test_event(activity):
+    if activity.get("phase") != "investigation":
+        return False
+    return activity.get("activity_type") == "test" or _is_collection(activity)
+
+
+def _explicit_result_wait(item):
+    text = " ".join(str(item.get(key, "")) for key in ("patient_title", "patient_text", "text", "title"))
+    return bool(re.search(r"\b(?:sample|specimen)\b.{0,80}\b(?:collected|taken)\b", text, re.I)
+                and re.search(r"\b(?:result|report)\b.{0,80}\b(?:not|wait|pending|await)", text, re.I))
+
+
+def _test_subject(activity):
+    """Name the recorded test, never a waiting/result-status card."""
+    readable = _item(activity)
+    test_facts = [f for f in _facts(activity) if f.get("fact_type") in {"order", "procedure"}]
+    names = [readable.get("patient_title"), *[f.get("patient_title") for f in test_facts],
+             activity.get("title"), *[f.get("activity_name") for f in test_facts]]
+    for name in names:
+        if not name or re.match(r"^(?:waiting|awaiting)\b", name, re.I):
+            continue
+        name = patient_title(re.sub(r"\s+(?:results?|reports?)$", "", name, flags=re.I)).strip()
+        # Titles can already include the order state. The caller supplies that
+        # state in a sentence, so use the test name as its subject only.
+        if not re.search(r"\b(?:not|never)\b", name, re.I):
+            name = re.sub(r"\s+(?:(?:has|have)\s+been\s+|(?:was|were|is|are)\s+)?(?:requested|ordered)\.?$",
+                          "", name, flags=re.I).strip()
+        if name.casefold() not in {"your test", "test", "your", "the", "result", "report", "recorded care"}:
+            return name
+    return "The test"
+
+
+def _is_patient_action(item, activities):
+    activity = activities.get(item.get("activity_id"), {})
+    facts = _facts(activity)
+    label = (item.get("responsibility_label") or "").casefold()
+    text = _text(item).casefold()
+    # A vague symptom-relief note is information, not a new prescription or
+    # an instruction the patient can safely execute.
+    if "no specific product or dose" in text or "only as discussed with" in text:
+        return False
+    # A planned inbound call is something the patient waits for. Conditional
+    # callback wording must not turn the call itself into a task on the home
+    # card; the callback route remains visible in the appointment details.
+    mode = (item.get("contact") or {}).get("mode")
+    if mode == "phone" and item.get("activity_type") in {"contact", "communication"}:
+        return False
+    return (label in {"you", "patient"} or item.get("patient_action") is True or
+            item.get("responsible_party") == "patient" or
+            any(f.get("patient_action") or f.get("responsible_party") == "patient" for f in facts))
+
+
+def _action_priority(item):
+    """Put a usable instruction ahead of a note that only points elsewhere."""
+    if item.get("preparation_kind") == "eating_drinking":
+        return 4
+    if _is_patient_action(item, {}):
+        return 3
+    if (item.get("instruction_lines") or item.get("preparation") or item.get("medicine_summary")
+            or item.get("responsibility_text")):
+        return 2
+    text = " ".join([_text(item), *item.get("texts", [])]).strip()
+    if text and not re.search(r"\b(?:recorded|included|attached|available)\b.{0,50}\b(?:plan|document|instructions|record)\b", text, re.I):
+        return 1
+    return 0
+
+
+def _show_preparation_instructions(items, activities):
+    """Keep finite food and drink requirements together in visible instructions.
+
+    One source may contribute several instruction facts to a single card. Its
+    short preview must not hide the other requirements; no new timing or rule
+    is derived here, and the item's original evidence references stay intact.
+    """
+    for item in items:
+        if item.get("medicine_summary"):
+            continue
+        identifiers = item.get("activity_ids") or [item.get("activity_id")]
+        fact_ids = set(item.get("fact_ids") or [])
+        facts = [f for identifier in identifiers for f in _facts(activities.get(identifier, {}))
+                 if not fact_ids or f.get("fact_id") in fact_ids]
+        preparation = []
+        for fact in facts:
+            if (fact.get("fact_type") != "instruction" or fact.get("status") not in _PLANNED | {"active"}
+                    or fact.get("is_negated") or not (fact.get("patient_action") or fact.get("responsible_party") == "patient")):
+                continue
+            text = " ".join(str(fact.get(key) or "") for key in ("activity_name", "patient_title", "text"))
+            food_drink = re.search(r"\b(?:food|eat|eating|drink|drinking|water|fast|fasting)\b", text, re.I)
+            finite_preparation = re.search(
+                r"preoperativ|prepar|\bfasting\b|before.{0,50}\b(?:procedure|operation|surgery|test|scan|appointment)\b|"
+                r"\b(?:food|water|drink).{0,60}\b(?:from|until|after|before)\b", text, re.I)
+            if food_drink and finite_preparation:
+                preparation.append(fact)
+        if not preparation:
+            continue
+        lines = list(dict.fromkeys(patient_text(text) for text in (
+            item.get("instruction_lines") or item.get("texts") or [_text(f) for f in preparation]) if text))
+        # Keep the restriction and permission distinct, preserving their full
+        # dates and times. Other instructions on the same card remain visible.
+        lines.sort(key=lambda text: 0 if re.search(r"no solid food|do not eat|don't eat|stop eating", text, re.I)
+                   else 1 if re.search(r"\b(?:water|drink|drinking)\b", text, re.I) else 2)
+        item.update(preparation_kind="eating_drinking", patient_title="Eating and drinking instructions",
+                    patient_text=lines[0], texts=lines, instruction_lines=lines)
+    return items
+
+
+def _subject_terms(activity):
+    names = [activity.get("title", ""), activity.get("patient_title", "")]
+    names += [f.get("activity_name", "") for f in _facts(activity)]
+    words = set(re.findall(r"[a-z]{3,}", " ".join(name for name in names if name).casefold()))
+    return words - {"the", "and", "for", "your", "care", "test", "result", "plan", "planned",
+                    "staff", "nurse", "team", "patient", "recorded", "confirmation", "management"}
+
+
+def _waiting_responsibility(item, activity, activities):
+    """Use a named, related assignment; a shared document alone is insufficient."""
+    source_keys = set(_refs(item)["source_keys"])
+    episodes = {f.get("episode_id") for f in _facts(activity) if f.get("episode_id")}
+    terms = _subject_terms(activity)
+    candidates = []
+    for related in activities.values():
+        same_activity = related["id"] == activity.get("id")
+        if related.get("status") in _INACTIVE or related.get("status") in _DONE and not same_activity:
+            continue
+        for fact in _facts(related):
+            if (fact.get("is_negated") or fact.get("status") in _INACTIVE
+                    or fact.get("status") in _DONE and not same_activity):
+                continue
+            same_source = fact.get("source_key") in source_keys
+            same_episode = bool(episodes and fact.get("episode_id") in episodes)
+            linked = any(link.get("recordKey") in source_keys for link in fact.get("source_links", []))
+            if (episodes and fact.get("episode_id") and not same_episode) or not (
+                    same_activity or same_source or same_episode and linked):
+                continue
+            owner = fact.get("responsible_party", "unknown")
+            wording = fact.get("responsibility_text")
+            if owner == "unknown" or not wording:
+                # Older cached facts may retain an explicit staff assignment
+                # only in their work-plan sentence. Copy it; do not name a
+                # service or contact arrangement that the sentence does not.
+                wording = _text(fact)
+                if fact.get("fact_type") != "work_plan" or not re.match(
+                        r"^(?:the )?(?:(?:[\w-]+(?: and)?\s+){0,4})?"
+                        r"(?:staff|teams?|nurses?|physicians?|doctors?|clinic|service|therapist|surgeon)"
+                        r"\s+(?:will|is assigned|are assigned)\b", wording, re.I):
+                    continue
+                owner = "care_team"
+            related_by_name = bool(terms & _subject_terms({"facts": [fact]}))
+            transfer = fact.get("fact_type") == "work_plan" and re.search(
+                r"\b(?:escort|take|bring|transfer|transport)\b.{0,60}"
+                r"\b(?:theatre|procedure|surgery|operating room)\b", wording, re.I)
+            if not same_activity and not related_by_name:
+                # An escort belongs to a procedure only when this source and
+                # episode contain one pending procedure, not several choices.
+                pending = {a["id"] for a in activities.values() if any(
+                    f.get("fact_type") == "procedure" and f.get("status") in _PLANNED
+                    and not f.get("is_negated") and f.get("source_key") in source_keys
+                    and (not episodes or f.get("episode_id") in episodes) for f in _facts(a))
+                    and a.get("status") not in _DONE | _INACTIVE}
+                if not (transfer and same_source and same_episode and pending == {activity.get("id")}):
+                    continue
+            candidates.append((same_activity, bool(transfer), _time(fact), owner, patient_text(wording), related, fact))
+    return max(candidates, key=lambda row: row[:3], default=None)
+
+
+def build_overview(view: dict, summary: dict) -> dict:
+    """Return one evidence-backed focus plus independent action/wait/booking.
+
+    Inputs are not mutated. Existing display cards retain their complete date,
+    location, preparation and contact fields in ``next_arrangement``.
+    """
+    tracks = {t["id"]: t for t in view.get("tracks", [])}
+    activities = {a["id"]: {**a, "track_id": t["id"]}
+                  for t in tracks.values() for a in t.get("activities", [])}
+    facts = [(a, f) for a in activities.values() for f in _facts(a)]
+    states, closures = {}, {}
+    for activity, fact in sorted(facts, key=lambda pair: _time(pair[1])):
+        transition = _transition(fact)
+        if transition:
+            states[activity["track_id"]] = (transition, activity, fact)
+            if transition == "closed":
+                closures[activity["track_id"]] = _time(fact)
+    closed_tracks = {key for key, t in tracks.items() if t.get("status") == "completed"} | set(closures)
+
+    def available(item):
+        key = item.get("track_id")
+        return (key not in closed_tracks and item.get("status") not in _INACTIVE
+                and not item.get("conditional"))
+
+    # Recorded admission/discharge keeps acute care in focus while an unrelated
+    # long-term record arrives. A later explicit closure releases this focus.
+    settings = [s for key, s in states.items() if key not in closed_tracks and s[0] in {"home", "hospital"}]
+    if settings:
+        setting, setting_activity, setting_fact = max(settings, key=lambda s: _time(s[2]))
+        focus = setting_activity["track_id"]
+    else:
+        setting = setting_activity = setting_fact = None
+        candidates = [a for a in activities.values() if available(a) and
+                      a.get("activity_type") not in {"background", "administrative"} and
+                      any(not f.get("is_negated") for f in _facts(a))]
+        acute = [a for a in candidates if tracks.get(a["track_id"], {}).get("current_stage") != "ongoing"
+                 and a.get("phase") != "ongoing"]
+        chosen = max(acute or candidates, key=_time, default={})
+        focus = chosen.get("track_id")
+
+    today = _show_preparation_instructions(
+        [deepcopy(i) for i in summary.get("today", [])
+         if available(i) and item_has_current_patient_task(i, activities)], activities)
+    # Shared medical activity kinds choose priority; no disease-specific rules.
+    today.sort(key=lambda i: (i.get("track_id") == focus, _action_priority(i),
+                            i.get("activity_type") in {"medication", "care"}, _time(i)), reverse=True)
+    arrangements = list(summary.get("arrangements", [])) + [summary.get("next_arrangement")]
+    arrangements += summary.get("sections", {}).get("scheduled", [])
+    if primary := summary.get("primary_next_action"):
+        if _is_patient_arrangement(primary, activities):
+            arrangements.append(primary)
+    arrangements = [deepcopy(i) for i in arrangements if i and available(i) and
+                    _is_patient_arrangement(i, activities) and i.get("bucket") != "waiting"]
+    arrangements = list({item.get("activity_id"): item for item in arrangements}.values())
+    arrangements.sort(key=lambda i: (i.get("track_id") != focus, arrangement_key(i)))
+    next_arrangement = next((item for item in arrangements if item.get("schedule_role") != "care_note_date"), None)
+
+    primary = summary.get("primary_next_action")
+    waiting_items = list(summary.get("sections", {}).get("waiting", []))
+    if primary and primary.get("bucket") == "waiting":
+        waiting_items.append(primary)
+    results = summary.get("results", [])
+    result_activity_ids = {key for r in results for key in r.get("activity_ids", [r.get("activity_id")])}
+
+    def report_time(report):
+        # A related message/review has its own clock. Mixed activities cannot
+        # move the original report's clinical event to the message send time.
+        return _stamp(report.get("report_time") or report.get("clinical_time"))
+
+    def care_context_follows_report(fact, report):
+        # An occurred-at date does not mean midnight. A discharge or current
+        # assessment in the same source provides the current care context even
+        # when that note repeats an earlier result with its own charting time.
+        return (_time(fact) > report_time(report) or
+                fact.get("source_key") in report.get("source_keys", []) and
+                _stamp(fact.get("clinical_time") or fact.get("authored_at")) >= report_time(report))
+
+    # Old request facts may survive under a different activity from the sample
+    # or report. Never turn every such fact into a fresh waiting card. The raw
+    # fallback considers only the latest diagnostic event in the current track;
+    # an explicit pending card remains authoritative for another distinct test.
+    test_events = [a for a in activities.values() if available(a) and a["track_id"] == focus and
+                   _is_test_event(a) and a.get("status") in _PLANNED | _DONE]
+    latest_test = max(test_events, key=_time, default=None)
+    if latest_test and not any(r.get("track_id") == focus and report_time(r) >= _time(latest_test) for r in results):
+        item = _item(latest_test)
+        # Prefer a completed collection when the request is dated at the same
+        # contact; a collection is not a second request for an appointment.
+        completed = [a for a in test_events if a.get("status") in _DONE and _time(a) >= _time(latest_test)]
+        if completed:
+            item = _item(max(completed, key=_time))
+        waiting_items.append(item)
+    waiting = None
+    for item in sorted(waiting_items, key=lambda i: (i.get("track_id") == focus, _time(i)), reverse=True):
+        activity = activities.get(item.get("activity_id"), {})
+        fs = _facts(activity)
+        if (not available(item) or item.get("track_id") != focus or item.get("activity_id") in result_activity_ids
+                or any(f.get("fact_type") == "result" for f in fs)):
+            continue
+        if _explicit_result_wait(item) or (_is_test_event(activity or item) and item.get("status") in _DONE):
+            description = _text(item)
+            if not _explicit_result_wait({"patient_text": description}):
+                subject = _test_subject(activity or item)
+                completion = "has been collected" if re.search(r"\b(?:sample|specimen)\b", subject, re.I) else "is complete"
+                description = f"{subject} {completion}. The result has not been recorded yet."
+            waiting = {**_refs(item), "kind": "result", "text": description,
+                       "responsible_party": "unknown", "responsibility_text": "The record does not say who will contact you about the result."}
+        elif _is_test_event(activity or item) and not (item.get("scheduled_start") or item.get("planned_start")):
+            # A real booked sample/test in the same care episode is already a
+            # more useful source-backed next step than this old order.
+            if next_arrangement and next_arrangement.get("track_id") == focus and next_arrangement.get("activity_type") == "test":
+                continue
+            waiting = {**_refs(item), "kind": "booking", "text": f"{_test_subject(activity or item)} has been requested. A date and time have not been recorded yet.",
+                       "responsible_party": "unknown", "responsibility_text": "The record does not say who will arrange the appointment."}
+        elif item.get("bucket") == "waiting":
+            waiting = {**_refs(item), "kind": "recorded", "text": _text(item),
+                       "responsible_party": item.get("responsible_party", "unknown"),
+                       "responsibility_text": item.get("responsibility_text") or "The record does not say who is responsible for the next step."}
+        if waiting:
+            assignment = _waiting_responsibility(item, activity, activities)
+            if assignment:
+                _, _, _, owner, wording, related, fact = assignment
+                waiting.update(responsible_party=owner, responsibility_text=wording,
+                               responsibility_activity_id=related["id"], responsibility_fact_ids=[fact["fact_id"]])
+                waiting["fact_ids"] = list(dict.fromkeys([*waiting["fact_ids"], fact["fact_id"]]))
+                waiting["source_keys"] = list(dict.fromkeys([*waiting["source_keys"], fact["source_key"]]))
+            break
+
+    # A result can be pending while a separate, source-recorded phone
+    # appointment already explains who will move it forward. Do not leave the
+    # patient with "nobody is recorded" beside a definite call window.
+    if waiting and waiting.get("kind") == "result" and next_arrangement:
+        contact = next_arrangement.get("contact") or {}
+        who = contact.get("who_contacts_whom")
+        if contact.get("mode") == "phone" and who and next_arrangement.get("track_id") == focus:
+            waiting.update(
+                responsible_party="care_team",
+                responsibility_text=f"{who} This call is arranged for the time shown below.",
+                responsibility_activity_id=next_arrangement.get("activity_id"),
+                responsibility_fact_ids=list(next_arrangement.get("fact_ids", [])),
+            )
+            waiting["fact_ids"] = list(dict.fromkeys([*waiting.get("fact_ids", []), *next_arrangement.get("fact_ids", [])]))
+            waiting["source_keys"] = list(dict.fromkeys([*waiting.get("source_keys", []), *next_arrangement.get("source_keys", [])]))
+
+    def home(kind, headline, description, item, reason):
+        return {"kind": kind, "headline": headline, "description": description, **_refs(item),
+                "stage_label": item.get("stage_label"),
+                "responsibility_label": item.get("responsibility_label"),
+                "responsibility_text": item.get("responsibility_text"),
+                "selection": {"reason": reason, **_refs(item)}}
+
+    alerts = summary.get("assessment_alerts", [])
+    corrected = next((a for a in alerts if a.get("corrected") or str(a.get("kind", "")).startswith("corrected")), None)
+    relevant_results = [r for r in results if r.get("track_id") == focus]
+    latest_result = max(relevant_results, key=report_time, default=None)
+    focus_activities = [a for a in activities.values() if a["track_id"] == focus]
+    latest_time = max((_time(f) for a in focus_activities for f in _facts(a) if not f.get("is_historical")), default=float("-inf"))
+    procedures = [a for a in focus_activities if a.get("activity_type") == "procedure" and available(a)
+                  and not _is_collection(a)
+                  and any(f.get("fact_type") == "procedure" and not f.get("is_negated") for f in _facts(a))]
+    day = str(view.get("as_of", ""))[:10]
+    completed_procedure = next((a for a in sorted(procedures, key=_time, reverse=True)
+                                if a.get("status") in _DONE and
+                                min((str(f.get("occurred_at") or f.get("clinical_time", ""))[:10]
+                                     for f in _facts(a) if f.get("fact_type") == "procedure" and
+                                     f.get("status") in {"performed", "completed"} and
+                                     (f.get("occurred_at") or f.get("clinical_time"))), default="") == day), None)
+    planned_procedure = next((a for a in sorted(procedures, key=_time, reverse=True)
+                              if a.get("status") in _PLANNED and
+                              (not a.get("planned_start") or str(a["planned_start"])[:10] <= day)), None)
+    diagnoses = [(a, f) for a, f in facts if a["track_id"] == focus and f.get("fact_type") == "diagnosis"
+                 and f.get("status") in {"reported", "suspected", "confirmed"} and not f.get("is_negated")]
+    current_diagnoses = {d.get("activity_id") for d in view.get("summary", {}).get("current_diagnoses", [])}
+    current = [pair for pair in diagnoses if pair[0]["id"] in current_diagnoses]
+    assessment = max(current or diagnoses, key=lambda pair: (_time(pair[1]), pair[1].get("status") == "confirmed"), default=None)
+    assessment_description = _text(assessment[1]) if assessment else "Your recorded care instructions are below."
+    assessment_follows_result = latest_result and assessment and care_context_follows_report(assessment[1], latest_result)
+    setting_follows_result = latest_result and setting_fact and care_context_follows_report(setting_fact, latest_result)
+    report_current = latest_result and latest_result.get("review_status") not in {"discussed", "reviewed"} \
+        and not (assessment_follows_result or setting_follows_result) and (
+        report_time(latest_result) >= latest_time or latest_result.get("review_status") == "awaiting_discussion")
+
+    if corrected:
+        current_result = corrected.get("current_result")
+        corrected_description = (
+            "The earlier care instructions are still shown below."
+            if current_result else
+            "A test report was corrected. The earlier care instructions are still shown below."
+        )
+        result = home("corrected", "Waiting for your doctor's review", corrected_description, corrected, "explicit_assessment_correction")
+    elif assessment_follows_result and not setting:
+        context = {**assessment[1], "activity_id": assessment[0]["id"], "track_id": focus}
+        result = home("assessment", "What your doctor recorded", assessment_description, context, "current_assessment_after_result")
+    elif report_current:
+        result = home("result", "Your test result is available", _text(latest_result), latest_result, "latest_result_in_current_care")
+    elif completed_procedure:
+        result = home("procedure_complete", "Your procedure is complete", _text(_item(completed_procedure)), completed_procedure, "procedure_recorded_complete_today")
+    elif planned_procedure:
+        result = home("preparation", "Preparing for your procedure", "Follow the recorded preparation instructions below.", planned_procedure, "recorded_procedure_is_pending")
+    elif setting == "home":
+        result = home("home_care", "Your care at home", "You have been discharged from hospital.",
+                      {**setting_fact, "activity_id": setting_activity["id"], "track_id": focus}, "recorded_discharge_not_episode_end")
+    elif setting == "hospital":
+        result = home("care", "Your hospital care is continuing", "You have been admitted for hospital care. Your recorded care and next steps are below.",
+                      {**setting_fact, "activity_id": setting_activity["id"], "track_id": focus}, "recorded_admission_still_current")
+    elif today:
+        context = {**assessment[1], "activity_id": assessment[0]["id"], "track_id": focus} if assessment else today[0]
+        result = home("care", "Your care for now", assessment_description, context, "current_recorded_patient_care")
+    elif waiting and not next_arrangement:
+        result = home("waiting", "Waiting for your test result" if waiting["kind"] == "result" else "Waiting for the next step",
+                      waiting["text"], waiting, "explicit_pending_activity")
+    elif next_arrangement:
+        scheduled = str(next_arrangement.get("scheduled_start") or "")
+        planned_headline = "Your next appointment is planned" if re.fullmatch(r"\d{4}-\d{2}", scheduled) else "Your next appointment"
+        result = home("arranged", planned_headline,
+                      _text(next_arrangement), next_arrangement, "recorded_patient_arrangement")
+    elif focus:
+        current_care = [activity for activity in focus_activities if _has_current_care_context(activity)]
+        if current_care:
+            item = max(current_care, key=_time)
+            context = {**assessment[1], "activity_id": assessment[0]["id"], "track_id": focus} if assessment else item
+            result = home("continuing", "What your doctor recorded" if assessment else "Your care is continuing",
+                          assessment_description if assessment else _text(_item(item)), context, "latest_active_recorded_care")
+        else:
+            result = home("continuing", "Your current plan is not recorded",
+                          "The record does not say whether the earlier instructions still apply. Ask your care team before following them.",
+                          {"track_id": focus}, "no_current_applicable_care_recorded")
+    elif closed_tracks:
+        state = max((s for s in states.values() if s[0] == "closed"), key=lambda s: _time(s[2]), default=None)
+        item = {**state[2], "activity_id": state[1]["id"], "track_id": state[1]["track_id"]} if state else {}
+        result = home("complete", "This care episode is complete", "No further arrangement is recorded for this care episode.", item, "recorded_episode_completion")
+    else:
+        result = home("assessment", "Your care record has started", "Your next steps have not been recorded yet.", {}, "no_current_plan_recorded")
+
+    patient_actions = [i for i in today if _is_patient_action(i, activities)]
+    if patient_actions:
+        chosen_action = patient_actions[0]
+        action = {"kind": "recorded", "text": _text(chosen_action), **_refs(chosen_action)}
+    elif next_arrangement and _is_patient_action(next_arrangement, activities):
+        action = {"kind": "arrangement", "text": next_arrangement.get("responsibility_text") or _text(next_arrangement), **_refs(next_arrangement)}
+    else:
+        action = {"kind": "not_recorded", "text": "No new action for you is recorded with this update.",
+                  **{k: result[k] for k in ["activity_id", "track_id", "fact_ids", "source_keys"]}}
+    updates = summary.get("updates", [])
+    recent_change = deepcopy(updates[0]) if updates else None
+    # Ordinary source events and true changes share the patient-update
+    # contract. Do not construct a second, generic "New update" account here.
+    result.update(action=action, actions=today, waiting=waiting,
+                  next_arrangement=deepcopy(next_arrangement),
+                  arrangements=deepcopy(arrangements),
+                  recent_change=recent_change,
+                  current_stage={"track_id": result.get("track_id"),
+                                 "stage": tracks.get(result.get("track_id"), {}).get("current_stage"),
+                                 "status": tracks.get(result.get("track_id"), {}).get("status")},
+                  continuing_tracks=[{"track_id": key, "title": t.get("title"), "stage": t.get("current_stage")}
+                                     for key, t in tracks.items() if key != result.get("track_id") and key not in closed_tracks
+                                     and t.get("current_stage") == "ongoing"])
+    return result

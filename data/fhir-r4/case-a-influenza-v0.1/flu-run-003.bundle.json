@@ -1,0 +1,255 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-flu-run-003",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-primary-care-adult-influenza-a-001/flu-run-003"
+  },
+  "type": "collection",
+  "timestamp": "2026-02-04T09:50:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FLU-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Marja Lehtinen",
+            "given": [
+              "Marja"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1984-07-02",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-flu-specimen-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Laboratory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "type": [
+          {
+            "text": "Respiratory specimen collection"
+          }
+        ],
+        "period": {
+          "start": "2026-02-04T09:47:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-north-health-centre-main-entrance-a-ground-floor",
+              "display": "North Health Centre, main entrance A, ground-floor reception, sampling reception"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-north-health-centre-main-entrance-a-ground-floor",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "North Health Centre, main entrance A, ground-floor reception, sampling reception",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-flu-003-specimen-collection",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-FLU-SRC-003"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Laboratory specimen collection record"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "date": "2026-02-04T09:48:00+02:00",
+        "description": "Finnish public health centre",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "U3BlY2ltZW46IE5hc29waGFyeW5nZWFsIHNlY3JldGlvbiBjb2xsZWN0ZWQgYXQgMDk6NDcgb24gNCBGZWJydWFyeSAyMDI2LgpPcmRlcmVkIGFuYWx5c2lzOiBQQ1IgcGFuZWwgZm9yIGluZmx1ZW56YSBBLCBpbmZsdWVuemEgQiwgYW5kIFNBUlMtQ29WLTIuCkhhbmRsaW5nOiBUaGUgc3BlY2ltZW4gd2FzIHNlbnQgdG8gdGhlIGNsaW5pY2FsIG1pY3JvYmlvbG9neSBsYWJvcmF0b3J5IGZvciBhbmFseXNpcy4=",
+              "title": "Laboratory specimen collection record",
+              "creation": "2026-02-04T09:48:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-flu-specimen-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Registered nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Specimen",
+        "id": "specimen-flu-nasopharyngeal-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "available",
+        "type": {
+          "text": "Nasopharyngeal secretion"
+        },
+        "collection": {
+          "collectedDateTime": "2026-02-04T09:47:00+02:00"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "request": [
+          {
+            "reference": "ServiceRequest/request-flu-pcr-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-9712fbfc83cfc71671eea019214beb1677b92624370d4dbf",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Specimen/specimen-flu-nasopharyngeal-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:50:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-003-specimen-collection"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

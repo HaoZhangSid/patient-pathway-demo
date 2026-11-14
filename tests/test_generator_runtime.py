@@ -1,0 +1,250 @@
+import asyncio
+from copy import deepcopy
+from pathlib import Path
+from types import SimpleNamespace
+import unittest
+
+from pathway_generator.cases import load_cases, _check_boundary
+from pathway_generator.config import Settings
+from pathway_generator.extraction import Extractor, validate_extraction, source_material, structured_extraction, prepare_extraction
+from pathway_generator.models import Extraction, Fact, IngestRequest, InstructionScope, SourceEnvelope
+from pathway_generator.service import GeneratorService
+from pathway_generator.store import Store
+
+
+def settings(): return Settings("https://example.invalid/v1", "test-secret-value", "gpt-6.1-sol", Path(":memory:"))
+def source(key="report", revision="r1", predecessor=None, operation="create", content="MRI performed. No bone infection seen."):
+    return SourceEnvelope(key=key, identity={"systemId":"hospital","sourcePatientId":"local","recordId":"MRI-1"},
+        revisionId=revision, predecessorRevisionId=predecessor, operation=operation,
+        organizationId="hospital", unitId="radiology", authorRole="radiologist",
+        authoredAt="2026-05-01T10:00:00+03:00",clinicalTime="2026-05-01T09:00:00+03:00",sourcePayload={"content":content})
+def result(src):
+    return Extraction(document_kind="Report",title="Foot MRI",facts=[Fact(fact_type="result",activity_type="test",activity_name="Foot MRI",care_track="foot",
+        phase="investigation",status="final",text=src.sourcePayload["content"],evidence_quotes=[src.sourcePayload["content"]])])
+def request(srcs,delivery="d1"):
+    return IngestRequest(patient_id="p",delivery_id=delivery,received_at="2026-05-01T10:30:00+03:00",records=srcs,
+        patient_bindings=[{"systemId":"hospital","sourcePatientId":"local","patientId":"p"}])
+def facts(view): return [f for t in view["tracks"] for a in t["activities"] for f in a["facts"]]
+
+
+class FakeExtractor:
+    def __init__(self): self.calls=[];self.fail=set();self.entered=asyncio.Event();self.release=None
+    async def extract(self, src, patient_id=None):
+        self.calls.append(src.key); self.entered.set()
+        if self.release: await self.release.wait()
+        if src.key in self.fail: raise RuntimeError("failed " + src.key)
+        return result(src), {"mode":"model","cache_hit":False}
+    async def close(self): pass
+
+
+class ScopeWarningExtractor(FakeExtractor):
+    async def extract(self, src, patient_id=None):
+        self.calls.append(src.key)
+        return result(src), {"scope_metadata_warnings": [
+            {"fact_index": 0, "field": "instruction_scope", "message": "unverified"}]}
+
+
+class ExtractionTests(unittest.TestCase):
+    def test_invented_evidence_rejected(self):
+        src=source();value=result(src);value.facts[0].evidence_quotes=["MRI showed severe bone infection."]
+        with self.assertRaisesRegex(ValueError,"Evidence quote absent"): validate_extraction(value,src)
+
+    def test_case_only_quote_mismatch_is_normalized_to_exact_source(self):
+        src=source(content="The district nurse reconciled the unchanged plan.")
+        value=result(src)
+        value.facts[0].evidence_quotes=["the district nurse reconciled the unchanged plan."]
+        validated=validate_extraction(value,src)
+        self.assertEqual(validated.facts[0].evidence_quotes,[src.sourcePayload["content"]])
+
+    def test_supported_date_precision_not_expanded(self):
+        src=source(content="Review in September 2026.");value=result(src);value.facts[0].scheduled_start="2026-09"
+        self.assertEqual(validate_extraction(value,src).facts[0].scheduled_start,"2026-09")
+        value.facts[0].scheduled_start="next month"
+        with self.assertRaises(ValueError): validate_extraction(value,src)
+
+    def test_model_material_has_no_authored_answers(self):
+        cases=load_cases();self.assertEqual(sum(len(c.records) for c in cases.values()),125)
+        for case in cases.values():
+            for src in case.records.values(): _check_boundary(source_material(src))
+        with self.assertRaises(ValueError): _check_boundary({"expectedPathway":{"ready":True}})
+
+    def test_booking_keeps_preparation_and_planned_actual_distinction(self):
+        case=load_cases()["influenza"]
+        planned=structured_extraction(case.records["arr-flu-physician-original"])
+        self.assertTrue(any(f.patient_action for f in planned.facts))
+        self.assertTrue(all(f.performed_start is None for f in planned.facts))
+        completed=structured_extraction(case.records["arr-flu-physician-fulfilled"])
+        self.assertTrue(all(f.status=="completed" and not f.patient_action for f in completed.facts))
+
+    def test_explicit_clinical_fields_survive_model_omission(self):
+        src=source(content="The physician reviewed the report.")
+        src.sourcePayload.update(currentAssessment="Cause not yet confirmed",newMedicationOrdered=False)
+        value=result(src);prepared=prepare_extraction(value,src)
+        fields={d.name:d.value for d in prepared.facts[0].details}
+        self.assertEqual(fields['current Assessment'],'Cause not yet confirmed')
+        self.assertEqual(fields['new Medication Ordered'],'false')
+        self.assertFalse(value.facts[0].details,'Raw model answer must remain auditable')
+
+    def test_editorial_absence_claim_uses_exact_source_wording(self):
+        src=source(content="For questions, request the nurse callback through this care record.")
+        value=result(src);value.facts[0].text="Request a nurse callback; the specific action is not stated."
+        self.assertEqual(prepare_extraction(value,src).facts[0].text,src.sourcePayload['content'])
+
+    def test_care_team_responsibility_is_not_a_patient_task(self):
+        src=source(content="The anaesthetist is responsible during anaesthesia; the patient does not operate the pump.")
+        value=result(src);value.facts[0].patient_action=True
+        self.assertFalse(prepare_extraction(value,src).facts[0].patient_action)
+
+    def test_prohibitive_instruction_is_not_a_negated_fact_or_episode_wide_plan(self):
+        text="Do not soak the wound."
+        src=source(content="Home plan:\n" + text)
+        src.sourcePayload["conditionEpisodeId"]="episode-foot-1"
+        row=Fact(fact_type="instruction",activity_type="care",activity_name="Wound care",care_track="foot",
+            phase="treatment",status="active",text=text,evidence_quotes=[text],patient_action=True,
+            responsible_party="patient",responsibility_text=text,is_negated=True,
+            instruction_scope=InstructionScope(kind="unknown",text=text,evidence_quotes=[text]))
+        value=Extraction(document_kind="Discharge instructions",title="Wound care",facts=[row])
+
+        prepared=prepare_extraction(validate_extraction(value,src),src).facts[0]
+
+        self.assertFalse(prepared.is_negated)
+        self.assertEqual(prepared.instruction_scope.kind,"unknown")
+
+    def test_negated_result_remains_negated(self):
+        text="No bone infection was seen."
+        src=source(content=text)
+        row=Fact(fact_type="result",activity_type="test",activity_name="MRI finding",care_track="foot",
+            phase="investigation",status="final",text=text,evidence_quotes=[text],is_negated=True)
+        value=Extraction(document_kind="Report",title="MRI",facts=[row])
+        self.assertTrue(validate_extraction(value,src).facts[0].is_negated)
+
+    def test_shared_booking_message_keeps_clinic_separate_from_sampling(self):
+        case=load_cases()['type1-diabetes']
+        lab=structured_extraction(case.records['arr-t1d-annual-labs-original']).facts[0]
+        clinic=structured_extraction(case.records['arr-t1d-annual-review-original']).facts[0]
+        self.assertEqual(lab.activity_type,'test');self.assertEqual(clinic.activity_type,'contact')
+        self.assertNotEqual(lab.activity_name,clinic.activity_name)
+
+    def test_source_clinical_date_precision_is_preserved_and_invalid_dates_rejected(self):
+        data=source().model_dump()
+        for value in ['2026','2026-09','2026-09-12','2026-09-12T08:00:00Z']:
+            data['clinicalTime']=value
+            self.assertEqual(SourceEnvelope.model_validate(data).clinicalTime,value)
+        for value in ['2026-02-30','2026-09-12T08:00:00','yesterday']:
+            data['clinicalTime']=value
+            with self.assertRaises(ValueError):SourceEnvelope.model_validate(data)
+
+
+class RuntimeTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.store=Store(":memory:");self.extractor=FakeExtractor();self.service=GeneratorService(settings(),self.store,self.extractor)
+    async def asyncTearDown(self): await self.service.close()
+
+    async def test_correction_replaces_only_its_source_and_old_view_is_auditable(self):
+        first=await self.service.ingest(request([source()]))
+        new=source("amended","opaque-next","r1","correct","MRI performed. Amended: finding uncertain.")
+        second=await self.service.ingest(request([new],"d2"))
+        self.assertEqual({f['source_key'] for f in facts(second['pathway'])},{"amended"})
+        self.assertEqual(first['pathway']['version'],1)
+        self.assertEqual(len(self.store.view_history('p')),2)
+
+    async def test_retraction_is_immediate_and_extraction_failure_keeps_other_sources(self):
+        other=source("nursing",content="Dressing changed.").model_copy(deep=True)
+        other.identity.recordId="NURSING-2"
+        await self.service.ingest(request([source(),other]))
+        self.extractor.fail.add("nursing")
+        self.extractor.release=asyncio.Event();self.extractor.entered.clear()
+        withdrawn=source("withdrawn","removed","r1","retract","Wrong-patient report withdrawn.")
+        task=asyncio.create_task(self.service.ingest(request([withdrawn],"d2")))
+        await self.extractor.entered.wait()
+        self.assertIsNone(self.store.latest_view('p'))
+        self.assertNotIn("report",{s.key for s in self.store.current_sources('p')})
+        self.extractor.release.set();updated=await task
+        self.assertFalse(facts(updated['pathway']))
+        self.assertIn("extraction_failed",{i['code'] for i in updated['pathway']['issues']})
+
+    async def test_failed_new_source_does_not_remove_valid_current_source(self):
+        await self.service.ingest(request([source()]))
+        second=source('bad').model_copy(deep=True);second.identity.recordId='new-record'
+        self.extractor.fail.add('bad')
+        view=(await self.service.ingest(request([second],'d2')))['pathway']
+        self.assertEqual({f['source_key'] for f in facts(view)},{'report'})
+
+    async def test_unverified_scope_is_shown_to_clinician_as_a_record_item(self):
+        self.service.extractor=ScopeWarningExtractor()
+        view=(await self.service.ingest(request([source()])))['pathway']
+        issue=next(item for item in view['issues'] if item['code']=='scope_metadata_unverified')
+        self.assertIn('timing or stage',issue['message'])
+        self.assertEqual({f['source_key'] for f in facts(view)},{'report'})
+
+    async def test_duplicate_delivery_has_no_model_call_or_new_version(self):
+        req=request([source()]);first=await self.service.ingest(req);count=len(self.extractor.calls)
+        second=await self.service.ingest(req)
+        self.assertTrue(second['receipt']['no_op']);self.assertEqual(len(self.extractor.calls),count)
+        self.assertEqual(first['pathway'],second['pathway'])
+
+    async def test_reset_waits_for_running_generation(self):
+        self.extractor.release=asyncio.Event()
+        pending=asyncio.create_task(self.service.ingest(request([source()])))
+        await self.extractor.entered.wait()
+        reset=asyncio.create_task(self.service.reset('p'))
+        await asyncio.sleep(0)
+        self.assertFalse(reset.done())
+        self.extractor.release.set();await pending;await reset
+        self.assertEqual(self.store.revision('p'),0);self.assertIsNone(self.store.latest_view('p'))
+
+    async def test_unmapped_patient_is_not_extracted(self):
+        req=request([source()]);req.patient_bindings=[]
+        view=(await self.service.ingest(req))['pathway']
+        self.assertEqual(self.extractor.calls,[]);self.assertFalse(facts(view))
+        self.assertIn('unmapped_patient',{i['code'] for i in view['issues']})
+
+
+class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.store=Store(':memory:');self.extractor=Extractor(settings(),self.store)
+        await self.extractor.client.close()
+    async def asyncTearDown(self):
+        await self.extractor.close();self.store.close()
+
+    def fake_client(self,parse):
+        async def close():pass
+        self.extractor.client=SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)),close=close)
+
+    def response(self,extraction):
+        return SimpleNamespace(model='gpt-6.1-sol',usage=SimpleNamespace(model_dump=lambda:{'prompt_tokens':100,'completion_tokens':20}),
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=extraction))])
+
+    async def test_concurrent_duplicate_extractions_share_one_provider_call(self):
+        calls=[]
+        async def parse(**kwargs):
+            calls.append(kwargs);await asyncio.sleep(0);return self.response(result(source()))
+        self.fake_client(parse)
+        values=await asyncio.gather(*(self.extractor.extract(source()) for _ in range(5)))
+        self.assertEqual(len(calls),1);self.assertEqual(len(self.store.get_calls()),1)
+        self.assertTrue((await self.extractor.extract(source()))[1]['cache_hit'])
+
+    async def test_failed_evidence_retries_without_caching_unverified_claim(self):
+        calls=[]
+        async def parse(**kwargs):
+            calls.append(kwargs);value=result(source())
+            if len(calls)==1:value.facts[0].evidence_quotes=['Unsupported source statement']
+            return self.response(value)
+        self.fake_client(parse)
+        value,_=await self.extractor.extract(source())
+        self.assertEqual(len(calls),2)
+        self.assertEqual([r['status'] for r in self.store.get_calls()],['failed','completed'])
+        self.assertNotIn('Unsupported',str(self.store.get_cached(self.extractor.cache_key(source()))))
+
+    async def test_shutdown_cancels_inflight_work_before_closing_store(self):
+        entered=asyncio.Event();never=asyncio.Event()
+        async def parse(**kwargs):entered.set();await never.wait()
+        self.fake_client(parse)
+        task=asyncio.create_task(self.extractor.extract(source()))
+        await entered.wait();await self.extractor.close()
+        with self.assertRaises(asyncio.CancelledError):await task
+        self.assertEqual(self.store.get_calls()[0]['status'],'cancelled')
+        self.assertIsNone(self.store.get_cached(self.extractor.cache_key(source())))
+
+
+if __name__=="__main__":unittest.main()

@@ -1,0 +1,658 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-flu-run-007",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-primary-care-adult-influenza-a-001/flu-run-007"
+  },
+  "type": "collection",
+  "timestamp": "2026-02-10T10:22:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FLU-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Marja Lehtinen",
+            "given": [
+              "Marja"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1984-07-02",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-flu-follow-up-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "VR",
+          "display": "Telephone"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "type": [
+          {
+            "text": "Planned nurse follow-up call"
+          }
+        ],
+        "period": {
+          "start": "2026-02-10T10:15:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-health-centre-telephone-service",
+              "display": "Health centre telephone service"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-health-centre-telephone-service",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Health centre telephone service",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-flu-007-follow-up",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-FLU-SRC-007"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Nurse follow-up telephone note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "date": "2026-02-10T10:20:00+02:00",
+        "description": "Finnish public health centre",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "UGxhbm5lZCBudXJzZSBmb2xsb3ctdXAgY2FsbCBjb21wbGV0ZWQgb24gMTAgRmVicnVhcnkgMjAyNi4KVGhlIHBhdGllbnQgcmVwb3J0cyB0aGF0IGZldmVyIHJlc29sdmVkIG9uIDYgRmVicnVhcnkuIEhlciBlbmVyZ3kgaXMgcmV0dXJuaW5nOyBhIG1pbGQgZHJ5IGNvdWdoIHJlbWFpbnMgYnV0IGlzIGltcHJvdmluZy4KU2hlIGRlbmllcyBmZXZlciByZWN1cnJlbmNlLCBzaG9ydG5lc3Mgb2YgYnJlYXRoLCBjaGVzdCBwYWluLCBjb25mdXNpb24sIGFuZCBkaWZmaWN1bHR5IGRyaW5raW5nLgpUaGUgbnVyc2UgcmV2aWV3ZWQgdGhlIHJlc3VsdCBhbmQgcHJpb3IgcGxhbiB3aXRoIHRoZSBwYXRpZW50IGFuZCBkaXNjdXNzZWQgdGhlIHJlY292ZXJ5IHdpdGggdGhlIHBoeXNpY2lhbi4gVGhlIHBoeXNpY2lhbiByZWNvcmRzIHRoZSBhY3V0ZSBpbmZsdWVuemEgZXBpc29kZSBhcyByZXNvbHZlZDsgbm8gZnVydGhlciBhcHBvaW50bWVudCBpcyBhcnJhbmdlZC4KVGhlIHBhdGllbnQgaXMgcmVtaW5kZWQgdG8gY29udGFjdCB0aGUgaGVhbHRoIGNlbnRyZSBpZiBzeW1wdG9tcyB3b3JzZW4gb3IgcmV0dXJuLg==",
+              "title": "Nurse follow-up telephone note",
+              "creation": "2026-02-10T10:20:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-flu-follow-up-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Registered nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-follow-up-recovery-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-10T10:15:00+02:00",
+        "valueString": "Fever resolved on 6 February; energy returning; mild dry cough remains but is improving.",
+        "code": {
+          "text": "Patient-reported recovery at follow-up"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-cd22b914cf2cfd229c1848e2f34e043877797bf7d712156e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-follow-up-recovery-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-follow-up-screen-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-10T10:15:00+02:00",
+        "valueString": "No fever recurrence, shortness of breath, chest pain, confusion, or difficulty drinking reported.",
+        "code": {
+          "text": "Patient-reported warning symptom screen at follow-up"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a93576b4b71a5621de367cc9af95a3334d95f3c51a14b28f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-follow-up-screen-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-syn-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "code": {
+          "text": "Influenza A, laboratory-confirmed"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-720c97eeb322813a28722c1e50767c73c43326a5b2991064",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-syn-flu-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-005-physician-result-note"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "careplan-flu-home-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "title": "Home care and safety-net plan for the documented influenza episode",
+        "description": "Physician decision after individual review: symptoms began on 1 February and were improving on illness day 4; the patient was stable for home care. No antiviral medicine was prescribed. No antibiotic was prescribed; no bacterial complication was identified in the current assessment.",
+        "period": {
+          "start": "2026-02-04T12:25:00+02:00",
+          "end": "2026-02-10T10:15:00+02:00"
+        },
+        "activity": [
+          {
+            "detail": {
+              "status": "unknown",
+              "description": "Rest, fluids, and non-specific symptom relief as discussed with the clinician; no product or dose is recorded.",
+              "statusReason": {
+                "text": "Advice was documented; the record does not establish whether it was followed or whether the conditional action was needed."
+              }
+            }
+          },
+          {
+            "detail": {
+              "status": "unknown",
+              "description": "Contact the health centre for worsening general condition, new breathing difficulty, or symptoms that worsen or return after improving.",
+              "statusReason": {
+                "text": "Advice was documented; the record does not establish whether it was followed or whether the conditional action was needed."
+              }
+            }
+          },
+          {
+            "detail": {
+              "status": "completed",
+              "description": "A nurse follow-up call was arranged for 10 February 2026."
+            }
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "note": [
+          {
+            "text": "antiviral: not prescribed after individual physician review"
+          },
+          {
+            "text": "antibiotic: not prescribed; no bacterial complication recorded"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-cad4b9509152ecfd653c9263c7d41541a93103be032c3c5f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/careplan-flu-home-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-005-physician-result-note"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-flu-follow-up-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2026-02-10T10:15:00+02:00",
+        "payload": [
+          {
+            "contentString": "The nurse reviewed the result and prior plan with the patient and discussed the recovery with the physician. The patient was reminded to contact the health centre if symptoms worsen or return."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-41bc8d39007338e4550b07f2af6f33413c5cac2470f3cd23",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-flu-follow-up-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "careplan-flu-closure-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "title": "Follow-up disposition",
+        "description": "The physician records the acute influenza episode as resolved; no further appointment is arranged.",
+        "period": {
+          "start": "2026-02-10T10:15:00+02:00"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-18e36a2f44bb42015133b3068dcfe9190bb4048f9848457c",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/careplan-flu-closure-001"
+          }
+        ],
+        "recorded": "2026-02-10T10:22:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-007-follow-up"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

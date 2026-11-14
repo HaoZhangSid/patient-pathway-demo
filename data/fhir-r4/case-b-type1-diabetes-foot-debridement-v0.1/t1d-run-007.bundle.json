@@ -1,0 +1,496 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-007",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-007"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T13:20:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-emergency-2025-10-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER",
+          "display": "Emergency"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital emergency department"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05T13:05:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-regional-public-hospital-emergency-entrance-e-gr",
+              "display": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-regional-public-hospital-emergency-entrance-e-gr",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-006-emergency-assessment",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-006"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Emergency department physician note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T13:05:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IEVtZXJnZW5jeSBkZXBhcnRtZW50IHBoeXNpY2lhbiBub3RlLgpPYnNlcnZhdGlvbnM6IE9uIGFycml2YWwsIHRlbXBlcmF0dXJlIHdhcyAzNy4yIEMsIHB1bHNlIDkyIHBlciBtaW51dGUsIHJlc3BpcmF0b3J5IHJhdGUgMTggcGVyIG1pbnV0ZSwgYmxvb2QgcHJlc3N1cmUgMTM4LzgyIG1tSGcgYW5kIG94eWdlbiBzYXR1cmF0aW9uIDk4IHBlcmNlbnQgb24gcm9vbSBhaXIuCkFzc2Vzc21lbnQ6IFRoZSBwYXRpZW50IHdhcyBoYWVtb2R5bmFtaWNhbGx5IHN0YWJsZSBhbmQgbm8gc2Vwc2lzIGRpYWdub3NpcyB3YXMgcmVjb3JkZWQuCkFsbGVyZ2llczogVGhlIHBhdGllbnQgcmVwb3J0ZWQgbm8ga25vd24gbWVkaWNhdGlvbiBhbGxlcmdpZXMsIGFuZCB0aGUgY2xpbmljaWFuIHJlY29yZGVkIHRoZSBhbGxlcmd5IHN0YXR1cyBhcyBwYXRpZW50LXJlcG9ydGVkLgpBc3Nlc3NtZW50OiBUaGUgZW1lcmdlbmN5IHBoeXNpY2lhbiBkb2N1bWVudGVkIGEgbG9jYWxpemVkIGxlZnQgcGxhbnRhci1mb290IGluZmVjdGlvbiBhbmQgcmVxdWVzdGVkIHN1cmdpY2FsIGZvb3QtdGVhbSByZXZpZXcu",
+              "title": "Emergency department physician note",
+              "creation": "2025-10-05T13:05:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-emergency-2025-10-05"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Emergency physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-006-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T13:05:00+03:00",
+        "valueString": "On arrival, temperature was 37.2 C, pulse 92 per minute, respiratory rate 18 per minute, blood pressure 138/82 mmHg and oxygen saturation 98 percent on room air.",
+        "code": {
+          "text": "On arrival, temperature was 37.2 C, pulse 92 per minute, respiratory rate 18 per minute, blood pressure 138/82 mmHg and oxygen saturation 98 percent on room air."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ceda3fc1d2f4c31e752882817a01886ec70d64579903dd34",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-006-01"
+          }
+        ],
+        "recorded": "2025-10-05T13:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-006-emergency-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-006-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T13:05:00+03:00",
+        "valueString": "The patient was haemodynamically stable and no sepsis diagnosis was recorded.",
+        "code": {
+          "text": "Recorded clinical or care finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-5d7a9fedb57635984aa46567fc117776d7fce116d5d869e5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-006-02"
+          }
+        ],
+        "recorded": "2025-10-05T13:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-006-emergency-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "AllergyIntolerance",
+        "id": "proj-assert-t1d-006-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/allergyintolerance-verification",
+              "code": "unconfirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-10-05T13:05:00+03:00",
+        "note": [
+          {
+            "text": "Patient-reported absence of known medication allergies; not a negative allergy-test result."
+          }
+        ],
+        "code": {
+          "text": "No known medication allergies reported"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        },
+        "patient": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-6bdbe1aa3e8701fe411b4619992da6b042342b4104c32791",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "AllergyIntolerance/proj-assert-t1d-006-03"
+          }
+        ],
+        "recorded": "2025-10-05T13:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-006-emergency-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-foot-infection",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-10-05T10:05:00+03:00",
+        "code": {
+          "text": "Localized left plantar-foot infection"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-79f5bbb08692a06f1284d9d923796f4f4953ecbf79b56724",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-foot-infection"
+          }
+        ],
+        "recorded": "2025-10-05T13:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-006-emergency-assessment"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

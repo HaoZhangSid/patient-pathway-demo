@@ -1,0 +1,656 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-014",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-014"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T18:40:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-e1d8c14cf0ce1e65c341a31d0a05fdd52ba50e0e9c9b3ec7",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-012-preoperative-assessment",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-012"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Preoperative and anaesthesia assessment"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T18:30:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFByZW9wZXJhdGl2ZSBhbmQgYW5hZXN0aGVzaWEgYXNzZXNzbWVudC4KQ29uc2VudCBhbmQgcGxhbjogVGhlIHBhdGllbnQgY29uc2VudGVkIHRvIG9wZXJhdGl2ZSBkcmFpbmFnZSBhbmQgZGVicmlkZW1lbnQgdW5kZXIgZ2VuZXJhbCBhbmFlc3RoZXNpYS4KRGlhYmV0ZXMgbWFuYWdlbWVudDogVGhlIGFuYWVzdGhlc2lhIG5vdGUgYXNzaWducyBwZXJpb3BlcmF0aXZlIGdsdWNvc2UgbW9uaXRvcmluZyBhbmQgaW5zdWxpbiBtYW5hZ2VtZW50IHRvIHRoZSBhbmFlc3RoZXNpYSBhbmQgZGlhYmV0ZXMgdGVhbXMgdW5kZXIgYSBzZXBhcmF0ZSBjaGFydGVkIG9yZGVyLgpQbGFuOiBUaGUgZGlhYmV0ZXMgYW5kIGFuYWVzdGhlc2lhIHRlYW1zIHdpbGwgY29uZmlybSB0aGUgaW5kaXZpZHVhbCBwdW1wIG9yZGVyIGJlZm9yZSB0aGVhdHJlLCBhbmQgdGhlIGFuYWVzdGhlc2lhIHRlYW0gd2lsbCByZWNvcmQgZ2x1Y29zZSBtZWFzdXJlbWVudHMgYW5kIGluc3VsaW4gZGVsaXZlcnkuClByZXBhcmF0aW9uOiBGb3IgdGhlIHBsYW5uZWQgcHJvY2VkdXJlIHRvbW9ycm93IG1vcm5pbmcsIG5vIHNvbGlkIGZvb2QgaXMgYWxsb3dlZCBmcm9tIG1pZG5pZ2h0IGFuZCBjbGVhciB3YXRlciBpcyBhbGxvd2VkIHVudGlsIDA3OjMwIHVuZGVyIHRoZSBhbmFlc3RoZXRpc3QncyBpbnN0cnVjdGlvbnMuCkNvbW11bmljYXRpb246IFRoZSB3YXJkIG51cnNlIHJldmlld2VkIHRoZSBmYXN0aW5nIHRpbWVzIGFuZCB0aGUgcGxhbiBmb3Igc3RhZmYgdG8gbWFuYWdlIGluc3VsaW4gYW5kIGdsdWNvc2UgbW9uaXRvcmluZyB3aXRoIHRoZSBwYXRpZW50IHRoYXQgZXZlbmluZy4gVGhlIHBhdGllbnQgd2FzIHRvbGQgdG8gYXNrIHRoZSB3YXJkIG51cnNlIGFib3V0IHVuY2xlYXIgaW5zdHJ1Y3Rpb25zOyB0aGUgZXhhY3QgdGhlYXRyZSB0cmFuc2ZlciB0aW1lIHdhcyBub3QgeWV0IHJlY29yZGVkLgpUcmFuc2ZlciBpbnN0cnVjdGlvbnM6IFRoZSB3YXJkIG51cnNlIHRvbGQgdGhlIHBhdGllbnQgdG8gcmVtYWluIG9uIHRoZSB3YXJkIGZvciB0aGVhdHJlIHRyYW5zZmVyOyBzdGFmZiB3b3VsZCBlc2NvcnQgaGVyIHdoZW4gdGhlIHRoZWF0cmUgd2FzIHJlYWR5IGFuZCBjb25maXJtIHRoZSBmYXN0aW5nIGFuZCBkaWFiZXRlcyBhcnJhbmdlbWVudHMgYmVmb3JlIGxlYXZpbmcuIE5vIGluZGVwZW5kZW50IHRyYXZlbCBvciBzZWxmLWNoZWNrLWluIHdhcyByZXF1aXJlZC4=",
+              "title": "Preoperative and anaesthesia assessment",
+              "creation": "2025-10-05T18:30:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Anaesthetist"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "proj-assert-t1d-012-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2025-10-05T18:30:00+03:00",
+        "payload": [
+          {
+            "contentString": "The patient consented to operative drainage and debridement under general anaesthesia."
+          }
+        ],
+        "note": [
+          {
+            "text": "The patient consented to operative drainage and debridement under general anaesthesia."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "sender": {
+          "display": "Anaesthetist"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-9f19a7fdea889dca2f1dbfdedcee4e99207d23d6a007436d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/proj-assert-t1d-012-01"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-012-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "The anaesthesia note assigns perioperative glucose monitoring and insulin management to the anaesthesia and diabetes teams under a separate charted order.",
+        "created": "2025-10-05T18:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-d44e2212aa6b33d5046ce31a2c0979f7605008aee5ba9e40",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-012-02"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-012-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "The diabetes and anaesthesia teams will confirm the individual pump order before theatre, and the anaesthesia team will record glucose measurements and insulin delivery.",
+        "created": "2025-10-05T18:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-70d4b508fbd418603b91b748227bbe64351ae80e9b127992",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-012-03"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-012-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.",
+        "created": "2025-10-05T18:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c939882b793808b4abc04e2ac7dce8a45e530d1fc1266a38",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-012-04"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "proj-assert-t1d-012-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2025-10-05T18:30:00+03:00",
+        "payload": [
+          {
+            "contentString": "The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "sender": {
+          "display": "Ward nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-06aff6e5c6179980617871e2edb0cabe7c538b56b7001a0f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/proj-assert-t1d-012-05"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-012-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T18:30:00+03:00",
+        "payload": [
+          {
+            "contentString": "The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "sender": {
+          "display": "Anaesthetist"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-19bea307021e879494138006a7d460b69cb0c7133f91aca7",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-012-logistics-01"
+          }
+        ],
+        "recorded": "2025-10-05T18:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-012-preoperative-assessment"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

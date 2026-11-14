@@ -1,0 +1,38 @@
+from __future__ import annotations
+
+import os
+from dataclasses import dataclass
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class Settings:
+    api_base_url: str
+    api_key: str
+    model: str
+    database: Path
+    max_concurrency: int = 3
+    api_timeout: float = 300
+
+    @classmethod
+    def load(cls, path: Path | None = None):
+        values = {}
+        config = path or ROOT / ".env.local"
+        if config.exists():
+            for line in config.read_text(encoding="utf-8").splitlines():
+                if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+                    key, value = line.split("=", 1)
+                    values[key.strip()] = value.strip().strip('"').strip("'")
+        values.update({k: v for k, v in os.environ.items() if k.startswith("PATHWAY_")})
+        database = Path(values.get("PATHWAY_DATABASE", ".runtime/pathway.sqlite3"))
+        if not database.is_absolute():
+            database = ROOT / database
+        return cls(values.get("PATHWAY_API_BASE_URL", ""), values.get("PATHWAY_API_KEY", ""),
+                   values.get("PATHWAY_MODEL", "gpt-6.1-sol"), database,
+                   max(1, min(8, int(values.get("PATHWAY_MAX_CONCURRENCY", "3")))),
+                   float(values.get("PATHWAY_API_TIMEOUT", "300")))
+
+    def redact(self, value: str) -> str:
+        return value.replace(self.api_key, "[redacted]") if self.api_key else value

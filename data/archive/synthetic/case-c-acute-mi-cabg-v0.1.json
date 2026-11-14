@@ -1,0 +1,2080 @@
+{
+  "fixtureFormatVersion": "0.1",
+  "internalMetadata": {
+    "format": "application_specific_synthetic_case_fixture",
+    "clinicalRecordsArray": "demoReviewedClinicalProjections",
+    "userFacingNotice": "none",
+    "fhirR4Conformance": "not_claimed_or_validated",
+    "clinicalValidation": "not_performed",
+    "demoReviewActorType": "simulated_demo_workflow; no real clinician reviewed this fixture",
+    "candidateAssertionAuthoring": "Manually authored synthetic fixture; no extraction model ran."
+  },
+  "dataset": {
+    "dataOrigin": "synthetic",
+    "scenarioId": "fi-public-mi-nstemi-cabg-001",
+    "version": "0.1.0-draft",
+    "status": "draft_pending_clinical_and_terminology_review",
+    "patientId": "syn-patient-mi-001",
+    "dataOriginAppliesToContainedRecords": true,
+    "contentHashAlgorithm": "SHA-256 over the exact UTF-8 sourceRecord.content string",
+    "createdFrom": "Fictional scenario authored for this prototype; no real patient record was used or adapted.",
+    "jurisdiction": "Finland",
+    "careContext": "Generic Finnish public healthcare; a public tertiary-care service description is used as one reference for the cardiac surgery route, not as a national protocol.",
+    "locale": "en-FI",
+    "timezone": "Europe/Helsinki",
+    "clinicalReviewStatus": "pending",
+    "terminologyReviewStatus": "pending"
+  },
+  "patient": {
+    "resourceType": "Patient",
+    "id": "syn-patient-mi-001",
+    "dataOrigin": "synthetic",
+    "identifier": [
+      {
+        "system": "https://example.invalid/identifiers/synthetic-patient",
+        "value": "SYN-MI-001",
+        "use": "usual"
+      }
+    ],
+    "name": [
+      {
+        "use": "usual",
+        "text": "Mikko Laine",
+        "given": [
+          "Mikko"
+        ],
+        "family": "Laine"
+      }
+    ],
+    "gender": "male",
+    "birthDate": "1957-09-23",
+    "communication": [
+      {
+        "language": {
+          "coding": [
+            {
+              "system": "urn:ietf:bcp:47",
+              "code": "fi-FI",
+              "display": "Finnish"
+            }
+          ],
+          "text": "Finnish"
+        },
+        "preferred": true
+      }
+    ],
+    "syntheticBackground": {
+      "livingSituation": "Lives with a partner in an apartment building; was independent in daily activities before becoming ill.",
+      "relevantHistory": [
+        "Hypertension",
+        "Dyslipidemia"
+      ],
+      "reportedMedication": [
+        {
+          "text": "Antihypertensive medication; exact product and dosage details are not included in this case.",
+          "status": "reported_by_patient",
+          "codingReviewStatus": "pending"
+        }
+      ],
+      "reportedAllergies": {
+        "text": "The patient reports no known medication allergies.",
+        "assertionType": "patient_reported"
+      },
+      "smokingHistory": "Former smoker; the year of quitting and cumulative exposure are not recorded in this case."
+    },
+    "meta": {
+      "tag": [
+        {
+          "system": "https://example.invalid/codes/data-origin",
+          "code": "synthetic",
+          "display": "Synthetic demo data"
+        }
+      ]
+    }
+  },
+  "scenario": {
+    "conditionText": "Acute non-ST-elevation myocardial infarction; a Heart Team-recorded CABG decision and cardiac rehabilitation.",
+    "episodeType": "first_recorded_episode",
+    "ageAtPresentationYears": 67,
+    "careRoute": [
+      "emergency_department",
+      "cardiology_inpatient",
+      "coronary_angiography",
+      "heart_team_decision",
+      "cardiac_surgery",
+      "postoperative_cardiac_critical_care",
+      "cardiac_surgery_ward",
+      "discharge",
+      "cardiac_rehabilitation"
+    ],
+    "icuIncluded": true,
+    "microbiologicalPathogen": "not_applicable",
+    "decisionOwner": "heart_team_clinician_record",
+    "selectedCourseIsNotAUniversalProtocol": true,
+    "clinicalCode": {
+      "text": "Acute myocardial infarction without ST-segment elevation (NSTEMI)",
+      "codingStatus": "pending_authoritative_verification",
+      "codingSystem": null,
+      "code": null,
+      "version": null
+    }
+  },
+  "conditionEpisode": {
+    "id": "episode-syn-mi-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-mi-001",
+    "conditionId": "condition-syn-mi-001",
+    "episodeType": "first_recorded_episode",
+    "start": "2025-03-03",
+    "end": null,
+    "encounterIds": [
+      "enc-mi-emergency-001",
+      "enc-mi-cardiology-001",
+      "enc-mi-surgery-001",
+      "enc-mi-rehab-001"
+    ],
+    "initialStatus": "active",
+    "finalStatus": "active",
+    "resolutionEvidence": [],
+    "startStatus": "Symptoms began about one hour before the 3 March emergency note; the exact onset time is not known."
+  },
+  "condition": {
+    "resourceType": "Condition",
+    "id": "condition-syn-mi-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-mi-001",
+    "subject": "Patient/syn-patient-mi-001",
+    "code": {
+      "text": "Acute myocardial infarction without ST-segment elevation (NSTEMI)",
+      "codingStatus": "pending_authoritative_verification",
+      "coding": []
+    },
+    "verificationHistory": [
+      {
+        "status": "provisional",
+        "effectiveAt": "2025-03-03",
+        "sourceRecordId": "doc-mi-001-emergency"
+      },
+      {
+        "status": "confirmed",
+        "effectiveAt": "2025-03-03",
+        "sourceRecordId": "doc-mi-002-cardiology"
+      }
+    ],
+    "clinicalStatusHistory": [
+      {
+        "status": "active",
+        "effectiveAt": "2025-03-03"
+      }
+    ]
+  },
+  "encounters": [
+    {
+      "id": "enc-mi-emergency-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "type": "Emergency assessment",
+      "class": "emergency",
+      "start": "2025-03-03",
+      "end": "2025-03-03",
+      "status": "finished",
+      "organizationContext": "Emergency Department",
+      "periodPrecision": "The source records the encounter date or dates but does not provide exact start or end times."
+    },
+    {
+      "id": "enc-mi-cardiology-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "type": "Cardiology inpatient care",
+      "class": "inpatient",
+      "start": "2025-03-03",
+      "end": "2025-03-07",
+      "status": "finished",
+      "organizationContext": "Cardiology Department",
+      "periodPrecision": "The source records the encounter date or dates but does not provide exact start or end times."
+    },
+    {
+      "id": "enc-mi-surgery-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "type": "Cardiac surgery and postoperative inpatient care",
+      "class": "inpatient",
+      "start": "2025-03-07",
+      "end": "2025-03-15",
+      "periodPrecision": "The source records give the dates of the inpatient stay but not exact admission or discharge times.",
+      "status": "finished",
+      "organizationContext": "Cardiac Surgery Unit"
+    },
+    {
+      "id": "enc-mi-rehab-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "type": "Cardiac rehabilitation assessment",
+      "class": "outpatient",
+      "start": "2025-04-02",
+      "end": "2025-04-02",
+      "status": "finished",
+      "organizationContext": "Cardiac Rehabilitation Service",
+      "periodPrecision": "The source records the encounter date or dates but does not provide exact start or end times."
+    }
+  ],
+  "sourceRecords": [
+    {
+      "id": "doc-mi-001-emergency",
+      "sourceRecordId": "SYN-MI-SRC-001",
+      "ingestionEventId": "ingest-mi-run-001",
+      "encounterId": "enc-mi-emergency-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Emergency physician note",
+      "authorRole": "Emergency physician",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-03T08:14:00+02:00",
+      "receivedAt": "2025-03-03T08:18:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Reason for presentation: Pressure-like chest discomfort and sweating. Symptoms began at rest about one hour ago and radiate to the left arm.\nAssessment: Acute coronary syndrome is suspected. The diagnosis is provisional at this stage.\nPlan: ECG, cardiac biomarkers, and urgent cardiology assessment. The patient remains under observation.",
+      "contentHash": "25d28cbac5c464e6c1a89b686c62ec4b1e6dc46c44deff167ec2eda66d8b592c"
+    },
+    {
+      "id": "doc-mi-002-cardiology",
+      "sourceRecordId": "SYN-MI-SRC-002",
+      "ingestionEventId": "ingest-mi-run-002",
+      "encounterId": "enc-mi-cardiology-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Cardiologist's assessment",
+      "authorRole": "Cardiologist",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-03T13:20:00+02:00",
+      "receivedAt": "2025-03-03T13:35:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Investigations: The ECG shows ST-segment depression. Cardiac biomarker levels have increased on serial measurements.\nAssessment: The findings are consistent with non-ST-elevation myocardial infarction (NSTEMI). The cardiologist confirms the diagnosis based on the clinical assessment and investigations.\nPlan: Continue care on the cardiology inpatient ward. Coronary angiography is planned for the following day.",
+      "contentHash": "cd4919fcd110f01bb48879ce40c5c965faa0921a61a8d2c77c248aa63b1fb9d0"
+    },
+    {
+      "id": "doc-mi-003-angiography",
+      "sourceRecordId": "SYN-MI-SRC-003",
+      "ingestionEventId": "ingest-mi-run-003",
+      "encounterId": "enc-mi-cardiology-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Coronary angiography",
+      "authorRole": "Cardiologist",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-04T09:15:00+02:00",
+      "receivedAt": "2025-03-04T09:25:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Procedure date: 4 March 2025.\nProcedure: Coronary angiography.\nReport: The study shows extensive coronary artery disease with stenoses in multiple vessels. The findings and images are forwarded to the Heart Team for review.\nFollow-up plan: Revascularization options will be discussed at a separate Heart Team meeting.",
+      "contentHash": "73d26c66feb21084641a948a921005e015c04cd735168c9c7a62b34ca39856ff"
+    },
+    {
+      "id": "doc-mi-004-heart-team",
+      "sourceRecordId": "SYN-MI-SRC-004",
+      "ingestionEventId": "ingest-mi-run-003",
+      "encounterId": "enc-mi-cardiology-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Heart Team decision note",
+      "authorRole": "Heart Team clinician",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-04T15:10:00+02:00",
+      "receivedAt": "2025-03-04T15:25:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Heart Team assessment: The angiographic findings were reviewed jointly by cardiology and cardiac surgery.\nDecision: The team selects coronary artery bypass graft surgery (CABG) for this patient. The decision and planned follow-up care were discussed with the patient. A surgical request was entered. The operation date will be arranged by the cardiac surgery unit.",
+      "contentHash": "82e3f1b9ab3ca242279455245e75f9ca12468e648f28d3826474f0ddff97b4c1"
+    },
+    {
+      "id": "doc-mi-005-operation",
+      "sourceRecordId": "SYN-MI-SRC-005",
+      "ingestionEventId": "ingest-mi-run-004",
+      "encounterId": "enc-mi-surgery-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Cardiac surgery operative and postoperative monitoring note",
+      "authorRole": "Cardiac surgeon",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-07T13:45:00+02:00",
+      "receivedAt": "2025-03-07T13:52:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Procedure date: 7 March 2025.\nProcedure: Coronary artery bypass graft surgery (CABG) was performed as planned.\nPostoperative monitoring: The patient was transferred to a cardiac surgery intensive care unit after the operation. The exact transfer time is not recorded.",
+      "contentHash": "5df749b7bbea8a84c7c57d6c6d1bb1e43aa86c9100308f1924bffe4dff42d4c3"
+    },
+    {
+      "id": "doc-mi-006-discharge",
+      "sourceRecordId": "SYN-MI-SRC-006",
+      "ingestionEventId": "ingest-mi-run-004",
+      "encounterId": "enc-mi-surgery-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Discharge summary",
+      "authorRole": "Cardiac surgeon",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-03-15T12:05:00+02:00",
+      "receivedAt": "2025-03-15T12:40:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Inpatient stay: After CABG on 7 March, the patient was monitored in a cardiac surgery intensive care unit and later transferred to a cardiac surgery ward for recovery. The exact transfer date and time are not recorded in this summary.\nDischarge: The patient was discharged home on 15 March 2025. The exact time is not recorded in this summary. Written home-care instructions were provided at discharge.\nFollow-up: Cardiology follow-up and referral to cardiac rehabilitation will be arranged according to the follow-up plan.\nInstructions: The patient was told whom to contact if their condition worsens or if problems occur with the surgical wound.",
+      "contentHash": "155e8bf61da65532e0063d093a8d1910dfdcc0d0446f1186fc484701faddf458"
+    },
+    {
+      "id": "doc-mi-007-rehabilitation",
+      "sourceRecordId": "SYN-MI-SRC-007",
+      "ingestionEventId": "ingest-mi-run-005",
+      "encounterId": "enc-mi-rehab-001",
+      "conditionEpisodeId": "episode-syn-mi-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "documentType": "Initial cardiac rehabilitation assessment",
+      "authorRole": "Cardiac rehabilitation nurse",
+      "organizationContext": "Finnish public hospital; no specific organization is named.",
+      "language": "en",
+      "authoredAt": "2025-04-02T10:00:00+03:00",
+      "receivedAt": "2025-04-02T10:05:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Visit: The patient attended an initial cardiac rehabilitation assessment. Daily functioning, symptoms, and rehabilitation goals were discussed.\nPlan: Rehabilitation visits will continue according to the agreed plan. A cardiology follow-up visit is still planned.",
+      "contentHash": "267ab0bc713e9cc40dca8954fc7d750055244cd7cbbf7339c12ad87ffc94d3a2"
+    }
+  ],
+  "inputEvents": [
+    {
+      "eventId": "mi-run-001",
+      "ingestionEventId": "ingest-mi-run-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "receivedAt": "2025-03-03T08:22:00+02:00",
+      "sourceRecordIds": [
+        "doc-mi-001-emergency"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-mi-suspected-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "suspected",
+          "fact": "Acute coronary syndrome is suspected; the diagnosis is provisional.",
+          "candidateValue": {
+            "text": "Acute coronary syndrome is suspected; the diagnosis is provisional."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-001-emergency"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-001-emergency",
+              "sourceRecordId": "SYN-MI-SRC-001",
+              "section": null,
+              "quote": "Assessment: Acute coronary syndrome is suspected. The diagnosis is provisional at this stage."
+            }
+          ],
+          "evidence": [
+            "doc-mi-001-emergency#Arvio"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "provisional",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        }
+      ]
+    },
+    {
+      "eventId": "mi-run-002",
+      "ingestionEventId": "ingest-mi-run-002",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "receivedAt": "2025-03-03T13:40:00+02:00",
+      "sourceRecordIds": [
+        "doc-mi-002-cardiology"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-mi-confirmed-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "confirmed",
+          "fact": "Non-ST-elevation myocardial infarction (NSTEMI), confirmed by the cardiologist.",
+          "candidateValue": {
+            "text": "Non-ST-elevation myocardial infarction (NSTEMI), confirmed by the cardiologist."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-002-cardiology"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-002-cardiology",
+              "sourceRecordId": "SYN-MI-SRC-002",
+              "section": null,
+              "quote": "Assessment: The findings are consistent with non-ST-elevation myocardial infarction (NSTEMI). The cardiologist confirms the diagnosis based on the clinical assessment and investigations."
+            }
+          ],
+          "evidence": [
+            "doc-mi-002-cardiology#Arvio"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        }
+      ]
+    },
+    {
+      "eventId": "mi-run-003",
+      "ingestionEventId": "ingest-mi-run-003",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "receivedAt": "2025-03-04T15:35:00+02:00",
+      "sourceRecordIds": [
+        "doc-mi-003-angiography",
+        "doc-mi-004-heart-team"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-mi-angio-001",
+          "candidateResourceType": "Procedure",
+          "assertionType": "completed",
+          "fact": "Coronary angiography completed; the report describes stenoses in multiple vessels.",
+          "candidateValue": {
+            "text": "Coronary angiography completed; the report describes stenoses in multiple vessels."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-003-angiography"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-003-angiography",
+              "sourceRecordId": "SYN-MI-SRC-003",
+              "section": null,
+              "quote": "Report: The study shows extensive coronary artery disease with stenoses in multiple vessels. The findings and images are forwarded to the Heart Team for review."
+            }
+          ],
+          "evidence": [
+            "doc-mi-003-angiography#Lausunto"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        },
+        {
+          "assertionId": "assert-mi-cabg-decision-001",
+          "candidateResourceType": "ServiceRequest",
+          "assertionType": "planned",
+          "fact": "The Heart Team selected CABG for this patient and entered a surgical request.",
+          "candidateValue": {
+            "text": "The Heart Team selected CABG for this patient and entered a surgical request."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-004-heart-team"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-004-heart-team",
+              "sourceRecordId": "SYN-MI-SRC-004",
+              "section": null,
+              "quote": "Decision: The team selects coronary artery bypass graft surgery (CABG) for this patient. The decision and planned follow-up care were discussed with the patient. A surgical request was entered. The operation date will be arranged by the cardiac surgery unit."
+            }
+          ],
+          "evidence": [
+            "doc-mi-004-heart-team#Decision"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        }
+      ]
+    },
+    {
+      "eventId": "mi-run-004",
+      "ingestionEventId": "ingest-mi-run-004",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "receivedAt": "2025-03-15T12:50:00+02:00",
+      "sourceRecordIds": [
+        "doc-mi-005-operation",
+        "doc-mi-006-discharge"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-mi-cabg-completed-001",
+          "candidateResourceType": "Procedure",
+          "assertionType": "observed",
+          "fact": "CABG bypass surgery was performed.",
+          "candidateValue": {
+            "text": "CABG bypass surgery was performed."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-005-operation"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-005-operation",
+              "sourceRecordId": "SYN-MI-SRC-005",
+              "section": null,
+              "quote": "Procedure: Coronary artery bypass graft surgery (CABG) was performed as planned."
+            }
+          ],
+          "evidence": [
+            "doc-mi-005-operation#Toimenpide"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        },
+        {
+          "assertionId": "assert-mi-discharge-plan-001",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "fact": "Cardiology follow-up and cardiac rehabilitation are included in the documented follow-up plan.",
+          "candidateValue": {
+            "text": "Cardiology follow-up and cardiac rehabilitation are included in the documented follow-up plan."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-006-discharge"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-006-discharge",
+              "sourceRecordId": "SYN-MI-SRC-006",
+              "section": null,
+              "quote": "Follow-up: Cardiology follow-up and referral to cardiac rehabilitation will be arranged according to the follow-up plan."
+            }
+          ],
+          "evidence": [
+            "doc-mi-006-discharge#Jatko"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        }
+      ]
+    },
+    {
+      "eventId": "mi-run-005",
+      "ingestionEventId": "ingest-mi-run-005",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-mi-001",
+      "receivedAt": "2025-04-02T10:05:00+03:00",
+      "sourceRecordIds": [
+        "doc-mi-007-rehabilitation"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-mi-rehab-attended-001",
+          "candidateResourceType": "Appointment",
+          "assertionType": "observed",
+          "fact": "The patient attended an initial cardiac rehabilitation assessment.",
+          "candidateValue": {
+            "text": "The patient attended an initial cardiac rehabilitation assessment."
+          },
+          "sourceDocumentIds": [
+            "doc-mi-007-rehabilitation"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-mi-007-rehabilitation",
+              "sourceRecordId": "SYN-MI-SRC-007",
+              "section": null,
+              "quote": "Visit: The patient attended an initial cardiac rehabilitation assessment. Daily functioning, symptoms, and rehabilitation goals were discussed."
+            }
+          ],
+          "evidence": [
+            "doc-mi-007-rehabilitation#Visit"
+          ],
+          "sourceStatementStatus": "supported_by_exact_source_quote",
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewState": "needs_review",
+          "reviewOutcome": "pending"
+        }
+      ]
+    }
+  ],
+  "demoReviewedClinicalProjections": [
+    {
+      "resourceType": "Condition",
+      "id": "condition-syn-mi-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "patientId": "syn-patient-mi-001",
+      "subject": "Patient/syn-patient-mi-001",
+      "code": {
+        "text": "Acute myocardial infarction without ST-segment elevation (NSTEMI)",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "clinicalStatus": "active",
+      "verificationStatus": "confirmed",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-002",
+          "sourceDocumentId": "doc-mi-002-cardiology",
+          "section": "Assessment",
+          "quote": "Assessment: The findings are consistent with non-ST-elevation myocardial infarction (NSTEMI). The cardiologist confirms the diagnosis based on the clinical assessment and investigations."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "id": "report-mi-diagnostic-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Emergency ECG and cardiac biomarker assessment",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-cardiology-001",
+      "conclusion": "According to the cardiologist's assessment, the overall findings are consistent with NSTEMI.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-002",
+          "sourceDocumentId": "doc-mi-002-cardiology",
+          "section": "Investigations",
+          "quote": "The ECG shows ST-segment depression. Cardiac biomarker levels have increased on serial measurements."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "Procedure",
+      "id": "proc-mi-angio-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "code": {
+        "text": "Coronary angiography",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-cardiology-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-003",
+          "sourceDocumentId": "doc-mi-003-angiography",
+          "section": "Report",
+          "quote": "Report: The study shows extensive coronary artery disease with stenoses in multiple vessels. The findings and images are forwarded to the Heart Team for review."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "performedDateTime": "2025-03-04"
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-mi-cabg-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "code": {
+        "text": "Coronary artery bypass graft surgery (CABG)",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-cardiology-001",
+      "authoredOn": "2025-03-04",
+      "requesterRole": "Heart team clinician",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-004",
+          "sourceDocumentId": "doc-mi-004-heart-team",
+          "section": "Decision",
+          "quote": "Decision: The team selects coronary artery bypass graft surgery (CABG) for this patient. The decision and planned follow-up care were discussed with the patient. A surgical request was entered. The operation date will be arranged by the cardiac surgery unit."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "authoredOnPrecision": "The Heart Team decision and request are recorded on 4 March; the exact request-entry time is not available."
+    },
+    {
+      "resourceType": "Procedure",
+      "id": "proc-mi-cabg-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "code": {
+        "text": "Coronary artery bypass graft surgery (CABG)",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-surgery-001",
+      "basedOn": [
+        "ServiceRequest/request-mi-cabg-001"
+      ],
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-005",
+          "sourceDocumentId": "doc-mi-005-operation",
+          "section": "Procedure",
+          "quote": "Procedure: Coronary artery bypass graft surgery (CABG) was performed as planned."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "performedDateTime": "2025-03-07"
+    },
+    {
+      "resourceType": "CarePlan",
+      "id": "careplan-mi-discharge-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "intent": "plan",
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-surgery-001",
+      "description": "Home-care instructions, cardiology follow-up, and referral to cardiac rehabilitation.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-006",
+          "sourceDocumentId": "doc-mi-006-discharge",
+          "section": "Follow-up",
+          "quote": "Follow-up: Cardiology follow-up and referral to cardiac rehabilitation will be arranged according to the follow-up plan."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "Appointment",
+      "id": "appointment-mi-rehab-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "fulfilled",
+      "serviceType": {
+        "text": "Initial cardiac rehabilitation assessment"
+      },
+      "subject": "Patient/syn-patient-mi-001",
+      "encounter": "Encounter/enc-mi-rehab-001",
+      "start": "2025-04-02",
+      "end": "2025-04-02",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-MI-SRC-007",
+          "sourceDocumentId": "doc-mi-007-rehabilitation",
+          "section": "Visit",
+          "quote": "Visit: The patient attended an initial cardiac rehabilitation assessment. Daily functioning, symptoms, and rehabilitation goals were discussed."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "timingPrecision": "Attendance is documented on 2 April 2025; exact appointment times are not recorded."
+    }
+  ],
+  "pathwayTemplate": {
+    "templateId": "template-mi-cabg-fi-001",
+    "version": "0.1-draft",
+    "dataOrigin": "synthetic",
+    "jurisdiction": "Finland",
+    "language": "en",
+    "applicability": {
+      "condition": "Acute myocardial infarction without ST elevation with a clinician-recorded CABG decision",
+      "setting": "Generic Finnish public healthcare",
+      "populationNotes": "This selected course is a procedural boundary case; it is not a rule that NSTEMI patients receive CABG."
+    },
+    "triggerRules": [
+      "A clinician record raises a suspected acute coronary syndrome; keep the pathway provisional until diagnosis is recorded.",
+      "Show a coronary procedure decision only when the treating team explicitly records it.",
+      "Create the CABG step from the clinician-recorded Heart Team decision and order; the generator must not select CABG.",
+      "Keep hospital transfer, operation, postoperative recovery, discharge and rehabilitation as distinct linked steps.",
+      "Rehabilitation attendance does not by itself close an ongoing cardiovascular care pathway."
+    ],
+    "effectivePeriodStatus": "not_set_pending_qualified_review",
+    "careContext": "Emergency-to-cardiology-to-cardiac-surgery route in generic Finnish public healthcare.",
+    "clinicalReviewState": "pending_qualified_review",
+    "stepDefinitions": [
+      {
+        "templateStepId": "emergency-assessment",
+        "type": "assessment",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "diagnostic-evaluation",
+        "type": "test",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "diagnosis",
+        "type": "diagnosis",
+        "required": true,
+        "patientExplanationRequired": true,
+        "confirmationRequiresClinicianRecord": true
+      },
+      {
+        "templateStepId": "coronary-angiography",
+        "type": "procedure",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "heart-team-decision",
+        "type": "care_decision",
+        "required": true,
+        "patientExplanationRequired": true,
+        "decisionSource": "recorded_heart_team_decision"
+      },
+      {
+        "templateStepId": "cabg-surgery",
+        "type": "procedure",
+        "required": true,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_recorded_service_request"
+      },
+      {
+        "templateStepId": "postoperative-care-and-discharge",
+        "type": "discharge",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "cardiac-rehab-assessment",
+        "type": "rehabilitation",
+        "required": true,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_recorded_discharge_plan"
+      }
+    ],
+    "generationRules": [
+      "Do not confirm a diagnosis from a single test; follow the clinician-recorded assessment.",
+      "Do not choose PCI, CABG or medical treatment from general guidelines or source values.",
+      "A requested or planned procedure is not complete until an operation report records it.",
+      "Keep the pathway active after discharge and a first rehabilitation assessment."
+    ],
+    "knowledgeReferences": [
+      {
+        "templateStepId": "emergency-assessment",
+        "knowledgeId": "knowledge-mi-assessment-fi"
+      },
+      {
+        "templateStepId": "diagnosis",
+        "knowledgeId": "knowledge-mi-diagnosis-fi"
+      },
+      {
+        "templateStepId": "heart-team-decision",
+        "knowledgeId": "knowledge-mi-decision-fi"
+      },
+      {
+        "templateStepId": "cardiac-rehab-assessment",
+        "knowledgeId": "knowledge-mi-rehab-fi"
+      }
+    ],
+    "sourceEvidence": [
+      "guideline-mi-professional-fi",
+      "guideline-mi-patient-fi"
+    ]
+  },
+  "expectedPathway": {
+    "pathwayId": "pathway-syn-mi-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-mi-001",
+    "episodeIds": [
+      "episode-syn-mi-001"
+    ],
+    "relatedConditionIds": [
+      "condition-syn-mi-001"
+    ],
+    "templateId": "template-mi-cabg-fi-001",
+    "templateVersion": "0.1-draft",
+    "scope": "condition_episode",
+    "startPeriod": {
+      "start": "2025-03-03"
+    },
+    "endPeriod": null,
+    "status": "active",
+    "closureReason": null,
+    "generationRunId": "mi-run-005",
+    "rulesVersion": "pathway-reconciliation/0.1-draft",
+    "version": 5,
+    "lastReconciledAt": "2025-04-02T10:05:00+03:00",
+    "reviewedBy": {
+      "role": "Simulated demo workflow",
+      "reviewId": "review-mi-005",
+      "reviewedAt": "2025-04-02T10:05:00+03:00",
+      "approvalScope": "synthetic_demo_workflow_only",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    "visibilityPolicy": "project_demo_view",
+    "finalStatus": "active",
+    "finalClosureReason": null,
+    "nodeIds": [
+      "pathnode-mi-emergency-assessment",
+      "pathnode-mi-diagnostic-evaluation",
+      "pathnode-mi-diagnosis",
+      "pathnode-mi-coronary-angiography",
+      "pathnode-mi-heart-team-decision",
+      "pathnode-mi-cabg-surgery",
+      "pathnode-mi-postoperative-care-and-discharge",
+      "pathnode-mi-cardiac-rehab-assessment"
+    ],
+    "relationshipIds": [
+      "edge-mi-001",
+      "edge-mi-002",
+      "edge-mi-003",
+      "edge-mi-004",
+      "edge-mi-005",
+      "edge-mi-006",
+      "edge-mi-007"
+    ],
+    "relationships": [
+      {
+        "relationshipId": "edge-mi-001",
+        "type": "precedes",
+        "fromTemplateStepId": "emergency-assessment",
+        "toTemplateStepId": "diagnostic-evaluation"
+      },
+      {
+        "relationshipId": "edge-mi-002",
+        "type": "precedes",
+        "fromTemplateStepId": "diagnostic-evaluation",
+        "toTemplateStepId": "diagnosis"
+      },
+      {
+        "relationshipId": "edge-mi-003",
+        "type": "precedes",
+        "fromTemplateStepId": "diagnosis",
+        "toTemplateStepId": "coronary-angiography"
+      },
+      {
+        "relationshipId": "edge-mi-004",
+        "type": "precedes",
+        "fromTemplateStepId": "coronary-angiography",
+        "toTemplateStepId": "heart-team-decision"
+      },
+      {
+        "relationshipId": "edge-mi-005",
+        "type": "precedes",
+        "fromTemplateStepId": "heart-team-decision",
+        "toTemplateStepId": "cabg-surgery"
+      },
+      {
+        "relationshipId": "edge-mi-006",
+        "type": "precedes",
+        "fromTemplateStepId": "cabg-surgery",
+        "toTemplateStepId": "postoperative-care-and-discharge"
+      },
+      {
+        "relationshipId": "edge-mi-007",
+        "type": "precedes",
+        "fromTemplateStepId": "postoperative-care-and-discharge",
+        "toTemplateStepId": "cardiac-rehab-assessment"
+      }
+    ],
+    "nodes": [
+      {
+        "nodeId": "pathnode-mi-emergency-assessment",
+        "templateStepId": "emergency-assessment",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "assessment",
+        "title": "Emergency assessment",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-03"
+        },
+        "position": 1,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-mi-emergency-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-001"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-001-emergency"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-001-emergency"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-001"
+        ],
+        "actualPeriodStatus": "The emergency assessment is documented on 3 March; exact encounter times are not available."
+      },
+      {
+        "nodeId": "pathnode-mi-diagnostic-evaluation",
+        "templateStepId": "diagnostic-evaluation",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "ECG and cardiac biomarkers",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-03"
+        },
+        "position": 2,
+        "connections": [
+          "pathnode-mi-emergency-assessment"
+        ],
+        "referenceRefs": [
+          "DiagnosticReport/report-mi-diagnostic-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-001"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-002-cardiology"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-001-emergency",
+          "doc-mi-002-cardiology"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-002"
+        ],
+        "actualPeriodStatus": "The source records the date of the ECG and cardiac biomarker review; exact test and review times are not available."
+      },
+      {
+        "nodeId": "pathnode-mi-diagnosis",
+        "templateStepId": "diagnosis",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "diagnosis",
+        "title": "NSTEMI diagnosis",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-03"
+        },
+        "position": 3,
+        "connections": [
+          "pathnode-mi-diagnostic-evaluation"
+        ],
+        "referenceRefs": [
+          "Condition/condition-syn-mi-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-002"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-002-cardiology"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-002-cardiology"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-003"
+        ],
+        "actualPeriodStatus": "The source records the diagnosis date but does not establish the exact time when the diagnosis was made."
+      },
+      {
+        "nodeId": "pathnode-mi-coronary-angiography",
+        "templateStepId": "coronary-angiography",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "procedure",
+        "title": "Coronary angiography",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-04"
+        },
+        "position": 4,
+        "connections": [
+          "pathnode-mi-diagnosis"
+        ],
+        "referenceRefs": [
+          "Procedure/proc-mi-angio-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-003"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-003-angiography"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-003-angiography"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-004"
+        ],
+        "actualPeriodStatus": "The source records the procedure date but not its start or end time."
+      },
+      {
+        "nodeId": "pathnode-mi-heart-team-decision",
+        "templateStepId": "heart-team-decision",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "care_decision",
+        "title": "Heart Team CABG decision",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-04"
+        },
+        "position": 5,
+        "connections": [
+          "pathnode-mi-coronary-angiography"
+        ],
+        "referenceRefs": [
+          "ServiceRequest/request-mi-cabg-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-003"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-004-heart-team"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-004-heart-team"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-005"
+        ],
+        "actualPeriodStatus": "The source records the decision date; the exact meeting time is not available."
+      },
+      {
+        "nodeId": "pathnode-mi-cabg-surgery",
+        "templateStepId": "cabg-surgery",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "procedure",
+        "title": "Coronary artery bypass graft surgery",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-07"
+        },
+        "position": 6,
+        "connections": [
+          "pathnode-mi-heart-team-decision"
+        ],
+        "referenceRefs": [
+          "Procedure/proc-mi-cabg-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-004"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-005-operation"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-005-operation"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-006"
+        ],
+        "actualPeriodStatus": "The operative note records the procedure date but not its start or end time."
+      },
+      {
+        "nodeId": "pathnode-mi-postoperative-care-and-discharge",
+        "templateStepId": "postoperative-care-and-discharge",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "discharge",
+        "title": "Post-operative monitoring, recovery and discharge",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-07",
+          "end": "2025-03-15"
+        },
+        "actualPeriodStatus": "The source records give the dates of the postoperative stay and discharge, but not exact times.",
+        "position": 7,
+        "connections": [
+          "pathnode-mi-cabg-surgery"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-mi-surgery-001",
+          "CarePlan/careplan-mi-discharge-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-004"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-006-discharge"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-005-operation",
+          "doc-mi-006-discharge"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-007"
+        ]
+      },
+      {
+        "nodeId": "pathnode-mi-cardiac-rehab-assessment",
+        "templateStepId": "cardiac-rehab-assessment",
+        "pathwayId": "pathway-syn-mi-001",
+        "nodeKind": "actual",
+        "nodeType": "rehabilitation",
+        "title": "Initial cardiac rehabilitation assessment",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-04-02"
+        },
+        "position": 8,
+        "connections": [
+          "pathnode-mi-postoperative-care-and-discharge"
+        ],
+        "referenceRefs": [
+          "Appointment/appointment-mi-rehab-001",
+          "CarePlan/careplan-mi-discharge-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "mi-run-005"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-mi-007-rehabilitation"
+          }
+        ],
+        "sourceReferences": [
+          "doc-mi-006-discharge",
+          "doc-mi-007-rehabilitation"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-mi-008"
+        ],
+        "actualPeriodStatus": "The patient attended the assessment on 2 April; the exact appointment times are not recorded."
+      }
+    ],
+    "evidenceRelations": [
+      {
+        "relationId": "evidence-mi-001",
+        "subjectNodeId": "pathnode-mi-emergency-assessment",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-001-emergency"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-002",
+        "subjectNodeId": "pathnode-mi-diagnostic-evaluation",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-001-emergency",
+          "doc-mi-002-cardiology"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-003",
+        "subjectNodeId": "pathnode-mi-diagnosis",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-002-cardiology"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-004",
+        "subjectNodeId": "pathnode-mi-coronary-angiography",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-003-angiography"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-005",
+        "subjectNodeId": "pathnode-mi-heart-team-decision",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-004-heart-team"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-006",
+        "subjectNodeId": "pathnode-mi-cabg-surgery",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-005-operation"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-007",
+        "subjectNodeId": "pathnode-mi-postoperative-care-and-discharge",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-005-operation",
+          "doc-mi-006-discharge"
+        ]
+      },
+      {
+        "relationId": "evidence-mi-008",
+        "subjectNodeId": "pathnode-mi-cardiac-rehab-assessment",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-mi-006-discharge",
+          "doc-mi-007-rehabilitation"
+        ]
+      }
+    ],
+    "knowledgeReferences": [
+      {
+        "knowledgeId": "knowledge-mi-assessment-fi",
+        "sourceId": "guideline-mi-patient-fi",
+        "nodeId": "pathnode-mi-emergency-assessment",
+        "url": "https://www.kaypahoito.fi/khp00135",
+        "sourceSection": "Treatment options",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-mi-diagnosis-fi",
+        "sourceId": "guideline-mi-professional-fi",
+        "nodeId": "pathnode-mi-diagnosis",
+        "url": "https://www.kaypahoito.fi/hoi50130",
+        "sourceSection": "Provisional diagnosis and diagnostic work-up",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-mi-decision-fi",
+        "sourceId": "guideline-mi-patient-fi",
+        "nodeId": "pathnode-mi-heart-team-decision",
+        "url": "https://www.kaypahoito.fi/khp00135",
+        "sourceSection": "Treatment options",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-mi-rehab-fi",
+        "sourceId": "guideline-mi-patient-fi",
+        "nodeId": "pathnode-mi-cardiac-rehab-assessment",
+        "url": "https://www.kaypahoito.fi/khp00135",
+        "sourceSection": "Follow-up and rehabilitation",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      }
+    ],
+    "patientFacingTexts": [
+      {
+        "nodeId": "pathnode-mi-emergency-assessment",
+        "text": "The emergency department assessed the cause of your chest discomfort and your condition.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-diagnostic-evaluation",
+        "text": "The ECG and blood tests were reviewed together with a cardiologist.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-diagnosis",
+        "text": "The cardiologist documented the myocardial infarction diagnosis based on the investigations.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-coronary-angiography",
+        "text": "A test called coronary angiography was used to look at the blood vessels supplying your heart.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-heart-team-decision",
+        "text": "The Heart Team reviewed the findings and recorded its decision to use bypass surgery (CABG). The decision was discussed with you.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-cabg-surgery",
+        "text": "The bypass surgery included in the documented plan was performed.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-postoperative-care-and-discharge",
+        "text": "After your bypass operation, you were monitored in a cardiac surgery intensive care unit and later moved to a ward to recover. Your team recorded follow-up instructions when you left hospital.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-mi-cardiac-rehab-assessment",
+        "text": "Daily functioning was assessed in cardiac rehabilitation, and follow-up was discussed.",
+        "language": "en"
+      }
+    ],
+    "sourceReferences": [
+      "doc-mi-001-emergency",
+      "doc-mi-002-cardiology",
+      "doc-mi-003-angiography",
+      "doc-mi-004-heart-team",
+      "doc-mi-005-operation",
+      "doc-mi-006-discharge",
+      "doc-mi-007-rehabilitation"
+    ],
+    "savedVersions": [
+      {
+        "versionId": "pathway-syn-mi-001-v1",
+        "version": 1,
+        "basedOnEventId": "mi-run-001",
+        "proposedAt": "2025-03-03T08:22:00+02:00",
+        "savedAt": "2025-03-03T08:30:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-mi-emergency-assessment",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnostic-evaluation",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-mi-001-v2",
+        "version": 2,
+        "basedOnEventId": "mi-run-002",
+        "proposedAt": "2025-03-03T13:40:00+02:00",
+        "savedAt": "2025-03-03T13:50:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-mi-emergency-assessment",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnostic-evaluation",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnosis",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-mi-001-v3",
+        "version": 3,
+        "basedOnEventId": "mi-run-003",
+        "proposedAt": "2025-03-04T15:35:00+02:00",
+        "savedAt": "2025-03-04T15:40:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-mi-emergency-assessment",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnostic-evaluation",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnosis",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-coronary-angiography",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-heart-team-decision",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-mi-001-v4",
+        "version": 4,
+        "basedOnEventId": "mi-run-004",
+        "proposedAt": "2025-03-15T12:50:00+02:00",
+        "savedAt": "2025-03-15T13:00:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-mi-emergency-assessment",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnostic-evaluation",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnosis",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-coronary-angiography",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-heart-team-decision",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-cabg-surgery",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-postoperative-care-and-discharge",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-mi-001-v5",
+        "version": 5,
+        "basedOnEventId": "mi-run-005",
+        "proposedAt": "2025-04-02T09:25:00+03:00",
+        "savedAt": "2025-04-02T10:05:00+03:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-mi-emergency-assessment",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnostic-evaluation",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-diagnosis",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-coronary-angiography",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-heart-team-decision",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-cabg-surgery",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-postoperative-care-and-discharge",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-mi-cardiac-rehab-assessment",
+            "status": "completed"
+          }
+        ]
+      }
+    ],
+    "patientFacingTextLanguage": "en"
+  },
+  "expectedDemoReviewOutcomes": [
+    {
+      "eventId": "mi-run-001",
+      "decision": "approve_provisional_assessment",
+      "note": "The diagnosis remains provisional.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "emergency-assessment",
+          "diagnostic-evaluation"
+        ],
+        "diagnosisStatus": "provisional",
+        "mustRemain": [
+          "diagnosis awaiting confirmation",
+          "CABG absent until explicit clinical decision"
+        ],
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "mi-run-002",
+      "decision": "approve_recorded_diagnosis",
+      "note": "The NSTEMI diagnosis documented by the cardiologist is accepted for display.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "diagnostic-evaluation",
+          "diagnosis"
+        ],
+        "diagnosisStatus": "confirmed_by_cardiologist_record",
+        "evidenceSourceRecordIds": [
+          "doc-mi-002-cardiology"
+        ],
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "mi-run-003",
+      "decision": "approve_recorded_cabg_decision",
+      "note": "The CABG decision is displayed because it was documented by the Heart Team.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "coronary-angiography",
+          "heart-team-decision"
+        ],
+        "cabgDecisionSource": "doc-mi-004-heart-team",
+        "cabgDecisionRecordedBy": "heart_team_clinician",
+        "generatorMustNotChooseProcedure": true,
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "mi-run-004",
+      "decision": "approve_recorded_procedure_and_discharge",
+      "note": "The operation and discharge follow-up plan are linked to their source records.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "cabg-surgery",
+          "postoperative-care-and-discharge"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "cardiac-rehab-assessment"
+        ],
+        "evidenceSourceRecordIds": [
+          "doc-mi-005-operation",
+          "doc-mi-006-discharge"
+        ],
+        "pathwayStatus": "active",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "mi-run-005",
+      "decision": "approve_rehabilitation_attendance",
+      "note": "The rehabilitation visit updates the pathway; the ongoing pathway remains active.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "cardiac-rehab-assessment"
+        ],
+        "pathwayStatus": "active",
+        "closureRule": "A rehabilitation assessment does not close the continuing post-infarction care pathway.",
+        "reviewRequired": true
+      }
+    }
+  ],
+  "demoReviewOutcomesAreNotClinicalValidation": true,
+  "workflowReviewTrail": [
+    {
+      "reviewId": "review-mi-001",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-03-03T08:30:00+02:00",
+      "eventId": "mi-run-001",
+      "decision": "approve_provisional_assessment",
+      "reviewedChanges": [
+        {
+          "templateStepId": "emergency-assessment",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnostic-evaluation",
+          "result": "accepted_with_source_evidence"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-mi-001-v1",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow",
+      "note": "The diagnosis remains provisional."
+    },
+    {
+      "reviewId": "review-mi-002",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-03-03T13:50:00+02:00",
+      "eventId": "mi-run-002",
+      "decision": "approve_recorded_diagnosis",
+      "reviewedChanges": [
+        {
+          "templateStepId": "emergency-assessment",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnostic-evaluation",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnosis",
+          "result": "accepted_with_source_evidence"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-mi-001-v2",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow",
+      "note": "The NSTEMI diagnosis documented by the cardiologist is accepted for display."
+    },
+    {
+      "reviewId": "review-mi-003",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-03-04T15:40:00+02:00",
+      "eventId": "mi-run-003",
+      "decision": "approve_recorded_cabg_decision",
+      "reviewedChanges": [
+        {
+          "templateStepId": "emergency-assessment",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnostic-evaluation",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnosis",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "coronary-angiography",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "heart-team-decision",
+          "result": "accepted_with_source_evidence"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-mi-001-v3",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow",
+      "note": "The CABG decision is displayed because it was documented by the Heart Team."
+    },
+    {
+      "reviewId": "review-mi-004",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-03-15T13:00:00+02:00",
+      "eventId": "mi-run-004",
+      "decision": "approve_recorded_procedure_and_discharge",
+      "reviewedChanges": [
+        {
+          "templateStepId": "emergency-assessment",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnostic-evaluation",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnosis",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "coronary-angiography",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "heart-team-decision",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "cabg-surgery",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "postoperative-care-and-discharge",
+          "result": "accepted_with_source_evidence"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-mi-001-v4",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow",
+      "note": "The operation and discharge follow-up plan are linked to their source records."
+    },
+    {
+      "reviewId": "review-mi-005",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-04-02T10:05:00+03:00",
+      "eventId": "mi-run-005",
+      "decision": "approve_rehabilitation_attendance",
+      "reviewedChanges": [
+        {
+          "templateStepId": "emergency-assessment",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnostic-evaluation",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "diagnosis",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "coronary-angiography",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "heart-team-decision",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "cabg-surgery",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "postoperative-care-and-discharge",
+          "result": "accepted_with_source_evidence"
+        },
+        {
+          "templateStepId": "cardiac-rehab-assessment",
+          "result": "accepted_with_source_evidence"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-mi-001-v5",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow",
+      "note": "The rehabilitation visit updates the pathway; the ongoing pathway remains active."
+    }
+  ],
+  "knownDataQualityIssues": [
+    {
+      "issueId": "dq-mi-diagnosis-code-001",
+      "type": "coding_unverified",
+      "affectedRecordId": "condition-syn-mi-001",
+      "status": "open",
+      "resolutionRequired": "Verify the Finnish diagnosis code, code system and version against the current Kanta Code Service."
+    },
+    {
+      "issueId": "dq-mi-procedure-code-001",
+      "type": "coding_unverified",
+      "affectedRecordId": "proc-mi-cabg-001",
+      "status": "open",
+      "resolutionRequired": "Verify Finnish procedure terminology for coronary angiography and CABG against an authoritative source."
+    },
+    {
+      "issueId": "dq-mi-case-specific-cabg-001",
+      "type": "clinical_choice_requires_review",
+      "affectedRecordId": "request-mi-cabg-001",
+      "status": "open",
+      "resolutionRequired": "The source explicitly records the Heart Team choice, but its appropriateness and full case-specific indication have not received qualified review."
+    },
+    {
+      "issueId": "dq-mi-postoperative-pathway-001",
+      "type": "clinical_scope_not_complete",
+      "affectedRecordId": "careplan-mi-discharge-001",
+      "status": "documented_not_error",
+      "reason": "This compact fixture covers the decision, operation, inpatient recovery, discharge and first rehabilitation assessment; it is not a full secondary-prevention protocol."
+    },
+    {
+      "issueId": "dq-mi-local-record-style-001",
+      "type": "workflow_context_unverified",
+      "affectedRecordId": "dataset",
+      "status": "open",
+      "resolutionRequired": "Generic Finnish public healthcare wording has not been compared with a named hospital or EHR template."
+    },
+    {
+      "issueId": "dq-mi-biomarker-detail-001",
+      "type": "clinical_source_detail_missing",
+      "affectedRecordId": "doc-mi-002-cardiology",
+      "status": "open",
+      "resolutionRequired": "The note reports increased cardiac biomarker levels on serial measurements but does not name the biomarker or provide values. Do not infer troponin values or that a reference limit was exceeded without source evidence."
+    }
+  ],
+  "replayTests": [
+    {
+      "testKind": "idempotency_fixture_expectation",
+      "replayEventId": "mi-run-002-replay-001",
+      "replayOfEventId": "mi-run-002",
+      "replayedIngestionEventId": "ingest-mi-run-002-replay-001",
+      "sourceRecordIds": [
+        "doc-mi-002-cardiology"
+      ],
+      "expectedResult": "Reprocessing the same diagnosis input must not create duplicate Condition records or pathway nodes.",
+      "expectedAdditionalClinicalRecords": 0,
+      "expectedAdditionalPathwayNodes": 0,
+      "deduplicationBasis": [
+        "source record ID",
+        "content hash"
+      ],
+      "status": "not_run_generator_not_implemented",
+      "requires": "Run the same source records twice through the implemented generator and compare IDs and evidence links."
+    }
+  ],
+  "clinicalSources": [
+    {
+      "sourceId": "guideline-mi-professional-fi",
+      "title": "Acute coronary syndrome, Current Care Guideline",
+      "displayLanguage": "en",
+      "publisherDisplay": "Current Care Guidelines (Käypä hoito)",
+      "url": "https://www.kaypahoito.fi/hoi50130",
+      "language": "fi-FI",
+      "version": "Updated in August 2026, as stated in the patient version",
+      "use": [
+        "general terminology for assessment of the acute event",
+        "general background on the NSTEMI diagnosis",
+        "topics related to follow-up care and rehabilitation"
+      ],
+      "notes": "The summary states that the provisional diagnosis is based on symptoms and ECG findings; cardiac biomarkers also support the final diagnosis. This source is used for terminology and pathway topics. It does not validate the CABG choice or any other individual treatment decision in this case.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "guideline-mi-patient-fi",
+      "title": "Acute coronary syndrome (myocardial infarction, heart attack), patient version of the Current Care Guideline",
+      "displayLanguage": "en",
+      "publisherDisplay": "Current Care Guidelines (Käypä hoito)",
+      "url": "https://www.kaypahoito.fi/khp00135",
+      "language": "fi-FI",
+      "version": "Published 21 December 2022; guideline updated in August 2026, patient version update in progress",
+      "use": [
+        "review of patient-friendly terminology and general care stages",
+        "description of an individualized treatment option"
+      ],
+      "notes": "The patient version explains that treatment is selected individually and may include medication, angioplasty, or bypass surgery. This is general background, not the rationale for this individual CABG decision.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "health-library-mi-fi",
+      "title": "Acute coronary syndrome, myocardial infarction, and heart attack, Health Library",
+      "displayLanguage": "en",
+      "publisherDisplay": "Health Library (Terveyskirjasto)",
+      "url": "https://www.terveyskirjasto.fi/dlk00086",
+      "language": "fi-FI",
+      "version": "Page content must be checked before clinical approval",
+      "use": [
+        "plain-language terminology",
+        "readability of patient information"
+      ],
+      "notes": "A general-audience background source. It is not used to infer patient-specific investigations or treatment decisions.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "hus-cardiac-surgery-postoperative-care-en",
+      "title": "Cardiac surgery and postoperative care",
+      "displayLanguage": "en",
+      "publisherDisplay": "Helsinki University Hospital (HUS)",
+      "url": "https://www.hus.fi/en/patient/treatments-and-examinations/cardiac-surgery",
+      "supportingUrls": [
+        "https://www.hus.fi/en/patient/hospitals-and-other-units/meilahti-tower-hospital/meilahti-intensive-care-unit-module-m2",
+        "https://www.hus.fi/en/patient/hospitals-and-other-units/meilahti-tower-hospital/cardiac-surgery-ward-m10-meilahti-tower"
+      ],
+      "language": "en",
+      "use": [
+        "One public Finnish tertiary-care example supporting a cardiac surgery intensive-care and ward-recovery route.",
+        "Not a rule for every Finnish hospital or every CABG patient."
+      ],
+      "notes": "HUS lists coronary artery bypass graft surgery among its cardiac operations, identifies its Meilahti ICU Module M2 as caring for patients after cardiac surgery, and describes a separate cardiac surgery ward M10. This supports the plausibility of this fictional route but does not establish a national pathway or monitoring duration.",
+      "accessedAt": "2026-11-04"
+    }
+  ],
+  "reviewChecklist": {
+    "clinicalPlausibility": "checked_for_internal_consistency_and_public_source_terminology; not_clinically_validated",
+    "fhirR4Conformance": "not_claimed_or_validated; application-specific fixture",
+    "diagnosisCode": "pending_kanta_code_service_verification",
+    "procedureCodes": "pending_finnish_terminology_verification",
+    "caseSpecificCABGChoice": "explicitly recorded by the Heart Team; clinical appropriateness review pending",
+    "postoperativeCareRoute": "The fictional course includes cardiac intensive-care monitoring followed by ward recovery, based on one HUS service example; transfer timing is not recorded.",
+    "medicationDetails": "not specified in this compact fixture",
+    "finnishRecordStyle": "generic_public_healthcare_style; not validated against a named provider template",
+    "sourceRecordLineage": "stable fixture IDs and SHA-256 hashes over exact UTF-8 source text",
+    "duplicateReplayTest": "not_run",
+    "pathwayDeltaTest": "not_run"
+  }
+}

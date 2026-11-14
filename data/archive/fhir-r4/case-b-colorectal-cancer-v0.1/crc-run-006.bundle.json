@@ -1,0 +1,117 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-crc-run-006",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-colorectal-cancer-death-001/crc-run-006"
+  },
+  "type": "collection",
+  "timestamp": "2026-04-02T04:05:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-crc-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-CRC-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Leena Korhonen",
+            "given": [
+              "Leena"
+            ],
+            "family": "Korhonen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1952-08-17",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ],
+        "deceasedDateTime": "2026-04-02T03:15:00+03:00"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-crc-006-death-record",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "doc-crc-006-death-record"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Death confirmation record"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-crc-001"
+        },
+        "date": "2026-04-02T04:00:00+03:00",
+        "description": "Physician",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "VGhlIHBhdGllbnQgZGllZCBvbiAyIEFwcmlsIDIwMjYgYXQgMDM6MTUuIFRoZSBkZWF0aCB3YXMgY29uZmlybWVkIGFuZCByZWNvcmRlZCBieSBhIHBoeXNpY2lhbi4gVGhlIGNhdXNlIG9mIGRlYXRoIGlzIG5vdCBzcGVjaWZpZWQgaW4gdGhpcyBwYXRod2F5IGRhdGFzZXQu",
+              "title": "Confirmation of death",
+              "creation": "2026-04-02T04:00:00+03:00"
+            }
+          }
+        ],
+        "author": [
+          {
+            "display": "Physician"
+          }
+        ]
+      }
+    }
+  ]
+}

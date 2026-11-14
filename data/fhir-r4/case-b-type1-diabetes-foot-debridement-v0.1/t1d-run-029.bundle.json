@@ -1,0 +1,493 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-029",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-029"
+  },
+  "type": "collection",
+  "timestamp": "2025-11-13T15:15:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-032-community-wound-summary",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-032"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Community nursing wound-care handover summary"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-11-13T15:00:00+02:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IENvbW11bml0eSBudXJzaW5nIHdvdW5kLWNhcmUgaGFuZG92ZXIgc3VtbWFyeS4KRHJlc3NpbmcgY2FyZTogVGhlIGNvbW11bml0eSBudXJzaW5nIHN1bW1hcnkgcmVjb3JkcyBkYWlseSBzYWxpbmUgY2xlYW5zaW5nIGFuZCBub24tYWRoZXJlbnQgYWJzb3JiZW50IGRyZXNzaW5ncyBmcm9tIDkgdGhyb3VnaCAxOSBPY3RvYmVyLCB0aGVuIHRocmVlIHZpc2l0cyBhIHdlZWsgd2hpbGUgZHJhaW5hZ2UgcmVkdWNlZCwgYW5kIHdlZWtseSByZXZpZXcgZnJvbSA3IE5vdmVtYmVyLiBObyBwdXJ1bGVuY2Ugb3Igc3ByZWFkaW5nIGVyeXRoZW1hIHdhcyByZWNvcmRlZCBkdXJpbmcgdGhlc2UgdmlzaXRzLgpXb3VuZCBwcm9ncmVzc2lvbjogVGhlIG51cnNpbmcgd291bmQgbWVhc3VyZW1lbnRzIHdlcmUgMC41IGJ5IDAuMyBjbSBvbiAyNCBPY3RvYmVyIGFuZCBhIHN1cGVyZmljaWFsIDAuMiBieSAwLjEgY20gYXJlYSBvbiA3IE5vdmVtYmVyLiBUaGUgb2ZmLWxvYWRpbmcgc2hvZSByZW1haW5lZCBpbiB1c2UgcGVuZGluZyB0aGUgaG9zcGl0YWwgd291bmQtY2xpbmljIHJldmlldy4KSGFuZG92ZXI6IFRoZSBjb21tdW5pdHkgbnVyc2Ugc2VudCB0aGUgd291bmQgbWVhc3VyZW1lbnRzIGFuZCBkcmVzc2luZy1jYXJlIHN1bW1hcnkgdG8gdGhlIHdvdW5kIGNsaW5pYyBmb3IgdGhlIDE0IE5vdmVtYmVyIHJldmlldzsgbm8gbmV3IG1lZGljaW5lIG9yIGNoYW5nZSBpbiB3ZWlnaHQtYmVhcmluZyB3YXMgb3JkZXJlZCBieSB0aGUgY29tbXVuaXR5IG51cnNlLgpEb2N1bWVudGVkIHBsYW4gaW1wbGVtZW50YXRpb246IEF0IHRoZSA3IE5vdmVtYmVyIG51cnNpbmcgYXNzZXNzbWVudCB0aGUgd291bmQgd2FzIHN1cGVyZmljaWFsIHdpdGggbWluaW1hbCBkcmFpbmFnZSBhbmQgbm8gaW5jcmVhc2luZyByZWRuZXNzLCBwdXMgb3IgcGFpbi4gVGhlIG51cnNlIGFwcGxpZWQgdGhlIHBoeXNpY2lhbidzIDIwIE9jdG9iZXIgY29uZGl0aW9uYWwgcGxhbiBhbmQgcmVkdWNlZCBjYXJlIHRvIHdlZWtseSByZXZpZXc7IHRoZSBob3NwaXRhbCBhcHBvaW50bWVudCBvbiAxNCBOb3ZlbWJlciB3b3VsZCBwcm92aWRlIHRoYXQgd2VlaydzIHJldmlldy4KQ2FyZS1jb29yZGluYXRpb24gY2xhcmlmaWNhdGlvbjogVGhlIGRhaWx5IGRyZXNzaW5nIHN1bW1hcnkgaW5jbHVkZXMgdGhlIHdvdW5kLWNsaW5pYyBjaGFuZ2VzIG9uIDEwIGFuZCAxNyBPY3RvYmVyOyB0aG9zZSBjbGluaWMgY2hhbmdlcyByZXBsYWNlZCB0aGUgaG9tZSBjaGFuZ2UgZm9yIHRoYXQgZGF5LiBDb21tdW5pdHkgdmlzaXRzIHdlcmUgdGhyZWUgdGltZXMgd2Vla2x5IGZyb20gMjAgT2N0b2JlciB0aHJvdWdoIDUgTm92ZW1iZXIu",
+              "title": "Community nursing wound-care handover summary",
+              "creation": "2025-11-13T15:00:00+02:00"
+            }
+          }
+        ],
+        "author": [
+          {
+            "display": "Community registered nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-032-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-11-13T15:00:00+02:00",
+        "valueString": "The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
+        "code": {
+          "text": "Community nursing wound-care handover summary"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-24063fb9834a4e85feb1682e173d852cebd845b7be66e3d2",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-032-01"
+          }
+        ],
+        "recorded": "2025-11-13T15:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-032-community-wound-summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-032-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-11-13T15:00:00+02:00",
+        "valueString": "The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.",
+        "code": {
+          "text": "Community nursing wound-care handover summary"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-74602207d258d4baf39cf6d68bbec940ad5624b9d4696dde",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-032-02"
+          }
+        ],
+        "recorded": "2025-11-13T15:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-032-community-wound-summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "proj-assert-t1d-032-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2025-11-13T15:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "sender": {
+          "display": "Community registered nurse"
+        },
+        "recipient": [
+          {
+            "display": "Regional public hospital wound clinic"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-f2b34f34cbe119d4f5fc64af545317462dd10c833818e9a0",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/proj-assert-t1d-032-03"
+          }
+        ],
+        "recorded": "2025-11-13T15:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-032-community-wound-summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-032-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-11-13T15:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "sender": {
+          "display": "Community registered nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-0040f1b5ef4f8fb60899e4ff79ef4c9a8e1f0c0fa3b781dd",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-032-logistics-01"
+          }
+        ],
+        "recorded": "2025-11-13T15:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-032-community-wound-summary"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-032-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-11-13T15:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "sender": {
+          "display": "Community registered nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-5453fe1102f586356ac479eef535b380f3d908ab3299e7cc",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-032-logistics-02"
+          }
+        ],
+        "recorded": "2025-11-13T15:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-032-community-wound-summary"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

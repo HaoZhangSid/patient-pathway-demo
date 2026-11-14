@@ -1,0 +1,868 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-030",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-030"
+  },
+  "type": "collection",
+  "timestamp": "2025-11-14T09:15:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-wound-clinic-2025-11-14",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital wound clinic"
+          }
+        ],
+        "period": {
+          "start": "2025-11-14T09:00:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-regional-public-hospital-outpatient-entrance-b-l",
+              "display": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-regional-public-hospital-outpatient-entrance-b-l",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-021-wound-healed",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-021"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Wound-clinic outcome note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-11-14T09:00:00+02:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFdvdW5kLWNsaW5pYyBvdXRjb21lIG5vdGUuCldvdW5kIGFzc2Vzc21lbnQ6IE9uIDE0IE5vdmVtYmVyLCB0aGUgbGVmdCBwbGFudGFyIHdvdW5kIHdhcyBmdWxseSBlcGl0aGVsaWFsaXplZCB3aXRoIG5vIGRyYWluYWdlLgpXb3VuZCBhc3Nlc3NtZW50OiBObyBjbGluaWNhbCBzaWducyBvZiBvbmdvaW5nIHdvdW5kIGluZmVjdGlvbiB3ZXJlIHJlY29yZGVkLgpPdXRjb21lOiBUaGUgd291bmQtY2FyZSB0ZWFtIGRvY3VtZW50ZWQgdGhlIGFjdXRlIGZvb3Qtd291bmQgZXBpc29kZSBhcyByZXNvbHZlZC4KUGxhbjogVGhlIHRlYW0gZW5kZWQgdGhlIHRlbXBvcmFyeSBvZmYtbG9hZGluZyBwbGFuIGFuZCBhcnJhbmdlZCBvbmdvaW5nIGZvb3QtcmlzayBmb2xsb3ctdXAgdGhyb3VnaCB0aGUgZGlhYmV0ZXMgY2xpbmljLgpDb250aW51aW5nLWNhcmUgYm9va2luZzogVGhlIGRpYWJldGVzIGNsaW5pYyBhY2NlcHRlZCBjb250aW51aW5nIHByZXZlbnRpdmUgZm9vdC1yaXNrIGZvbGxvdy11cC4gVGhlIGFubnVhbCBkaWFiZXRlcyBwaHlzaWNpYW4gcmV2aWV3IHdhcyBib29rZWQgZm9yIDUgTWFyY2ggMjAyNiBhdCAwOTowMCBhdCBTcGVjaWFsaXN0IE91dHBhdGllbnQgQ2VudHJlLCBlbnRyYW5jZSBCLCBsZXZlbCAyLCBEaWFiZXRlcyBDbGluaWMgcmVjZXB0aW9uIDMsIHdpdGggYmxvb2QgYW5kIHNwb3QtdXJpbmUgY29sbGVjdGlvbiBhdCAwNzozMCBhdCBTcGVjaWFsaXN0IE91dHBhdGllbnQgQ2VudHJlLCBlbnRyYW5jZSBCLCBncm91bmQtZmxvb3Igc2FtcGxpbmcgcmVjZXB0aW9uLiBBcnJpdmUgdGVuIG1pbnV0ZXMgYmVmb3JlIGVhY2ggYXBwb2ludG1lbnQgd2l0aCBpZGVudGlmaWNhdGlvbiwgdGhlIG1lZGljYXRpb24gbGlzdCBhbmQgbWV0ZXI7IG5vIGZhc3Rpbmcgd2FzIHJlcXVlc3RlZCBmb3IgdGhlc2Ugb3JkZXJlZCB0ZXN0cy4=",
+              "title": "Wound-clinic outcome note",
+              "creation": "2025-11-14T09:00:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-wound-clinic-2025-11-14"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Wound-care nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-017-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "A removable forefoot off-loading device was provided, with use and weight-bearing instructions recorded in the attached discharge plan.",
+        "created": "2025-10-08T13:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1a9333fec6b3ef33e03eb3ec1150c25ddde7a0f87c266e18",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-017-04"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-017-discharge-summary"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-020-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "Off-loading and wound dressings were continued, with a further review arranged for 14 November.",
+        "created": "2025-10-17T10:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-98beaadeee8c19bc07e9a93eee044992ec11bdeee498d07d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-020-04"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-021-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-11-14T09:00:00+02:00",
+        "valueString": "On 14 November, the left plantar wound was fully epithelialized with no drainage.",
+        "code": {
+          "text": "On 14 November, the left plantar wound was fully epithelialized with no drainage."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-11-14"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-21c54750989f3765923c87162bafc0716d058de7e0c9b25b",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-021-01"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-021-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-11-14T09:00:00+02:00",
+        "valueString": "No clinical signs of ongoing wound infection were recorded.",
+        "code": {
+          "text": "No clinical signs of ongoing wound infection were recorded."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-11-14"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-f9fb64e5319868ae7d184aa4bbe6b2ac277cbbf2154d76b5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-021-02"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-021-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "The team ended the temporary off-loading plan and arranged ongoing foot-risk follow-up through the diabetes clinic.",
+        "created": "2025-11-14T09:00:00+02:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-11-14"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-8e65d092a5ddb956039c92b72be9b4c8cde1a98556261363",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-021-04"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-029-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "created": "2025-10-08T12:50:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-03e1a9da19e4024415c7bae28ba885fd162761a7d54fbfda",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-029-01"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-029-discharge-care-instructions"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-029-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "The physiotherapist fitted a removable forefoot off-loading shoe and crutches. Use the shoe whenever standing or walking; limit walking to essential short distances, use heel weight-bearing as demonstrated, and do not walk barefoot. Review loading at the wound clinic before increasing activity.",
+        "created": "2025-10-08T12:50:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-abd5aad74465dd8e164652af39365c9e0762d2dfcd10539f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-029-02"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-029-discharge-care-instructions"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-foot-infection",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "resolved"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-10-05T10:05:00+03:00",
+        "code": {
+          "text": "Resolved left plantar ulcer and soft-tissue infection episode"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-255c633a001b776fdc6585b6f35bede8b168dff09c93fe23",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-foot-infection"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-021-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-11-14T09:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-11-14"
+        },
+        "sender": {
+          "display": "Wound-care nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1c0d1b450dd542672226541c626317f9326ceadaf843e3d0",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-021-logistics-01"
+          }
+        ],
+        "recorded": "2025-11-14T09:15:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-021-wound-healed"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

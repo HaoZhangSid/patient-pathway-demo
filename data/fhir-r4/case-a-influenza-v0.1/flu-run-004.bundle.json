@@ -1,0 +1,596 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-flu-run-004",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-primary-care-adult-influenza-a-001/flu-run-004"
+  },
+  "type": "collection",
+  "timestamp": "2026-02-04T12:04:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FLU-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Marja Lehtinen",
+            "given": [
+              "Marja"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1984-07-02",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-flu-specimen-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Laboratory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "type": [
+          {
+            "text": "Respiratory specimen collection"
+          }
+        ],
+        "period": {
+          "start": "2026-02-04T09:47:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-north-health-centre-main-entrance-a-ground-floor",
+              "display": "North Health Centre, main entrance A, ground-floor reception, sampling reception"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-north-health-centre-main-entrance-a-ground-floor",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "North Health Centre, main entrance A, ground-floor reception, sampling reception",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-flu-004-pcr-report",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-FLU-SRC-004"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Final respiratory-virus PCR report"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "date": "2026-02-04T12:02:00+02:00",
+        "description": "Finnish public clinical microbiology laboratory",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "QW5hbHlzaXM6IFJlc3BpcmF0b3J5LXZpcnVzIFBDUiBwYW5lbCBvbiBuYXNvcGhhcnluZ2VhbCBzZWNyZXRpb24uCkluZmx1ZW56YSBBIFJOQTogRGV0ZWN0ZWQuCkluZmx1ZW56YSBCIFJOQTogTm90IGRldGVjdGVkLgpTQVJTLUNvVi0yIFJOQTogTm90IGRldGVjdGVkLgpSZXBvcnQgc3RhdHVzOiBGaW5hbC4=",
+              "title": "Final respiratory-virus PCR report",
+              "creation": "2026-02-04T12:02:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-flu-specimen-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Clinical microbiology laboratory"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "request-flu-pcr-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "authoredOn": "2026-02-04T09:28:00+02:00",
+        "code": {
+          "text": "Nasopharyngeal PCR panel for influenza A, influenza B, and SARS-CoV-2"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        },
+        "reasonReference": [
+          {
+            "reference": "Condition/condition-syn-flu-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-5b8377ab866234b5abc502ad16878ab2c04b54ce33c574a3",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/request-flu-pcr-001"
+          }
+        ],
+        "recorded": "2026-02-04T12:04:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-004-pcr-report"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-pcr-a-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "text": "laboratory"
+          }
+        ],
+        "effectiveDateTime": "2026-02-04T09:47:00+02:00",
+        "issued": "2026-02-04T12:02:00+02:00",
+        "valueCodeableConcept": {
+          "text": "Detected"
+        },
+        "code": {
+          "text": "Influenza A RNA"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-specimen-001"
+        },
+        "specimen": {
+          "reference": "Specimen/specimen-flu-nasopharyngeal-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-adef39f08c4e2711189f83ec845b4fdb98c7ddaa1129ca57",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-pcr-a-001"
+          }
+        ],
+        "recorded": "2026-02-04T12:04:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-004-pcr-report"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-pcr-b-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "text": "laboratory"
+          }
+        ],
+        "effectiveDateTime": "2026-02-04T09:47:00+02:00",
+        "issued": "2026-02-04T12:02:00+02:00",
+        "valueCodeableConcept": {
+          "text": "Not detected"
+        },
+        "code": {
+          "text": "Influenza B RNA"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-specimen-001"
+        },
+        "specimen": {
+          "reference": "Specimen/specimen-flu-nasopharyngeal-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c4c6b65313ccbf2b4b9253b3030089c542e2e19c539ad21f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-pcr-b-001"
+          }
+        ],
+        "recorded": "2026-02-04T12:04:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-004-pcr-report"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-pcr-sars-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "category": [
+          {
+            "text": "laboratory"
+          }
+        ],
+        "effectiveDateTime": "2026-02-04T09:47:00+02:00",
+        "issued": "2026-02-04T12:02:00+02:00",
+        "valueCodeableConcept": {
+          "text": "Not detected"
+        },
+        "code": {
+          "text": "SARS-CoV-2 RNA"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-specimen-001"
+        },
+        "specimen": {
+          "reference": "Specimen/specimen-flu-nasopharyngeal-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-9608aa7857c49770176018bf444f76deec78a98287beb372",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-pcr-sars-001"
+          }
+        ],
+        "recorded": "2026-02-04T12:04:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-004-pcr-report"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "report-flu-pcr-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:47:00+02:00",
+        "issued": "2026-02-04T12:02:00+02:00",
+        "code": {
+          "text": "Respiratory-virus PCR panel"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-specimen-001"
+        },
+        "result": [
+          {
+            "reference": "Observation/obs-flu-pcr-a-001"
+          },
+          {
+            "reference": "Observation/obs-flu-pcr-b-001"
+          },
+          {
+            "reference": "Observation/obs-flu-pcr-sars-001"
+          }
+        ],
+        "specimen": [
+          {
+            "reference": "Specimen/specimen-flu-nasopharyngeal-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-f307881db7a675f61cc7fa55c47f7ecb5527c2b5a5cfe44a",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "DiagnosticReport/report-flu-pcr-001"
+          }
+        ],
+        "recorded": "2026-02-04T12:04:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-004-pcr-report"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

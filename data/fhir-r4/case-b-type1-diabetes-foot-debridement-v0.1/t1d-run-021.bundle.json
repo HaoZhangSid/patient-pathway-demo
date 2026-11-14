@@ -1,0 +1,1200 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-021",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-021"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-08T12:20:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-217d371d3b2860674efd6be5d9403b234b6e1340c917c911",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-028-iv-administration-chart",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-028"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Inpatient medication administration and stop record"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-08T12:10:00+03:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IElucGF0aWVudCBtZWRpY2F0aW9uIGFkbWluaXN0cmF0aW9uIGFuZCBzdG9wIHJlY29yZC4KQWRtaW5pc3RyYXRpb246IENlZnVyb3hpbWUgMS41IGcgd2FzIGFkbWluaXN0ZXJlZCBpbnRyYXZlbm91c2x5IG9uIDIwMjUtMTAtMDUgYXQgMTg6MDAgdW5kZXIgdGhlIGlucGF0aWVudCBvcmRlcjsgdGhlIHdhcmQgbnVyc2Ugc2lnbmVkIHRoZSBkb3NlIGFzIGdpdmVuLgpBZG1pbmlzdHJhdGlvbjogQ2VmdXJveGltZSAxLjUgZyB3YXMgYWRtaW5pc3RlcmVkIGludHJhdmVub3VzbHkgb24gMjAyNS0xMC0wNiBhdCAwMjowMCB1bmRlciB0aGUgaW5wYXRpZW50IG9yZGVyOyB0aGUgd2FyZCBudXJzZSBzaWduZWQgdGhlIGRvc2UgYXMgZ2l2ZW4uCkFkbWluaXN0cmF0aW9uOiBDZWZ1cm94aW1lIDEuNSBnIHdhcyBhZG1pbmlzdGVyZWQgaW50cmF2ZW5vdXNseSBvbiAyMDI1LTEwLTA2IGF0IDEwOjAwIHVuZGVyIHRoZSBpbnBhdGllbnQgb3JkZXI7IHRoZSB3YXJkIG51cnNlIHNpZ25lZCB0aGUgZG9zZSBhcyBnaXZlbi4KQWRtaW5pc3RyYXRpb246IENlZnVyb3hpbWUgMS41IGcgd2FzIGFkbWluaXN0ZXJlZCBpbnRyYXZlbm91c2x5IG9uIDIwMjUtMTAtMDYgYXQgMTg6MDAgdW5kZXIgdGhlIGlucGF0aWVudCBvcmRlcjsgdGhlIHdhcmQgbnVyc2Ugc2lnbmVkIHRoZSBkb3NlIGFzIGdpdmVuLgpBZG1pbmlzdHJhdGlvbjogQ2VmdXJveGltZSAxLjUgZyB3YXMgYWRtaW5pc3RlcmVkIGludHJhdmVub3VzbHkgb24gMjAyNS0xMC0wNyBhdCAwMjowMCB1bmRlciB0aGUgaW5wYXRpZW50IG9yZGVyOyB0aGUgd2FyZCBudXJzZSBzaWduZWQgdGhlIGRvc2UgYXMgZ2l2ZW4uCkFkbWluaXN0cmF0aW9uOiBDZWZ1cm94aW1lIDEuNSBnIHdhcyBhZG1pbmlzdGVyZWQgaW50cmF2ZW5vdXNseSBvbiAyMDI1LTEwLTA3IGF0IDEwOjAwIHVuZGVyIHRoZSBpbnBhdGllbnQgb3JkZXI7IHRoZSB3YXJkIG51cnNlIHNpZ25lZCB0aGUgZG9zZSBhcyBnaXZlbi4KQWRtaW5pc3RyYXRpb246IENlZnVyb3hpbWUgMS41IGcgd2FzIGFkbWluaXN0ZXJlZCBpbnRyYXZlbm91c2x5IG9uIDIwMjUtMTAtMDcgYXQgMTg6MDAgdW5kZXIgdGhlIGlucGF0aWVudCBvcmRlcjsgdGhlIHdhcmQgbnVyc2Ugc2lnbmVkIHRoZSBkb3NlIGFzIGdpdmVuLgpBZG1pbmlzdHJhdGlvbjogQ2VmdXJveGltZSAxLjUgZyB3YXMgYWRtaW5pc3RlcmVkIGludHJhdmVub3VzbHkgb24gMjAyNS0xMC0wOCBhdCAwMjowMCB1bmRlciB0aGUgaW5wYXRpZW50IG9yZGVyOyB0aGUgd2FyZCBudXJzZSBzaWduZWQgdGhlIGRvc2UgYXMgZ2l2ZW4uCkFkbWluaXN0cmF0aW9uOiBDZWZ1cm94aW1lIDEuNSBnIHdhcyBhZG1pbmlzdGVyZWQgaW50cmF2ZW5vdXNseSBvbiAyMDI1LTEwLTA4IGF0IDEwOjAwIHVuZGVyIHRoZSBpbnBhdGllbnQgb3JkZXI7IHRoZSB3YXJkIG51cnNlIHNpZ25lZCB0aGUgZG9zZSBhcyBnaXZlbi4KUmV2aWV3OiBBbGwgbmluZSBzY2hlZHVsZWQgaW50cmF2ZW5vdXMgZG9zZXMgaW4gdGhpcyBjaGFydCB3ZXJlIHNpZ25lZCBhcyBnaXZlbjsgbm8gb21pdHRlZCBkb3NlLCBpbmZ1c2lvbiByZWFjdGlvbiBvciByYXNoIHdhcyByZWNvcmRlZC4KU3RvcCBvcmRlcjogQXQgMTI6MDAgb24gOCBPY3RvYmVyIHRoZSB3YXJkIHBoeXNpY2lhbiBkaXNjb250aW51ZWQgaW50cmF2ZW5vdXMgY2VmdXJveGltZSBhZnRlciByZXZpZXdpbmcgY2xpbmljYWwgaW1wcm92ZW1lbnQgYW5kIHRoZSBmbHVjbG94YWNpbGxpbi1zdXNjZXB0aWJsZSBjdWx0dXJlLCBhbmQgYXV0aG9yaXNlZCBvcmFsIHRyZWF0bWVudCBzdGFydGluZyBhdCAxNTowMC4=",
+              "title": "Inpatient medication administration and stop record",
+              "creation": "2025-10-08T12:10:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Ward nurses; stop order by surgical ward physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "proj-assert-t1d-027-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "stopped",
+        "intent": "order",
+        "authoredOn": "2025-10-05T17:30:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenously every eight hours, first dose 5 October 2025 at 18:00. Review after source control and microbiology; do not continue an automatic fixed intravenous course.",
+            "timing": {
+              "repeat": {
+                "frequency": 1,
+                "period": 8,
+                "periodUnit": "h"
+              }
+            },
+            "route": {
+              "text": "Intravenous"
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1.5,
+                  "unit": "g",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "g"
+                }
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "requester": {
+          "display": "Surgical ward physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c0b4c6bd2a0fc0c7818e0db8f80e90bbc6ad3f0ab37f45ab",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationRequest/proj-assert-t1d-027-02"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-05T18:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-648c99bf1f3814aba9bc4fe677ce19dac49ff2245ca9b1c1",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-01"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-06T02:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-955aedae3964f2a2c30b82cf188804534530190acd63ec9d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-02"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-06T10:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-0ca99fd8a009937ef66bfacb88b58a4540ad4f89e1772c8e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-03"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-06T18:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-88e28c0ba560a4deb04c9e2040e7f2fea965f1571b992b85",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-04"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-07T02:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-34d2c41d9c066a0c663c0bd8ab18cca11e7eae8287d0fb4d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-05"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-06",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-07T10:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a294324a49c84c5e425e8e5a8bcb3c55a62f5671bd9e7777",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-06"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-07",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-07T18:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-4e32cbf4df2743ee4ba180d257f3aa9047e065edf91c7f9e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-07"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-08T02:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-e09c58157dd76aaa2226c320d4f02bb97fd7800a88502754",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-08"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationAdministration",
+        "id": "proj-assert-t1d-028-09",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-08T10:00:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "request": {
+          "reference": "MedicationRequest/proj-assert-t1d-027-02"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "dosage": {
+          "dose": {
+            "value": 1.5,
+            "unit": "g",
+            "system": "http://unitsofmeasure.org",
+            "code": "g"
+          },
+          "route": {
+            "text": "Intravenous"
+          }
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-40d2cbc58b3660c5b49713bec85dbb227e1d8e758717d914",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationAdministration/proj-assert-t1d-028-09"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-028-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-08T12:10:00+03:00",
+        "valueString": "All nine scheduled intravenous doses in this chart were signed as given; no omitted dose, infusion reaction or rash was recorded.",
+        "code": {
+          "text": "Recorded clinical or care finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-3b069ce1e9440e13e57d2f7da3dd293c199cd2995b0e49cc",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-028-10"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-028-11",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "At 12:00 on 8 October the ward physician discontinued intravenous cefuroxime after reviewing clinical improvement and the flucloxacillin-susceptible culture, and authorised oral treatment starting at 15:00.",
+        "created": "2025-10-08T12:10:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-5397938477ad340815649acb93fc786e6348bf48de813942",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-028-11"
+          }
+        ],
+        "recorded": "2025-10-08T12:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-028-iv-administration-chart"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

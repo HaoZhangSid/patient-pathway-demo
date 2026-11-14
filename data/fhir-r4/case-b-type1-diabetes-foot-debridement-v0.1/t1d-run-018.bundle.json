@@ -1,0 +1,351 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-018",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-018"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-07T14:20:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-6d21807b7f01de8631279ca1b329b121c331d47f024945fb",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-07T14:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-014-mri-report",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-014"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Left-foot MRI report"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-07T14:10:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IExlZnQtZm9vdCBNUkkgcmVwb3J0LgpGaW5kaW5nczogVGhlIHBvc3RvcGVyYXRpdmUgTVJJIHNob3dlZCB0aGUgcGxhbnRhciBzb2Z0LXRpc3N1ZSBkZWZlY3Qgd2l0aG91dCBtYXJyb3cgc2lnbmFsIGZpbmRpbmdzIGRpYWdub3N0aWMgb2Ygb3N0ZW9teWVsaXRpcy4KSW1wcmVzc2lvbjogTm8gcmVzaWR1YWwgZHJhaW5hYmxlIGNvbGxlY3Rpb24gd2FzIGlkZW50aWZpZWQgb24gdGhlIE1SSS4=",
+              "title": "Left-foot MRI report",
+              "creation": "2025-10-07T14:10:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Radiologist"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-011-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "authoredOn": "2025-10-05T16:00:00+03:00",
+        "code": {
+          "text": "Magnetic resonance imaging was requested to assess for bone involvement because the radiograph could not exclude early osteomyelitis."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        },
+        "requester": {
+          "display": "Orthopaedic foot and ankle surgeon"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-e4e18fa10221f1d16c8b31dec8f1eb0ba45f707df35cc723",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-011-05"
+          }
+        ],
+        "recorded": "2025-10-07T14:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-014-mri-report"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "report-left-foot-mri",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-07T14:10:00+03:00",
+        "issued": "2025-10-07T14:10:00+03:00",
+        "conclusion": "The postoperative MRI showed the plantar soft-tissue defect without marrow signal findings diagnostic of osteomyelitis. No residual drainable collection was identified on the MRI.",
+        "code": {
+          "text": "Left-foot MRI"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-47e4dc3e71e27911360da330ab6bc8dedcb3b686c1ee3374",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "DiagnosticReport/report-left-foot-mri"
+          }
+        ],
+        "recorded": "2025-10-07T14:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-014-mri-report"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

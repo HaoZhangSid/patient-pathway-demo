@@ -1,0 +1,108 @@
+{
+  "id": "hearing",
+  "patient_id": "trial-hearing-001",
+  "name": "Hearing record example",
+  "description": "Assessment, a hearing report, a review booking and a changed appointment.",
+  "records": [
+    {
+      "key": "hearing-contact",
+      "identity": {
+        "systemId": "engineering-probe",
+        "sourcePatientId": "fictional-hearing",
+        "recordId": "contact-1"
+      },
+      "revisionId": "r1",
+      "predecessorRevisionId": null,
+      "operation": "create",
+      "organizationId": "engineering-probe",
+      "unitId": "audiology",
+      "authorRole": "physician",
+      "authoredAt": "2026-11-02T09:00:00+02:00",
+      "clinicalTime": "2026-11-02T09:00:00+02:00",
+      "revisionEffectiveAt": null,
+      "clinicalTimeMeaning": null,
+      "sourcePayload": {
+        "documentType": "Hearing assessment",
+        "conditionEpisodeId": "recorded-hearing-episode-1",
+        "timeZone": "Europe/Helsinki",
+        "content": "The patient reports reduced hearing in the left ear. The physician records a possible middle-ear problem; the cause is not yet confirmed. A pure-tone hearing test is requested, order HEAR-101. No medicine was prescribed in this contact."
+      },
+      "links": []
+    },
+    {
+      "key": "hearing-report",
+      "identity": {
+        "systemId": "engineering-probe",
+        "sourcePatientId": "fictional-hearing",
+        "recordId": "report-1"
+      },
+      "revisionId": "r1",
+      "predecessorRevisionId": null,
+      "operation": "create",
+      "organizationId": "engineering-probe",
+      "unitId": "audiology",
+      "authorRole": "audiologist",
+      "authoredAt": "2026-11-03T11:00:00+02:00",
+      "clinicalTime": "2026-11-03T11:00:00+02:00",
+      "revisionEffectiveAt": null,
+      "clinicalTimeMeaning": null,
+      "sourcePayload": {
+        "documentType": "Hearing test report",
+        "conditionEpisodeId": "recorded-hearing-episode-1",
+        "timeZone": "Europe/Helsinki",
+        "content": "Pure-tone audiometry for order HEAR-101 was completed. The report records normal hearing thresholds. The cause of the patient's reported symptoms remains uncertain. This report does not give a new diagnosis or change the recorded care plan."
+      },
+      "links": []
+    },
+    {
+      "key": "hearing-booking",
+      "identity": {
+        "systemId": "engineering-probe",
+        "sourcePatientId": "fictional-hearing",
+        "recordId": "booking-1"
+      },
+      "revisionId": "r1",
+      "predecessorRevisionId": null,
+      "operation": "create",
+      "organizationId": "engineering-probe",
+      "unitId": "audiology",
+      "authorRole": "audiologist",
+      "authoredAt": "2026-11-03T12:00:00+02:00",
+      "clinicalTime": "2026-11-03T12:00:00+02:00",
+      "revisionEffectiveAt": null,
+      "clinicalTimeMeaning": null,
+      "sourcePayload": {
+        "documentType": "Hearing review booking",
+        "conditionEpisodeId": "recorded-hearing-episode-1",
+        "timeZone": "Europe/Helsinki",
+        "content": "A hearing review, appointment HEAR-201, is booked for 12 November 2026 from 10:00 to 10:30 at Example Health Centre, audiology reception B, ground floor. Arrive at 09:50 and bring your current medicine list. The audiologist will review the test report with the patient."
+      },
+      "links": []
+    },
+    {
+      "key": "hearing-booking-moved",
+      "identity": {
+        "systemId": "engineering-probe",
+        "sourcePatientId": "fictional-hearing",
+        "recordId": "booking-1"
+      },
+      "revisionId": "r2",
+      "predecessorRevisionId": "r1",
+      "operation": "reschedule",
+      "organizationId": "engineering-probe",
+      "unitId": "audiology",
+      "authorRole": "audiologist",
+      "authoredAt": "2026-11-04T12:00:00+02:00",
+      "clinicalTime": "2026-11-04T12:00:00+02:00",
+      "revisionEffectiveAt": null,
+      "clinicalTimeMeaning": null,
+      "sourcePayload": {
+        "documentType": "Hearing review rescheduled",
+        "conditionEpisodeId": "recorded-hearing-episode-1",
+        "timeZone": "Europe/Helsinki",
+        "content": "Appointment HEAR-201 is moved to 16 November 2026 from 13:00 to 13:30 at Example Health Centre, audiology reception B, ground floor. Arrive at 12:50 and bring your current medicine list. The earlier 12 November appointment is no longer active. The audiologist will review the test report with the patient."
+      },
+      "links": []
+    }
+  ]
+}

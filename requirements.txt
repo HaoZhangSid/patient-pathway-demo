@@ -1,0 +1,7 @@
+fastapi>=0.124,<0.125
+pydantic>=2.11,<3
+httpx>=0.28,<0.29
+python-multipart>=0.0.20,<0.1
+openai>=2.38,<3
+uvicorn>=0.38,<0.39
+tzdata>=2025.2

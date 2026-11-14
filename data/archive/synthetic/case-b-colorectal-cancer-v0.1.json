@@ -1,0 +1,1288 @@
+{
+  "fixtureFormatVersion": "0.1",
+  "internalMetadata": {
+    "format": "application_specific_synthetic_case_fixture",
+    "clinicalRecordsArray": "demoReviewedClinicalProjections",
+    "userFacingNotice": "none",
+    "fhirR4Conformance": "not_claimed_or_validated",
+    "clinicalValidation": "not_performed",
+    "demoReviewActorType": "simulated_demo_workflow; no real clinician reviewed this fixture",
+    "candidateAssertionAuthoring": "Manually authored synthetic fixture; no extraction model ran."
+  },
+  "dataset": {
+    "dataOrigin": "synthetic",
+    "scenarioId": "fi-public-colorectal-cancer-death-001",
+    "version": "0.1.0-draft",
+    "status": "draft_pending_clinical_and_terminology_review",
+    "patientId": "syn-patient-crc-001",
+    "dataOriginAppliesToContainedRecords": true,
+    "contentHashAlgorithm": "SHA-256 over the exact UTF-8 sourceRecord.content string",
+    "createdFrom": "Fictional scenario authored for this prototype; no real patient record was used or adapted.",
+    "jurisdiction": "Finland",
+    "careContext": "Generic Finnish public healthcare; primary care, endoscopy, oncology and palliative care; no named provider or EHR system.",
+    "locale": "en-FI",
+    "timezone": "Europe/Helsinki",
+    "clinicalReviewStatus": "pending",
+    "terminologyReviewStatus": "pending"
+  },
+  "patient": {
+    "resourceType": "Patient",
+    "id": "syn-patient-crc-001",
+    "dataOrigin": "synthetic",
+    "identifier": [
+      {
+        "system": "https://example.invalid/identifiers/synthetic-patient",
+        "value": "SYN-CRC-001",
+        "use": "usual"
+      }
+    ],
+    "name": [
+      {
+        "use": "usual",
+        "text": "Leena Korhonen",
+        "given": [
+          "Leena"
+        ],
+        "family": "Korhonen"
+      }
+    ],
+    "gender": "female",
+    "birthDate": "1952-08-17",
+    "deceasedDateTime": "2026-04-02T03:15:00+03:00",
+    "communication": [
+      {
+        "language": {
+          "coding": [
+            {
+              "system": "urn:ietf:bcp:47",
+              "code": "fi-FI",
+              "display": "Finnish"
+            }
+          ],
+          "text": "Finnish"
+        },
+        "preferred": true
+      }
+    ],
+    "syntheticBackground": {
+      "livingSituation": "Lives with spouse in a small municipality; adult daughter lives nearby.",
+      "relevantHistory": [
+        "Hypertension"
+      ],
+      "reportedMedication": [
+        {
+          "text": "Antihypertensive medication; the exact product and dose are not included in this case.",
+          "status": "reported_by_patient",
+          "codingReviewStatus": "pending"
+        }
+      ],
+      "reportedAllergies": {
+        "text": "According to the patient, there are no known drug allergies.",
+        "assertionType": "patient_reported"
+      },
+      "smokingHistory": "Former smoker; exact pack-year history not recorded in this fixture."
+    }
+  },
+  "scenario": {
+    "conditionText": "Sigmoid colon adenocarcinoma with liver metastases; the case ends with a separately documented death.",
+    "episodeType": "first_recorded_episode",
+    "ageAtPresentationYears": 72,
+    "careRoute": [
+      "primary_care_assessment",
+      "endoscopy_and_pathology",
+      "oncology_review",
+      "palliative_care",
+      "documented_death"
+    ],
+    "deathExplicitlyRecorded": true,
+    "deathCauseRecordedInFixture": false,
+    "diagnosisAndCareDecisionsOwner": "treating_clinician_and_multidisciplinary_team",
+    "selectedCourseIsNotAUniversalProtocol": true,
+    "clinicalCode": {
+      "text": "Sigmoid colon adenocarcinoma with liver metastases",
+      "codingStatus": "pending_authoritative_verification",
+      "codingSystem": null,
+      "code": null,
+      "version": null
+    }
+  },
+  "conditionEpisode": {
+    "id": "episode-syn-crc-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-crc-001",
+    "conditionId": "condition-syn-crc-001",
+    "episodeType": "first_recorded_episode",
+    "start": "2025-01-15",
+    "end": "2026-04-02T03:15:00+03:00",
+    "encounterIds": [
+      "enc-crc-primary-care-001",
+      "enc-crc-endoscopy-001",
+      "enc-crc-oncology-001",
+      "enc-crc-oncology-treatment-review-001",
+      "enc-crc-palliative-001"
+    ],
+    "initialStatus": "active",
+    "finalStatus": "closed_by_death",
+    "closureReason": "death",
+    "closureEvidence": [
+      "doc-crc-006-death-record"
+    ],
+    "startStatus": "The first documented assessment is dated 15 January 2025; exact symptom onset is not recorded."
+  },
+  "condition": {
+    "resourceType": "Condition",
+    "id": "condition-syn-crc-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-crc-001",
+    "subject": "Patient/syn-patient-crc-001",
+    "code": {
+      "text": "Sigmoid colon adenocarcinoma with liver metastases",
+      "codingStatus": "pending_authoritative_verification",
+      "coding": []
+    },
+    "verificationHistory": [
+      {
+        "status": "provisional",
+        "effectiveAt": "2025-01-15",
+        "sourceRecordId": "doc-crc-001-primary-care-referral"
+      },
+      {
+        "status": "confirmed",
+        "effectiveAt": "2025-02-03",
+        "sourceRecordId": "doc-crc-002-pathology-report"
+      },
+      {
+        "status": "refined",
+        "effectiveAt": "2025-02-20",
+        "sourceRecordId": "doc-crc-003-staging-and-team-decision"
+      }
+    ],
+    "clinicalStatusHistory": [
+      {
+        "status": "active",
+        "effectiveAt": "2025-02-03",
+        "sourceRecordId": "doc-crc-002-pathology-report"
+      }
+    ]
+  },
+  "encounters": [
+    {
+      "id": "enc-crc-primary-care-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "conditionEpisodeId": "episode-syn-crc-001",
+      "type": "Primary care assessment and referral",
+      "class": "ambulatory",
+      "start": "2025-01-15",
+      "end": "2025-01-15",
+      "status": "finished",
+      "periodPrecision": "The source records the encounter date but does not provide exact start or end times."
+    },
+    {
+      "id": "enc-crc-endoscopy-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "conditionEpisodeId": "episode-syn-crc-001",
+      "type": "Colonoscopy",
+      "class": "ambulatory",
+      "start": "2025-01-27",
+      "end": "2025-01-27",
+      "status": "finished",
+      "periodPrecision": "The source records the encounter date but does not provide exact start or end times."
+    },
+    {
+      "id": "enc-crc-oncology-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "conditionEpisodeId": "episode-syn-crc-001",
+      "type": "Oncology staging and multidisciplinary team review",
+      "class": "ambulatory",
+      "start": "2025-02-20",
+      "status": "finished",
+      "periodPrecision": "The encounter date is recorded; exact start and end times are not available."
+    },
+    {
+      "id": "enc-crc-oncology-treatment-review-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "conditionEpisodeId": "episode-syn-crc-001",
+      "type": "Oncology treatment review",
+      "class": "ambulatory",
+      "start": "2025-11-19",
+      "status": "finished",
+      "periodPrecision": "The encounter date is recorded; exact start and end times are not available."
+    },
+    {
+      "id": "enc-crc-palliative-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "conditionEpisodeId": "episode-syn-crc-001",
+      "type": "Palliative care planning visit",
+      "class": "ambulatory",
+      "start": "2026-01-20",
+      "status": "finished",
+      "periodPrecision": "The encounter date is recorded; exact start and end times are not available."
+    }
+  ],
+  "sourceRecords": [
+    {
+      "id": "doc-crc-001-primary-care-referral",
+      "sourceRecordId": "doc-crc-001-primary-care-referral",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2025-01-15T09:35:00+02:00",
+      "receivedAt": "2025-01-15T09:38:00+02:00",
+      "title": "Referral for further investigations",
+      "language": "en",
+      "contentHash": "279d7bf3cf17970ee4d65a58543a2c73b05af13826665a1182e4387db9b03e56",
+      "content": "Reason for visit: bowel habits have changed and the patient has been feeling tired. The fecal FIT test is positive. The physician suspects a colorectal tumor and refers the patient for further investigations. At this stage, the diagnosis is suspected.",
+      "documentType": "Primary care referral note",
+      "authorRole": "General practitioner",
+      "encounterId": "enc-crc-primary-care-001"
+    },
+    {
+      "id": "doc-crc-002-pathology-report",
+      "sourceRecordId": "doc-crc-002-pathology-report",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2025-02-03T14:20:00+02:00",
+      "receivedAt": "2025-02-03T14:24:00+02:00",
+      "title": "Pathology report",
+      "language": "en",
+      "contentHash": "dd604c305a57fe1ed9496d06f536a32dbef91c3cd2b3b7ffdcc30051bbd941c1",
+      "content": "Colonoscopy found a tumor in the sigmoid colon. The biopsy shows adenocarcinoma. The diagnosis is confirmed by pathology.",
+      "documentType": "Pathology report",
+      "authorRole": "Pathologist",
+      "encounterId": "enc-crc-endoscopy-001"
+    },
+    {
+      "id": "doc-crc-003-staging-and-team-decision",
+      "sourceRecordId": "doc-crc-003-staging-and-team-decision",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2025-02-20T10:30:00+02:00",
+      "receivedAt": "2025-02-20T10:36:00+02:00",
+      "title": "Staging summary and multidisciplinary team decision",
+      "language": "en",
+      "contentHash": "fca74204239d288c44576ebc79185e8e416e31d0f3adb043afa976366210819f",
+      "content": "Staging investigations show liver metastases. The multidisciplinary meeting records the disease as metastatic. The treating unit documents a plan for the patient and discusses it with her. This summary does not specify the tumor's TNM classification or the medicinal products used.",
+      "documentType": "Multidisciplinary oncology note",
+      "authorRole": "Oncology clinician",
+      "encounterId": "enc-crc-oncology-001"
+    },
+    {
+      "id": "doc-crc-004-treatment-review",
+      "sourceRecordId": "doc-crc-004-treatment-review",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2025-11-19T15:00:00+02:00",
+      "receivedAt": "2025-11-19T15:07:00+02:00",
+      "title": "Treatment follow-up",
+      "language": "en",
+      "contentHash": "1f6ad0c538b1b9c52cc3ad2a699c9a92bc5079b1f5c22c715f4a6afaaba9e4f3",
+      "content": "The patient has received systemic cancer treatment according to the treatment plan. At the visit, her condition and continuation of treatment are assessed. The medicinal products, doses, or their suitability for this individual patient are not described in this fixture document.",
+      "documentType": "Oncology treatment review note",
+      "authorRole": "Oncologist",
+      "encounterId": "enc-crc-oncology-treatment-review-001"
+    },
+    {
+      "id": "doc-crc-005-progression-and-palliative-plan",
+      "sourceRecordId": "doc-crc-005-progression-and-palliative-plan",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2026-01-20T11:40:00+02:00",
+      "receivedAt": "2026-01-20T11:48:00+02:00",
+      "title": "Change in treatment goals and palliative care plan",
+      "language": "en",
+      "contentHash": "10e9144cdd694b3a6a0755b9b38a3cea9b8a82150eedbb9b0d771d8f432b189c",
+      "content": "Follow-up imaging shows disease progression. The patient reports reduced stamina. The goal of care is documented as symptom control and support for quality of life. The previous treatment approach aimed at reducing the tumor is discontinued. The patient and a close relative take part in the planning.",
+      "documentType": "Palliative care planning note",
+      "authorRole": "Palliative care physician",
+      "encounterId": "enc-crc-palliative-001"
+    },
+    {
+      "id": "doc-crc-006-death-record",
+      "sourceRecordId": "doc-crc-006-death-record",
+      "resourceType": "DocumentReference",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "authoredAt": "2026-04-02T04:00:00+03:00",
+      "receivedAt": "2026-04-02T04:05:00+03:00",
+      "title": "Confirmation of death",
+      "language": "en",
+      "contentHash": "f5fa6f6281ebd4a5c1ebd8714805d80d1683f3e6ba32455dc0b68c4974860ee7",
+      "content": "The patient died on 2 April 2026 at 03:15. The death was confirmed and recorded by a physician. The cause of death is not specified in this pathway dataset.",
+      "documentType": "Death confirmation record",
+      "authorRole": "Physician"
+    }
+  ],
+  "inputEvents": [
+    {
+      "eventId": "crc-run-001",
+      "ingestionEventId": "ingest-crc-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2025-01-15T09:38:00+02:00",
+      "sourceRecordIds": [
+        "doc-crc-001-primary-care-referral"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-suspected-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "suspected",
+          "candidateValue": {
+            "text": "Suspected colorectal tumor"
+          },
+          "clinicalVerification": "unknown",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "kept_provisional",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-001-primary-care-referral"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-001-primary-care-referral",
+              "quote": "The physician suspects a colorectal tumor and refers the patient for further investigations."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "crc-run-002",
+      "ingestionEventId": "ingest-crc-002",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2025-02-03T14:24:00+02:00",
+      "sourceRecordIds": [
+        "doc-crc-002-pathology-report"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-pathology-confirmed-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "observed",
+          "candidateValue": {
+            "text": "Sigmoid colon adenocarcinoma"
+          },
+          "clinicalVerification": "confirmed_in_pathology_report",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "confirmed_after_review",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-002-pathology-report"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-002-pathology-report",
+              "quote": "The biopsy shows adenocarcinoma. The diagnosis is confirmed by pathology."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "crc-run-003",
+      "ingestionEventId": "ingest-crc-003",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2025-02-20T10:36:00+02:00",
+      "sourceRecordIds": [
+        "doc-crc-003-staging-and-team-decision"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-metastatic-disease-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "observed",
+          "candidateValue": {
+            "text": "Liver metastases identified in staging investigations"
+          },
+          "clinicalVerification": "confirmed_in_clinical_record",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "added_after_review",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-003-staging-and-team-decision"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-003-staging-and-team-decision",
+              "quote": "Staging investigations show liver metastases."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "crc-run-004",
+      "ingestionEventId": "ingest-crc-004",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2025-11-19T15:07:00+02:00",
+      "sourceRecordIds": [
+        "doc-crc-004-treatment-review"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-systemic-treatment-001",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "candidateValue": {
+            "text": "Systemic cancer treatment according to the treatment plan"
+          },
+          "clinicalVerification": "documented_in_treatment_record",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "linked_to_clinician_recorded_plan",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-004-treatment-review"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-004-treatment-review",
+              "quote": "The patient has received systemic cancer treatment according to the treatment plan."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "crc-run-005",
+      "ingestionEventId": "ingest-crc-005",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2026-01-20T11:48:00+02:00",
+      "sourceRecordIds": [
+        "doc-crc-005-progression-and-palliative-plan"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-goal-change-001",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "candidateValue": {
+            "text": "Goal: symptom control and support for quality of life"
+          },
+          "clinicalVerification": "documented_in_clinical_plan",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "updated_after_review",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-005-progression-and-palliative-plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-005-progression-and-palliative-plan",
+              "quote": "The goal of care is documented as symptom control and support for quality of life."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "eventId": "crc-run-006",
+      "ingestionEventId": "ingest-crc-006",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-crc-001",
+      "receivedAt": "2026-04-02T04:05:00+03:00",
+      "sourceRecordIds": [
+        "doc-crc-006-death-record"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-crc-death-recorded-001",
+          "candidateResourceType": "Patient",
+          "assertionType": "observed",
+          "candidateValue": {
+            "deceasedDateTime": "2026-04-02T03:15:00+03:00"
+          },
+          "clinicalVerification": "documented_in_death_record",
+          "sourceStatementStatus": "explicitly_stated",
+          "reviewOutcome": "recorded_as_explicit_outcome",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Manually authored fixture; no extraction model ran.",
+          "sourceDocumentIds": [
+            "doc-crc-006-death-record"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-crc-006-death-record",
+              "quote": "The patient died on 2 April 2026 at 03:15."
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "demoReviewedClinicalProjections": [
+    {
+      "resourceType": "Procedure",
+      "id": "procedure-crc-colonoscopy-001",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "subject": "Patient/syn-patient-crc-001",
+      "evidence": [
+        {
+          "sourceDocumentId": "doc-crc-002-pathology-report",
+          "quote": "Colonoscopy found a tumor in the sigmoid colon."
+        }
+      ],
+      "performedDateTime": "2025-01-27",
+      "effectiveTimePrecision": "The associated endoscopy encounter is dated 27 January 2025; exact procedure times are not available."
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-crc-metastatic-disease-001",
+      "dataOrigin": "synthetic",
+      "status": "final",
+      "code": {
+        "text": "Liver metastases identified in staging investigations",
+        "codingStatus": "pending_authoritative_verification"
+      },
+      "subject": "Patient/syn-patient-crc-001",
+      "evidence": [
+        {
+          "sourceDocumentId": "doc-crc-003-staging-and-team-decision",
+          "quote": "Staging investigations show liver metastases."
+        }
+      ]
+    },
+    {
+      "resourceType": "CarePlan",
+      "id": "careplan-crc-palliative-001",
+      "dataOrigin": "synthetic",
+      "status": "active",
+      "subject": "Patient/syn-patient-crc-001",
+      "intent": "plan",
+      "description": "Symptom control and support for quality of life.",
+      "evidence": [
+        {
+          "sourceDocumentId": "doc-crc-005-progression-and-palliative-plan",
+          "quote": "The goal of care is documented as symptom control and support for quality of life."
+        }
+      ]
+    }
+  ],
+  "pathwayTemplate": {
+    "templateId": "template-crc-adult-fi-001",
+    "version": "0.1-draft",
+    "dataOrigin": "synthetic",
+    "jurisdiction": "Finland",
+    "language": "en",
+    "applicability": {
+      "condition": "Colorectal adenocarcinoma",
+      "setting": "Generic Finnish public healthcare",
+      "populationNotes": "Compact lifecycle fixture with a documented terminal outcome; not a clinical protocol."
+    },
+    "triggerRules": [
+      "Generate a provisional pathway when a clinician record documents suspicion of colorectal cancer; confirm or refine it only from reviewed clinical records."
+    ],
+    "effectivePeriodStatus": "not_set_pending_qualified_review",
+    "careContext": "Primary care, endoscopy, oncology and palliative care in generic Finnish public healthcare.",
+    "clinicalReviewState": "pending_qualified_review",
+    "stepDefinitions": [
+      {
+        "templateStepId": "initial-assessment",
+        "type": "assessment",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "endoscopy-and-pathology",
+        "type": "test",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "staging-and-team-plan",
+        "type": "assessment",
+        "required": true,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_and_multidisciplinary_team_record"
+      },
+      {
+        "templateStepId": "recorded-cancer-treatment",
+        "type": "treatment",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_recorded_plan"
+      },
+      {
+        "templateStepId": "palliative-care-plan",
+        "type": "care",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_recorded_goal_change"
+      },
+      {
+        "templateStepId": "documented-outcome",
+        "type": "outcome",
+        "required": true,
+        "patientExplanationRequired": false
+      }
+    ],
+    "generationRules": [
+      "Keep suspicion provisional until a reviewed pathology or clinician record confirms or refines it.",
+      "Do not invent cancer stage, treatment selection, drug, dose or prognosis.",
+      "Represent a recorded change in care goals as a new version and preserve the earlier plan.",
+      "Close with reason death only when a source explicitly records death and its date; do not mark the episode resolved or cured."
+    ],
+    "knowledgeReferences": [
+      {
+        "templateStepId": "initial-assessment",
+        "knowledgeId": "knowledge-crc-overview-fi"
+      },
+      {
+        "templateStepId": "endoscopy-and-pathology",
+        "knowledgeId": "knowledge-crc-diagnosis-fi"
+      },
+      {
+        "templateStepId": "staging-and-team-plan",
+        "knowledgeId": "knowledge-crc-care-planning-fi"
+      },
+      {
+        "templateStepId": "palliative-care-plan",
+        "knowledgeId": "knowledge-crc-palliative-fi"
+      }
+    ],
+    "sourceEvidence": [
+      "guide-crc-terveyskyla-fi"
+    ]
+  },
+  "expectedPathway": {
+    "pathwayId": "pathway-syn-crc-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-crc-001",
+    "episodeIds": [
+      "episode-syn-crc-001"
+    ],
+    "relatedConditionIds": [
+      "condition-syn-crc-001"
+    ],
+    "templateId": "template-crc-adult-fi-001",
+    "templateVersion": "0.1-draft",
+    "scope": "condition_episode",
+    "startPeriod": {
+      "start": "2025-01-15"
+    },
+    "endPeriod": {
+      "end": "2026-04-02T03:15:00+03:00"
+    },
+    "status": "closed",
+    "closureReason": "death",
+    "generationRunId": "crc-run-006",
+    "rulesVersion": "pathway-reconciliation/0.1-draft",
+    "version": 6,
+    "lastReconciledAt": "2026-04-02T04:15:00+03:00",
+    "reviewedBy": {
+      "role": "Simulated demo workflow",
+      "reviewId": "review-crc-006",
+      "reviewedAt": "2026-04-02T04:15:00+03:00",
+      "approvalScope": "synthetic_demo_workflow_only",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    "visibilityPolicy": "project_demo_view",
+    "finalStatus": "closed",
+    "finalClosureReason": "death",
+    "nodeIds": [
+      "pathnode-crc-assessment-001",
+      "pathnode-crc-pathology-001",
+      "pathnode-crc-staging-001",
+      "pathnode-crc-treatment-001",
+      "pathnode-crc-palliative-001",
+      "pathnode-crc-outcome-001"
+    ],
+    "relationshipIds": [
+      "edge-crc-assessment-pathology",
+      "edge-crc-pathology-staging",
+      "edge-crc-staging-treatment",
+      "edge-crc-treatment-palliative",
+      "edge-crc-palliative-outcome"
+    ],
+    "relationships": [
+      {
+        "relationshipId": "edge-crc-assessment-pathology",
+        "type": "leads_to",
+        "fromTemplateStepId": "initial-assessment",
+        "toTemplateStepId": "endoscopy-and-pathology"
+      },
+      {
+        "relationshipId": "edge-crc-pathology-staging",
+        "type": "informs",
+        "fromTemplateStepId": "endoscopy-and-pathology",
+        "toTemplateStepId": "staging-and-team-plan"
+      },
+      {
+        "relationshipId": "edge-crc-staging-treatment",
+        "type": "precedes_clinician_decision",
+        "fromTemplateStepId": "staging-and-team-plan",
+        "toTemplateStepId": "recorded-cancer-treatment"
+      },
+      {
+        "relationshipId": "edge-crc-treatment-palliative",
+        "type": "superseded_by_after_review",
+        "fromTemplateStepId": "recorded-cancer-treatment",
+        "toTemplateStepId": "palliative-care-plan"
+      },
+      {
+        "relationshipId": "edge-crc-palliative-outcome",
+        "type": "ends_with_recorded_outcome",
+        "fromTemplateStepId": "palliative-care-plan",
+        "toTemplateStepId": "documented-outcome"
+      }
+    ],
+    "nodes": [
+      {
+        "nodeId": "pathnode-crc-assessment-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "initial-assessment",
+        "title": "Investigations started",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-01-15"
+        },
+        "sourceReferences": [
+          "doc-crc-001-primary-care-referral"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-crc-primary-care-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-assessment-001"
+        ],
+        "actualPeriodStatus": "The first assessment is dated 15 January 2025; exact encounter times are not available."
+      },
+      {
+        "nodeId": "pathnode-crc-pathology-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "endoscopy-and-pathology",
+        "title": "Biopsy confirmed the diagnosis",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-01-27",
+          "end": "2025-02-03"
+        },
+        "sourceReferences": [
+          "doc-crc-002-pathology-report"
+        ],
+        "referenceRefs": [
+          "Procedure/procedure-crc-colonoscopy-001",
+          "Condition/condition-syn-crc-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-pathology-001"
+        ],
+        "actualPeriodStatus": "The colonoscopy took place on 27 January; pathology confirmed the diagnosis on 3 February. Exact procedure and report times are not available."
+      },
+      {
+        "nodeId": "pathnode-crc-staging-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "staging-and-team-plan",
+        "title": "Extent of disease and plan documented",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-02-20"
+        },
+        "actualPeriodStatus": "The encounter date is recorded; exact encounter times are not available.",
+        "sourceReferences": [
+          "doc-crc-003-staging-and-team-decision"
+        ],
+        "referenceRefs": [
+          "Observation/observation-crc-metastatic-disease-001",
+          "Encounter/enc-crc-oncology-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-staging-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-crc-treatment-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "recorded-cancer-treatment",
+        "title": "Cancer treatment reviewed",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-11-19"
+        },
+        "sourceReferences": [
+          "doc-crc-004-treatment-review"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-crc-oncology-treatment-review-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-treatment-001"
+        ],
+        "actualPeriodStatus": "The source records a treatment review on this date but does not give the exact appointment times or treatment dates."
+      },
+      {
+        "nodeId": "pathnode-crc-palliative-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "palliative-care-plan",
+        "title": "A symptom relief plan was made",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2026-01-20"
+        },
+        "actualPeriodStatus": "The encounter date is recorded; exact encounter times are not available.",
+        "sourceReferences": [
+          "doc-crc-005-progression-and-palliative-plan"
+        ],
+        "referenceRefs": [
+          "CarePlan/careplan-crc-palliative-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-palliative-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-crc-outcome-001",
+        "dataOrigin": "synthetic",
+        "pathwayId": "pathway-syn-crc-001",
+        "templateStepId": "documented-outcome",
+        "title": "Episode closed after documented death",
+        "workflowStatus": "completed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2026-04-02T03:15:00+03:00"
+        },
+        "actualPeriodStatus": "The separate death record gives the documented time.",
+        "sourceReferences": [
+          "doc-crc-006-death-record"
+        ],
+        "referenceRefs": [
+          "Patient/syn-patient-crc-001"
+        ],
+        "evidenceRelationRefs": [
+          "evidence-crc-outcome-001"
+        ]
+      }
+    ],
+    "evidenceRelations": [
+      {
+        "relationId": "evidence-crc-assessment-001",
+        "subjectNodeId": "pathnode-crc-assessment-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-001-primary-care-referral"
+        ]
+      },
+      {
+        "relationId": "evidence-crc-pathology-001",
+        "subjectNodeId": "pathnode-crc-pathology-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-002-pathology-report"
+        ]
+      },
+      {
+        "relationId": "evidence-crc-staging-001",
+        "subjectNodeId": "pathnode-crc-staging-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-003-staging-and-team-decision"
+        ]
+      },
+      {
+        "relationId": "evidence-crc-treatment-001",
+        "subjectNodeId": "pathnode-crc-treatment-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-004-treatment-review"
+        ]
+      },
+      {
+        "relationId": "evidence-crc-palliative-001",
+        "subjectNodeId": "pathnode-crc-palliative-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-005-progression-and-palliative-plan"
+        ]
+      },
+      {
+        "relationId": "evidence-crc-outcome-001",
+        "subjectNodeId": "pathnode-crc-outcome-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-crc-006-death-record"
+        ]
+      }
+    ],
+    "sourceReferences": [
+      "doc-crc-001-primary-care-referral",
+      "doc-crc-002-pathology-report",
+      "doc-crc-003-staging-and-team-decision",
+      "doc-crc-004-treatment-review",
+      "doc-crc-005-progression-and-palliative-plan",
+      "doc-crc-006-death-record"
+    ],
+    "knowledgeReferences": [
+      {
+        "nodeId": "pathnode-crc-assessment-001",
+        "sourceId": "guide-crc-terveyskyla-fi",
+        "knowledgeId": "knowledge-crc-overview-fi",
+        "language": "en",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "nodeId": "pathnode-crc-pathology-001",
+        "sourceId": "guide-crc-terveyskyla-fi",
+        "knowledgeId": "knowledge-crc-diagnosis-fi",
+        "language": "en",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "nodeId": "pathnode-crc-staging-001",
+        "sourceId": "guide-crc-terveyskyla-fi",
+        "knowledgeId": "knowledge-crc-care-planning-fi",
+        "language": "en",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "nodeId": "pathnode-crc-palliative-001",
+        "sourceId": "guide-crc-terveyskyla-fi",
+        "knowledgeId": "knowledge-crc-palliative-fi",
+        "language": "en",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      }
+    ],
+    "patientFacingTexts": [
+      {
+        "nodeId": "pathnode-crc-assessment-001",
+        "language": "en",
+        "text": "Further investigations were started because of the symptoms."
+      },
+      {
+        "nodeId": "pathnode-crc-pathology-001",
+        "language": "en",
+        "text": "The biopsy result confirmed the diagnosis."
+      },
+      {
+        "nodeId": "pathnode-crc-staging-001",
+        "language": "en",
+        "text": "Investigations assessed where the disease had spread."
+      },
+      {
+        "nodeId": "pathnode-crc-treatment-001",
+        "language": "en",
+        "text": "Your oncology team reviewed your cancer treatment at this appointment."
+      },
+      {
+        "nodeId": "pathnode-crc-palliative-001",
+        "language": "en",
+        "text": "The focus of the care plan shifted to symptom relief and support for quality of life."
+      }
+    ],
+    "savedVersions": [
+      {
+        "versionId": "pathway-syn-crc-001-v1",
+        "version": 1,
+        "status": "proposed",
+        "eventId": "crc-run-001",
+        "savedAt": "2025-01-15T10:00:00+02:00"
+      },
+      {
+        "versionId": "pathway-syn-crc-001-v2",
+        "version": 2,
+        "status": "active",
+        "eventId": "crc-run-002",
+        "savedAt": "2025-02-03T15:00:00+02:00"
+      },
+      {
+        "versionId": "pathway-syn-crc-001-v3",
+        "version": 3,
+        "status": "active",
+        "eventId": "crc-run-003",
+        "savedAt": "2025-02-20T11:00:00+02:00"
+      },
+      {
+        "versionId": "pathway-syn-crc-001-v4",
+        "version": 4,
+        "status": "active",
+        "eventId": "crc-run-004",
+        "savedAt": "2025-11-19T16:00:00+02:00"
+      },
+      {
+        "versionId": "pathway-syn-crc-001-v5",
+        "version": 5,
+        "status": "active",
+        "eventId": "crc-run-005",
+        "savedAt": "2026-01-20T12:00:00+02:00"
+      },
+      {
+        "versionId": "pathway-syn-crc-001-v6",
+        "version": 6,
+        "status": "closed",
+        "eventId": "crc-run-006",
+        "savedAt": "2026-04-02T04:15:00+03:00"
+      }
+    ],
+    "patientFacingTextLanguage": "en"
+  },
+  "expectedDemoReviewOutcomes": [
+    {
+      "eventId": "crc-run-001",
+      "decision": "approve_provisional_suspicion",
+      "note": "The initial suspicion remains unconfirmed until pathology and clinician review.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "initial-assessment",
+          "endoscopy-and-pathology"
+        ],
+        "diagnosisStatus": "provisional",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "crc-run-002",
+      "decision": "confirm_after_pathology_review",
+      "note": "The pathology record supports refining the provisional condition to confirmed adenocarcinoma.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "endoscopy-and-pathology"
+        ],
+        "diagnosisStatus": "confirmed",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "crc-run-003",
+      "decision": "approve_recorded_extent_and_plan",
+      "note": "The pathway follows the documented finding and team decision; it does not choose a treatment.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "staging-and-team-plan",
+          "recorded-cancer-treatment"
+        ],
+        "extentSource": "clinician_and_imaging_record",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "crc-run-004",
+      "decision": "approve_documented_treatment_follow_up",
+      "note": "The source records treatment follow-up without exposing an unverified medication regimen.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "recorded-cancer-treatment"
+        ],
+        "pathwayStatus": "active",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "crc-run-005",
+      "decision": "approve_recorded_goal_change",
+      "note": "Preserve the earlier treatment plan and show the recorded shift toward symptom relief and quality of life.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "palliative-care-plan"
+        ],
+        "previousPlanPreserved": true,
+        "pathwayStatus": "active",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "crc-run-006",
+      "decision": "approve_explicit_death_outcome_and_close",
+      "note": "Death is explicitly recorded and closes this pathway with reason death, not resolved or cured.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "documented-outcome"
+        ],
+        "pathwayStatus": "closed",
+        "closureReason": "death",
+        "deathSourceRecordId": "doc-crc-006-death-record",
+        "reviewRequired": true
+      }
+    }
+  ],
+  "demoReviewOutcomesAreNotClinicalValidation": true,
+  "workflowReviewTrail": [
+    {
+      "reviewId": "review-crc-001",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-01-15T10:00:00+02:00",
+      "eventId": "crc-run-001",
+      "decision": "approve_provisional_suspicion",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v1",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-crc-002",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-03T15:00:00+02:00",
+      "eventId": "crc-run-002",
+      "decision": "confirm_after_pathology_review",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v2",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-crc-003",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-20T11:00:00+02:00",
+      "eventId": "crc-run-003",
+      "decision": "approve_recorded_extent_and_plan",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v3",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-crc-004",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-11-19T16:00:00+02:00",
+      "eventId": "crc-run-004",
+      "decision": "approve_documented_treatment_follow_up",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v4",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-crc-005",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2026-01-20T12:00:00+02:00",
+      "eventId": "crc-run-005",
+      "decision": "approve_recorded_goal_change",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v5",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-crc-006",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2026-04-02T04:15:00+03:00",
+      "eventId": "crc-run-006",
+      "decision": "approve_explicit_death_outcome_and_close",
+      "resultingPathwayVersionId": "pathway-syn-crc-001-v6",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    }
+  ],
+  "knownDataQualityIssues": [
+    {
+      "issueId": "dq-crc-diagnosis-code-001",
+      "type": "coding_unverified",
+      "affectedRecordId": "condition-syn-crc-001",
+      "status": "open",
+      "resolutionRequired": "Verify the exact Finnish diagnosis code and terminology version before freezing the fixture."
+    },
+    {
+      "issueId": "dq-crc-extent-coding-001",
+      "type": "staging_detail_unverified",
+      "affectedRecordId": "doc-crc-003-staging-and-team-decision",
+      "status": "open",
+      "resolutionRequired": "The fixture does not include a complete TNM classification; do not infer one from the narrative."
+    },
+    {
+      "issueId": "dq-crc-treatment-details-001",
+      "type": "treatment_details_not_modeled",
+      "affectedRecordId": "doc-crc-004-treatment-review",
+      "status": "documented_not_error",
+      "reason": "A compact lifecycle case does not choose or encode a drug regimen; the pathway follows the clinician-recorded plan."
+    },
+    {
+      "issueId": "dq-crc-death-cause-001",
+      "type": "death_cause_not_in_fixture",
+      "affectedRecordId": "doc-crc-006-death-record",
+      "status": "documented_not_error",
+      "reason": "The record establishes death and its date only. No cause of death is inferred."
+    }
+  ],
+  "replayTests": [
+    {
+      "testId": "replay-crc-diagnosis-refinement-001",
+      "eventIds": [
+        "crc-run-001",
+        "crc-run-002"
+      ],
+      "expectedBehavior": "Keep suspicion provisional after the first event, then refine to confirmed colorectal adenocarcinoma after the reviewed pathology event."
+    },
+    {
+      "testId": "replay-crc-death-closure-001",
+      "eventIds": [
+        "crc-run-005",
+        "crc-run-006"
+      ],
+      "expectedBehavior": "Close only after the separate source explicitly records death; retain closure reason death."
+    }
+  ],
+  "clinicalSources": [
+    {
+      "sourceId": "guide-crc-terveyskyla-fi",
+      "title": "Colorectal cancers",
+      "displayLanguage": "en",
+      "publisherDisplay": "Health Village (Terveyskylä)",
+      "url": "https://www.terveyskyla.fi/syopatalo/syopataudit/suolistosyovat",
+      "language": "fi-FI",
+      "publisher": "Terveyskylä",
+      "use": [
+        "patient-facing English terminology",
+        "general explanation of colorectal cancer assessment and care"
+      ],
+      "notes": "Public Terveyskylä patient information. Use for general explanations only; it does not validate this patient's stage, treatment choice or prognosis.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "guide-palliative-care-kaypahoito-fi",
+      "title": "Palliative care and end-of-life care",
+      "displayLanguage": "en",
+      "publisherDisplay": "Finnish Medical Society Duodecim and the national palliative medicine association",
+      "url": "https://www.kaypahoito.fi/hoi50063",
+      "language": "fi-FI",
+      "publisher": "Suomalainen Lääkäriseura Duodecim; Suomen Palliatiivisen Lääketieteen yhdistys",
+      "publishedAt": "2019-10-04",
+      "use": [
+        "general palliative care and end-of-life care terminology"
+      ],
+      "notes": "The Current Care Guidelines recommendation (Käypä hoito) was published on 4 October 2019; the page indicates an update in June 2026. Used only for general terminology, not to select this patient's plan.",
+      "accessedAt": "2026-10-31"
+    }
+  ],
+  "reviewChecklist": {
+    "sourceTextAndInternalReferencesChecked": true,
+    "sourceHashesCheckedByValidator": true,
+    "timelineAndAgeChecked": true,
+    "clinicalPlausibilityReview": "pending_qualified_review",
+    "diagnosisAndTerminologyReview": "pending_authoritative_verification",
+    "treatmentDetailsReview": "not_included_for_compact_case",
+    "deathExplicitlySupportedBySource": true,
+    "causeOfDeathInferred": false,
+    "fhirConformance": "not_claimed_or_validated"
+  }
+}

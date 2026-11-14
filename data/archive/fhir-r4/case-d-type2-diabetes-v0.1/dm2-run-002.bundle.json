@@ -1,0 +1,182 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-dm2-run-002",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-primary-care-type2-diabetes-12m-001/dm2-run-002"
+  },
+  "type": "collection",
+  "timestamp": "2025-06-18T15:00:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-dm2-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-DM2-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Liisa Virtanen",
+            "given": [
+              "Liisa"
+            ],
+            "family": "Virtanen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1963-09-22",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-dm2-nurse-jun",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Outpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "type": [
+          {
+            "text": "Diabetes nurse follow-up"
+          }
+        ],
+        "period": {
+          "start": "2025-06-18T14:00:00+03:00",
+          "end": "2025-06-18T14:30:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-health-centre",
+              "display": "Health Centre"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-health-centre",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Health Centre",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-dm2-003-nurse-2025-06",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-DM2-SRC-003"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Nursing note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "date": "2025-06-18T14:00:00+03:00",
+        "description": "Finnish public primary care",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "U2NoZWR1bGVkIGRpYWJldGVzIG51cnNlIGZvbGxvdy11cC4KVGhlIHBhdGllbnQgcmVwb3J0cyBmZWVsaW5nIHdlbGwuIEhlciBkYWlseSBtZWFsIHNjaGVkdWxlIHZhcmllcyB3aXRoIGhlciB3b3JrIHNoaWZ0cy4gU2hlIHNheXMgc2hlIHdhbGtzIHBhcnQgb2YgdGhlIHdheSB0byB3b3JrIHNldmVyYWwgZGF5cyBhIHdlZWsuIFNoZSBoYXMgbm8gbmV3IGNvbmNlcm5zIGFib3V0IGRpYWJldGVzIGNhcmUuClBsYW46IFJldmlldyB0aGUgcHJldmlvdXNseSBhZ3JlZWQgZm9sbG93LXVwIGFuZCBzZWxmLWNhcmUgZ29hbHMuIENvbnRpbnVlIHRoZSBjdXJyZW50IHBsYW4uIFRoZSBwYXRpZW50IHdpbGwgY29udGFjdCB0aGUgY2FyZSB1bml0IGlmIGhlciBjb25kaXRpb24gb3IgbWVkaWNhdGlvbiB1c2UgY2hhbmdlcy4=",
+              "title": "Nursing note",
+              "creation": "2025-06-18T14:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-dm2-nurse-jun"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Diabetes nurse"
+          }
+        ]
+      }
+    }
+  ]
+}

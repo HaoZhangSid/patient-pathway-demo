@@ -1,0 +1,389 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-cap-run-003",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-cap-adult-ward-001/cap-run-003"
+  },
+  "type": "collection",
+  "timestamp": "2025-02-10T11:09:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-cap-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-CAP-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Mäkinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Mäkinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1956-05-15",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-syn-cap-emergency-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER",
+          "display": "Emergency"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-cap-001"
+        },
+        "type": [
+          {
+            "text": "Emergency assessment"
+          }
+        ],
+        "period": {
+          "start": "2025-02-10T08:42:00+02:00",
+          "end": "2025-02-10T11:03:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-emergency-department",
+              "display": "Emergency department"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-emergency-department",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Emergency department",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-syn-cap-ward-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-cap-001"
+        },
+        "type": [
+          {
+            "text": "General ward care"
+          }
+        ],
+        "period": {
+          "start": "2025-02-10T11:03:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-general-medical-ward",
+              "display": "General medical ward"
+            },
+            "status": "active"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-general-medical-ward",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "General medical ward",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-cap-005-admission-and-treatment-note",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-CAP-SRC-005"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Emergency physician assessment and admission order"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-cap-001"
+        },
+        "date": "2025-02-10T11:03:00+02:00",
+        "description": "Finnish public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "QXNzZXNzbWVudDogVGhlIHN5bXB0b21zLCBjcmFja2xlcyBvbiBsdW5nIGV4YW1pbmF0aW9uLCBDUlAgcmVzdWx0LCBhbmQgY2hlc3QgcmFkaW9ncmFwaCBhcmUgY29uc2lzdGVudCB3aXRoIGNvbW11bml0eS1hY3F1aXJlZCBwbmV1bW9uaWEuIE5vIGNhdXNhdGl2ZSBvcmdhbmlzbSBoYXMgYmVlbiBpZGVudGlmaWVkOyBubyBtaWNyb2Jpb2xvZ2ljYWwgc2FtcGxlIHdhcyBjb2xsZWN0ZWQgb24gdGhpcyBvY2Nhc2lvbi4KRGlhZ25vc2lzOiBDb21tdW5pdHktYWNxdWlyZWQgcG5ldW1vbmlhLCBvcmdhbmlzbSBub3QgaWRlbnRpZmllZC4KRGVjaXNpb246IFRoZSBwaHlzaWNpYW4gZGVjaWRlcyB0byBhZG1pdCB0aGUgcGF0aWVudCB0byBhIGdlbmVyYWwgd2FyZCBmb3IgbW9uaXRvcmluZyBhbmQgdHJlYXRtZW50IG9mIHRoZSBwYXRpZW50J3MgZ2VuZXJhbCBjb25kaXRpb24gYW5kIGJyZWF0aGluZy4gVGhlIGRlY2lzaW9uIGlzIGJhc2VkIG9uIGFuIG92ZXJhbGwgYXNzZXNzbWVudC4KUGxhbjogU3RhcnQgaW50cmF2ZW5vdXMgYW50aWJpb3RpYyB0cmVhdG1lbnQgYXMgcHJlc2NyaWJlZCBieSB0aGUgcGh5c2ljaWFuLiBUaGUgbWVkaWNhdGlvbiBvcmRlciBpcyByZWNvcmRlZCBpbiBhIHNlcGFyYXRlIG1lZGljYXRpb24gZG9jdW1lbnQu",
+              "title": "Emergency physician assessment and admission order",
+              "creation": "2025-02-10T11:03:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-syn-cap-emergency-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Emergency physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-cap-006-medication-order-initial",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-CAP-SRC-006"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Medication request"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-cap-001"
+        },
+        "date": "2025-02-10T11:08:00+02:00",
+        "description": "Finnish public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "TWVkaWNhdGlvbiBvcmRlcjogQ2VmdXJveGltZSAxLjUgZyBpbnRyYXZlbm91c2x5IHRocmVlIHRpbWVzIGRhaWx5Lg==",
+              "title": "Medication request",
+              "creation": "2025-02-10T11:08:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-syn-cap-ward-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Emergency physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "medreq-cap-cefuroxime-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "stopped",
+        "intent": "order",
+        "authoredOn": "2025-02-10T11:08:00+02:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxime",
+          "coding": []
+        },
+        "dosageInstruction": [
+          {
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1.5,
+                  "unit": "g"
+                }
+              }
+            ],
+            "route": {
+              "text": "intravenous"
+            },
+            "timing": {
+              "code": {
+                "text": "three times daily"
+              }
+            },
+            "text": "1.5 g intravenous three times daily"
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-cap-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-syn-cap-ward-001"
+        },
+        "requester": {
+          "display": "Emergency physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-medreq-cap-cefuroxime-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          }
+        ],
+        "recorded": "2025-02-10T11:09:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-cap-006-medication-order-initial"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

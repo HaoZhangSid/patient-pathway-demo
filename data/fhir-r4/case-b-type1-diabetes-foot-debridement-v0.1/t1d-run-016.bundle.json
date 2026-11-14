@@ -1,0 +1,723 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-016",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-016"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-06T10:45:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-47a35d94824e9f2551c06a1c47ce2be443e96046a5a6e7ba",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-013-operative-note",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-013"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Operative report"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-06T10:35:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IE9wZXJhdGl2ZSByZXBvcnQuClByb2NlZHVyZTogT24gNiBPY3RvYmVyLCB0aGUgc3VyZ2VvbiBwZXJmb3JtZWQgaW5jaXNpb24sIGRyYWluYWdlIGFuZCBzdXJnaWNhbCBkZWJyaWRlbWVudCBvZiB0aGUgbGVmdCBwbGFudGFyIGZvcmVmb290IHVsY2VyIGFuZCBhYnNjZXNzIHVuZGVyIGdlbmVyYWwgYW5hZXN0aGVzaWEuCkZpbmRpbmdzOiBBIGxvY2FsaXplZCBwbGFudGFyIHN1YmN1dGFuZW91cyBjYXZpdHkgc3VwZXJmaWNpYWwgdG8gdGhlIHBsYW50YXIgZmFzY2lhIGNvbnRhaW5lZCBwdXJ1bGVudCBtYXRlcmlhbCBhbmQgbm9uLXZpYWJsZSBzdWJjdXRhbmVvdXMgdGlzc3VlOyBubyBleHRlbnNpb24gaW50byB0ZW5kb24gb3IgYm9uZSB3YXMgc2Vlbi4KRmluZGluZ3M6IE5vbi12aWFibGUgaW5mZWN0ZWQgc29mdCB0aXNzdWUgd2FzIHJlbW92ZWQgdW50aWwgdmlhYmxlIHRpc3N1ZSB3YXMgc2Vlbi4KRmluZGluZ3M6IE5vIHRlbmRvbiBvciBib25lIHdhcyBleHBvc2VkIGFuZCBubyBib25lIHdhcyByZW1vdmVkLgpTcGVjaW1lbnM6IEEgZGVlcCB0aXNzdWUgc3BlY2ltZW4gZnJvbSB0aGUgY2xlYW5lZCB3b3VuZCBiZWQgd2FzIHNlbnQgZm9yIG1pY3JvYmlvbG9neS4KRGlzcG9zaXRpb246IFRoZSB3b3VuZCB3YXMgbGVmdCBvcGVuIGFuZCBjb3ZlcmVkIHdpdGggYSBkcmVzc2luZyBmb3IgY29udGludWVkIHdvdW5kIGNhcmUuCkNvbXBsaWNhdGlvbnM6IE5vIGltbWVkaWF0ZSBvcGVyYXRpdmUgY29tcGxpY2F0aW9uIHdhcyByZWNvcmRlZC4=",
+              "title": "Operative report",
+              "creation": "2025-10-06T10:35:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Orthopaedic foot and ankle surgeon"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-011-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "authoredOn": "2025-10-05T16:00:00+03:00",
+        "code": {
+          "text": "The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        },
+        "requester": {
+          "display": "Orthopaedic foot and ankle surgeon"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-0d112753ab0df339a594bf7effcf4fa7079bf06a82dbc267",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-011-03"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-013-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-06T10:35:00+03:00",
+        "valueString": "A localized plantar subcutaneous cavity superficial to the plantar fascia contained purulent material and non-viable subcutaneous tissue; no extension into tendon or bone was seen.",
+        "code": {
+          "text": "A localized plantar subcutaneous cavity superficial to the plantar fascia contained purulent material and non-viable subcutaneous tissue; no extension into tendon or bone was seen."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-46cfac59d3cd1bad8f717b437f7236f135f1aa7e93be22f5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-013-02"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-013-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-06T10:35:00+03:00",
+        "valueString": "No tendon or bone was exposed and no bone was removed.",
+        "code": {
+          "text": "No tendon or bone was exposed and no bone was removed."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-845f10825e7aae7fe16891edaa05776b21ee1dc3d8b0e021",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-013-04"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Specimen",
+        "id": "proj-assert-t1d-013-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "available",
+        "type": {
+          "text": "Deep tissue from cleaned left plantar wound bed"
+        },
+        "collection": {
+          "collectedDateTime": "2025-10-06",
+          "bodySite": {
+            "text": "Left plantar forefoot ulcer/abscess"
+          },
+          "method": {
+            "text": "Deep tissue sampling during surgical debridement"
+          }
+        },
+        "note": [
+          {
+            "text": "Sent for microbiology in the operative report; exact collection time, accession number and laboratory receipt time are not supplied."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "request": [
+          {
+            "reference": "ServiceRequest/request-foot-tissue-culture"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-836a333115025cc9afeca9c3199304be4355daee297a8c17",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Specimen/proj-assert-t1d-013-05"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-013-07",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-06T10:35:00+03:00",
+        "valueString": "No immediate operative complication was recorded.",
+        "code": {
+          "text": "No immediate operative complication was recorded."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1d9a11b0eb738fd3bb93edc351ef6531ef6f0f466048b7ed",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-013-07"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Procedure",
+        "id": "procedure-foot-debridement",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "performedDateTime": "2025-10-06",
+        "usedCode": [
+          {
+            "text": "Open wound dressing after drainage and removal of non-viable infected subcutaneous tissue"
+          }
+        ],
+        "code": {
+          "text": "Incision, drainage and debridement of the left plantar abscess; non-viable infected soft tissue removed until viable tissue was seen; wound left open and dressed"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-7dc71b1f1d1b45fc31b40f049f530eef27466f7050188266",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Procedure/procedure-foot-debridement"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "request-foot-tissue-culture",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-06T10:35:00+03:00",
+        "code": {
+          "text": "Deep wound tissue culture and susceptibility"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-d14eb6258e848b4803788f2fc35a9303fa9a2744b21c67ac",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/request-foot-tissue-culture"
+          }
+        ],
+        "recorded": "2025-10-06T10:45:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-013-operative-note"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

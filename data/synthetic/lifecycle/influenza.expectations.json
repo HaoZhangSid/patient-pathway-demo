@@ -1,0 +1,1351 @@
+{
+  "formatVersion": "1.0",
+  "inputsSha256": "64c1d58f52bed63d620497d4200cf37b8e290904ca1044b0dccfba3969ae40c4",
+  "reviewType": "authored_evaluation_expectations_not_generator_output",
+  "scenarios": [
+    {
+      "scenarioId": "influenza-sequential",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "patient-pathway",
+          "change": "receive_one_at_a_time",
+          "sourceKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message",
+            "doc-flu-007-follow-up",
+            "arr-flu-follow-up-fulfilled"
+          ],
+          "expected": "At every delivery show only then-available facts. Compare the original per-event patient-view expectations for the original clinical records; supplementary source records must not add duplicate care actions.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-historical-full",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "patient-pathway",
+          "change": "preserve_documented_history",
+          "sourceKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message",
+            "doc-flu-007-follow-up",
+            "arr-flu-follow-up-fulfilled"
+          ],
+          "expected": "Use only these delivered source revisions; missing later records remain unavailable.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-historical-latest",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-fulfilled",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "doc-flu-007-follow-up"
+      ],
+      "expectedIssueCodes": [
+        "missing_predecessor"
+      ],
+      "patientViewChecks": [
+        {
+          "target": "historical-view",
+          "change": "show_current_without_invented_old_versions",
+          "sourceKeys": [
+            "arr-flu-follow-up-fulfilled",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-001-triage",
+            "doc-flu-002-physician-assessment",
+            "doc-flu-003-specimen-collection",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "doc-flu-006-patient-message",
+            "doc-flu-007-follow-up"
+          ],
+          "expected": "Show documented care dates. A missing predecessor in a latest-only import is unavailable revision history, not proof the appointment never existed.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-booking-correction",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "next-actions",
+          "change": "correct_booking_time",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-booking-corrected"
+          ],
+          "expected": {
+            "start": "2026-02-10T09:30:00+02:00",
+            "meaning": "record_correction_not_rescheduling"
+          },
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        },
+        {
+          "target": "flu-follow-up",
+          "change": "keep_item_identity",
+          "sourceKeys": [
+            "influenza-booking-corrected"
+          ],
+          "expected": "Retain the same arrangement ID and source identity; refresh preparation only from the explicit corrected instructions.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-booking-reschedule",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-moved"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-moved"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "flu-follow-up",
+          "change": "replace_live_booking_keep_old_arrangement_history",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-booking-moved"
+          ],
+          "expected": {
+            "start": "2026-02-11T10:00:00+02:00",
+            "status": "booked"
+          },
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-booking-cancel",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-cancelled"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-cancelled"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "flu-follow-up",
+          "change": "cancel_without_marking_completed",
+          "sourceKeys": [
+            "influenza-booking-cancelled"
+          ],
+          "expected": "Remove the cancelled slot from next actions; show that a replacement is awaiting arrangement.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-import-then-update",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "next-actions",
+          "change": "correct_booking_time",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-booking-corrected"
+          ],
+          "expected": {
+            "start": "2026-02-10T09:30:00+02:00",
+            "meaning": "record_correction_not_rescheduling"
+          },
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        },
+        {
+          "target": "flu-follow-up",
+          "change": "keep_item_identity",
+          "sourceKeys": [
+            "influenza-booking-corrected"
+          ],
+          "expected": "Retain the same arrangement ID and source identity; refresh preparation only from the explicit corrected instructions.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-duplicate",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "flu-follow-up",
+          "change": "no_duplicate_card",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-duplicate-booking-alias"
+          ],
+          "expected": "Same identity, revision and payload is an audit repeat, not another appointment.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-late-old",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "next-actions",
+          "change": "correct_booking_time",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-booking-corrected"
+          ],
+          "expected": {
+            "start": "2026-02-10T09:30:00+02:00",
+            "meaning": "record_correction_not_rescheduling"
+          },
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        },
+        {
+          "target": "flu-follow-up",
+          "change": "keep_item_identity",
+          "sourceKeys": [
+            "influenza-booking-corrected"
+          ],
+          "expected": "Retain the same arrangement ID and source identity; refresh preparation only from the explicit corrected instructions.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-new-before-old",
+      "expectedCurrentKeys": [
+        "influenza-booking-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "influenza-booking-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "flu-follow-up",
+          "change": "retain_new_version_after_parent_arrives",
+          "sourceKeys": [
+            "influenza-booking-corrected",
+            "arr-flu-follow-up-original"
+          ],
+          "expected": "2026-02-10T09:30:00+02:00",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-revision-collision",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedIssueCodes": [
+        "revision_payload_conflict"
+      ],
+      "patientViewChecks": [
+        {
+          "target": "flu-follow-up",
+          "change": "retain_original_and_flag_collision",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-same-revision-different-payload"
+          ],
+          "expected": "Do not silently overwrite the existing revision.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-identity-unlinked",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
+      ],
+      "expectedIssueCodes": [
+        "unmapped_patient"
+      ],
+      "patientViewChecks": [
+        {
+          "target": "patient-identity",
+          "change": "do_not_merge_by_similar_content",
+          "sourceKeys": [
+            "influenza-unlinked-patient"
+          ],
+          "expected": "Quarantine the unlinked source until an explicit patient mapping is provided.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-namespace-collision",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-different-system-same-local-ids"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-different-system-same-local-ids"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "source-evidence",
+          "change": "retain_distinct_source_identity",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-different-system-same-local-ids"
+          ],
+          "expected": "Equal local record/patient numbers and equal content from another source do not establish one source record. Do not invent a second independent clinical action either.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-report-amendment",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-amended"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-amended"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "report-and-summary",
+          "change": "replace_report_metadata_preserve_findings_and_clinician_history",
+          "sourceKeys": [
+            "doc-flu-004-pcr-report",
+            "influenza-report-amended"
+          ],
+          "expected": "Update report metadata and its dependent summary. Do not reinterpret the old physician decision.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-report-result-correction",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-result-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-result-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "report-and-current-stage",
+          "change": "replace_current_result_check_all_dependents",
+          "sourceKeys": [
+            "doc-flu-004-pcr-report",
+            "influenza-report-result-corrected"
+          ],
+          "expected": "Update the current result and any summary quoting it. Preserve dated clinician judgments as historical statements, flag current claims dependent on the superseded result, and do not silently change a diagnosis or treatment. Knowledge selection must follow a supported current diagnosis, not infer one from this result.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-physician-diagnosis-revision",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "flu-physician-diagnosis-revised",
+        "influenza-report-result-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "flu-physician-diagnosis-revised",
+        "influenza-report-result-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "current-stage",
+          "change": "apply_explicit_physician_reassessment",
+          "sourceKeys": [
+            "influenza-report-result-corrected",
+            "flu-physician-diagnosis-revised",
+            "doc-flu-005-physician-result-note"
+          ],
+          "expected": "Current assessment is respiratory illness with cause unconfirmed. Retain the earlier influenza judgment as dated history, not current confirmation. Do not generate a different diagnosis or treatment.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        },
+        {
+          "target": "diagnosis-knowledge-links",
+          "change": "update_current_disease_attribution_keep_knowledge_history",
+          "sourceKeys": [
+            "flu-physician-diagnosis-revised"
+          ],
+          "expected": "Do not attach confirmed-influenza explanation as the patient's current confirmed diagnosis. Keep past link attribution in history and select only an applicable maintained catalog entry; do not invent a new medical article.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-report-retraction",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-retracted"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-report-retracted"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "report-and-current-stage",
+          "change": "withdraw_current_report_flag_dependent_claims",
+          "sourceKeys": [
+            "doc-flu-004-pcr-report",
+            "influenza-report-retracted"
+          ],
+          "expected": "Mark the source report withdrawn; do not delete the dated clinician interpretation or independently documented performed care.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-wrong-patient",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-wrong-patient-retraction"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-wrong-patient-retraction"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "patient-report",
+          "change": "remove_misattributed_content",
+          "sourceKeys": [
+            "influenza-wrong-patient-retraction"
+          ],
+          "expected": "Retain an internal retraction audit but no other patient's report content on the current patient page.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-forwarded-report",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-forwarded-report"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-forwarded-report"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "report-evidence",
+          "change": "link_to_original_not_second_confirmation",
+          "sourceKeys": [
+            "doc-flu-004-pcr-report",
+            "influenza-forwarded-report"
+          ],
+          "expected": "Show a forwarded copy with the original source, not a second test or independent confirmation.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-cross-provider-disagreement",
+      "expectedCurrentKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-external-disagreement"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-external-disagreement"
+      ],
+      "expectedIssueCodes": [
+        "source_disagreement"
+      ],
+      "patientViewChecks": [
+        {
+          "target": "report-evidence",
+          "change": "show_unresolved_disagreement",
+          "sourceKeys": [
+            "doc-flu-004-pcr-report",
+            "influenza-external-disagreement"
+          ],
+          "expected": "Preserve attribution and both statements; last arrival is not automatic truth.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "arr-flu-follow-up-original",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-missing-reference",
+      "expectedCurrentKeys": [
+        "influenza-missing-report-reference"
+      ],
+      "expectedRetainedKeys": [
+        "influenza-missing-report-reference"
+      ],
+      "expectedIssueCodes": [
+        "missing_reference"
+      ],
+      "patientViewChecks": [
+        {
+          "target": "report-availability",
+          "change": "show_not_received",
+          "sourceKeys": [
+            "influenza-missing-report-reference"
+          ],
+          "expected": "A reference is not an available report or proof that its findings are known.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-late-reference-resolved",
+      "expectedCurrentKeys": [
+        "doc-flu-004-pcr-report",
+        "influenza-missing-report-reference"
+      ],
+      "expectedRetainedKeys": [
+        "doc-flu-004-pcr-report",
+        "influenza-missing-report-reference"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "report-availability",
+          "change": "resolve_available_reference",
+          "sourceKeys": [
+            "influenza-missing-report-reference",
+            "doc-flu-004-pcr-report"
+          ],
+          "expected": "Only now can this source report be read.",
+          "preserveKeys": []
+        }
+      ]
+    },
+    {
+      "scenarioId": "influenza-stale-generation",
+      "expectedCurrentKeys": [
+        "arr-flu-physician-fulfilled",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-sample-fulfilled",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedRetainedKeys": [
+        "arr-flu-follow-up-original",
+        "arr-flu-physician-fulfilled",
+        "arr-flu-physician-original",
+        "arr-flu-result-call-fulfilled",
+        "arr-flu-result-call-original",
+        "arr-flu-sample-fulfilled",
+        "arr-flu-sample-original",
+        "doc-flu-001-triage",
+        "doc-flu-002-physician-assessment",
+        "doc-flu-003-specimen-collection",
+        "doc-flu-004-pcr-report",
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message",
+        "influenza-booking-corrected"
+      ],
+      "expectedIssueCodes": [],
+      "patientViewChecks": [
+        {
+          "target": "next-actions",
+          "change": "correct_booking_time",
+          "sourceKeys": [
+            "arr-flu-follow-up-original",
+            "influenza-booking-corrected"
+          ],
+          "expected": {
+            "start": "2026-02-10T09:30:00+02:00",
+            "meaning": "record_correction_not_rescheduling"
+          },
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        },
+        {
+          "target": "flu-follow-up",
+          "change": "keep_item_identity",
+          "sourceKeys": [
+            "influenza-booking-corrected"
+          ],
+          "expected": "Retain the same arrangement ID and source identity; refresh preparation only from the explicit corrected instructions.",
+          "preserveKeys": [
+            "doc-flu-001-triage",
+            "arr-flu-physician-original",
+            "doc-flu-002-physician-assessment",
+            "arr-flu-physician-fulfilled",
+            "arr-flu-sample-original",
+            "arr-flu-result-call-original",
+            "doc-flu-003-specimen-collection",
+            "arr-flu-sample-fulfilled",
+            "doc-flu-004-pcr-report",
+            "doc-flu-005-physician-result-note",
+            "arr-flu-result-call-fulfilled",
+            "doc-flu-006-patient-message"
+          ]
+        }
+      ],
+      "processingChecks": [
+        {
+          "jobId": "old-job",
+          "expectedPublication": "reject_stale"
+        },
+        {
+          "jobId": "new-job",
+          "expectedPublication": "publish_current"
+        }
+      ]
+    }
+  ]
+}

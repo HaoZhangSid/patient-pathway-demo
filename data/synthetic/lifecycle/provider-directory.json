@@ -1,0 +1,211 @@
+{
+  "formatVersion": "1.0",
+  "identityOrigin": "authored_fictional_directory_not_named_hospital_identifiers",
+  "availabilityScope": "Baseline deliveries only; isolated scenarios may receive additional sources.",
+  "organizations": [
+    {
+      "organizationId": "org-demo-north-health-centre",
+      "name": "North Health Centre",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    },
+    {
+      "organizationId": "org-demo-clinical-microbiology",
+      "name": "Public clinical microbiology laboratory",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    },
+    {
+      "organizationId": "org-demo-specialist-outpatient-centre",
+      "name": "Specialist Outpatient Centre",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    },
+    {
+      "organizationId": "org-demo-regional-public-hospital",
+      "name": "Regional Public Hospital",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    },
+    {
+      "organizationId": "org-demo-community-nursing",
+      "name": "Community nursing service",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    },
+    {
+      "organizationId": "org-demo-discharge-pharmacy",
+      "name": "Regional hospital discharge pharmacy",
+      "kind": "public_care_or_associated_service",
+      "synthetic": true
+    }
+  ],
+  "systems": [
+    {
+      "systemId": "system-north-health-centre",
+      "organizationId": "org-demo-north-health-centre"
+    },
+    {
+      "systemId": "system-clinical-microbiology",
+      "organizationId": "org-demo-clinical-microbiology"
+    },
+    {
+      "systemId": "system-specialist-outpatient-centre",
+      "organizationId": "org-demo-specialist-outpatient-centre"
+    },
+    {
+      "systemId": "system-regional-public-hospital",
+      "organizationId": "org-demo-regional-public-hospital"
+    },
+    {
+      "systemId": "system-community-nursing",
+      "organizationId": "org-demo-community-nursing"
+    },
+    {
+      "systemId": "system-discharge-pharmacy",
+      "organizationId": "org-demo-discharge-pharmacy"
+    }
+  ],
+  "units": [
+    {
+      "unitId": "unit-north-health-centre",
+      "organizationId": "org-demo-north-health-centre",
+      "name": "North Health Centre source unit"
+    },
+    {
+      "unitId": "unit-clinical-microbiology",
+      "organizationId": "org-demo-clinical-microbiology",
+      "name": "Public clinical microbiology laboratory source unit"
+    },
+    {
+      "unitId": "unit-specialist-outpatient-centre",
+      "organizationId": "org-demo-specialist-outpatient-centre",
+      "name": "Specialist Outpatient Centre source unit"
+    },
+    {
+      "unitId": "unit-regional-public-hospital",
+      "organizationId": "org-demo-regional-public-hospital",
+      "name": "Regional Public Hospital source unit"
+    },
+    {
+      "unitId": "unit-community-nursing",
+      "organizationId": "org-demo-community-nursing",
+      "name": "Community nursing service source unit"
+    },
+    {
+      "unitId": "unit-discharge-pharmacy",
+      "organizationId": "org-demo-discharge-pharmacy",
+      "name": "Regional hospital discharge pharmacy source unit"
+    }
+  ],
+  "sourceAvailability": [
+    {
+      "caseId": "influenza",
+      "systemId": "system-north-health-centre",
+      "coverageStart": "2026-02-04T08:15:00+02:00",
+      "coverageEnd": "2026-02-10T10:15:00+02:00",
+      "lastReceivedAt": "2026-02-10T10:22:00+02:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "influenza",
+      "systemId": "system-clinical-microbiology",
+      "coverageStart": "2026-02-04T11:58:00+02:00",
+      "coverageEnd": "2026-02-04T11:58:00+02:00",
+      "lastReceivedAt": "2026-02-04T12:04:00+02:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "influenza",
+      "systemId": "system-specialist-outpatient-centre",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "influenza",
+      "systemId": "system-regional-public-hospital",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "influenza",
+      "systemId": "system-community-nursing",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "influenza",
+      "systemId": "system-discharge-pharmacy",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-north-health-centre",
+      "coverageStart": "2025-10-05T09:15:00+03:00",
+      "coverageEnd": "2025-10-05T10:05:00+03:00",
+      "lastReceivedAt": "2025-10-05T13:20:00+03:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-clinical-microbiology",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-specialist-outpatient-centre",
+      "coverageStart": "2025-03-04T09:00:00+02:00",
+      "coverageEnd": "2026-03-05T09:00:00+02:00",
+      "lastReceivedAt": "2026-03-05T09:10:00+02:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-regional-public-hospital",
+      "coverageStart": "2025-10-05T13:05:00+03:00",
+      "coverageEnd": "2025-11-14T09:00:00+02:00",
+      "lastReceivedAt": "2026-03-05T09:10:00+02:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-community-nursing",
+      "coverageStart": "2025-11-13T15:00:00+02:00",
+      "coverageEnd": "2025-11-14T09:20:00+02:00",
+      "lastReceivedAt": "2025-11-14T09:25:00+02:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    },
+    {
+      "caseId": "type1-diabetes",
+      "systemId": "system-discharge-pharmacy",
+      "coverageStart": "2025-10-08T14:10:00+03:00",
+      "coverageEnd": "2025-10-08T14:10:00+03:00",
+      "lastReceivedAt": "2025-10-08T14:15:00+03:00",
+      "state": "supplied_for_declared_scope",
+      "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
+    }
+  ]
+}

@@ -1,0 +1,1141 @@
+{
+  "ledgerVersion": "1.0",
+  "caseFixture": "case-a-influenza-v0.1.json",
+  "caseVersion": "0.2.0-draft",
+  "reviewType": "AI source-to-pathway traceability pass; qualified clinical review pending",
+  "sourceRecords": [
+    {
+      "sourceRecordId": "SYN-FLU-SRC-001",
+      "documentType": "Telephone triage note",
+      "authorRole": "Registered nurse",
+      "encounterId": "enc-flu-triage-001",
+      "authoredAt": "2026-02-04T08:19:00+02:00",
+      "clinicalTime": "2026-02-04T08:15:00+02:00",
+      "receivedAt": "2026-02-04T08:22:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src001-fact-001",
+          "fact": "Fever, chills, muscle aches, headache, and dry cough prompted the call.",
+          "exactQuote": "Reason for contact: Fever, chills, muscle aches, headache, and dry cough.",
+          "assertionIds": [
+            "assert-flu-symptoms-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-symptoms-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001"
+          ],
+          "disposition": "projected",
+          "reason": "Recorded as patient-reported symptoms and shown at triage."
+        },
+        {
+          "factId": "flu-src001-fact-002",
+          "fact": "Symptoms began on 1 February 2026.",
+          "exactQuote": "Symptoms began on 1 February 2026.",
+          "assertionIds": [
+            "assert-flu-symptoms-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-symptoms-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Onset timing is shown in the symptom observation and used in the recorded day-4 treatment review."
+        },
+        {
+          "factId": "flu-src001-fact-003",
+          "fact": "The patient reports a maximum home temperature of 39.1 C.",
+          "exactQuote": "The patient reports a maximum home temperature of 39.1 C",
+          "assertionIds": [
+            "assert-flu-temperature-home-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-home-temperature-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as a patient-reported home measurement, distinct from clinic vitals."
+        },
+        {
+          "factId": "flu-src001-fact-004",
+          "fact": "The patient reports that the fever is beginning to ease.",
+          "exactQuote": "says the fever is beginning to ease.",
+          "assertionIds": [
+            "assert-flu-fever-easing-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-symptoms-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Kept as a patient report and not converted into an objective temperature trend."
+        },
+        {
+          "factId": "flu-src001-fact-005",
+          "fact": "The patient reports a household exposure to a partner with a laboratory-confirmed influenza A result.",
+          "exactQuote": "Her partner had a laboratory-confirmed influenza A result on 1 February 2026, according to the patient.",
+          "assertionIds": [
+            "assert-flu-household-exposure-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-exposure-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "The exposure is explicitly labeled unverified patient report."
+        },
+        {
+          "factId": "flu-src001-fact-006",
+          "fact": "The patient denies shortness of breath, chest pain, confusion, and difficulty drinking at triage.",
+          "exactQuote": "She denies shortness of breath, chest pain, confusion, and difficulty drinking.",
+          "assertionIds": [
+            "assert-flu-red-flags-triage-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-triage-symptom-screen-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Recorded as a patient-reported symptom screen that informs the documented assessment."
+        },
+        {
+          "factId": "flu-src001-fact-007",
+          "fact": "The patient reports no chronic lung or heart disease and no immunosuppressive treatment.",
+          "exactQuote": "She reports no chronic lung or heart disease and no immunosuppressive treatment.",
+          "assertionIds": [
+            "assert-flu-health-history-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-health-history-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
+        },
+        {
+          "factId": "flu-src001-fact-008",
+          "fact": "The patient reports no regular prescription medicines.",
+          "exactQuote": "She reports no regular prescription medicines",
+          "assertionIds": [
+            "assert-flu-medication-history-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-medication-history-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001",
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
+        },
+        {
+          "factId": "flu-src001-fact-009",
+          "fact": "The patient reports no known drug allergies.",
+          "exactQuote": "no known drug allergies.",
+          "assertionIds": [
+            "assert-flu-allergy-history-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-allergy-history-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
+        },
+        {
+          "factId": "flu-src001-fact-010",
+          "fact": "The patient lives with her partner and reports managing daily activities independently.",
+          "exactQuote": "She lives with her partner and manages daily activities independently.",
+          "assertionIds": [
+            "assert-flu-living-situation-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-living-situation-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
+        },
+        {
+          "factId": "flu-src001-fact-011",
+          "fact": "The triage nurse arranges same-day face-to-face assessment because of reported fever and systemic symptoms and the need for an in-person examination.",
+          "exactQuote": "Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.",
+          "assertionIds": [
+            "assert-flu-same-day-assessment-001"
+          ],
+          "projectionIds": [
+            "Encounter/enc-flu-assessment-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "The nurse's recorded reason and same-day assessment arrangement are retained; the pathway does not infer a referral or medication decision."
+        },
+        {
+          "factId": "fact-flu-001-logistics-01",
+          "fact": "The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.",
+          "exactQuote": "The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.",
+          "assertionIds": [
+            "assert-flu-001-logistics-01"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-001-logistics-01"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "fact-flu-001-logistics-02",
+          "fact": "The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
+          "exactQuote": "The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
+          "assertionIds": [
+            "assert-flu-001-logistics-02"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-001-logistics-02"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "fact-flu-001-logistics-03",
+          "fact": "For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
+          "exactQuote": "For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
+          "assertionIds": [
+            "assert-flu-001-logistics-03"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-001-logistics-03"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "Patient-reported history, medicines, and allergies are not independently verified."
+      ]
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-002",
+      "documentType": "Same-day physician assessment",
+      "authorRole": "General practitioner",
+      "encounterId": "enc-flu-assessment-001",
+      "authoredAt": "2026-02-04T09:28:00+02:00",
+      "clinicalTime": "2026-02-04T09:20:00+02:00",
+      "receivedAt": "2026-02-04T09:30:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src002-fact-001",
+          "fact": "The illness is recorded as day 4 at the physician assessment.",
+          "exactQuote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
+          "assertionIds": [
+            "assert-flu-illness-day-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-illness-day-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001",
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Illness timing is retained for the physician's individualized treatment decision."
+        },
+        {
+          "factId": "flu-src002-fact-002",
+          "fact": "Clinic temperature is 37.8 C.",
+          "exactQuote": "Vitals: temperature 37.8 C",
+          "assertionIds": [
+            "assert-flu-vitals-temp-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-temp-clinic-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Objective clinic measurement; separate from the earlier patient-reported home maximum."
+        },
+        {
+          "factId": "flu-src002-fact-003",
+          "fact": "Clinic pulse is 92 per minute.",
+          "exactQuote": "pulse 92/min",
+          "assertionIds": [
+            "assert-flu-vitals-pulse-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-pulse-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Objective clinic measurement."
+        },
+        {
+          "factId": "flu-src002-fact-004",
+          "fact": "Respiratory rate is 18 per minute.",
+          "exactQuote": "respiratory rate 18/min",
+          "assertionIds": [
+            "assert-flu-vitals-respiratory-rate-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-respiratory-rate-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Objective clinic measurement."
+        },
+        {
+          "factId": "flu-src002-fact-005",
+          "fact": "Blood pressure is 138/82 mmHg.",
+          "exactQuote": "blood pressure 138/82 mmHg",
+          "assertionIds": [
+            "assert-flu-vitals-blood-pressure-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-bp-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Objective clinic measurement; terminology coding remains open."
+        },
+        {
+          "factId": "flu-src002-fact-006",
+          "fact": "Oxygen saturation is 97% on room air.",
+          "exactQuote": "oxygen saturation 97% on room air.",
+          "assertionIds": [
+            "assert-flu-vitals-spo2-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-spo2-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Objective clinic measurement with room-air context preserved."
+        },
+        {
+          "factId": "flu-src002-fact-007",
+          "fact": "The patient is alert, speaking in full sentences, and has moist oral mucosa.",
+          "exactQuote": "Examination: Alert and speaking in full sentences. Oral mucosa is moist.",
+          "assertionIds": [
+            "assert-flu-exam-general-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-exam-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Clinician-recorded general examination findings support the outpatient assessment."
+        },
+        {
+          "factId": "flu-src002-fact-008",
+          "fact": "Lungs are clear and no respiratory distress is observed.",
+          "exactQuote": "Lungs are clear to auscultation. No respiratory distress is observed.",
+          "assertionIds": [
+            "assert-flu-exam-lungs-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-exam-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Clinician-recorded respiratory examination."
+        },
+        {
+          "factId": "flu-src002-fact-009",
+          "fact": "Acute influenza-like illness is assessed; influenza A is suspected but not confirmed.",
+          "exactQuote": "Assessment: Acute influenza-like respiratory illness. Influenza A is suspected but is not yet confirmed.",
+          "assertionIds": [
+            "assert-flu-provisional-diagnosis-001"
+          ],
+          "projectionIds": [
+            "Condition/condition-syn-flu-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Diagnosis remains explicitly provisional until the PCR report and physician review."
+        },
+        {
+          "factId": "flu-src002-fact-010",
+          "fact": "No focal finding suggesting pneumonia is recorded at this assessment.",
+          "exactQuote": "No focal finding suggesting pneumonia is recorded.",
+          "assertionIds": [
+            "assert-flu-no-focal-pneumonia-finding-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-exam-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Recorded as the physician's examination assessment; it is not represented as imaging or a definitive exclusion."
+        },
+        {
+          "factId": "flu-src002-fact-011",
+          "fact": "The physician orders a nasopharyngeal PCR panel to confirm the suspected cause.",
+          "exactQuote": "A nasopharyngeal laboratory PCR panel for influenza A, influenza B, and SARS-CoV-2 is ordered to confirm the suspected cause.",
+          "assertionIds": [
+            "assert-flu-pcr-order-001"
+          ],
+          "projectionIds": [
+            "ServiceRequest/request-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-testing-001"
+          ],
+          "disposition": "projected",
+          "reason": "The clinician's test order and stated purpose are shown; local test-order thresholds remain open."
+        },
+        {
+          "factId": "flu-src002-fact-012",
+          "fact": "The patient is stable for home while results are pending, and the physician plans to review the report and contact her.",
+          "exactQuote": "The patient is stable for home while results are pending. The physician will review the report and contact her.",
+          "assertionIds": [
+            "assert-flu-home-while-pending-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-await-results-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001",
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "The recorded outpatient disposition and pending result-contact plan are represented in the pathway."
+        },
+        {
+          "factId": "fact-flu-002-logistics-01",
+          "fact": "The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
+          "exactQuote": "The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
+          "assertionIds": [
+            "assert-flu-002-logistics-01"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-002-logistics-01"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001",
+            "pathnode-flu-testing-001",
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "fact-flu-002-logistics-02",
+          "fact": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
+          "exactQuote": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
+          "assertionIds": [
+            "assert-flu-002-logistics-02"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-002-logistics-02"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001",
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "The exact local indication for PCR in a stable outpatient was not compared with a named Finnish provider or laboratory.",
+        "Finnish local codes for vital observations and the PCR order remain unverified."
+      ]
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-003",
+      "documentType": "Laboratory specimen collection record",
+      "authorRole": "Registered nurse",
+      "encounterId": "enc-flu-specimen-001",
+      "authoredAt": "2026-02-04T09:48:00+02:00",
+      "clinicalTime": "2026-02-04T09:47:00+02:00",
+      "receivedAt": "2026-02-04T09:50:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src003-fact-001",
+          "fact": "Nasopharyngeal secretion is collected as the specimen.",
+          "exactQuote": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.",
+          "assertionIds": [
+            "assert-flu-specimen-type-001"
+          ],
+          "projectionIds": [
+            "Specimen/specimen-flu-nasopharyngeal-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "The specimen type is preserved in the lab workflow."
+        },
+        {
+          "factId": "flu-src003-fact-002",
+          "fact": "The specimen is collected at 09:47 on 4 February 2026.",
+          "exactQuote": "collected at 09:47 on 4 February 2026.",
+          "assertionIds": [
+            "assert-flu-specimen-time-001"
+          ],
+          "projectionIds": [
+            "Specimen/specimen-flu-nasopharyngeal-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "The collection time is kept separate from report time."
+        },
+        {
+          "factId": "flu-src003-fact-003",
+          "fact": "The collected sample is associated with the ordered influenza A/B and SARS-CoV-2 PCR panel.",
+          "exactQuote": "Ordered analysis: PCR panel for influenza A, influenza B, and SARS-CoV-2.",
+          "assertionIds": [
+            "assert-flu-specimen-test-association-001"
+          ],
+          "projectionIds": [
+            "Specimen/specimen-flu-nasopharyngeal-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "The collected specimen references the earlier PCR request. This fact is projected on Specimen; it does not create or revise the order."
+        },
+        {
+          "factId": "flu-src003-fact-004",
+          "fact": "The specimen is sent to the clinical microbiology laboratory.",
+          "exactQuote": "The specimen was sent to the clinical microbiology laboratory for analysis.",
+          "assertionIds": [
+            "assert-flu-specimen-transfer-001"
+          ],
+          "projectionIds": [
+            "Specimen/specimen-flu-nasopharyngeal-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "Specimen handling transition is included in the testing step."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "Local specimen collection labels and receiving laboratory are generic."
+      ]
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-004",
+      "documentType": "Final respiratory-virus PCR report",
+      "authorRole": "Clinical microbiology laboratory",
+      "encounterId": "enc-flu-specimen-001",
+      "authoredAt": "2026-02-04T12:02:00+02:00",
+      "clinicalTime": "2026-02-04T11:58:00+02:00",
+      "receivedAt": "2026-02-04T12:04:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src004-fact-001",
+          "fact": "The report describes a respiratory-virus PCR panel on nasopharyngeal secretion.",
+          "exactQuote": "Analysis: Respiratory-virus PCR panel on nasopharyngeal secretion.",
+          "assertionIds": [
+            "assert-flu-report-panel-001"
+          ],
+          "projectionIds": [
+            "DiagnosticReport/report-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "Panel and specimen context are kept with the final report."
+        },
+        {
+          "factId": "flu-src004-fact-002",
+          "fact": "Influenza A RNA is detected.",
+          "exactQuote": "Influenza A RNA: Detected.",
+          "assertionIds": [
+            "assert-flu-result-a-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-pcr-a-001",
+            "DiagnosticReport/report-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "Positive analyte is shown as a final lab result; the diagnosis becomes confirmed only after physician review."
+        },
+        {
+          "factId": "flu-src004-fact-003",
+          "fact": "Influenza B RNA is not detected.",
+          "exactQuote": "Influenza B RNA: Not detected.",
+          "assertionIds": [
+            "assert-flu-result-b-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-pcr-b-001",
+            "DiagnosticReport/report-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "Negative analyte is preserved and not collapsed into a generic negative panel."
+        },
+        {
+          "factId": "flu-src004-fact-004",
+          "fact": "SARS-CoV-2 RNA is not detected.",
+          "exactQuote": "SARS-CoV-2 RNA: Not detected.",
+          "assertionIds": [
+            "assert-flu-result-sars-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-pcr-sars-001",
+            "DiagnosticReport/report-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "Negative analyte is preserved separately."
+        },
+        {
+          "factId": "flu-src004-fact-005",
+          "fact": "The laboratory report status is final.",
+          "exactQuote": "Report status: Final.",
+          "assertionIds": [
+            "assert-flu-report-final-001"
+          ],
+          "projectionIds": [
+            "DiagnosticReport/report-flu-pcr-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "projected",
+          "reason": "Report status is needed to distinguish final findings from pending results."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "Assay method, local laboratory code, and performing laboratory are not named."
+      ]
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-005",
+      "documentType": "Physician result review and telephone note",
+      "authorRole": "General practitioner",
+      "encounterId": "enc-flu-result-contact-001",
+      "authoredAt": "2026-02-04T12:28:00+02:00",
+      "clinicalTime": "2026-02-04T12:25:00+02:00",
+      "receivedAt": "2026-02-04T12:31:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src005-fact-001",
+          "fact": "The physician reviews the influenza A positive, influenza B negative, SARS-CoV-2 negative laboratory results.",
+          "exactQuote": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001"
+          ],
+          "disposition": "not_projected",
+          "reason": "These exact analyte results are already projected from the final laboratory report SYN-FLU-SRC-004. No second set of laboratory observations is created from the physician's repeated summary."
+        },
+        {
+          "factId": "flu-src005-fact-002",
+          "fact": "The physician confirms influenza A for this episode after reviewing the PCR.",
+          "exactQuote": "The result confirms influenza A for this episode.",
+          "assertionIds": [
+            "assert-flu-confirmed-diagnosis-001"
+          ],
+          "projectionIds": [
+            "Condition/condition-syn-flu-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-result-001",
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "The physician's review changes the diagnosis from provisional to confirmed."
+        },
+        {
+          "factId": "flu-src005-fact-003",
+          "fact": "During the call, the patient reports easing fever and normal drinking and denies new breathlessness or chest pain.",
+          "exactQuote": "The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
+          "assertionIds": [
+            "assert-flu-current-status-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-result-call-status-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Preserved as current patient-reported status supporting the documented outpatient plan."
+        },
+        {
+          "factId": "flu-src005-fact-004",
+          "fact": "The physician does not prescribe an antiviral after individual review.",
+          "exactQuote": "After individual review, no antiviral medicine is prescribed.",
+          "assertionIds": [
+            "assert-flu-no-antiviral-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Recorded as this physician's treatment decision; it is not generalized to other patients or inferred from age."
+        },
+        {
+          "factId": "flu-src005-fact-005",
+          "fact": "Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care.",
+          "exactQuote": "Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care.",
+          "assertionIds": [
+            "assert-flu-no-antiviral-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "The physician-recorded individual rationale is retained verbatim in the care-plan description, without turning it into a general treatment rule."
+        },
+        {
+          "factId": "flu-src005-fact-006",
+          "fact": "No antibiotic is prescribed and the assessment identifies no bacterial complication.",
+          "exactQuote": "No antibiotic is prescribed. No bacterial complication is identified in the current assessment.",
+          "assertionIds": [
+            "assert-flu-no-antibiotic-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "The documented absence of an antibiotic order and the physician's stated assessment are kept distinct from a general rule that antibiotics are never needed."
+        },
+        {
+          "factId": "flu-src005-fact-007",
+          "fact": "Home advice includes rest, fluids, and symptom-relief medicine only as discussed with the clinician and following product instructions.",
+          "exactQuote": "Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+          "assertionIds": [
+            "assert-flu-home-care-plan-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "General home-care advice is shown without adding a product, dose, or medication order."
+        },
+        {
+          "factId": "flu-src005-fact-008",
+          "fact": "No specific symptom-relief product or dose is recorded.",
+          "exactQuote": "No specific product or dose is recorded.",
+          "assertionIds": [
+            "assert-flu-home-care-plan-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "The absence of product and dose is explicitly retained to prevent invented medication details."
+        },
+        {
+          "factId": "flu-src005-fact-009",
+          "fact": "The patient is told to contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return.",
+          "exactQuote": "Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return.",
+          "assertionIds": [
+            "assert-flu-safety-net-plan-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001",
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Specific recorded return precautions are included in the care plan and patient communication."
+        },
+        {
+          "factId": "flu-src005-fact-010",
+          "fact": "A nurse follow-up call is arranged for 10 February 2026.",
+          "exactQuote": "A nurse follow-up call is arranged for 10 February 2026.",
+          "assertionIds": [
+            "assert-flu-follow-up-arranged-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-home-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001",
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "The date-only planned nurse call is retained in the care-plan activity; actual completion is a separate later record."
+        },
+        {
+          "factId": "fact-flu-005-logistics-01",
+          "fact": "The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
+          "exactQuote": "The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
+          "assertionIds": [
+            "assert-flu-005-logistics-01"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-005-logistics-01"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001",
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "fact-flu-005-logistics-02",
+          "fact": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+          "exactQuote": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+          "assertionIds": [
+            "assert-flu-005-logistics-02"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-005-logistics-02"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001",
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "The no-antiviral decision is case-specific and needs qualified clinician review, including review of current Finnish risk-group guidance.",
+        "The exact local outpatient follow-up workflow is not validated against a named provider."
+      ]
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-006",
+      "documentType": "Secure patient portal message",
+      "authorRole": "Registered nurse",
+      "encounterId": "enc-flu-result-contact-001",
+      "authoredAt": "2026-02-04T12:42:00+02:00",
+      "clinicalTime": "2026-02-04T12:42:00+02:00",
+      "receivedAt": "2026-02-04T12:45:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src006-fact-001",
+          "fact": "A secure message is sent to the patient.",
+          "exactQuote": "A secure message was sent to the patient.",
+          "assertionIds": [
+            "assert-flu-message-sent-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-result-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Communication delivery is a separate event from the clinician's result call."
+        },
+        {
+          "factId": "flu-src006-fact-002",
+          "fact": "The message tells the patient that influenza A RNA was detected and influenza B and SARS-CoV-2 RNA were not detected.",
+          "exactQuote": "It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA.",
+          "assertionIds": [
+            "assert-flu-message-result-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-result-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "The patient-facing communication is recorded without making a second clinical result."
+        },
+        {
+          "factId": "flu-src006-fact-003",
+          "fact": "The message repeats that no antiviral or antibiotic was prescribed and restates home-care advice.",
+          "exactQuote": "The message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician.",
+          "assertionIds": [
+            "assert-flu-message-plan-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-result-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Stored as communication content; does not create duplicate prescription or care-plan facts."
+        },
+        {
+          "factId": "flu-src006-fact-004",
+          "fact": "The message repeats the warning to contact the health centre if condition worsens or symptoms return after improving.",
+          "exactQuote": "The message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving.",
+          "assertionIds": [
+            "assert-flu-message-warning-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-result-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "The patient message is evidence that the warning was communicated."
+        },
+        {
+          "factId": "flu-src006-fact-005",
+          "fact": "The message confirms that a nurse follow-up call is arranged for 10 February 2026.",
+          "exactQuote": "It confirms that a nurse follow-up call is arranged for 10 February 2026.",
+          "assertionIds": [
+            "assert-flu-message-warning-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-result-001",
+            "Encounter/enc-flu-follow-up-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001",
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "The message confirms the already planned call; no second appointment is created."
+        },
+        {
+          "factId": "fact-flu-006-logistics-01",
+          "fact": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
+          "exactQuote": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
+          "assertionIds": [
+            "assert-flu-006-logistics-01"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-006-logistics-01"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": []
+    },
+    {
+      "sourceRecordId": "SYN-FLU-SRC-007",
+      "documentType": "Nurse follow-up telephone note",
+      "authorRole": "Registered nurse",
+      "encounterId": "enc-flu-follow-up-001",
+      "authoredAt": "2026-02-10T10:20:00+02:00",
+      "clinicalTime": "2026-02-10T10:15:00+02:00",
+      "receivedAt": "2026-02-10T10:22:00+02:00",
+      "facts": [
+        {
+          "factId": "flu-src007-fact-001",
+          "fact": "The planned nurse follow-up call is completed on 10 February 2026.",
+          "exactQuote": "Planned nurse follow-up call completed on 10 February 2026.",
+          "assertionIds": [
+            "assert-flu-follow-up-completed-001"
+          ],
+          "projectionIds": [
+            "Encounter/enc-flu-follow-up-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "The completed call is distinguished from the planned call."
+        },
+        {
+          "factId": "flu-src007-fact-002",
+          "fact": "The patient reports fever resolved on 6 February.",
+          "exactQuote": "The patient reports that fever resolved on 6 February.",
+          "assertionIds": [
+            "assert-flu-recovery-report-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-follow-up-recovery-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "Fever resolution remains patient-reported until clinician review."
+        },
+        {
+          "factId": "flu-src007-fact-003",
+          "fact": "The patient's energy is returning and mild dry cough remains but is improving.",
+          "exactQuote": "Her energy is returning; a mild dry cough remains but is improving.",
+          "assertionIds": [
+            "assert-flu-recovery-report-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-follow-up-recovery-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "Residual cough is retained rather than omitted or described as fully symptom-free."
+        },
+        {
+          "factId": "flu-src007-fact-004",
+          "fact": "The patient denies recurrent fever, shortness of breath, chest pain, confusion, and difficulty drinking at follow-up.",
+          "exactQuote": "She denies fever recurrence, shortness of breath, chest pain, confusion, and difficulty drinking.",
+          "assertionIds": [
+            "assert-flu-red-flags-follow-up-001"
+          ],
+          "projectionIds": [
+            "Observation/obs-flu-follow-up-screen-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "Follow-up negatives are separately represented from the initial triage screen."
+        },
+        {
+          "factId": "flu-src007-fact-005",
+          "fact": "The nurse reviews the result and prior plan with the patient and discusses recovery with the physician.",
+          "exactQuote": "The nurse reviewed the result and prior plan with the patient and discussed the recovery with the physician.",
+          "assertionIds": [
+            "assert-flu-follow-up-review-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-follow-up-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "Documents review and physician discussion; does not imply an in-person examination occurred."
+        },
+        {
+          "factId": "flu-src007-fact-006",
+          "fact": "The physician records the acute influenza episode as resolved.",
+          "exactQuote": "The physician records the acute influenza episode as resolved; no further appointment is arranged.",
+          "assertionIds": [
+            "assert-flu-resolved-001"
+          ],
+          "projectionIds": [
+            "Condition/condition-syn-flu-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "Episode closure is based on this explicit physician-recorded outcome."
+        },
+        {
+          "factId": "flu-src007-fact-007",
+          "fact": "No further appointment is arranged.",
+          "exactQuote": "The physician records the acute influenza episode as resolved; no further appointment is arranged.",
+          "assertionIds": [
+            "assert-flu-resolved-001"
+          ],
+          "projectionIds": [
+            "CarePlan/careplan-flu-closure-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "The follow-up disposition is recorded as no additional appointment."
+        },
+        {
+          "factId": "flu-src007-fact-008",
+          "fact": "The patient is reminded to contact the health centre if symptoms worsen or return.",
+          "exactQuote": "The patient is reminded to contact the health centre if symptoms worsen or return.",
+          "assertionIds": [
+            "assert-flu-follow-up-safety-net-001"
+          ],
+          "projectionIds": [
+            "Communication/communication-flu-follow-up-001"
+          ],
+          "pathwayNodeIds": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "The safety-net message is recorded as reviewed at follow-up."
+        }
+      ],
+      "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
+      "unresolvedIssues": [
+        "The case includes no repeat physical examination; the resolution is explicitly attributed to the physician's follow-up review of reported recovery."
+      ]
+    }
+  ]
+}

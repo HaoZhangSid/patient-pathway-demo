@@ -1,0 +1,1085 @@
+{
+  "auditVersion": "1.0",
+  "reviewDate": "2026-11-09",
+  "reviewType": "AI_source_reading",
+  "fixtureHashes": {
+    "case-a-influenza-v0.1.json": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
+    "case-b-type1-diabetes-foot-debridement-v0.1.json": "9316bb6b7c868eb3cac86e15f0fe8893fafd2b58a8f8af9b309a3773557a9ce2"
+  },
+  "limitations": [
+    "Provider groups are proposed fictional stable identities, not existing source-system identifiers.",
+    "Normalized calendar/time values use documented care date and Europe/Helsinki seasonal offset; unknown end times remain null.",
+    "Date-only recurring-care endpoints are clinical coverage, not Appointment periods. Month-only recall is not a booked date.",
+    "No pharmacy dispensing evidence exists; new dispensing data would require explicitly authored new synthetic source."
+  ],
+  "arrangements": [
+    {
+      "arrangementId": "flu-physician",
+      "patientId": "syn-patient-flu-001",
+      "sourceRecordId": "doc-flu-001-triage",
+      "quote": "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.",
+      "sourceClinicalTime": "2026-02-04T08:15:00+02:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2026-02-04T09:20:00+02:00",
+        "end": null,
+        "arrival": "2026-02-04T09:10:00+02:00",
+        "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
+        "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
+        "nodeIds": [
+          "pathnode-flu-assessment-001"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-flu-002-physician-assessment",
+        "quote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
+        "clinicalTime": "2026-02-04T09:20:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "flu-sample",
+      "patientId": "syn-patient-flu-001",
+      "sourceRecordId": "doc-flu-002-physician-assessment",
+      "quote": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
+      "sourceClinicalTime": "2026-02-04T09:20:00+02:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2026-02-04T09:45:00+02:00",
+        "end": null,
+        "arrival": null,
+        "location": "Same building ground-floor sampling reception",
+        "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
+        "nodeIds": [
+          "pathnode-flu-specimen-001"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-flu-003-specimen-collection",
+        "quote": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.",
+        "clinicalTime": "2026-02-04T09:47:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "flu-result-call",
+      "patientId": "syn-patient-flu-001",
+      "sourceRecordId": "doc-flu-002-physician-assessment",
+      "quote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
+      "sourceClinicalTime": "2026-02-04T09:20:00+02:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "expected_contact_window",
+        "status": "planned",
+        "start": "2026-02-04T12:00:00+02:00",
+        "end": "2026-02-04T14:00:00+02:00",
+        "arrival": null,
+        "location": "Telephone",
+        "preparation": null,
+        "nodeIds": [
+          "pathnode-flu-result-001"
+        ],
+        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-flu-005-physician-result-note",
+        "quote": "Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
+        "clinicalTime": "2026-02-04T12:25:00+02:00"
+      },
+      "notes": "Expected call window, not guaranteed report completion."
+    },
+    {
+      "arrangementId": "flu-follow-up",
+      "patientId": "syn-patient-flu-001",
+      "sourceRecordId": "doc-flu-005-physician-result-note",
+      "quote": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
+      "sourceClinicalTime": "2026-02-04T12:25:00+02:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2026-02-10T10:00:00+02:00",
+        "end": "2026-02-10T11:00:00+02:00",
+        "arrival": null,
+        "location": "Telephone",
+        "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
+        "nodeIds": [
+          "pathnode-flu-follow-up-001"
+        ],
+        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-flu-007-follow-up",
+        "quote": "Planned nurse follow-up call completed on 10 February 2026.",
+        "clinicalTime": "2026-02-10T10:15:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-labs-2025",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-001-baseline",
+      "quote": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+      "sourceClinicalTime": "2025-03-04T09:00:00+02:00",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-03-04T09:50:00+02:00",
+        "end": null,
+        "arrival": "2025-03-04T09:40:00+02:00",
+        "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
+        "preparation": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+        "nodeIds": [
+          "n-t1d-labs-2025-03"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-002-labs-2025-03",
+        "quote": "Results: HbA1c: 58 mmol/mol.",
+        "clinicalTime": "2025-03-04T09:50:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-nurse-june",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-001-baseline",
+      "quote": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
+      "sourceClinicalTime": "2025-03-04T09:00:00+02:00",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-06-18T14:00:00+03:00",
+        "end": null,
+        "arrival": "2025-06-18T13:50:00+03:00",
+        "location": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
+        "preparation": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
+        "nodeIds": [
+          "n-diabetes-nurse-june"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-003-nurse-2025-06",
+        "quote": "Review: The nurse reviewed the available pump and glucose-monitor reports with the patient.",
+        "clinicalTime": "2025-06-18T14:00:00+03:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-foot-recall",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-003-nurse-2025-06",
+      "quote": "Continuing follow-up: The nurse told the patient that preventive foot-risk review would be included in the next diabetes-clinic follow-up, and that the clinic would send the next booking rather than expecting the patient to choose a date herself.",
+      "sourceClinicalTime": "2025-06-18T14:00:00+03:00",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "normalized": {
+        "kind": "recall_plan",
+        "status": "planned",
+        "start": null,
+        "end": null,
+        "arrival": null,
+        "location": "Diabetes clinic",
+        "preparation": null,
+        "nodeIds": [
+          "n-foot-risk-follow-up"
+        ],
+        "periodMeaning": "recall_target_or_unknown_date_not_confirmed_booking"
+      },
+      "completionEvidence": null,
+      "notes": "No exact date/time. Clinic will send booking."
+    },
+    {
+      "arrangementId": "t1d-urgent-assessment",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-004-patient-call",
+      "quote": "Service setting and booking: This Sunday contact was handled by urgent-care nurse triage. The nurse booked the patient into the Sunday urgent primary-care clinic at 10:05 on 5 October, with arrival at 09:55 at North Health Centre urgent primary-care clinic, main entrance A, ground-floor urgent reception U.",
+      "sourceClinicalTime": "2025-10-05T09:15:00+03:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-10-05T10:05:00+03:00",
+        "end": null,
+        "arrival": "2025-10-05T09:55:00+03:00",
+        "location": "North Health Centre urgent primary-care clinic, main entrance A, ground-floor urgent reception U",
+        "preparation": "Arrival preparation: The nurse asked the patient to bring her medication list, pump and glucose-meter supplies and the shoes she had been wearing; no fasting was requested for the urgent foot assessment.",
+        "nodeIds": [
+          "n-health-centre-assessment"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-005-health-centre",
+        "quote": "Examination: A plantar ulcer beneath the left first metatarsal head measured 1.6 by 1.2 centimetres.",
+        "clinicalTime": "2025-10-05T10:05:00+03:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-ed-referral",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-005-health-centre",
+      "quote": "Referral destination: The referral was accepted for same-day assessment at Regional Public Hospital, emergency entrance E, ground-floor emergency reception. The nurse gave the patient the emergency-entrance directions and told her to check in on arrival without waiting for a routine outpatient appointment; triage would determine the assessment order.",
+      "sourceClinicalTime": "2025-10-05T10:05:00+03:00",
+      "providerGroup": "org-demo-north-health-centre",
+      "normalized": {
+        "kind": "urgent_referral_and_transfer",
+        "status": "accepted",
+        "start": "2025-10-05",
+        "end": null,
+        "arrival": null,
+        "location": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception",
+        "preparation": "Transfer arrangement: After the physician confirmed that assisted private transport was suitable, the spouse agreed to drive the patient directly to the receiving emergency department. The referral and current medication information were sent ahead.",
+        "nodeIds": [
+          "n-emergency-assessment"
+        ],
+        "periodMeaning": "date_only_no_clock_time"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-006-emergency-assessment",
+        "quote": "Observations: On arrival, temperature was 37.2 C, pulse 92 per minute, respiratory rate 18 per minute, blood pressure 138/82 mmHg and oxygen saturation 98 percent on room air.",
+        "clinicalTime": "2025-10-05T13:05:00+03:00"
+      },
+      "notes": "No scheduled ED time; triage sets assessment order. No exact transfer minute."
+    },
+    {
+      "arrangementId": "t1d-surgery",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-011-surgical-consult",
+      "quote": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.",
+      "sourceClinicalTime": "2025-10-05T16:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "procedure_order",
+        "status": "planned",
+        "start": "2025-10-06",
+        "end": null,
+        "arrival": null,
+        "location": "Hospital theatre; exact location unknown",
+        "preparation": "Preparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.",
+        "nodeIds": [
+          "n-operative-debridement",
+          "n-preoperative-preparation"
+        ],
+        "periodMeaning": "date_only_no_clock_time"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-013-operative-note",
+        "quote": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+        "clinicalTime": "2025-10-06T10:35:00+03:00"
+      },
+      "notes": "Morning planned, exact planned theatre transfer/start unknown. Do not use note signing time as operation start."
+    },
+    {
+      "arrangementId": "t1d-theatre-transfer",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-012-preoperative-assessment",
+      "quote": "Transfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
+      "sourceClinicalTime": "2025-10-05T18:30:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "inpatient_transfer_plan",
+        "status": "planned",
+        "start": "2025-10-06",
+        "end": null,
+        "arrival": null,
+        "location": "Ward to theatre",
+        "preparation": "Communication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.",
+        "nodeIds": [
+          "n-preoperative-preparation"
+        ],
+        "periodMeaning": "date_only_no_clock_time"
+      },
+      "completionEvidence": null,
+      "notes": "Staff escort when theatre ready; no independent check-in or exact transfer minute."
+    },
+    {
+      "arrangementId": "t1d-mri-request",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-011-surgical-consult",
+      "quote": "Plan: Magnetic resonance imaging was requested to assess for bone involvement because the radiograph could not exclude early osteomyelitis.",
+      "sourceClinicalTime": "2025-10-05T16:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "diagnostic_order",
+        "status": "requested",
+        "start": null,
+        "end": null,
+        "arrival": null,
+        "location": "Hospital radiology",
+        "preparation": null,
+        "nodeIds": [
+          "n-results-review"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": null,
+      "notes": "Source 033 later supplies booking; report is a separate later event."
+    },
+    {
+      "arrangementId": "t1d-mri",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-033-mri-appointment-device-plan",
+      "quote": "Appointment and preparation: Left-foot MRI is booked for 7 October at 11:00 in the hospital radiology MRI unit, ground-floor reception R. Ward staff will arrange wheelchair transfer at 10:40 and arrival at 10:50; the patient is not to walk on the wound to reach imaging. This is a non-contrast foot study with no sedation and no additional fasting order. The radiographer will complete the standard metal and implant safety questionnaire before entry; report any implant or metal exposure to the radiographer.",
+      "sourceClinicalTime": "2025-10-06T16:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-10-07T11:00:00+03:00",
+        "end": null,
+        "arrival": "2025-10-07T10:50:00+03:00",
+        "location": "Hospital radiology MRI unit, ground-floor reception R",
+        "preparation": "Appointment and preparation: Left-foot MRI is booked for 7 October at 11:00 in the hospital radiology MRI unit, ground-floor reception R. Ward staff will arrange wheelchair transfer at 10:40 and arrival at 10:50; the patient is not to walk on the wound to reach imaging. This is a non-contrast foot study with no sedation and no additional fasting order. The radiographer will complete the standard metal and implant safety questionnaire before entry; report any implant or metal exposure to the radiographer.",
+        "nodeIds": [
+          "n-mri-device-management",
+          "n-results-review"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-034-mri-device-completion",
+        "quote": "MRI equipment and insulin delivery: The MRI safety questionnaire was completed. The Dexcom G6 session was stopped and the sensor and transmitter removed before entry; the pump, receiver and phone remained outside the MRI room. Capillary glucose was 8.8 mmol/L at 10:55. The pump was suspended at 11:00, the foot MRI ran from 11:05 to 11:35, and the nurse reconnected and checked the pump at 11:40. Capillary glucose was 9.0 mmol/L at reconnection. The planned suspension lasted 40 minutes; no injected replacement basal or correction bolus was administered. The established 0.80-unit/hour basal resumed until noon, followed by the usual 0.75-unit/hour noon rate.",
+        "clinicalTime": "2025-10-07T13:50:00+03:00"
+      },
+      "notes": "Wheelchair transfer 10:40; actual scan 11:05-11:35; diagnostic report remains separate."
+    },
+    {
+      "arrangementId": "t1d-mri-device",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-033-mri-appointment-device-plan",
+      "quote": "Prescribed MRI device plan: The diabetes physician and radiographer agreed a planned pump suspension from 11:00 to 11:40, under one hour, for this short scan. The manual insulin pump must be disconnected and kept outside the MRI room; no claim of MRI compatibility is made. Stop the Dexcom G6 sensor session and remove its sensor and transmitter before entering; the receiver and phone remain outside. The ward nurse checks capillary glucose before disconnection and immediately after reconnection, supervises pump checks and resumes the established basal without a correction unless separately prescribed. If scanning is delayed, the patient is unwell, glucose is outside the agreed range, or the off-pump period may exceed one hour, stop the short-pause plan and obtain a replacement-insulin order from the diabetes physician before proceeding.",
+      "sourceClinicalTime": "2025-10-06T16:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "device_management_order",
+        "status": "ordered",
+        "start": "2025-10-07T11:00:00+03:00",
+        "end": "2025-10-07T11:40:00+03:00",
+        "arrival": null,
+        "location": "Ward and MRI unit",
+        "preparation": "Sensor replacement and handover plan: After MRI the nurse will insert a new Dexcom G6 sensor and start its two-hour warmup. Use measured capillary glucose for treatment throughout sensor absence and warmup; check again one hour after reconnection. The diabetes physician remains responsible for changes to insulin, the radiographer for MRI screening and device exclusion, and the ward nurse for disconnection, reconnection and the written handover.",
+        "nodeIds": [
+          "n-mri-device-management"
+        ],
+        "periodMeaning": "ordered_device_suspension_interval_not_scan_duration"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-034-mri-device-completion",
+        "quote": "Post-MRI sensor and glucose handover: The nurse inserted a new Dexcom G6 sensor at 11:45; its two-hour warmup completed at 13:45. Measured capillary glucose was 9.1 mmol/L before the usual 12:00 meal and 9.0 mmol/L at 12:40, one hour after reconnection. Capillary measurements guided care during the sensor gap; no sensor value was used for an insulin decision during warmup. The patient was well, the pump was functioning, the ward nurse accepted the handover and the usual meal plan continued. The radiologist's diagnostic report was still pending when this nursing chart was signed.",
+        "clinicalTime": "2025-10-07T13:50:00+03:00"
+      },
+      "notes": "Device suspension interval is not scan interval; sensor warmup continues until 13:45."
+    },
+    {
+      "arrangementId": "t1d-postmeal-recheck",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-026-anaesthesia-glucose-chart",
+      "quote": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
+      "sourceClinicalTime": "2025-10-06T12:20:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "monitoring_order",
+        "status": "ordered",
+        "start": "2025-10-06T14:00:00+03:00",
+        "end": null,
+        "arrival": null,
+        "location": "Ward",
+        "preparation": null,
+        "nodeIds": [
+          "n-preoperative-preparation",
+          "n-postoperative-recovery"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-030-ward-diabetes-chart",
+        "quote": "Glucose chart: Outside the theatre chart, measured capillary glucose was 10.6 mmol/L at 22:00 on 5 October; 9.6 at 02:30 and 8.8 at 06:30 on 6 October, 9.4 before lunch, 10.0 at the requested 14:00 post-meal check, 8.7 before the evening meal and 9.1 at bedtime on 6 October; 8.4, 9.1, 8.8 and 8.6 before meals and at bedtime on 7 October; and 8.2 before breakfast and 8.8 before lunch on 8 October.",
+        "clinicalTime": "2025-10-08T12:25:00+03:00"
+      },
+      "notes": "Nursing monitoring order, not outpatient appointment."
+    },
+    {
+      "arrangementId": "t1d-wound-oct10",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
+      "quote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+      "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-10-10T10:00:00+03:00",
+        "end": null,
+        "arrival": "2025-10-10T09:50:00+03:00",
+        "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "nodeIds": [
+          "n-wound-review-48h"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-019-wound-review-48h",
+        "quote": "Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed.",
+        "clinicalTime": "2025-10-10T10:00:00+03:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-home-first",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
+      "quote": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
+      "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "home_visit_booking",
+        "status": "booked",
+        "start": "2025-10-09T08:00:00+03:00",
+        "end": "2025-10-09T10:00:00+03:00",
+        "arrival": null,
+        "location": "Patient home; address unknown",
+        "preparation": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
+        "nodeIds": [
+          "n-community-wound-care",
+          "n-home-wound-care"
+        ],
+        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-032-community-wound-summary",
+        "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
+        "clinicalTime": "2025-11-13T15:00:00+02:00"
+      },
+      "notes": "Completion evidence is aggregate nursing summary, not signed individual visit record or exact arrival."
+    },
+    {
+      "arrangementId": "t1d-daily-initial",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
+      "quote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+      "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "recurring_nursing_order",
+        "status": "ordered",
+        "start": "2025-10-09",
+        "end": "2025-10-10",
+        "arrival": null,
+        "location": "Community nursing",
+        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "nodeIds": [
+          "n-community-wound-care",
+          "n-home-wound-care"
+        ],
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+      },
+      "completionEvidence": null,
+      "notes": "Daily until 10 October review; not a set of separately booked visits."
+    },
+    {
+      "arrangementId": "t1d-daily-continued",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-019-wound-review-48h",
+      "quote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+      "sourceClinicalTime": "2025-10-10T10:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "recurring_nursing_order",
+        "status": "ordered",
+        "start": "2025-10-10",
+        "end": "2025-10-19",
+        "arrival": null,
+        "location": "Community nursing or wound clinic",
+        "preparation": null,
+        "nodeIds": [
+          "n-community-wound-care",
+          "n-home-wound-care"
+        ],
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-032-community-wound-summary",
+        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "clinicalTime": "2025-11-13T15:00:00+02:00"
+      },
+      "notes": "Daily through 19 October; clinic dressing replaces same-day home change."
+    },
+    {
+      "arrangementId": "t1d-wound-oct17",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-019-wound-review-48h",
+      "quote": "Next booking: The next wound review was booked for 17 October at 10:00 at Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2. Arrive at 09:50 with the off-loading shoe, medication list and glucose meter; no fasting is requested.",
+      "sourceClinicalTime": "2025-10-10T10:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-10-17T10:00:00+03:00",
+        "end": null,
+        "arrival": "2025-10-17T09:50:00+03:00",
+        "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
+        "preparation": "Next booking: The next wound review was booked for 17 October at 10:00 at Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2. Arrive at 09:50 with the off-loading shoe, medication list and glucose meter; no fasting is requested.",
+        "nodeIds": [
+          "n-wound-review-week"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-020-wound-review-week",
+        "quote": "Wound assessment: The left plantar wound measured 0.8 by 0.4 centimetres and continued to granulate.",
+        "clinicalTime": "2025-10-17T10:00:00+03:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-mwf-dressings",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-020-wound-review-week",
+      "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+      "sourceClinicalTime": "2025-10-17T10:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "recurring_nursing_order",
+        "status": "ordered",
+        "start": "2025-10-20",
+        "end": null,
+        "arrival": null,
+        "location": "Community nursing",
+        "preparation": null,
+        "nodeIds": [
+          "n-community-wound-care",
+          "n-home-wound-care"
+        ],
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-032-community-wound-summary",
+        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "clinicalTime": "2025-11-13T15:00:00+02:00"
+      },
+      "notes": "Monday/Wednesday/Friday; source 032 retrospectively confirms through 5 November, not known at initial order."
+    },
+    {
+      "arrangementId": "t1d-wound-nov14",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-020-wound-review-week",
+      "quote": "Next booking: The next wound-clinic review was booked for 14 November at 09:00 at Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2. Arrive at 08:50 with the shoe, medication list and glucose meter; no fasting is requested.",
+      "sourceClinicalTime": "2025-10-17T10:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-11-14T09:00:00+02:00",
+        "end": null,
+        "arrival": "2025-11-14T08:50:00+02:00",
+        "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
+        "preparation": "Next booking: The next wound-clinic review was booked for 14 November at 09:00 at Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2. Arrive at 08:50 with the shoe, medication list and glucose meter; no fasting is requested.",
+        "nodeIds": [
+          "n-november-wound-review"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-021-wound-healed",
+        "quote": "Wound assessment: On 14 November, the left plantar wound was fully epithelialized with no drainage.",
+        "clinicalTime": "2025-11-14T09:00:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-work-call",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-020-wound-review-week",
+      "quote": "Work-review arrangement: A telephone work-capacity reassessment was booked for 20 October at 11:00. The current certificate runs through Sunday 19 October; the physician will decide the next period at that review, and the patient was told not to resume prolonged-standing catering duties before reassessment.",
+      "sourceClinicalTime": "2025-10-17T10:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2025-10-20T11:00:00+03:00",
+        "end": null,
+        "arrival": null,
+        "location": "Telephone",
+        "preparation": "Work-review arrangement: A telephone work-capacity reassessment was booked for 20 October at 11:00. The current certificate runs through Sunday 19 October; the physician will decide the next period at that review, and the patient was told not to resume prolonged-standing catering duties before reassessment.",
+        "nodeIds": [
+          "n-interim-phone-review"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-031-interim-phone-review",
+        "quote": "Work plan: After the telephone review, the physician extended sick leave through the scheduled 14 November wound review because the catering job involved prolonged standing. Continue the off-loading and nursing dressing plan until the wound team reassesses it.",
+        "clinicalTime": "2025-10-20T11:00:00+03:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-weekly-conditional",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-031-interim-phone-review",
+      "quote": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.",
+      "sourceClinicalTime": "2025-10-20T11:00:00+03:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "conditional_recurring_nursing_order",
+        "status": "conditional",
+        "start": "2025-11-07",
+        "end": null,
+        "arrival": null,
+        "location": "Community nursing; hospital review on 14 November",
+        "preparation": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.",
+        "nodeIds": [
+          "n-community-wound-care",
+          "n-home-wound-care"
+        ],
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-032-community-wound-summary",
+        "quote": "Documented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.",
+        "clinicalTime": "2025-11-13T15:00:00+02:00"
+      },
+      "notes": "Weekly only when nursing assessment confirms physician criteria. Hospital review provides that week review."
+    },
+    {
+      "arrangementId": "t1d-annual-labs",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-021-wound-healed",
+      "quote": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
+      "sourceClinicalTime": "2025-11-14T09:00:00+02:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2026-03-05T07:30:00+02:00",
+        "end": null,
+        "arrival": "2026-03-05T07:20:00+02:00",
+        "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
+        "preparation": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
+        "nodeIds": [
+          "n-t1d-labs-2026-03"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-023-labs-2026-03",
+        "quote": "Results: HbA1c: 60 mmol/mol.",
+        "clinicalTime": "2026-03-05T07:30:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-annual-review",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-021-wound-healed",
+      "quote": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
+      "sourceClinicalTime": "2025-11-14T09:00:00+02:00",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "normalized": {
+        "kind": "appointment",
+        "status": "booked",
+        "start": "2026-03-05T09:00:00+02:00",
+        "end": null,
+        "arrival": "2026-03-05T08:50:00+02:00",
+        "location": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
+        "preparation": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
+        "nodeIds": [
+          "n-diabetes-review-2026"
+        ],
+        "periodMeaning": "planned_start_only_end_unknown"
+      },
+      "completionEvidence": {
+        "sourceRecordId": "doc-t1d-022-annual-review-2026",
+        "quote": "Assessment: Type 1 diabetes remains an active condition under specialist follow-up.",
+        "clinicalTime": "2026-03-05T09:00:00+02:00"
+      },
+      "notes": null
+    },
+    {
+      "arrangementId": "t1d-september-recall",
+      "patientId": "syn-patient-t1d-foot-001",
+      "sourceRecordId": "doc-t1d-022-annual-review-2026",
+      "quote": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
+      "sourceClinicalTime": "2026-03-05T09:00:00+02:00",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "normalized": {
+        "kind": "recall_plan",
+        "status": "proposed",
+        "start": "2026-09",
+        "end": null,
+        "arrival": null,
+        "location": "Diabetes clinic; modality unknown",
+        "preparation": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
+        "nodeIds": [
+          "n-next-diabetes-review"
+        ],
+        "periodMeaning": "recall_target_or_unknown_date_not_confirmed_booking"
+      },
+      "completionEvidence": null,
+      "notes": "Month-only proposal. Clinic to contact by 15 August; contact-by deadline is not encounter date."
+    }
+  ],
+  "contactInstructions": [
+    {
+      "sourceRecordId": "doc-flu-001-triage",
+      "quote": "Contact route: For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
+      "providerGroup": "org-demo-north-health-centre",
+      "kind": "contact_instruction",
+      "status": "recorded"
+    },
+    {
+      "sourceRecordId": "doc-flu-005-physician-result-note",
+      "quote": "Contact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+      "providerGroup": "org-demo-north-health-centre",
+      "kind": "contact_instruction",
+      "status": "recorded"
+    },
+    {
+      "sourceRecordId": "doc-t1d-001-baseline",
+      "quote": "Contact route: For appointment changes and non-urgent diabetes questions, use the diabetes-nurse callback action in this care record on weekdays 08:00-15:00. If urgent diabetes help is needed outside those hours call 116117; call 112 for a life-threatening emergency.",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "kind": "contact_instruction",
+      "status": "recorded"
+    },
+    {
+      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
+      "quote": "Daytime contact route: For wound-clinic questions or a problem with the dressing or shoe, use the wound-nurse callback action in this care record on weekdays 08:00-15:00. The unit monitors requests during those hours; if urgent help cannot be obtained promptly, call 116117 rather than waiting for a callback.",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "kind": "contact_instruction",
+      "status": "recorded"
+    }
+  ],
+  "providerGroups": [
+    {
+      "groupId": "org-demo-north-health-centre",
+      "name": "North Health Centre",
+      "status": "proposed_fictional_directory_identity"
+    },
+    {
+      "groupId": "org-demo-clinical-microbiology",
+      "name": "Public clinical microbiology laboratory",
+      "status": "proposed_fictional_directory_identity"
+    },
+    {
+      "groupId": "org-demo-specialist-outpatient-centre",
+      "name": "Specialist Outpatient Centre",
+      "status": "proposed_fictional_directory_identity"
+    },
+    {
+      "groupId": "org-demo-regional-public-hospital",
+      "name": "Regional Public Hospital",
+      "status": "proposed_fictional_directory_identity"
+    },
+    {
+      "groupId": "org-demo-community-nursing",
+      "name": "Community nursing service",
+      "status": "proposed_fictional_directory_identity"
+    }
+  ],
+  "sourceProviderMappingProposals": [
+    {
+      "sourceRecordId": "doc-flu-001-triage",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "Registered nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-002-physician-assessment",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "General practitioner",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-003-specimen-collection",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "Registered nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-004-pcr-report",
+      "providerGroup": "org-demo-clinical-microbiology",
+      "originalOrganizationContext": "Finnish public clinical microbiology laboratory",
+      "authorRole": "Clinical microbiology laboratory",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-005-physician-result-note",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "General practitioner",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-006-patient-message",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "Registered nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-flu-007-follow-up",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public health centre",
+      "authorRole": "Registered nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-001-baseline",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Diabetes physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-002-labs-2025-03",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Clinical laboratory",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-003-nurse-2025-06",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Diabetes nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-004-patient-call",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public urgent-care nurse triage on Sunday",
+      "authorRole": "Registered nurse documenting patient report",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-005-health-centre",
+      "providerGroup": "org-demo-north-health-centre",
+      "originalOrganizationContext": "Finnish public Sunday urgent primary-care clinic",
+      "authorRole": "General practitioner",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-006-emergency-assessment",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Emergency physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-007-labs-2025-10",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Clinical laboratory",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-008-foot-radiograph",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Radiologist",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-009-ultrasound",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Radiologist",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-010-vascular-assessment",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Vascular surgeon",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-011-surgical-consult",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Orthopaedic foot and ankle surgeon",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-012-preoperative-assessment",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Anaesthetist",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-013-operative-note",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Orthopaedic foot and ankle surgeon",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-014-mri-report",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Radiologist",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-015-tissue-culture",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Clinical microbiology laboratory",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-016-postoperative-review",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Surgical ward physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-017-discharge-summary",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Surgical ward physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-018-antibiotic-order",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish regional public hospital",
+      "authorRole": "Discharging physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-019-wound-review-48h",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Wound-care nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-020-wound-review-week",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Wound-care nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-021-wound-healed",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Wound-care nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-022-annual-review-2026",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Diabetes physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-023-labs-2026-03",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Clinical laboratory",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-024-insulin-device-plan",
+      "providerGroup": "org-demo-specialist-outpatient-centre",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Diabetes physician and diabetes nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-025-perioperative-diabetes-order",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Anaesthetist and diabetes physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-026-anaesthesia-glucose-chart",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Anaesthesia nurse and ward nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-027-iv-antibiotic-order",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Surgical ward physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-028-iv-administration-chart",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Ward nurses; stop order by surgical ward physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Ward nurse, physiotherapist and surgical ward physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-030-ward-diabetes-chart",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Ward nurses and diabetes physician",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-031-interim-phone-review",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Wound-clinic physician documenting patient report",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-032-community-wound-summary",
+      "providerGroup": "org-demo-community-nursing",
+      "originalOrganizationContext": "Generic Finnish public healthcare",
+      "authorRole": "Community registered nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-033-mri-appointment-device-plan",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Fictional regional public hospital",
+      "authorRole": "Diabetes physician, radiographer and ward nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    },
+    {
+      "sourceRecordId": "doc-t1d-034-mri-device-completion",
+      "providerGroup": "org-demo-regional-public-hospital",
+      "originalOrganizationContext": "Fictional regional public hospital",
+      "authorRole": "Radiographer and ward nurse",
+      "status": "proposed_fictional_directory_mapping_not_recovered_identifier"
+    }
+  ],
+  "counts": {
+    "arrangements": 27,
+    "contactInstructions": 4,
+    "sourceProviderMappings": 41
+  }
+}

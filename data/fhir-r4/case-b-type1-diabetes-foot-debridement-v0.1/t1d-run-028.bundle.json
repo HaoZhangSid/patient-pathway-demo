@@ -1,0 +1,833 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-028",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-028"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-20T11:20:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-wound-phone-2025-10-20",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "VR",
+          "display": "Telephone"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital wound-clinic telephone review"
+          }
+        ],
+        "period": {
+          "start": "2025-10-20T11:00:00+03:00"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-031-interim-phone-review",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-031"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Wound-clinic interim telephone review"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-20T11:00:00+03:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFdvdW5kLWNsaW5pYyBpbnRlcmltIHRlbGVwaG9uZSByZXZpZXcuCk1lZGljYXRpb24gY29tcGxldGlvbjogT24gMjAgT2N0b2JlciB0aGUgcGF0aWVudCByZXBvcnRlZCB0aGF0IHNoZSBoYWQgdGFrZW4gdGhlIHJlbWFpbmluZyBmbHVjbG94YWNpbGxpbiB0YWJsZXRzIGFuZCBmaW5pc2hlZCB0aGUgcHJlc2NyaWJlZCBjb3Vyc2Ugb24gMTggT2N0b2Jlci4gU2hlIHJlcG9ydGVkIG5vIHJhc2gsIHNldmVyZSBkaWFycmhvZWEgb3IgbWlzc2VkIGRvc2UuIFRoaXMgaXMgYSBwYXRpZW50IHJlcG9ydCwgbm90IHdpdG5lc3NlZCBhZG1pbmlzdHJhdGlvbi4KUmVjb3ZlcnkgcmV2aWV3OiBUaGUgcGF0aWVudCByZXBvcnRlZCBubyBmZXZlciBvciBpbmNyZWFzaW5nIHJlZG5lc3MsIGJ1dCB0aGUgd291bmQgc3RpbGwgcmVxdWlyZWQgZHJlc3NpbmdzIGFuZCBzaGUgcmVtYWluZWQgaW4gdGhlIG9mZi1sb2FkaW5nIHNob2UuIFRoZSBwaHlzaWNpYW4gZGlkIG5vdCByZXN0YXJ0IG9yIGV4dGVuZCBhbnRpbWljcm9iaWFsIHRyZWF0bWVudC4KV29yayBwbGFuOiBBZnRlciB0aGUgdGVsZXBob25lIHJldmlldywgdGhlIHBoeXNpY2lhbiBleHRlbmRlZCBzaWNrIGxlYXZlIHRocm91Z2ggdGhlIHNjaGVkdWxlZCAxNCBOb3ZlbWJlciB3b3VuZCByZXZpZXcgYmVjYXVzZSB0aGUgY2F0ZXJpbmcgam9iIGludm9sdmVkIHByb2xvbmdlZCBzdGFuZGluZy4gQ29udGludWUgdGhlIG9mZi1sb2FkaW5nIGFuZCBudXJzaW5nIGRyZXNzaW5nIHBsYW4gdW50aWwgdGhlIHdvdW5kIHRlYW0gcmVhc3Nlc3NlcyBpdC4KV29yay1jZXJ0aWZpY2F0ZSBkYXRlczogVGhlIHBoeXNpY2lhbiBleHRlbmRlZCB0aGUgd29yayBjZXJ0aWZpY2F0ZSBmcm9tIE1vbmRheSAyMCBPY3RvYmVyIHRocm91Z2ggMTQgTm92ZW1iZXIsIGNvbnRpbnVpbmcgZGlyZWN0bHkgYWZ0ZXIgdGhlIGNlcnRpZmljYXRlIGVuZGluZyBTdW5kYXkgMTkgT2N0b2JlcjsgdGhlIHVwZGF0ZWQgY2VydGlmaWNhdGUgd2FzIHNlbnQgdG8gdGhlIHBhdGllbnQuCkNvbmRpdGlvbmFsIGRyZXNzaW5nIG9yZGVyOiBUaGUgcGh5c2ljaWFuIGF1dGhvcmlzZWQgY29tbXVuaXR5IG51cnNlcyB0byByZWFzc2VzcyBkcmVzc2luZyBmcmVxdWVuY3kgb24gNyBOb3ZlbWJlcjogaWYgdGhlIHdvdW5kIHdhcyBzdXBlcmZpY2lhbCB3aXRoIG1pbmltYWwgZHJhaW5hZ2UgYW5kIG5vIGluY3JlYXNpbmcgcmVkbmVzcywgcHVzIG9yIHBhaW4sIHRoZXkgY291bGQgcmVkdWNlIGNhcmUgdG8gYSB3ZWVrbHkgcmV2aWV3OyBvdGhlcndpc2UgY29udGludWUgdGhyZWUgdmlzaXRzIHdlZWtseSBhbmQgY29udGFjdCB0aGUgd291bmQgY2xpbmljLiBUaGUgMTQgTm92ZW1iZXIgaG9zcGl0YWwgcmV2aWV3IHJlbWFpbmVkIGJvb2tlZC4=",
+              "title": "Wound-clinic interim telephone review",
+              "creation": "2025-10-20T11:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-wound-phone-2025-10-20"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Wound-clinic physician documenting patient report"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-016-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "After review of the tissue culture and clinical progress, the physician documented a switch to oral flucloxacillin for a 14-day total antimicrobial course counted from 5 October.",
+        "created": "2025-10-08T12:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-04e8c90be9da4928d0db1dbaa52860bb8d54683e652e535c",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-016-04"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-016-postoperative-review"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "proj-assert-t1d-018-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "authoredOn": "2025-10-08T12:40:00+03:00",
+        "dispenseRequest": {
+          "quantity": {
+            "value": 32,
+            "unit": "tablets"
+          },
+          "numberOfRepeatsAllowed": 0
+        },
+        "medicationCodeableConcept": {
+          "text": "Flucloxacillin Orion 750 mg film-coated tablets"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Flucloxacillin Orion 750 mg film-coated tablets: take one tablet by mouth three times daily from 8 October, with the last doses on 18 October 2025, to complete 14 calendar days of antimicrobial treatment starting 5 October. First oral dose at 15:00 on 8 October, then 23:00; from 9 through 18 October take doses at 07:00, 15:00 and 23:00. Dispense 32 tablets; no repeats. Take each tablet at least one hour before food or two hours after food, with a full glass of water (250 mL), and do not lie down immediately afterwards. The ward nurse reviewed these instructions with the patient.",
+            "timing": {
+              "repeat": {
+                "boundsPeriod": {
+                  "start": "2025-10-08",
+                  "end": "2025-10-18"
+                },
+                "frequency": 3,
+                "period": 1,
+                "periodUnit": "d"
+              }
+            },
+            "route": {
+              "text": "Oral"
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 750,
+                  "unit": "mg",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "mg"
+                }
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "requester": {
+          "display": "Surgical ward physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-4dcca29174cbec74d850305cbae90fa71e109c94800e955e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationRequest/proj-assert-t1d-018-01"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-018-antibiotic-order"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "proj-assert-t1d-020-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectiveDateTime": "2025-10-17T10:00:00+03:00",
+        "dosage": [
+          {
+            "text": "Patient reported taking the reconciled oral prescription; the nurse did not witness individual doses."
+          }
+        ],
+        "medicationCodeableConcept": {
+          "text": "Flucloxacillin Orion 750 mg film-coated tablets"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        },
+        "informationSource": {
+          "display": "Patient, as recorded by wound-clinic nurse"
+        },
+        "note": [
+          {
+            "text": "Patient-reported adherence on 17 October, not witnessed administration."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-5d24d2bb5cbb47e5e0ddf08ea3bf021caffebecad4b13d11",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationStatement/proj-assert-t1d-020-03"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-018-antibiotic-order"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "proj-assert-t1d-031-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "effectivePeriod": {
+          "start": "2025-10-08",
+          "end": "2025-10-18"
+        },
+        "dateAsserted": "2025-10-20T11:00:00+03:00",
+        "dosage": [
+          {
+            "text": "Patient reported completing the prescribed 750 mg orally three times daily through 18 October."
+          }
+        ],
+        "medicationCodeableConcept": {
+          "text": "Flucloxacillin Orion 750 mg film-coated tablets"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-wound-phone-2025-10-20"
+        },
+        "informationSource": {
+          "display": "Patient, recorded by wound-clinic physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c3760147b088ac25ed3a02b4bf2addb354189aa4c186df7f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationStatement/proj-assert-t1d-031-01"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-031-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-20T11:00:00+03:00",
+        "valueString": "The patient reported no fever or increasing redness, but the wound still required dressings and she remained in the off-loading shoe. The physician did not restart or extend antimicrobial treatment.",
+        "code": {
+          "text": "Wound-clinic interim telephone review"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-phone-2025-10-20"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a394efe343d2288a8659eb5704bb41739c285c4bd13dde85",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-031-02"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-031-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "After the telephone review, the physician extended sick leave through the scheduled 14 November wound review because the catering job involved prolonged standing. Continue the off-loading and nursing dressing plan until the wound team reassesses it.",
+        "created": "2025-10-20T11:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-phone-2025-10-20"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-54403a6f76b556241dd0877399a96c0f748fdb7434bed3f5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-031-03"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-031-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-20T11:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "The physician extended the work certificate from Monday 20 October through 14 November, continuing directly after the certificate ending Sunday 19 October; the updated certificate was sent to the patient."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-phone-2025-10-20"
+        },
+        "sender": {
+          "display": "Wound-clinic physician documenting patient report"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a8ea81ca547eee47cd3264be7e733b768f27275493d4976d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-031-logistics-01"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-031-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-20T11:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-phone-2025-10-20"
+        },
+        "sender": {
+          "display": "Wound-clinic physician documenting patient report"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-44e6da98ad234b340950d575e5487a19f58b9b75a721c144",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-031-logistics-02"
+          }
+        ],
+        "recorded": "2025-10-20T11:20:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-031-interim-phone-review"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

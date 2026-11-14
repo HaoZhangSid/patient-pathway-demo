@@ -1,0 +1,1110 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-flu-run-002",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-primary-care-adult-influenza-a-001/flu-run-002"
+  },
+  "type": "collection",
+  "timestamp": "2026-02-04T09:30:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FLU-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Marja Lehtinen",
+            "given": [
+              "Marja"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1984-07-02",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-flu-assessment-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "type": [
+          {
+            "text": "Same-day physician assessment"
+          }
+        ],
+        "period": {
+          "start": "2026-02-04T09:20:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-north-health-centre-main-entrance-a-ground-floor",
+              "display": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-north-health-centre-main-entrance-a-ground-floor",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-flu-002-physician-assessment",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-FLU-SRC-002"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Same-day physician assessment"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "date": "2026-02-04T09:28:00+02:00",
+        "description": "Finnish public health centre",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "UmVhc29uIGZvciB2aXNpdDogQWN1dGUgZmV2ZXIgYW5kIHJlc3BpcmF0b3J5IHN5bXB0b21zIG9uIGlsbG5lc3MgZGF5IDQuClZpdGFsczogdGVtcGVyYXR1cmUgMzcuOCBDOyBwdWxzZSA5Mi9taW47IHJlc3BpcmF0b3J5IHJhdGUgMTgvbWluOyBibG9vZCBwcmVzc3VyZSAxMzgvODIgbW1IZzsgb3h5Z2VuIHNhdHVyYXRpb24gOTclIG9uIHJvb20gYWlyLgpFeGFtaW5hdGlvbjogQWxlcnQgYW5kIHNwZWFraW5nIGluIGZ1bGwgc2VudGVuY2VzLiBPcmFsIG11Y29zYSBpcyBtb2lzdC4gTHVuZ3MgYXJlIGNsZWFyIHRvIGF1c2N1bHRhdGlvbi4gTm8gcmVzcGlyYXRvcnkgZGlzdHJlc3MgaXMgb2JzZXJ2ZWQuCkFzc2Vzc21lbnQ6IEFjdXRlIGluZmx1ZW56YS1saWtlIHJlc3BpcmF0b3J5IGlsbG5lc3MuIEluZmx1ZW56YSBBIGlzIHN1c3BlY3RlZCBidXQgaXMgbm90IHlldCBjb25maXJtZWQuIE5vIGZvY2FsIGZpbmRpbmcgc3VnZ2VzdGluZyBwbmV1bW9uaWEgaXMgcmVjb3JkZWQuClBsYW46IEEgbmFzb3BoYXJ5bmdlYWwgbGFib3JhdG9yeSBQQ1IgcGFuZWwgZm9yIGluZmx1ZW56YSBBLCBpbmZsdWVuemEgQiwgYW5kIFNBUlMtQ29WLTIgaXMgb3JkZXJlZCB0byBjb25maXJtIHRoZSBzdXNwZWN0ZWQgY2F1c2UuIFRoZSBwYXRpZW50IGlzIHN0YWJsZSBmb3IgaG9tZSB3aGlsZSByZXN1bHRzIGFyZSBwZW5kaW5nLiBUaGUgcGh5c2ljaWFuIHdpbGwgcmV2aWV3IHRoZSByZXBvcnQgYW5kIGNvbnRhY3QgaGVyLgpDb2xsZWN0aW9uIGluc3RydWN0aW9uczogVGhlIHBoeXNpY2lhbiBkaXJlY3RlZCB0aGUgcGF0aWVudCB0byB0aGUgc2FtZSBidWlsZGluZyBncm91bmQtZmxvb3Igc2FtcGxpbmcgcmVjZXB0aW9uIGFmdGVyIHRoZSBhc3Nlc3NtZW50OyB0aGUgc2FtcGxlLWNvbGxlY3Rpb24gc2xvdCB3YXMgYm9va2VkIGZvciAwOTo0NSBvbiA0IEZlYnJ1YXJ5IGFuZCBubyBmYXN0aW5nIHdhcyByZXF1ZXN0ZWQuClJlc3VsdCBjb250YWN0IHBsYW46IFRoZSBwaHlzaWNpYW4gdG9sZCB0aGUgcGF0aWVudCB0aGF0IHRoZSByZXBvcnQgd2FzIGV4cGVjdGVkIGxhdGVyIHRoYXQgZGF5IGFuZCB0aGF0IHRoZSBwaHlzaWNpYW4gd291bGQgY2FsbCBiZXR3ZWVuIDEyOjAwIGFuZCAxNDowMC4gVGhpcyB3YXMgYW4gZXhwZWN0ZWQgd2luZG93LCBub3QgYSBndWFyYW50ZWVkIHJlcG9ydCB0aW1lOyBpZiBubyBjYWxsIGFycml2ZWQgYnkgMTQ6MDAsIHRoZSBwYXRpZW50IHdhcyB0byByZXF1ZXN0IGEgbnVyc2UgY2FsbGJhY2sgdGhyb3VnaCB0aGlzIGNhcmUgcmVjb3JkLg==",
+              "title": "Same-day physician assessment",
+              "creation": "2026-02-04T09:28:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-flu-assessment-001"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "General practitioner"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-illness-day-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueInteger": 4,
+        "code": {
+          "text": "Illness day at physician assessment"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ace0bb1519731820785bfd595095b83c86942defa4a410b5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-illness-day-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-temp-clinic-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueQuantity": {
+          "value": 37.8,
+          "unit": "degrees C",
+          "code": "Cel"
+        },
+        "code": {
+          "text": "Body temperature"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-385513e287d62f335368ea8c037b95206a3a661a70c90a82",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-temp-clinic-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-pulse-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueQuantity": {
+          "value": 92,
+          "unit": "beats/min",
+          "code": "/min"
+        },
+        "code": {
+          "text": "Heart rate"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-b58e7237807e4df08c3d13e53dadfe6c8a1903c3b2e3bca0",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-pulse-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-respiratory-rate-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueQuantity": {
+          "value": 18,
+          "unit": "breaths/min",
+          "code": "/min"
+        },
+        "code": {
+          "text": "Respiratory rate"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-dce74be5648f64098c0753d86a1ea28af18c51cd81c11282",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-respiratory-rate-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-bp-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "component": [
+          {
+            "code": {
+              "text": "Systolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 138,
+              "unit": "mmHg"
+            }
+          },
+          {
+            "code": {
+              "text": "Diastolic blood pressure"
+            },
+            "valueQuantity": {
+              "value": 82,
+              "unit": "mmHg"
+            }
+          }
+        ],
+        "code": {
+          "text": "Blood pressure"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-fb7d3859aeff5c17ea5b85cf6d82a5a70dbaf3c057873f44",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-bp-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-spo2-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueQuantity": {
+          "value": 97,
+          "unit": "%"
+        },
+        "note": [
+          {
+            "text": "Measured on room air, as recorded in the physician assessment."
+          }
+        ],
+        "code": {
+          "text": "Oxygen saturation"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-3d741590f7bc67ffe49bace074dfc72ba9e6218706663583",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-spo2-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-flu-exam-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2026-02-04T09:20:00+02:00",
+        "valueString": "Alert and speaking in full sentences; oral mucosa moist; lungs clear to auscultation; no respiratory distress observed; no focal finding suggesting pneumonia recorded.",
+        "code": {
+          "text": "General and respiratory examination summary"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ffc7b19d2b5ec1b9c263e836c79c4f043116d81b31bb58ef",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-flu-exam-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-syn-flu-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "provisional"
+            }
+          ]
+        },
+        "code": {
+          "text": "Suspected influenza A; not yet confirmed"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ba413a34f3728e065ff4d1918f72aa2ee5566e761d54e463",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-syn-flu-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "request-flu-pcr-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2026-02-04T09:28:00+02:00",
+        "code": {
+          "text": "Nasopharyngeal PCR panel for influenza A, influenza B, and SARS-CoV-2"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        },
+        "reasonReference": [
+          {
+            "reference": "Condition/condition-syn-flu-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-6d1fa230b033b9e80fd342253e68f5274587d96b5b71c807",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/request-flu-pcr-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "careplan-flu-await-results-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "title": "Wait at home for the test result and physician contact",
+        "description": "The physician recorded that the patient was stable for home while results were pending and would review the report and contact her.",
+        "period": {
+          "start": "2026-02-04T09:20:00+02:00"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-39c0177c570299ab1899bcab460e65d7b146bef794e71133",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/careplan-flu-await-results-001"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-flu-002-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2026-02-04T09:20:00+02:00",
+        "payload": [
+          {
+            "contentString": "The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        },
+        "sender": {
+          "display": "General practitioner"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-flu-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a6ab0ce7a072d51646d67816346d8aa3dc43885d2a0d52f8",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-flu-002-logistics-01"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-flu-002-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2026-02-04T09:20:00+02:00",
+        "payload": [
+          {
+            "contentString": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-flu-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-flu-assessment-001"
+        },
+        "sender": {
+          "display": "General practitioner"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-flu-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-d8d2f5539e7083ec225b1cd6f338cdee7d7d43464cdb0115",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-flu-002-logistics-02"
+          }
+        ],
+        "recorded": "2026-02-04T09:30:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-flu-002-physician-assessment"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,563 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-012",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-012"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T16:10:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-emergency-2025-10-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER",
+          "display": "Emergency"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital emergency department"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05T13:05:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-regional-public-hospital-emergency-entrance-e-gr",
+              "display": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-regional-public-hospital-emergency-entrance-e-gr",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-011-surgical-consult",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-011"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Foot-team surgical consultation"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T16:00:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IEZvb3QtdGVhbSBzdXJnaWNhbCBjb25zdWx0YXRpb24uCkFzc2Vzc21lbnQ6IFRoZSBzdXJnZW9uIGRvY3VtZW50ZWQgYSBtb2RlcmF0ZSBkaWFiZXRpYy1mb290IGluZmVjdGlvbiB3aXRoIGEgbG9jYWxpemVkIHBsYW50YXIgc29mdC10aXNzdWUgYWJzY2Vzcy4KRGVjaXNpb246IFRoZSBwYXRpZW50IHdhcyBhZG1pdHRlZCBmb3IgaG9zcGl0YWwgdHJlYXRtZW50IGJlY2F1c2UgdGhlIHVsdHJhc291bmQgc2hvd2VkIGEgZHJhaW5hYmxlIGNvbGxlY3Rpb24gYmVuZWF0aCB0aGUgdWxjZXIuCkRlY2lzaW9uOiBUaGUgc3VyZ2VvbiBwbGFubmVkIG9wZXJhdGl2ZSBpbmNpc2lvbiwgZHJhaW5hZ2UgYW5kIGRlYnJpZGVtZW50IGZvciB0aGUgZm9sbG93aW5nIG1vcm5pbmcgYmVjYXVzZSBvZiB0aGUgYWJzY2VzcyBhbmQgd291bmQgZGVwdGguCkRlY2lzaW9uOiBObyBkcnkgaXNjaGVtaWMgdGlzc3VlIHdhcyBwcmVzZW50IGFuZCBhbXB1dGF0aW9uIHdhcyBub3QgcGxhbm5lZCBvbiB0aGUgZmluZGluZ3MgcmVjb3JkZWQgdGhhdCBkYXkuClBsYW46IE1hZ25ldGljIHJlc29uYW5jZSBpbWFnaW5nIHdhcyByZXF1ZXN0ZWQgdG8gYXNzZXNzIGZvciBib25lIGludm9sdmVtZW50IGJlY2F1c2UgdGhlIHJhZGlvZ3JhcGggY291bGQgbm90IGV4Y2x1ZGUgZWFybHkgb3N0ZW9teWVsaXRpcy4=",
+              "title": "Foot-team surgical consultation",
+              "creation": "2025-10-05T16:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-emergency-2025-10-05"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Orthopaedic foot and ankle surgeon"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "proj-assert-t1d-011-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "sent": "2025-10-05T16:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "The patient was admitted for hospital treatment because the ultrasound showed a drainable collection beneath the ulcer."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c26fd6b63d4a5afa743461512a799eacd854fe5e490fefc0",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/proj-assert-t1d-011-02"
+          }
+        ],
+        "recorded": "2025-10-05T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-011-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-05T16:00:00+03:00",
+        "code": {
+          "text": "The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        },
+        "requester": {
+          "display": "Orthopaedic foot and ankle surgeon"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-309860262ceeb08d70bf94016b074ec9780af40749ad0a1e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-011-03"
+          }
+        ],
+        "recorded": "2025-10-05T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-011-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T16:00:00+03:00",
+        "valueString": "No dry ischemic tissue was present and amputation was not planned on the findings recorded that day.",
+        "code": {
+          "text": "Recorded treatment review finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-081d0a60e6feabf2c11ff3a1bc716ff8eedf03283a346408",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-011-04"
+          }
+        ],
+        "recorded": "2025-10-05T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-011-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-05T16:00:00+03:00",
+        "code": {
+          "text": "Magnetic resonance imaging was requested to assess for bone involvement because the radiograph could not exclude early osteomyelitis."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        },
+        "requester": {
+          "display": "Orthopaedic foot and ankle surgeon"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-290fd987bea29b1f7fd9cba3170a6afc9bf4705b599bee97",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-011-05"
+          }
+        ],
+        "recorded": "2025-10-05T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-foot-infection",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-10-05T10:05:00+03:00",
+        "code": {
+          "text": "Moderate diabetic-foot infection with localized plantar soft-tissue abscess"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1998a477e794cae09e0dbf59548bc36e56469403d8805614",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-foot-infection"
+          }
+        ],
+        "recorded": "2025-10-05T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-011-surgical-consult"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

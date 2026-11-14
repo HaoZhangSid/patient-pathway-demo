@@ -1,0 +1,4166 @@
+{
+  "fixtureFormatVersion": "0.1",
+  "internalMetadata": {
+    "format": "application_specific_synthetic_case_fixture",
+    "clinicalRecordsArray": "demoReviewedClinicalProjections",
+    "userFacingNotice": "none",
+    "fhirR4Conformance": "not_claimed_or_validated",
+    "clinicalValidation": "not_performed",
+    "demoReviewActorType": "simulated_demo_workflow; no real clinician reviewed this fixture",
+    "candidateAssertionAuthoring": "Manually authored synthetic fixture; no extraction model ran."
+  },
+  "dataset": {
+    "dataOrigin": "synthetic",
+    "scenarioId": "fi-public-cap-adult-ward-001",
+    "version": "0.1.0-draft",
+    "status": "draft_pending_clinical_and_terminology_review",
+    "patientId": "syn-patient-cap-001",
+    "dataOriginAppliesToContainedRecords": true,
+    "contentHashAlgorithm": "SHA-256 over the exact UTF-8 sourceRecord.content string",
+    "createdFrom": "Fictional scenario authored for this prototype; no real patient record was used or adapted.",
+    "jurisdiction": "Finland",
+    "careContext": "Generic Finnish public healthcare; emergency department and general ward; no named provider or EHR system.",
+    "locale": "en-FI",
+    "timezone": "Europe/Helsinki",
+    "clinicalReviewStatus": "pending",
+    "terminologyReviewStatus": "pending"
+  },
+  "patient": {
+    "resourceType": "Patient",
+    "id": "syn-patient-cap-001",
+    "dataOrigin": "synthetic",
+    "identifier": [
+      {
+        "system": "https://example.invalid/identifiers/synthetic-patient",
+        "value": "SYN-CAP-001",
+        "use": "usual"
+      }
+    ],
+    "name": [
+      {
+        "use": "usual",
+        "text": "Aino Mäkinen",
+        "given": [
+          "Aino"
+        ],
+        "family": "Mäkinen"
+      }
+    ],
+    "gender": "female",
+    "birthDate": "1956-05-15",
+    "communication": [
+      {
+        "language": {
+          "coding": [
+            {
+              "system": "urn:ietf:bcp:47",
+              "code": "fi-FI",
+              "display": "Finnish"
+            }
+          ],
+          "text": "Finnish"
+        },
+        "preferred": true
+      }
+    ],
+    "syntheticBackground": {
+      "livingSituation": "Lives with spouse; manages daily activities independently.",
+      "relevantHistory": [
+        "Hypertension"
+      ],
+      "reportedMedication": [
+        {
+          "text": "Amlodipine 5 mg once daily",
+          "status": "reported_by_patient",
+          "codingReviewStatus": "pending"
+        }
+      ],
+      "reportedAllergies": {
+        "text": "The patient reports no known drug allergies.",
+        "assertionType": "patient_reported"
+      },
+      "smokingHistory": "Former smoker; quit in 2016. Pack-year total not recorded in this fixture."
+    },
+    "meta": {
+      "tag": [
+        {
+          "system": "https://example.invalid/codes/data-origin",
+          "code": "synthetic",
+          "display": "Synthetic demo data"
+        }
+      ]
+    }
+  },
+  "scenario": {
+    "conditionText": "Adult community-acquired pneumonia; no causative organism identified.",
+    "episodeType": "first_recorded_episode",
+    "ageAtPresentationYears": 68,
+    "careRoute": [
+      "emergency_department",
+      "general_ward",
+      "discharge",
+      "follow_up"
+    ],
+    "icuIncluded": false,
+    "microbiologicalPathogen": "unknown_not_identified",
+    "admissionDecisionOwner": "treating_clinician",
+    "selectedCourseIsNotAUniversalProtocol": true,
+    "clinicalCode": {
+      "text": "Adult community-acquired pneumonia, no causative organism identified",
+      "codingStatus": "pending_authoritative_verification",
+      "codingSystem": null,
+      "code": null,
+      "version": null
+    }
+  },
+  "conditionEpisode": {
+    "id": "episode-syn-cap-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-cap-001",
+    "conditionId": "condition-syn-cap-001",
+    "episodeType": "first_recorded_episode",
+    "start": "2025-02-10T08:42:00+02:00",
+    "end": "2025-04-07T11:10:00+03:00",
+    "encounterIds": [
+      "enc-syn-cap-emergency-001",
+      "enc-syn-cap-ward-001",
+      "enc-syn-cap-follow-up-radiology-001",
+      "enc-syn-cap-follow-up-001"
+    ],
+    "initialStatus": "active",
+    "finalStatus": "resolved",
+    "resolutionEvidence": [
+      "doc-cap-009-follow-up-radiology",
+      "doc-cap-010-follow-up-clinician-note"
+    ]
+  },
+  "condition": {
+    "resourceType": "Condition",
+    "id": "condition-syn-cap-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-cap-001",
+    "subject": "Patient/syn-patient-cap-001",
+    "code": {
+      "text": "Adult community-acquired pneumonia; no causative organism identified.",
+      "codingStatus": "pending_authoritative_verification",
+      "coding": []
+    },
+    "verificationHistory": [
+      {
+        "status": "provisional",
+        "effectiveAt": "2025-02-10T09:14:00+02:00",
+        "sourceRecordId": "doc-cap-002-initial-physician-note"
+      },
+      {
+        "status": "confirmed",
+        "effectiveAt": "2025-02-10T11:03:00+02:00",
+        "sourceRecordId": "doc-cap-005-admission-and-treatment-note"
+      }
+    ],
+    "clinicalStatusHistory": [
+      {
+        "status": "active",
+        "effectiveAt": "2025-02-10T11:03:00+02:00"
+      },
+      {
+        "status": "resolved",
+        "effectiveAt": "2025-04-07T11:05:00+03:00",
+        "sourceRecordId": "doc-cap-010-follow-up-clinician-note"
+      }
+    ]
+  },
+  "encounters": [
+    {
+      "id": "enc-syn-cap-emergency-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "type": "Emergency assessment",
+      "class": "emergency",
+      "start": "2025-02-10T08:42:00+02:00",
+      "end": "2025-02-10T11:03:00+02:00",
+      "location": "Emergency department"
+    },
+    {
+      "id": "enc-syn-cap-ward-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "type": "General ward care",
+      "class": "inpatient",
+      "start": "2025-02-10T11:03:00+02:00",
+      "end": "2025-02-12T10:30:00+02:00",
+      "location": "General medical ward",
+      "admissionDecisionReference": "doc-cap-005-admission-and-treatment-note",
+      "dischargeReference": "doc-cap-008-discharge-summary",
+      "icuStay": false,
+      "relatedEncounterIds": [
+        "enc-syn-cap-emergency-001"
+      ]
+    },
+    {
+      "id": "enc-syn-cap-follow-up-radiology-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "type": "Follow-up chest radiograph",
+      "class": "ambulatory_diagnostic",
+      "start": "2025-04-07T09:20:00+03:00",
+      "end": "2025-04-07T09:35:00+03:00",
+      "location": "Radiology Department",
+      "linkedEpisodeId": "episode-syn-cap-001"
+    },
+    {
+      "id": "enc-syn-cap-follow-up-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "type": "Primary care follow-up",
+      "class": "ambulatory",
+      "start": "2025-04-07T10:45:00+03:00",
+      "end": "2025-04-07T11:10:00+03:00",
+      "location": "Finnish public health centre",
+      "linkedEpisodeId": "episode-syn-cap-001"
+    }
+  ],
+  "sourceRecords": [
+    {
+      "id": "doc-cap-001-triage",
+      "sourceRecordId": "SYN-CAP-SRC-001",
+      "ingestionEventId": "ingest-cap-run-001",
+      "encounterId": "enc-syn-cap-emergency-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Emergency triage note",
+      "authorRole": "Registered nurse",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T08:51:00+02:00",
+      "receivedAt": "2025-02-10T08:52:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Reason for attendance: Fever, cough, and shortness of breath.\nSymptoms began four days ago. The patient reports fever, a productive cough, and shortness of breath on exertion. No confusion.\nVital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air.\nThe patient is independently mobile at home. Referred for physician assessment.",
+      "contentHash": "a36d7074c7e43ed17e5765fc700579c8400eecfabf7d1359f5b3ecb885ae145c"
+    },
+    {
+      "id": "doc-cap-002-initial-physician-note",
+      "sourceRecordId": "SYN-CAP-SRC-002",
+      "ingestionEventId": "ingest-cap-run-001",
+      "encounterId": "enc-syn-cap-emergency-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Emergency physician note",
+      "authorRole": "Emergency physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T09:14:00+02:00",
+      "receivedAt": "2025-02-10T09:16:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Medical history: 68-year-old Finnish-speaking woman. Lives with her spouse and manages activities of daily living independently. Hypertension. Patient-reported medication: amlodipine 5 mg once daily. The patient reports no known drug allergies. Former smoker; quit in 2016.\nCurrent status: Four days of fever, cough, and shortness of breath on exertion. The patient feels tired but is alert and oriented. Crackles are heard at the right lung base.\nAssessment: Community-acquired pneumonia is possible. The diagnosis is not yet confirmed.\nPlan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results.",
+      "contentHash": "35b14431e9f44eb85a1227e1311cd601658e134a5d59e5ad435da751b4ea4d6b"
+    },
+    {
+      "id": "doc-cap-003-laboratory-report",
+      "sourceRecordId": "SYN-CAP-SRC-003",
+      "ingestionEventId": "ingest-cap-run-002",
+      "encounterId": "enc-syn-cap-emergency-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Laboratory report",
+      "authorRole": "Laboratory service",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T10:02:00+02:00",
+      "receivedAt": "2025-02-10T10:03:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "C-reactive protein (CRP): 118 mg/L.\nLeukocytes: 14.0 × 10⁹/L.\nResults verified in the laboratory system.",
+      "contentHash": "628a9d06903bd3312d92f7b055f51b85fce3e3e77ab3dbea05d15750eb7426d0"
+    },
+    {
+      "id": "doc-cap-004-radiology-report",
+      "sourceRecordId": "SYN-CAP-SRC-004",
+      "ingestionEventId": "ingest-cap-run-002",
+      "encounterId": "enc-syn-cap-emergency-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Chest radiograph report",
+      "authorRole": "Radiologist",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T10:42:00+02:00",
+      "receivedAt": "2025-02-10T10:44:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Chest radiograph: Focal opacity in the right lower lobe, consistent with inflammation. No pleural effusion. No comparison image is available.",
+      "contentHash": "d3df613be165b3297513e315fcac986c6ced8c747d61fc6e4d3368fd2bda6c45"
+    },
+    {
+      "id": "doc-cap-005-admission-and-treatment-note",
+      "sourceRecordId": "SYN-CAP-SRC-005",
+      "ingestionEventId": "ingest-cap-run-003",
+      "encounterId": "enc-syn-cap-emergency-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Emergency physician assessment and admission order",
+      "authorRole": "Emergency physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T11:03:00+02:00",
+      "receivedAt": "2025-02-10T11:05:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Assessment: The symptoms, crackles on lung examination, CRP result, and chest radiograph are consistent with community-acquired pneumonia. No causative organism has been identified; no microbiological sample was collected on this occasion.\nDiagnosis: Community-acquired pneumonia, organism not identified.\nDecision: The physician decides to admit the patient to a general ward for monitoring and treatment of the patient's general condition and breathing. The decision is based on an overall assessment.\nPlan: Start intravenous antibiotic treatment as prescribed by the physician. The medication order is recorded in a separate medication document.",
+      "contentHash": "af29472c60d575bc10ce7c4823b51ba82adf25ddd68927891268886452ca800e"
+    },
+    {
+      "id": "doc-cap-006-medication-order-initial",
+      "sourceRecordId": "SYN-CAP-SRC-006",
+      "ingestionEventId": "ingest-cap-run-003",
+      "encounterId": "enc-syn-cap-ward-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Medication request",
+      "authorRole": "Emergency physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-10T11:08:00+02:00",
+      "receivedAt": "2025-02-10T11:09:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Medication order: Cefuroxime 1.5 g intravenously three times daily.",
+      "medicationRequest": {
+        "id": "medreq-cap-cefuroxime-001",
+        "status": "active",
+        "intent": "order",
+        "medicationText": "Cefuroxime",
+        "doseText": "1.5 g",
+        "routeText": "intravenously",
+        "frequencyText": "three times daily",
+        "plannedPeriod": {
+          "end": "2025-02-12T10:30:00+02:00"
+        },
+        "startTimeStatus": "not_documented_in_order; first_administration_recorded_at_2025-02-10T12:00:00+02:00",
+        "codingStatus": "pending_fimea_and_local_code_verification",
+        "clinicalReviewStatus": "pending"
+      },
+      "contentHash": "f2fdfcb6126c709a04cffcc0e1cca49c517a2d6161833d40e1f3373820582ccb"
+    },
+    {
+      "id": "doc-cap-007-ward-progress",
+      "sourceRecordId": "SYN-CAP-SRC-007",
+      "ingestionEventId": "ingest-cap-run-004",
+      "encounterId": "enc-syn-cap-ward-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Inpatient progress note",
+      "authorRole": "Ward physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-11T09:12:00+02:00",
+      "receivedAt": "2025-02-11T09:13:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed.\nPlan: Monitor the patient's condition and assess transition to oral treatment the following day.",
+      "contentHash": "59dff557d473a1a31e45d3e74b3f01a03707ac6dc2971880fa18d16ceda5ea6a"
+    },
+    {
+      "id": "doc-cap-006b-inpatient-medication-administration-log",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "ingestionEventId": "ingest-cap-run-004",
+      "encounterId": "enc-syn-cap-ward-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Medication administration record",
+      "authorRole": "Ward nursing staff",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-12T04:05:00+02:00",
+      "receivedAt": "2025-02-12T04:06:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Medication administration record: Intravenous cefuroxime was administered as prescribed by the physician on 10 February at 12:00 and 20:00, on 11 February at 04:00, 12:00, and 20:00, and on 12 February at 04:00. All six recorded doses were administered.",
+      "medicationAdministrations": [
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-001",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-10T12:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        },
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-002",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-10T20:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        },
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-003",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-11T04:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        },
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-004",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-11T12:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        },
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-005",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-11T20:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        },
+        {
+          "resourceType": "MedicationAdministration",
+          "id": "medadmin-cap-cefuroxime-006",
+          "dataOrigin": "synthetic",
+          "status": "completed",
+          "medicationCodeableConcept": {
+            "text": "Cefuroxime",
+            "coding": []
+          },
+          "subject": {
+            "reference": "Patient/syn-patient-cap-001"
+          },
+          "context": {
+            "reference": "Encounter/enc-syn-cap-ward-001"
+          },
+          "request": {
+            "reference": "MedicationRequest/medreq-cap-cefuroxime-001"
+          },
+          "effectiveDateTime": "2025-02-12T04:00:00+02:00",
+          "dosage": {
+            "text": "1.5 g intravenously",
+            "dose": {
+              "value": 1.5,
+              "unit": "g",
+              "system": "http://unitsofmeasure.org",
+              "code": "g"
+            },
+            "route": {
+              "text": "intravenously"
+            }
+          },
+          "codingReviewStatus": "pending"
+        }
+      ],
+      "contentHash": "9230a1a2eacd9ff2afcbb7d5891e423041939619e7ef5c96c036e48c6d337a45"
+    },
+    {
+      "id": "doc-cap-008-discharge-summary",
+      "sourceRecordId": "SYN-CAP-SRC-008",
+      "ingestionEventId": "ingest-cap-run-004",
+      "encounterId": "enc-syn-cap-ward-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Discharge summary",
+      "authorRole": "Ward physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-12T10:32:00+02:00",
+      "receivedAt": "2025-02-12T10:34:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "The patient's general condition improved during the hospital stay. The patient has been afebrile for about two days, is breathing room air, and can eat and drink.\nDiagnosis: Community-acquired pneumonia, organism not identified.\nFurther treatment: Intravenous treatment is changed to oral amoxicillin. A total antibiotic course of five days is planned if the patient's condition continues to improve.\nFollow-up plan: Follow-up chest radiograph in 8 weeks. The patient is advised to seek reassessment if symptoms persist or worsen.\nDisposition: The patient was discharged home on 12 February 2025 at 10:30.",
+      "contentHash": "b28ab0a2ae85544b1f7b8d580bbe99602d176bb6cd13f05910651a69ad44b6b9"
+    },
+    {
+      "id": "doc-cap-008b-outpatient-medication-order",
+      "sourceRecordId": "SYN-CAP-SRC-008B",
+      "ingestionEventId": "ingest-cap-run-004",
+      "encounterId": "enc-syn-cap-ward-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Medication request",
+      "authorRole": "Ward physician",
+      "organizationContext": "Finnish public hospital",
+      "language": "en",
+      "authoredAt": "2025-02-12T10:24:00+02:00",
+      "receivedAt": "2025-02-12T10:25:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Medication order: Amoxicillin 1 g orally three times daily until 15 February 2025 at 12:00.",
+      "medicationRequest": {
+        "id": "medreq-cap-amoxicillin-001",
+        "status": "active",
+        "intent": "order",
+        "medicationText": "Amoxicillin",
+        "doseText": "1 g",
+        "routeText": "orally",
+        "frequencyText": "three times daily",
+        "plannedPeriod": {
+          "end": "2025-02-15T12:00:00+02:00"
+        },
+        "startTimeStatus": "not_documented_in_order; intended_after_discharge",
+        "codingStatus": "pending_fimea_and_local_code_verification",
+        "clinicalReviewStatus": "pending"
+      },
+      "contentHash": "f688f700507d7e5e0ffffc5ef16a8c523124087c09ea0bc086dce78ee40bc6fc"
+    },
+    {
+      "id": "doc-cap-009-follow-up-radiology",
+      "sourceRecordId": "SYN-CAP-SRC-009",
+      "ingestionEventId": "ingest-cap-run-005",
+      "encounterId": "enc-syn-cap-follow-up-radiology-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Follow-up chest radiograph report",
+      "authorRole": "Radiologist",
+      "organizationContext": "Finnish public healthcare provider",
+      "language": "en",
+      "authoredAt": "2025-04-07T09:30:00+03:00",
+      "receivedAt": "2025-04-07T09:32:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Follow-up chest radiograph: The previously identified right lower lobe opacity is no longer visible. No new focal opacity.",
+      "contentHash": "588af3465a83947b47885849e75c535e5bd0844562a51f386adb43994f9bb75c"
+    },
+    {
+      "id": "doc-cap-010-follow-up-clinician-note",
+      "sourceRecordId": "SYN-CAP-SRC-010",
+      "ingestionEventId": "ingest-cap-run-005",
+      "encounterId": "enc-syn-cap-follow-up-001",
+      "conditionEpisodeId": "episode-syn-cap-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "documentType": "Primary care follow-up note",
+      "authorRole": "General practitioner",
+      "organizationContext": "Finnish public health centre",
+      "language": "en",
+      "authoredAt": "2025-04-07T11:05:00+03:00",
+      "receivedAt": "2025-04-07T11:07:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Current status: The patient reports that the fever and cough have resolved. No shortness of breath with usual exertion. The patient reports having completed the antibiotic course according to the discharge instructions. The previous opacity is no longer present on the follow-up chest radiograph.\nAssessment: The pneumonia has resolved. Follow-up for this episode can be closed.",
+      "contentHash": "305ce4568758df17ce8e26cce90af391e33d728a3d8109f5666ec7e286bc4ff0"
+    }
+  ],
+  "inputEvents": [
+    {
+      "eventId": "cap-run-001",
+      "ingestionEventId": "ingest-cap-run-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "receivedAt": "2025-02-10T09:16:00+02:00",
+      "sourceRecordIds": [
+        "doc-cap-001-triage",
+        "doc-cap-002-initial-physician-note"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-cap-suspected-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "suspected",
+          "fact": "Community-acquired pneumonia is suspected.",
+          "evidence": [
+            "doc-cap-002-initial-physician-note#Assessment"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-002-initial-physician-note",
+              "sourceRecordId": "SYN-CAP-SRC-002",
+              "section": "Assessment",
+              "quote": "Assessment: Community-acquired pneumonia is possible. The diagnosis is not yet confirmed."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Community-acquired pneumonia is suspected."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-002-initial-physician-note"
+          ],
+          "clinicalVerification": "provisional",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-lab-order-001",
+          "candidateResourceType": "ServiceRequest",
+          "assertionType": "planned",
+          "fact": "A blood count and CRP were requested.",
+          "evidence": [
+            "doc-cap-002-initial-physician-note#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-002-initial-physician-note",
+              "sourceRecordId": "SYN-CAP-SRC-002",
+              "section": "Plan",
+              "quote": "Plan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "A blood count and CRP were requested."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-002-initial-physician-note"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-imaging-order-001",
+          "candidateResourceType": "ServiceRequest",
+          "assertionType": "planned",
+          "fact": "A chest radiograph was requested.",
+          "evidence": [
+            "doc-cap-002-initial-physician-note#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-002-initial-physician-note",
+              "sourceRecordId": "SYN-CAP-SRC-002",
+              "section": "Plan",
+              "quote": "Plan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "A chest radiograph was requested."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-002-initial-physician-note"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-triage-temperature-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "Triage note records a temperature of 38.4 degrees Celsius.",
+          "value": 38.4,
+          "unit": "Cel",
+          "codingStatus": "pending_finnish_terminology_verification",
+          "evidence": [
+            "doc-cap-001-triage#Vital signs"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-001-triage",
+              "sourceRecordId": "SYN-CAP-SRC-001",
+              "section": "Vital signs",
+              "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Triage note records a temperature of 38.4 degrees Celsius.",
+            "value": 38.4,
+            "unit": "Cel"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-001-triage"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-triage-pulse-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "Triage note records a pulse of 102 per minute.",
+          "value": 102,
+          "unit": "/min",
+          "codingStatus": "pending_finnish_terminology_verification",
+          "evidence": [
+            "doc-cap-001-triage#Vital signs"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-001-triage",
+              "sourceRecordId": "SYN-CAP-SRC-001",
+              "section": "Vital signs",
+              "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Triage note records a pulse of 102 per minute.",
+            "value": 102,
+            "unit": "/min"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-001-triage"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-triage-respiratory-rate-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "Triage note records a respiratory rate of 24 per minute.",
+          "value": 24,
+          "unit": "/min",
+          "codingStatus": "pending_finnish_terminology_verification",
+          "evidence": [
+            "doc-cap-001-triage#Vital signs"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-001-triage",
+              "sourceRecordId": "SYN-CAP-SRC-001",
+              "section": "Vital signs",
+              "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Triage note records a respiratory rate of 24 per minute.",
+            "value": 24,
+            "unit": "/min"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-001-triage"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-triage-blood-pressure-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "Triage note records blood pressure of 132/76 mmHg.",
+          "components": [
+            {
+              "name": "systolic",
+              "value": 132,
+              "unit": "mmHg"
+            },
+            {
+              "name": "diastolic",
+              "value": 76,
+              "unit": "mmHg"
+            }
+          ],
+          "codingStatus": "pending_finnish_terminology_verification",
+          "evidence": [
+            "doc-cap-001-triage#Vital signs"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-001-triage",
+              "sourceRecordId": "SYN-CAP-SRC-001",
+              "section": "Vital signs",
+              "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Triage note records blood pressure of 132/76 mmHg.",
+            "components": [
+              {
+                "name": "systolic",
+                "value": 132,
+                "unit": "mmHg"
+              },
+              {
+                "name": "diastolic",
+                "value": 76,
+                "unit": "mmHg"
+              }
+            ]
+          },
+          "sourceDocumentIds": [
+            "doc-cap-001-triage"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-triage-spo2-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "Triage note records oxygen saturation of 92 percent on room air.",
+          "value": 92,
+          "unit": "%",
+          "context": "Room air",
+          "codingStatus": "pending_finnish_terminology_verification",
+          "evidence": [
+            "doc-cap-001-triage#Vital signs"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-001-triage",
+              "sourceRecordId": "SYN-CAP-SRC-001",
+              "section": "Vital signs",
+              "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Triage note records oxygen saturation of 92 percent on room air.",
+            "value": 92,
+            "unit": "%",
+            "context": "Room air"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-001-triage"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "cap-run-002",
+      "ingestionEventId": "ingest-cap-run-002",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "receivedAt": "2025-02-10T10:44:00+02:00",
+      "sourceRecordIds": [
+        "doc-cap-003-laboratory-report",
+        "doc-cap-004-radiology-report"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-cap-crp-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "CRP is 118 mg/L.",
+          "value": 118,
+          "unit": "mg/L",
+          "codingStatus": "pending_finnish_code_verification",
+          "referenceRangeStatus": "pending_selection_of_source_laboratory",
+          "evidence": [
+            "doc-cap-003-laboratory-report#CRP"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-003-laboratory-report",
+              "sourceRecordId": "SYN-CAP-SRC-003",
+              "section": "CRP",
+              "quote": "C-reactive protein (CRP): 118 mg/L."
+            }
+          ],
+          "candidateValue": {
+            "text": "CRP is 118 mg/L.",
+            "value": 118,
+            "unit": "mg/L"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-003-laboratory-report"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-wbc-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "Leukocytes are 14.0 × 10⁹/L.",
+          "value": 14.0,
+          "unit": "10⁹/L",
+          "codingStatus": "pending_finnish_code_verification",
+          "referenceRangeStatus": "pending_selection_of_source_laboratory",
+          "evidence": [
+            "doc-cap-003-laboratory-report#Leukocytes"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-003-laboratory-report",
+              "sourceRecordId": "SYN-CAP-SRC-003",
+              "section": "Leukocytes",
+              "quote": "Leukocytes: 14.0 × 10⁹/L."
+            }
+          ],
+          "candidateValue": {
+            "text": "Leukocytes are 14.0 × 10⁹/L.",
+            "value": 14.0,
+            "unit": "10⁹/L"
+          },
+          "sourceDocumentIds": [
+            "doc-cap-003-laboratory-report"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-xray-001",
+          "candidateResourceType": "DiagnosticReport",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The radiology report describes a right lower lobe opacity compatible with inflammation.",
+          "evidence": [
+            "doc-cap-004-radiology-report#Chest radiograph"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-004-radiology-report",
+              "sourceRecordId": "SYN-CAP-SRC-004",
+              "section": "Chest radiograph",
+              "quote": "Chest radiograph: Focal opacity in the right lower lobe, consistent with inflammation. No pleural effusion. No comparison image is available."
+            }
+          ],
+          "candidateValue": {
+            "text": "The radiology report describes a right lower lobe opacity compatible with inflammation."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-004-radiology-report"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "cap-run-003",
+      "ingestionEventId": "ingest-cap-run-003",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "receivedAt": "2025-02-10T11:09:00+02:00",
+      "sourceRecordIds": [
+        "doc-cap-005-admission-and-treatment-note",
+        "doc-cap-006-medication-order-initial"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-cap-confirmed-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The treating physician records community-acquired pneumonia with no identified pathogen.",
+          "evidence": [
+            "doc-cap-005-admission-and-treatment-note#Diagnosis"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-005-admission-and-treatment-note",
+              "sourceRecordId": "SYN-CAP-SRC-005",
+              "section": "Diagnosis",
+              "quote": "Diagnosis: Community-acquired pneumonia, organism not identified."
+            }
+          ],
+          "candidateValue": {
+            "text": "The treating physician records community-acquired pneumonia with no identified pathogen."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-005-admission-and-treatment-note"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-admission-001",
+          "candidateResourceType": "Encounter",
+          "assertionType": "planned",
+          "reviewState": "needs_review",
+          "fact": "The treating physician admits the patient to a general ward for observation and treatment.",
+          "evidence": [
+            "doc-cap-005-admission-and-treatment-note#Decision"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-005-admission-and-treatment-note",
+              "sourceRecordId": "SYN-CAP-SRC-005",
+              "section": "Decision",
+              "quote": "Decision: The physician decides to admit the patient to a general ward for monitoring and treatment of the patient's general condition and breathing. The decision is based on an overall assessment."
+            }
+          ],
+          "candidateValue": {
+            "text": "The treating physician admits the patient to a general ward for observation and treatment."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-005-admission-and-treatment-note"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-cefuroxime-order-001",
+          "candidateResourceType": "MedicationRequest",
+          "assertionType": "planned",
+          "reviewState": "needs_review",
+          "fact": "A clinician orders intravenous cefuroxime.",
+          "evidence": [
+            "doc-cap-006-medication-order-initial"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-006-medication-order-initial",
+              "sourceRecordId": "SYN-CAP-SRC-006",
+              "section": null,
+              "quote": "Medication order: Cefuroxime 1.5 g intravenously three times daily."
+            }
+          ],
+          "codingStatus": "pending_fimea_and_local_code_verification",
+          "clinicalReviewStatus": "pending",
+          "candidateValue": {
+            "text": "A clinician orders intravenous cefuroxime."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-006-medication-order-initial"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "cap-run-004",
+      "ingestionEventId": "ingest-cap-run-004",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "receivedAt": "2025-02-12T10:35:00+02:00",
+      "sourceRecordIds": [
+        "doc-cap-007-ward-progress",
+        "doc-cap-006b-inpatient-medication-administration-log",
+        "doc-cap-008-discharge-summary",
+        "doc-cap-008b-outpatient-medication-order"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-cap-improving-001",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The ward note records clinical improvement and no oxygen therapy.",
+          "evidence": [
+            "doc-cap-007-ward-progress"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-007-ward-progress",
+              "sourceRecordId": "SYN-CAP-SRC-007",
+              "section": null,
+              "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+            }
+          ],
+          "candidateValue": {
+            "text": "The ward note records clinical improvement and no oxygen therapy."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-007-ward-progress"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-inpatient-course-administered-001",
+          "candidateResourceType": "MedicationAdministration",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The nursing medication log records six administered intravenous cefuroxime doses.",
+          "evidence": [
+            "doc-cap-006b-inpatient-medication-administration-log"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+              "sourceRecordId": "SYN-CAP-SRC-006B",
+              "section": null,
+              "quote": "Medication administration record: Intravenous cefuroxime was administered as prescribed by the physician on 10 February at 12:00 and 20:00, on 11 February at 04:00, 12:00, and 20:00, and on 12 February at 04:00. All six recorded doses were administered."
+            }
+          ],
+          "candidateValue": {
+            "text": "The nursing medication log records six administered intravenous cefuroxime doses."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-006b-inpatient-medication-administration-log"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-discharge-001",
+          "candidateResourceType": "Encounter",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The inpatient encounter ends with discharge home.",
+          "evidence": [
+            "doc-cap-008-discharge-summary#Disposition"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-008-discharge-summary",
+              "sourceRecordId": "SYN-CAP-SRC-008",
+              "section": null,
+              "quote": "Disposition: The patient was discharged home on 12 February 2025 at 10:30."
+            }
+          ],
+          "candidateValue": {
+            "text": "The inpatient encounter ends with discharge home."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-008-discharge-summary"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-outpatient-medication-order-001",
+          "candidateResourceType": "MedicationRequest",
+          "assertionType": "planned",
+          "reviewState": "needs_review",
+          "fact": "The ward physician orders oral amoxicillin after discharge.",
+          "evidence": [
+            "doc-cap-008b-outpatient-medication-order"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-008b-outpatient-medication-order",
+              "sourceRecordId": "SYN-CAP-SRC-008B",
+              "section": null,
+              "quote": "Medication order: Amoxicillin 1 g orally three times daily until 15 February 2025 at 12:00."
+            }
+          ],
+          "codingStatus": "pending_fimea_and_local_code_verification",
+          "clinicalReviewStatus": "pending",
+          "candidateValue": {
+            "text": "The ward physician orders oral amoxicillin after discharge."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-008b-outpatient-medication-order"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-follow-up-imaging-order-001",
+          "candidateResourceType": "ServiceRequest",
+          "assertionType": "planned",
+          "reviewState": "needs_review",
+          "fact": "A follow-up chest radiograph is planned for 8 weeks later.",
+          "evidence": [
+            "doc-cap-008-discharge-summary"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-008-discharge-summary",
+              "sourceRecordId": "SYN-CAP-SRC-008",
+              "section": null,
+              "quote": "The patient's general condition improved during the hospital stay. The patient has been afebrile for about two days, is breathing room air, and can eat and drink."
+            }
+          ],
+          "candidateValue": {
+            "text": "A follow-up chest radiograph is planned for 8 weeks later."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-008-discharge-summary"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "cap-run-005",
+      "ingestionEventId": "ingest-cap-run-005",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-cap-001",
+      "receivedAt": "2025-04-07T11:15:00+03:00",
+      "sourceRecordIds": [
+        "doc-cap-009-follow-up-radiology",
+        "doc-cap-010-follow-up-clinician-note"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-cap-antibiotic-course-complete-001",
+          "candidateResourceType": "MedicationStatement",
+          "assertionType": "reported",
+          "reviewState": "needs_review",
+          "fact": "The patient reports completing the oral antibiotic course as instructed.",
+          "evidence": [
+            "doc-cap-010-follow-up-clinician-note#Current status"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-010-follow-up-clinician-note",
+              "sourceRecordId": "SYN-CAP-SRC-010",
+              "section": "Current status",
+              "quote": "Current status: The patient reports that the fever and cough have resolved. No shortness of breath with usual exertion. The patient reports having completed the antibiotic course according to the discharge instructions. The previous opacity is no longer present on the follow-up chest radiograph."
+            }
+          ],
+          "candidateValue": {
+            "text": "The patient reports completing the oral antibiotic course as instructed."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-010-follow-up-clinician-note"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-follow-up-report-001",
+          "candidateResourceType": "DiagnosticReport",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The follow-up radiology report states that the prior focal opacity is no longer visible.",
+          "evidence": [
+            "doc-cap-009-follow-up-radiology"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-009-follow-up-radiology",
+              "sourceRecordId": "SYN-CAP-SRC-009",
+              "section": null,
+              "quote": "Follow-up chest radiograph: The previously identified right lower lobe opacity is no longer visible. No new focal opacity."
+            }
+          ],
+          "candidateValue": {
+            "text": "The follow-up radiology report states that the prior focal opacity is no longer visible."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-009-follow-up-radiology"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-symptom-resolution-001",
+          "candidateResourceType": "ClinicalAssertion",
+          "assertionType": "reported",
+          "reviewState": "needs_review",
+          "fact": "The patient reports that fever and cough have resolved and that usual exertion no longer causes breathlessness.",
+          "evidence": [
+            "doc-cap-010-follow-up-clinician-note#Current status"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-010-follow-up-clinician-note",
+              "sourceRecordId": "SYN-CAP-SRC-010",
+              "section": "Current status",
+              "quote": "Current status: The patient reports that the fever and cough have resolved. No shortness of breath with usual exertion. The patient reports having completed the antibiotic course according to the discharge instructions. The previous opacity is no longer present on the follow-up chest radiograph."
+            }
+          ],
+          "candidateValue": {
+            "text": "The patient reports that fever and cough have resolved and that usual exertion no longer causes breathlessness."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-010-follow-up-clinician-note"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-cap-closed-001",
+          "candidateResourceType": "Condition",
+          "assertionType": "observed",
+          "reviewState": "needs_review",
+          "fact": "The treating clinician records the episode as resolved and closes follow-up.",
+          "evidence": [
+            "doc-cap-010-follow-up-clinician-note#Assessment"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-cap-010-follow-up-clinician-note",
+              "sourceRecordId": "SYN-CAP-SRC-010",
+              "section": "Assessment",
+              "quote": "Assessment: The pneumonia has resolved. Follow-up for this episode can be closed."
+            }
+          ],
+          "candidateValue": {
+            "text": "The treating clinician records the episode as resolved and closes follow-up."
+          },
+          "sourceDocumentIds": [
+            "doc-cap-010-follow-up-clinician-note"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    }
+  ],
+  "demoReviewedClinicalProjections": [
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-cap-blood-count-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "code": {
+        "text": "Complete blood count",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "authoredOn": "2025-02-10T09:14:00+02:00",
+      "requesterRole": "Emergency physician",
+      "performer": "Laboratory service",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-002",
+          "sourceDocumentId": "doc-cap-002-initial-physician-note",
+          "section": "Plan",
+          "quote": "Plan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-cap-crp-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "code": {
+        "text": "C-reactive protein (CRP)",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "authoredOn": "2025-02-10T09:14:00+02:00",
+      "requesterRole": "Emergency physician",
+      "performer": "Laboratory service",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-002",
+          "sourceDocumentId": "doc-cap-002-initial-physician-note",
+          "section": "Plan",
+          "quote": "Plan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-cap-chest-radiograph-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "code": {
+        "text": "Chest radiograph",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "authoredOn": "2025-02-10T09:14:00+02:00",
+      "requesterRole": "Emergency physician",
+      "performer": "Radiology service",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-002",
+          "sourceDocumentId": "doc-cap-002-initial-physician-note",
+          "section": "Plan",
+          "quote": "Plan: Complete blood count, CRP, and chest radiograph ordered. The care setting will be decided based on the overall situation and test results."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-triage-temperature-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Temperature",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "effectiveTimePrecision": "Triage note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 38.4,
+        "unit": "Cel",
+        "system": "http://unitsofmeasure.org",
+        "code": "Cel"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-001",
+          "sourceDocumentId": "doc-cap-001-triage",
+          "section": "Vital signs",
+          "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T08:51:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-triage-pulse-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Heart rate",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "effectiveTimePrecision": "Triage note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 102,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-001",
+          "sourceDocumentId": "doc-cap-001-triage",
+          "section": "Vital signs",
+          "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T08:51:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-triage-respiratory-rate-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Respiratory rate",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "effectiveTimePrecision": "Triage note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 24,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-001",
+          "sourceDocumentId": "doc-cap-001-triage",
+          "section": "Vital signs",
+          "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T08:51:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-triage-blood-pressure-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Blood pressure",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "effectiveTimePrecision": "Triage note time; exact measurement time not separately recorded.",
+      "component": [
+        {
+          "code": {
+            "text": "Systolic blood pressure",
+            "coding": []
+          },
+          "valueQuantity": {
+            "value": 132,
+            "unit": "mmHg",
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        },
+        {
+          "code": {
+            "text": "Diastolic blood pressure",
+            "coding": []
+          },
+          "valueQuantity": {
+            "value": 76,
+            "unit": "mmHg",
+            "system": "http://unitsofmeasure.org",
+            "code": "mm[Hg]"
+          }
+        }
+      ],
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-001",
+          "sourceDocumentId": "doc-cap-001-triage",
+          "section": "Vital signs",
+          "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T08:51:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-triage-spo2-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Oxygen saturation on room air",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "effectiveTimePrecision": "Triage note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 92,
+        "unit": "%",
+        "system": "http://unitsofmeasure.org",
+        "code": "%"
+      },
+      "bodySiteContext": "Room air",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-001",
+          "sourceDocumentId": "doc-cap-001-triage",
+          "section": "Vital signs",
+          "quote": "Vital signs: temperature 38.4 °C, heart rate 102/min, respiratory rate 24/min, blood pressure 132/76 mmHg, SpO₂ 92% on room air."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T08:51:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-ward-temperature-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Temperature",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11",
+      "effectiveTimePrecision": "Progress note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 37.4,
+        "unit": "Cel",
+        "system": "http://unitsofmeasure.org",
+        "code": "Cel"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-007",
+          "sourceDocumentId": "doc-cap-007-ward-progress",
+          "section": null,
+          "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-11T09:12:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-ward-pulse-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Heart rate",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11",
+      "effectiveTimePrecision": "Progress note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 88,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-007",
+          "sourceDocumentId": "doc-cap-007-ward-progress",
+          "section": null,
+          "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-11T09:12:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-ward-respiratory-rate-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Respiratory rate",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11",
+      "effectiveTimePrecision": "Progress note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 20,
+        "unit": "/min",
+        "system": "http://unitsofmeasure.org",
+        "code": "/min"
+      },
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-007",
+          "sourceDocumentId": "doc-cap-007-ward-progress",
+          "section": null,
+          "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-11T09:12:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-ward-blood-pressure-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Blood pressure",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "valueStatus": "not_documented_in_source",
+      "dataAbsentReason": "unknown",
+      "absenceReason": "The progress note contains no blood pressure value; this does not establish whether it was measured.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-007",
+          "sourceDocumentId": "doc-cap-007-ward-progress",
+          "section": null,
+          "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+        }
+      ],
+      "demoReviewState": "accepted_as_absent_in_source_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-ward-spo2-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Oxygen saturation on room air",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11",
+      "effectiveTimePrecision": "Progress note time; exact measurement time not separately recorded.",
+      "valueQuantity": {
+        "value": 94,
+        "unit": "%",
+        "system": "http://unitsofmeasure.org",
+        "code": "%"
+      },
+      "bodySiteContext": "Room air; supplemental oxygen not in use.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-007",
+          "sourceDocumentId": "doc-cap-007-ward-progress",
+          "section": null,
+          "quote": "The patient's condition has improved slightly. The patient is alert and able to converse. Temperature 37.4 °C, heart rate 88/min, respiratory rate 20/min, and SpO₂ 94% on room air. No supplemental oxygen is in use. Antibiotic treatment continues as prescribed."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-11T09:12:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-crp-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "C-reactive protein (CRP)",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "valueQuantity": {
+        "value": 118,
+        "unit": "mg/L",
+        "system": "http://unitsofmeasure.org",
+        "code": "mg/L"
+      },
+      "referenceRangeReason": "Source-laboratory reference interval is not selected for this generic fixture.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-003",
+          "sourceDocumentId": "doc-cap-003-laboratory-report",
+          "section": "CRP",
+          "quote": "C-reactive protein (CRP): 118 mg/L."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T10:02:00+02:00",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time."
+    },
+    {
+      "resourceType": "Observation",
+      "id": "observation-cap-leukocytes-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Leukocytes",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "valueQuantity": {
+        "value": 14.0,
+        "unit": "10^9/L",
+        "system": "http://unitsofmeasure.org",
+        "code": "10*9/L"
+      },
+      "referenceRangeReason": "Source-laboratory reference interval is not selected for this generic fixture.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-003",
+          "sourceDocumentId": "doc-cap-003-laboratory-report",
+          "section": "Leukocytes",
+          "quote": "Leukocytes: 14.0 × 10⁹/L."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T10:02:00+02:00",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time."
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "id": "report-cap-chest-radiograph-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Chest radiograph",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-emergency-001",
+      "effectiveDateTime": "2025-02-10",
+      "conclusion": "Focal opacity in the right lower lobe is consistent with inflammation. No pleural effusion.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-004",
+          "sourceDocumentId": "doc-cap-004-radiology-report",
+          "section": "Chest radiograph",
+          "quote": "Chest radiograph: Focal opacity in the right lower lobe, consistent with inflammation. No pleural effusion. No comparison image is available."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-02-10T10:42:00+02:00",
+      "effectiveTimePrecision": "The radiology report records the study date but not the imaging time."
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-cap-follow-up-radiograph-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "code": {
+        "text": "Follow-up chest imaging",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "authoredOn": "2025-02-12T10:20:00+02:00",
+      "occurrenceDateTime": "2025-04-07T09:20:00+03:00",
+      "requesterRole": "Ward physician",
+      "performer": "Radiology service",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-008",
+          "sourceDocumentId": "doc-cap-008-discharge-summary",
+          "section": "Follow-up plan",
+          "quote": "Follow-up plan: Follow-up chest radiograph in 8 weeks. The patient is advised to seek reassessment if symptoms persist or worsen."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "DiagnosticReport",
+      "id": "report-cap-follow-up-radiograph-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "code": {
+        "text": "Follow-up chest radiograph",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-follow-up-radiology-001",
+      "effectiveDateTime": "2025-04-07",
+      "conclusion": "The previously identified right lower lobe opacity is no longer visible. No new focal opacity.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-009",
+          "sourceDocumentId": "doc-cap-009-follow-up-radiology",
+          "section": null,
+          "quote": "Follow-up chest radiograph: The previously identified right lower lobe opacity is no longer visible. No new focal opacity."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "issued": "2025-04-07T09:30:00+03:00",
+      "effectiveTimePrecision": "The report time is recorded separately; the exact imaging time is represented by the radiology encounter."
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "id": "medreq-cap-cefuroxime-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "stopped",
+      "intent": "order",
+      "medication": {
+        "text": "Cefuroxime",
+        "coding": [],
+        "codingStatus": "pending_fimea_and_local_code_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "authoredOn": "2025-02-10T11:08:00+02:00",
+      "requesterRole": "Emergency physician",
+      "dosageInstruction": {
+        "dose": {
+          "value": 1.5,
+          "unit": "g"
+        },
+        "route": "intravenous",
+        "frequency": "three times daily"
+      },
+      "plannedPeriod": {
+        "end": "2025-02-12T10:30:00+02:00"
+      },
+      "startTimeStatus": "not_documented_in_order; first_administration_recorded_at_2025-02-10T12:00:00+02:00",
+      "reasonEnded": "Changed to an oral order at discharge.",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-006",
+          "sourceDocumentId": "doc-cap-006-medication-order-initial",
+          "section": null,
+          "quote": "Medication order: Cefuroxime 1.5 g intravenously three times daily."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-001",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-10T12:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-002",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-10T20:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-003",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11T04:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-004",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11T12:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-005",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-11T20:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationAdministration",
+      "id": "medadmin-cap-cefuroxime-006",
+      "dataOrigin": "synthetic",
+      "status": "completed",
+      "medicationRequest": "MedicationRequest/medreq-cap-cefuroxime-001",
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "effectiveDateTime": "2025-02-12T04:00:00+02:00",
+      "dose": {
+        "value": 1.5,
+        "unit": "g"
+      },
+      "route": "intravenous",
+      "sourceRecordId": "SYN-CAP-SRC-006B",
+      "sourceDocumentId": "doc-cap-006b-inpatient-medication-administration-log",
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review"
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "id": "medreq-cap-amoxicillin-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "completed",
+      "intent": "order",
+      "medication": {
+        "text": "Amoxicillin",
+        "coding": [],
+        "codingStatus": "pending_fimea_and_local_code_verification"
+      },
+      "subject": "Patient/syn-patient-cap-001",
+      "encounter": "Encounter/enc-syn-cap-ward-001",
+      "authoredOn": "2025-02-12T10:24:00+02:00",
+      "requesterRole": "Ward physician",
+      "dosageInstruction": {
+        "dose": {
+          "value": 1,
+          "unit": "g"
+        },
+        "route": "oral",
+        "frequency": "three times daily"
+      },
+      "plannedPeriod": {
+        "end": "2025-02-15T12:00:00+02:00"
+      },
+      "startTimeStatus": "not_documented_in_order; prescribed_for_after_discharge",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-008B",
+          "sourceDocumentId": "doc-cap-008b-outpatient-medication-order",
+          "section": null,
+          "quote": "Medication order: Amoxicillin 1 g orally three times daily until 15 February 2025 at 12:00."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "adherenceStatus": "patient_reported_complete_not_independently_verified"
+    },
+    {
+      "resourceType": "MedicationStatement",
+      "id": "medstatement-cap-antibiotic-completion-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "patient_reported_not_independently_verified",
+      "status": "completed",
+      "medicationText": "Antibiotic course after discharge",
+      "subject": "Patient/syn-patient-cap-001",
+      "reportedTiming": "At the follow-up visit, the patient reported completing the discharge antibiotic course. Actual start and end times were not independently recorded.",
+      "informationSource": "Patient/syn-patient-cap-001",
+      "assertionType": "reported",
+      "verificationStatus": "unknown",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-CAP-SRC-010",
+          "sourceDocumentId": "doc-cap-010-follow-up-clinician-note",
+          "section": "Current status",
+          "quote": "Current status: The patient reports that the fever and cough have resolved. No shortness of breath with usual exertion. The patient reports having completed the antibiotic course according to the discharge instructions. The previous opacity is no longer present on the follow-up chest radiograph."
+        }
+      ],
+      "demoReviewState": "approved_as_patient_report",
+      "clinicalReviewState": "not_independently_verified"
+    }
+  ],
+  "pathwayTemplate": {
+    "templateId": "template-cap-adult-fi-001",
+    "version": "0.1-draft",
+    "dataOrigin": "synthetic",
+    "jurisdiction": "Finland",
+    "language": "en",
+    "applicability": {
+      "condition": "Adult community-acquired pneumonia",
+      "setting": "Generic Finnish public healthcare",
+      "populationNotes": "Illustrative emergency-to-general-ward case; not an admission rule or universal protocol."
+    },
+    "triggerRules": [
+      "A clinician record raises suspected community-acquired pneumonia during an encounter; generate a provisional pathway proposal for review."
+    ],
+    "effectivePeriodStatus": "not_set_pending_qualified_review",
+    "careContext": "Generic Finnish public healthcare; this fixture's emergency-to-general-ward course, not a universal pneumonia protocol.",
+    "clinicalReviewState": "pending_qualified_review",
+    "stepDefinitions": [
+      {
+        "templateStepId": "assessment",
+        "type": "assessment",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "blood-tests",
+        "type": "test",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "chest-radiograph",
+        "type": "test",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "diagnosis",
+        "type": "diagnosis",
+        "required": true,
+        "patientExplanationRequired": true,
+        "confirmationRequiresClinicianRecord": true
+      },
+      {
+        "templateStepId": "inpatient-care",
+        "type": "care",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_record"
+      },
+      {
+        "templateStepId": "inpatient-antimicrobial-treatment",
+        "type": "medication",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_order"
+      },
+      {
+        "templateStepId": "discharge",
+        "type": "discharge",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "outpatient-antimicrobial-course",
+        "type": "medication",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_order"
+      },
+      {
+        "templateStepId": "follow-up-radiograph",
+        "type": "test",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "follow-up-review",
+        "type": "follow_up",
+        "required": true,
+        "patientExplanationRequired": true
+      }
+    ],
+    "generationRules": [
+      "Keep a diagnosis provisional until an authorized clinician record confirms or refines it.",
+      "Do not infer admission, treatment, prescription or dose from a laboratory value or general guideline.",
+      "A requested test is not complete until a result or performance record is available.",
+      "Keep the pathway open after discharge until documented follow-up supports closure.",
+      "Keep reported medicine adherence distinguishable from verified dispensing or administration."
+    ],
+    "knowledgeReferences": [
+      {
+        "templateStepId": "assessment",
+        "knowledgeId": "knowledge-cap-assessment-fi"
+      },
+      {
+        "templateStepId": "blood-tests",
+        "knowledgeId": "knowledge-cap-blood-tests-fi"
+      },
+      {
+        "templateStepId": "chest-radiograph",
+        "knowledgeId": "knowledge-cap-imaging-fi"
+      },
+      {
+        "templateStepId": "diagnosis",
+        "knowledgeId": "knowledge-cap-patient-overview-fi"
+      },
+      {
+        "templateStepId": "inpatient-care",
+        "knowledgeId": "knowledge-cap-admission-fi"
+      },
+      {
+        "templateStepId": "inpatient-antimicrobial-treatment",
+        "knowledgeId": "knowledge-cap-inpatient-treatment-fi"
+      },
+      {
+        "templateStepId": "discharge",
+        "knowledgeId": "knowledge-cap-discharge-fi"
+      },
+      {
+        "templateStepId": "outpatient-antimicrobial-course",
+        "knowledgeId": "knowledge-cap-outpatient-treatment-fi"
+      },
+      {
+        "templateStepId": "follow-up-radiograph",
+        "knowledgeId": "knowledge-cap-follow-up-fi"
+      },
+      {
+        "templateStepId": "follow-up-review",
+        "knowledgeId": "knowledge-cap-review-fi"
+      }
+    ],
+    "sourceEvidence": [
+      "guideline-cap-professional-fi",
+      "guideline-cap-patient-fi"
+    ]
+  },
+  "expectedPathway": {
+    "pathwayId": "pathway-syn-cap-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-cap-001",
+    "episodeIds": [
+      "episode-syn-cap-001"
+    ],
+    "relatedConditionIds": [
+      "condition-syn-cap-001"
+    ],
+    "templateId": "template-cap-adult-fi-001",
+    "templateVersion": "0.1-draft",
+    "scope": "condition_episode",
+    "startPeriod": {
+      "start": "2025-02-10T08:42:00+02:00"
+    },
+    "endPeriod": {
+      "end": "2025-04-07T11:10:00+03:00"
+    },
+    "status": "closed",
+    "closureReason": "resolved",
+    "generationRunId": "cap-run-005",
+    "rulesVersion": "pathway-reconciliation/0.1-draft",
+    "version": 5,
+    "lastReconciledAt": "2025-04-07T11:07:00+03:00",
+    "reviewedBy": {
+      "role": "Simulated demo workflow",
+      "reviewId": "review-cap-005",
+      "reviewedAt": "2025-04-07T11:15:00+03:00",
+      "approvalScope": "synthetic_demo_workflow_only",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    "visibilityPolicy": "Project demo view; source notes and internal workflow details are not part of the pathway display.",
+    "finalStatus": "closed",
+    "finalClosureReason": "resolved",
+    "nodeIds": [
+      "pathnode-cap-assessment-001",
+      "pathnode-cap-blood-tests-001",
+      "pathnode-cap-chest-radiograph-001",
+      "pathnode-cap-diagnosis-001",
+      "pathnode-cap-admission-001",
+      "pathnode-cap-treatment-inpatient-001",
+      "pathnode-cap-discharge-001",
+      "pathnode-cap-treatment-outpatient-001",
+      "pathnode-cap-xray-follow-up-001",
+      "pathnode-cap-review-001"
+    ],
+    "relationshipIds": [
+      "edge-cap-assessment-blood-tests",
+      "edge-cap-assessment-chest-radiograph",
+      "edge-cap-assessment-diagnosis",
+      "edge-cap-tests-diagnosis",
+      "edge-cap-diagnosis-admission",
+      "edge-cap-admission-inpatient-treatment",
+      "edge-cap-inpatient-discharge",
+      "edge-cap-discharge-outpatient-treatment",
+      "edge-cap-discharge-follow-up-radiograph",
+      "edge-cap-follow-up-review"
+    ],
+    "relationships": [
+      {
+        "relationshipId": "edge-cap-assessment-blood-tests",
+        "type": "leads_to",
+        "fromTemplateStepId": "assessment",
+        "toTemplateStepId": "blood-tests"
+      },
+      {
+        "relationshipId": "edge-cap-assessment-chest-radiograph",
+        "type": "leads_to",
+        "fromTemplateStepId": "assessment",
+        "toTemplateStepId": "chest-radiograph"
+      },
+      {
+        "relationshipId": "edge-cap-assessment-diagnosis",
+        "type": "informs",
+        "fromTemplateStepId": "assessment",
+        "toTemplateStepId": "diagnosis"
+      },
+      {
+        "relationshipId": "edge-cap-tests-diagnosis",
+        "type": "supports_not_decides",
+        "fromTemplateStepIds": [
+          "blood-tests",
+          "chest-radiograph"
+        ],
+        "toTemplateStepId": "diagnosis"
+      },
+      {
+        "relationshipId": "edge-cap-diagnosis-admission",
+        "type": "precedes_clinician_decision",
+        "fromTemplateStepId": "diagnosis",
+        "toTemplateStepId": "inpatient-care"
+      },
+      {
+        "relationshipId": "edge-cap-admission-inpatient-treatment",
+        "type": "leads_to",
+        "fromTemplateStepId": "inpatient-care",
+        "toTemplateStepId": "inpatient-antimicrobial-treatment"
+      },
+      {
+        "relationshipId": "edge-cap-inpatient-discharge",
+        "type": "precedes",
+        "fromTemplateStepId": "inpatient-care",
+        "toTemplateStepId": "discharge"
+      },
+      {
+        "relationshipId": "edge-cap-discharge-outpatient-treatment",
+        "type": "continues_as",
+        "fromTemplateStepId": "discharge",
+        "toTemplateStepId": "outpatient-antimicrobial-course"
+      },
+      {
+        "relationshipId": "edge-cap-discharge-follow-up-radiograph",
+        "type": "plans",
+        "fromTemplateStepId": "discharge",
+        "toTemplateStepId": "follow-up-radiograph"
+      },
+      {
+        "relationshipId": "edge-cap-follow-up-review",
+        "type": "informs",
+        "fromTemplateStepIds": [
+          "follow-up-radiograph",
+          "outpatient-antimicrobial-course"
+        ],
+        "toTemplateStepId": "follow-up-review"
+      }
+    ],
+    "evidenceRelations": [
+      {
+        "relationId": "evidence-cap-assessment-001",
+        "subjectNodeId": "pathnode-cap-assessment-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-001-triage",
+          "doc-cap-002-initial-physician-note"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-tests-001",
+        "subjectNodeId": "pathnode-cap-blood-tests-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-003-laboratory-report"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-xray-001",
+        "subjectNodeId": "pathnode-cap-chest-radiograph-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-004-radiology-report"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-diagnosis-001",
+        "subjectNodeId": "pathnode-cap-diagnosis-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-004-radiology-report",
+          "doc-cap-005-admission-and-treatment-note"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-admission-001",
+        "subjectNodeId": "pathnode-cap-admission-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-005-admission-and-treatment-note",
+          "doc-cap-007-ward-progress",
+          "doc-cap-008-discharge-summary"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-inpatient-treatment-001",
+        "subjectNodeId": "pathnode-cap-treatment-inpatient-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-006-medication-order-initial",
+          "doc-cap-006b-inpatient-medication-administration-log",
+          "doc-cap-008-discharge-summary"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-discharge-001",
+        "subjectNodeId": "pathnode-cap-discharge-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-008-discharge-summary"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-outpatient-treatment-001",
+        "subjectNodeId": "pathnode-cap-treatment-outpatient-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-008b-outpatient-medication-order",
+          "doc-cap-010-follow-up-clinician-note"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-follow-up-xray-001",
+        "subjectNodeId": "pathnode-cap-xray-follow-up-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-008-discharge-summary",
+          "doc-cap-009-follow-up-radiology"
+        ]
+      },
+      {
+        "relationId": "evidence-cap-follow-up-review-001",
+        "subjectNodeId": "pathnode-cap-review-001",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-cap-010-follow-up-clinician-note"
+        ]
+      }
+    ],
+    "sourceReferences": [
+      "doc-cap-001-triage",
+      "doc-cap-002-initial-physician-note",
+      "doc-cap-003-laboratory-report",
+      "doc-cap-004-radiology-report",
+      "doc-cap-005-admission-and-treatment-note",
+      "doc-cap-006-medication-order-initial",
+      "doc-cap-006b-inpatient-medication-administration-log",
+      "doc-cap-007-ward-progress",
+      "doc-cap-008-discharge-summary",
+      "doc-cap-008b-outpatient-medication-order",
+      "doc-cap-009-follow-up-radiology",
+      "doc-cap-010-follow-up-clinician-note"
+    ],
+    "changeHistory": [
+      {
+        "versionId": "pathway-syn-cap-001-v1",
+        "version": 1,
+        "generationRunId": "cap-run-001",
+        "reviewId": "review-cap-001",
+        "status": "active"
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v2",
+        "version": 2,
+        "generationRunId": "cap-run-002",
+        "reviewId": "review-cap-002",
+        "status": "active"
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v3",
+        "version": 3,
+        "generationRunId": "cap-run-003",
+        "reviewId": "review-cap-003",
+        "status": "active"
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v4",
+        "version": 4,
+        "generationRunId": "cap-run-004",
+        "reviewId": "review-cap-004",
+        "status": "active"
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v5",
+        "version": 5,
+        "generationRunId": "cap-run-005",
+        "reviewId": "review-cap-005",
+        "status": "closed"
+      }
+    ],
+    "nodes": [
+      {
+        "nodeId": "pathnode-cap-assessment-001",
+        "templateStepId": "assessment",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "assessment",
+        "title": "Emergency department assessment",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-02-10T08:42:00+02:00",
+          "end": "2025-02-10T09:14:00+02:00"
+        },
+        "position": 1,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-syn-cap-emergency-001",
+          "Observation/observation-cap-triage-temperature-001",
+          "Observation/observation-cap-triage-pulse-001",
+          "Observation/observation-cap-triage-respiratory-rate-001",
+          "Observation/observation-cap-triage-blood-pressure-001",
+          "Observation/observation-cap-triage-spo2-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "cap-run-001"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-cap-002-initial-physician-note"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-001-triage",
+          "doc-cap-002-initial-physician-note"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-assessment-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-cap-blood-tests-001",
+        "templateStepId": "blood-tests",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "Blood tests",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "start": "2025-02-10T09:14:00+02:00"
+        },
+        "actualPeriod": {
+          "start": "2025-02-10"
+        },
+        "position": 2,
+        "connections": [
+          "assessment"
+        ],
+        "referenceRefs": [
+          "ServiceRequest/request-cap-blood-count-001",
+          "ServiceRequest/request-cap-crp-001",
+          "Observation/observation-cap-crp-001",
+          "Observation/observation-cap-leukocytes-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-001"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-002"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-003-laboratory-report"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-tests-001"
+        ],
+        "actualPeriodStatus": "The report records the result date; specimen collection time is not available."
+      },
+      {
+        "nodeId": "pathnode-cap-chest-radiograph-001",
+        "templateStepId": "chest-radiograph",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "Chest radiograph",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "start": "2025-02-10T09:14:00+02:00"
+        },
+        "actualPeriod": {
+          "start": "2025-02-10"
+        },
+        "position": 3,
+        "connections": [
+          "assessment"
+        ],
+        "referenceRefs": [
+          "ServiceRequest/request-cap-chest-radiograph-001",
+          "DiagnosticReport/report-cap-chest-radiograph-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-001"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-002"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-004-radiology-report"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-xray-001"
+        ],
+        "actualPeriodStatus": "The study date is recorded, but the exact imaging time is not available."
+      },
+      {
+        "nodeId": "pathnode-cap-diagnosis-001",
+        "templateStepId": "diagnosis",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "diagnosis",
+        "title": "Diagnosis",
+        "initialStatus": "provisional",
+        "workflowStatus": "completed",
+        "finalStatus": "confirmed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-02-10T11:03:00+02:00"
+        },
+        "position": 4,
+        "connections": [
+          "assessment",
+          "blood-tests",
+          "chest-radiograph"
+        ],
+        "referenceRefs": [
+          "Condition/condition-syn-cap-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "provisional",
+            "sourceRecordId": "doc-cap-002-initial-physician-note"
+          },
+          {
+            "status": "confirmed",
+            "sourceRecordId": "doc-cap-005-admission-and-treatment-note",
+            "eventId": "cap-run-003"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-002-initial-physician-note",
+          "doc-cap-004-radiology-report",
+          "doc-cap-005-admission-and-treatment-note"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-diagnosis-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-cap-admission-001",
+        "templateStepId": "inpatient-care",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "care",
+        "title": "Treatment on the ward",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "start": "2025-02-10T11:03:00+02:00"
+        },
+        "actualPeriod": {
+          "start": "2025-02-10T11:03:00+02:00",
+          "end": "2025-02-12T10:30:00+02:00"
+        },
+        "position": 5,
+        "connections": [
+          "diagnosis"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-syn-cap-ward-001",
+          "Observation/observation-cap-ward-temperature-001",
+          "Observation/observation-cap-ward-pulse-001",
+          "Observation/observation-cap-ward-respiratory-rate-001",
+          "Observation/observation-cap-ward-blood-pressure-001",
+          "Observation/observation-cap-ward-spo2-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "in_progress",
+            "sourceRecordId": "doc-cap-005-admission-and-treatment-note",
+            "eventId": "cap-run-003"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-cap-008-discharge-summary",
+            "eventId": "cap-run-004"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-005-admission-and-treatment-note",
+          "doc-cap-007-ward-progress",
+          "doc-cap-008-discharge-summary"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-admission-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-cap-treatment-inpatient-001",
+        "templateStepId": "inpatient-antimicrobial-treatment",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "medication",
+        "title": "Antibiotic treatment in hospital",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "end": "2025-02-12T10:30:00+02:00"
+        },
+        "plannedStartStatus": "not_documented_in_order; first_actual_administration_recorded_at_2025-02-10T12:00:00+02:00",
+        "actualPeriod": {
+          "start": "2025-02-10T12:00:00+02:00",
+          "end": "2025-02-12T04:00:00+02:00"
+        },
+        "position": 6,
+        "connections": [
+          "inpatient-care"
+        ],
+        "referenceRefs": [
+          "MedicationRequest/medreq-cap-cefuroxime-001",
+          "MedicationAdministration/medadmin-cap-cefuroxime-001",
+          "MedicationAdministration/medadmin-cap-cefuroxime-002",
+          "MedicationAdministration/medadmin-cap-cefuroxime-003",
+          "MedicationAdministration/medadmin-cap-cefuroxime-004",
+          "MedicationAdministration/medadmin-cap-cefuroxime-005",
+          "MedicationAdministration/medadmin-cap-cefuroxime-006"
+        ],
+        "statusHistory": [
+          {
+            "status": "in_progress",
+            "eventId": "cap-run-003"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-004"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-006-medication-order-initial",
+          "doc-cap-006b-inpatient-medication-administration-log",
+          "doc-cap-008-discharge-summary"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-inpatient-treatment-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-cap-discharge-001",
+        "templateStepId": "discharge",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "discharge",
+        "title": "Discharge home",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-02-12T10:30:00+02:00"
+        },
+        "position": 7,
+        "connections": [
+          "inpatient-care",
+          "inpatient-antimicrobial-treatment"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-syn-cap-ward-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-003"
+          },
+          {
+            "status": "completed",
+            "sourceRecordId": "doc-cap-008-discharge-summary",
+            "eventId": "cap-run-004"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-008-discharge-summary"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-discharge-001"
+        ]
+      },
+      {
+        "nodeId": "pathnode-cap-treatment-outpatient-001",
+        "templateStepId": "outpatient-antimicrobial-course",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "medication",
+        "title": "Antibiotic treatment at home",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "unknown",
+        "completionEvidence": {
+          "assertionId": "assert-cap-antibiotic-course-complete-001",
+          "sourceRecordId": "doc-cap-010-follow-up-clinician-note",
+          "reportedBy": "patient",
+          "verificationStatus": "unknown"
+        },
+        "plannedPeriod": {
+          "end": "2025-02-15T12:00:00+02:00"
+        },
+        "plannedStartStatus": "not_documented_in_order; prescribed_for_after_discharge",
+        "actualPeriod": null,
+        "position": 8,
+        "connections": [
+          "discharge"
+        ],
+        "referenceRefs": [
+          "MedicationRequest/medreq-cap-amoxicillin-001",
+          "MedicationStatement/medstatement-cap-antibiotic-completion-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-004"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-005",
+            "completionBasis": "patient_reported_unverified"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-008b-outpatient-medication-order",
+          "doc-cap-010-follow-up-clinician-note"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-outpatient-treatment-001"
+        ],
+        "actualPeriodStatus": "No home administration record; completion is patient-reported and exact dates are unverified."
+      },
+      {
+        "nodeId": "pathnode-cap-xray-follow-up-001",
+        "templateStepId": "follow-up-radiograph",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "Follow-up chest radiograph",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "start": "2025-04-07"
+        },
+        "actualPeriod": {
+          "start": "2025-04-07T09:20:00+03:00",
+          "end": "2025-04-07T09:35:00+03:00"
+        },
+        "position": 9,
+        "connections": [
+          "discharge"
+        ],
+        "referenceRefs": [
+          "DiagnosticReport/report-cap-follow-up-radiograph-001",
+          "Encounter/enc-syn-cap-follow-up-radiology-001",
+          "ServiceRequest/request-cap-follow-up-radiograph-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-004"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-005"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-008-discharge-summary",
+          "doc-cap-009-follow-up-radiology"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-follow-up-xray-001"
+        ],
+        "plannedPeriodStatus": "The discharge summary requested imaging in eight weeks; no appointment time was stated there."
+      },
+      {
+        "nodeId": "pathnode-cap-review-001",
+        "templateStepId": "follow-up-review",
+        "pathwayId": "pathway-syn-cap-001",
+        "nodeKind": "actual",
+        "nodeType": "follow_up",
+        "title": "Follow-up visit",
+        "initialStatus": "planned",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": {
+          "start": "2025-04-07T10:45:00+03:00"
+        },
+        "actualPeriod": {
+          "start": "2025-04-07T10:45:00+03:00",
+          "end": "2025-04-07T11:10:00+03:00"
+        },
+        "position": 10,
+        "connections": [
+          "follow-up-radiograph",
+          "outpatient-antimicrobial-course"
+        ],
+        "referenceRefs": [
+          "Encounter/enc-syn-cap-follow-up-001",
+          "Condition/condition-syn-cap-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "planned",
+            "eventId": "cap-run-004"
+          },
+          {
+            "status": "completed",
+            "eventId": "cap-run-005"
+          }
+        ],
+        "sourceReferences": [
+          "doc-cap-010-follow-up-clinician-note"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-cap-follow-up-review-001"
+        ]
+      }
+    ],
+    "savedVersions": [
+      {
+        "versionId": "pathway-syn-cap-001-v1",
+        "version": 1,
+        "basedOnEventId": "cap-run-001",
+        "proposedAt": "2025-02-10T09:16:00+02:00",
+        "savedAt": "2025-02-10T09:20:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-cap-assessment-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-blood-tests-001",
+            "status": "planned"
+          },
+          {
+            "nodeId": "pathnode-cap-chest-radiograph-001",
+            "status": "planned"
+          },
+          {
+            "nodeId": "pathnode-cap-diagnosis-001",
+            "status": "provisional"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v2",
+        "version": 2,
+        "basedOnVersionId": "pathway-syn-cap-001-v1",
+        "basedOnEventId": "cap-run-002",
+        "proposedAt": "2025-02-10T10:44:00+02:00",
+        "savedAt": "2025-02-10T10:47:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-cap-assessment-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-blood-tests-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-chest-radiograph-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-diagnosis-001",
+            "status": "provisional"
+          }
+        ],
+        "update": {
+          "updateId": "update-cap-002",
+          "baseVersion": 1,
+          "candidateVersion": 2,
+          "operations": [
+            {
+              "operation": "complete",
+              "templateStepId": "blood-tests",
+              "evidence": [
+                "doc-cap-003-laboratory-report"
+              ]
+            },
+            {
+              "operation": "complete",
+              "templateStepId": "chest-radiograph",
+              "evidence": [
+                "doc-cap-004-radiology-report"
+              ]
+            },
+            {
+              "operation": "retain_provisional",
+              "templateStepId": "diagnosis"
+            }
+          ]
+        }
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v3",
+        "version": 3,
+        "basedOnVersionId": "pathway-syn-cap-001-v2",
+        "basedOnEventId": "cap-run-003",
+        "proposedAt": "2025-02-10T11:09:00+02:00",
+        "savedAt": "2025-02-10T11:15:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-cap-assessment-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-blood-tests-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-chest-radiograph-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-diagnosis-001",
+            "status": "confirmed"
+          },
+          {
+            "nodeId": "pathnode-cap-admission-001",
+            "status": "in_progress"
+          },
+          {
+            "nodeId": "pathnode-cap-treatment-inpatient-001",
+            "status": "in_progress"
+          }
+        ],
+        "update": {
+          "updateId": "update-cap-003",
+          "baseVersion": 2,
+          "candidateVersion": 3,
+          "operations": [
+            {
+              "operation": "confirm_from_clinician_record",
+              "templateStepId": "diagnosis",
+              "evidence": [
+                "doc-cap-005-admission-and-treatment-note"
+              ]
+            },
+            {
+              "operation": "start",
+              "templateStepId": "inpatient-care",
+              "evidence": [
+                "doc-cap-005-admission-and-treatment-note"
+              ]
+            },
+            {
+              "operation": "start",
+              "templateStepId": "inpatient-antimicrobial-treatment",
+              "evidence": [
+                "doc-cap-006-medication-order-initial"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v4",
+        "version": 4,
+        "basedOnVersionId": "pathway-syn-cap-001-v3",
+        "basedOnEventId": "cap-run-004",
+        "proposedAt": "2025-02-12T10:25:00+02:00",
+        "savedAt": "2025-02-12T10:35:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-cap-assessment-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-blood-tests-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-chest-radiograph-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-diagnosis-001",
+            "status": "confirmed"
+          },
+          {
+            "nodeId": "pathnode-cap-admission-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-treatment-inpatient-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-discharge-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-treatment-outpatient-001",
+            "status": "planned"
+          },
+          {
+            "nodeId": "pathnode-cap-xray-follow-up-001",
+            "status": "planned"
+          }
+        ],
+        "update": {
+          "updateId": "update-cap-004",
+          "baseVersion": 3,
+          "candidateVersion": 4,
+          "operations": [
+            {
+              "operation": "complete",
+              "templateStepId": "inpatient-care",
+              "evidence": [
+                "doc-cap-008-discharge-summary"
+              ]
+            },
+            {
+              "operation": "complete",
+              "templateStepId": "inpatient-antimicrobial-treatment",
+              "evidence": [
+                "doc-cap-006b-inpatient-medication-administration-log"
+              ]
+            },
+            {
+              "operation": "create",
+              "templateStepId": "outpatient-antimicrobial-course",
+              "evidence": [
+                "doc-cap-008b-outpatient-medication-order"
+              ]
+            },
+            {
+              "operation": "plan",
+              "templateStepId": "follow-up-radiograph",
+              "evidence": [
+                "doc-cap-008-discharge-summary"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "versionId": "pathway-syn-cap-001-v5",
+        "version": 5,
+        "basedOnVersionId": "pathway-syn-cap-001-v4",
+        "basedOnEventId": "cap-run-005",
+        "proposedAt": "2025-04-07T11:07:00+03:00",
+        "savedAt": "2025-04-07T11:15:00+03:00",
+        "status": "closed",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "pathnode-cap-assessment-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-blood-tests-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-chest-radiograph-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-diagnosis-001",
+            "status": "confirmed"
+          },
+          {
+            "nodeId": "pathnode-cap-admission-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-treatment-inpatient-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-treatment-outpatient-001",
+            "status": "completed",
+            "completionBasis": "patient_reported_unverified"
+          },
+          {
+            "nodeId": "pathnode-cap-discharge-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-xray-follow-up-001",
+            "status": "completed"
+          },
+          {
+            "nodeId": "pathnode-cap-review-001",
+            "status": "completed"
+          }
+        ],
+        "update": {
+          "updateId": "update-cap-005",
+          "baseVersion": 4,
+          "candidateVersion": 5,
+          "operations": [
+            {
+              "operation": "complete_as_patient_reported",
+              "templateStepId": "outpatient-antimicrobial-course",
+              "verificationStatus": "unknown",
+              "evidence": [
+                "doc-cap-010-follow-up-clinician-note"
+              ]
+            },
+            {
+              "operation": "complete",
+              "templateStepId": "follow-up-radiograph",
+              "evidence": [
+                "doc-cap-009-follow-up-radiology"
+              ]
+            },
+            {
+              "operation": "complete",
+              "templateStepId": "follow-up-review",
+              "evidence": [
+                "doc-cap-010-follow-up-clinician-note"
+              ]
+            },
+            {
+              "operation": "close",
+              "reason": "resolved",
+              "evidence": [
+                "doc-cap-010-follow-up-clinician-note"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "patientFacingTextLanguage": "en",
+    "patientFacingTexts": [
+      {
+        "nodeId": "pathnode-cap-assessment-001",
+        "text": "At the emergency department, the care team assessed your symptoms, general condition, and breathing. This was the first step in your care pathway.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-blood-tests-001",
+        "text": "The blood tests measured an inflammation marker and your white blood cell count. The doctor considered these results together with your symptoms and other examination findings.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-chest-radiograph-001",
+        "text": "The chest X-ray showed a change in the lower part of your right lung that may be caused by inflammation.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-diagnosis-001",
+        "text": "Based on the examinations, the doctor diagnosed pneumonia. The organism causing it was not identified.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-admission-001",
+        "text": "You were admitted to a hospital ward so your breathing and general condition could be monitored and treated. The doctor made this decision after considering the whole situation.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-treatment-inpatient-001",
+        "text": "You received an antibiotic called cefuroxime through a vein in hospital.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-discharge-001",
+        "text": "Your condition had improved and you had been without a fever for about two days, so you could continue your recovery at home. You received instructions about your medicine and when to seek another assessment.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-treatment-outpatient-001",
+        "text": "You continued the antibiotic prescribed by your doctor at home. At your follow-up visit, you said that you had finished the course.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-xray-follow-up-001",
+        "text": "For people over 50, a follow-up chest X-ray is recommended after 6–12 weeks. The earlier change is no longer visible on your follow-up image.",
+        "language": "en"
+      },
+      {
+        "nodeId": "pathnode-cap-review-001",
+        "text": "At your follow-up visit, you said your symptoms had improved. The doctor assessed that the pneumonia had resolved and ended follow-up.",
+        "language": "en"
+      }
+    ],
+    "knowledgeReferences": [
+      {
+        "knowledgeId": "knowledge-cap-assessment-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-assessment-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recognition",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-blood-tests-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-blood-tests-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recognition",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-imaging-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-chest-radiograph-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recognition",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-patient-overview-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-diagnosis-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recognition",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-admission-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-admission-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Place of care",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-inpatient-treatment-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-treatment-inpatient-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Treatment on the ward",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-discharge-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-discharge-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recovery",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-outpatient-treatment-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-treatment-outpatient-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Treatment",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-follow-up-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-xray-follow-up-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Follow-up examination",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-cap-review-fi",
+        "sourceId": "guideline-cap-patient-fi",
+        "nodeId": "pathnode-cap-review-001",
+        "url": "https://www.kaypahoito.fi/khp00110",
+        "sourceSection": "Recovery",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      }
+    ]
+  },
+  "expectedDemoReviewOutcomes": [
+    {
+      "eventId": "cap-run-001",
+      "decision": "approve_supported_items_as_provisional",
+      "note": "The suspected diagnosis remains provisional.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "assessment",
+          "blood-tests",
+          "chest-radiograph",
+          "diagnosis"
+        ],
+        "diagnosisNodeStatus": "proposed_provisional",
+        "mustRemain": [
+          {
+            "templateStepId": "diagnosis",
+            "status": "provisional"
+          },
+          {
+            "templateStepId": "blood-tests",
+            "status": "planned"
+          },
+          {
+            "templateStepId": "chest-radiograph",
+            "status": "planned"
+          },
+          {
+            "templateStepId": "inpatient-care",
+            "mustExist": false
+          },
+          {
+            "templateStepId": "inpatient-antimicrobial-treatment",
+            "mustExist": false
+          }
+        ],
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "cap-run-002",
+      "decision": "approve_reported_results",
+      "note": "Results complete the planned tests but do not confirm diagnosis by themselves.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "blood-tests",
+          "chest-radiograph"
+        ],
+        "markCompletedTemplateStepIds": [
+          "blood-tests",
+          "chest-radiograph"
+        ],
+        "diagnosisNodeStatus": "still_requires_clinician_confirmation",
+        "rule": "Do not use a single CRP value as an automatic diagnosis or admission threshold.",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "cap-run-003",
+      "decision": "approve_clinician_recorded_diagnosis_and_plan",
+      "note": "Admission and medication decisions come from the synthetic clinician records.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "diagnosis",
+          "inpatient-care"
+        ],
+        "diagnosisNodeStatus": "confirmed_after_clinician_review",
+        "admissionDecisionSource": "clinician_record",
+        "createOrUpdateTemplateStepIds": [
+          "inpatient-antimicrobial-treatment"
+        ],
+        "evidenceSourceRecordIds": [
+          "doc-cap-005-admission-and-treatment-note",
+          "doc-cap-006-medication-order-initial"
+        ],
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "cap-run-004",
+      "decision": "approve_discharge_and_follow_up_plan",
+      "note": "The pathway stays active after discharge.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "inpatient-care",
+          "inpatient-antimicrobial-treatment"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "discharge",
+          "outpatient-antimicrobial-course",
+          "follow-up-radiograph"
+        ],
+        "evidenceSourceRecordIds": [
+          "doc-cap-006b-inpatient-medication-administration-log",
+          "doc-cap-008-discharge-summary",
+          "doc-cap-008b-outpatient-medication-order"
+        ],
+        "pathwayStatus": "active",
+        "closureRule": "A discharge is not the same as resolution; leave the episode open until the documented follow-up outcome.",
+        "reviewRequired": true
+      }
+    },
+    {
+      "eventId": "cap-run-005",
+      "decision": "approve_documented_resolution_and_close",
+      "note": "The final synthetic review closes the episode as resolved.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "outpatient-antimicrobial-course",
+          "follow-up-radiograph",
+          "follow-up-review"
+        ],
+        "completionBasisByTemplateStepId": {
+          "outpatient-antimicrobial-course": "patient_reported_unverified"
+        },
+        "pathwayStatus": "closed",
+        "closureReason": "resolved",
+        "reviewRequired": true
+      }
+    }
+  ],
+  "workflowReviewTrail": [
+    {
+      "reviewId": "review-cap-001",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-10T09:20:00+02:00",
+      "eventId": "cap-run-001",
+      "decision": "approve_supported_items_as_provisional",
+      "reviewedChanges": [
+        {
+          "templateStepId": "diagnosis",
+          "result": "kept_provisional"
+        },
+        {
+          "templateStepId": "blood-tests",
+          "result": "kept_planned_until_results_arrive"
+        },
+        {
+          "templateStepId": "chest-radiograph",
+          "result": "kept_planned_until_report_arrives"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-cap-001-v1",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-cap-002",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-10T10:47:00+02:00",
+      "eventId": "cap-run-002",
+      "decision": "approve_results_keep_diagnosis_provisional",
+      "reviewedChanges": [
+        {
+          "templateStepId": "blood-tests",
+          "result": "marked_completed_from_report"
+        },
+        {
+          "templateStepId": "chest-radiograph",
+          "result": "marked_completed_from_report"
+        },
+        {
+          "templateStepId": "diagnosis",
+          "result": "kept_provisional_until_clinician_confirms"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-cap-001-v2",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-cap-003",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-10T11:15:00+02:00",
+      "eventId": "cap-run-003",
+      "decision": "approve_clinician_recorded_diagnosis_and_admission",
+      "reviewedChanges": [
+        {
+          "templateStepId": "diagnosis",
+          "previousStatus": "provisional",
+          "newStatus": "confirmed_from_explicit_diagnosis_line",
+          "sourceRecordId": "doc-cap-005-admission-and-treatment-note"
+        },
+        {
+          "templateStepId": "inpatient-care",
+          "newStatus": "in_progress_from_clinician_decision",
+          "sourceRecordId": "doc-cap-005-admission-and-treatment-note"
+        },
+        {
+          "templateStepId": "inpatient-antimicrobial-treatment",
+          "newStatus": "in_progress_from_clinician_order",
+          "sourceRecordId": "doc-cap-006-medication-order-initial"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-cap-001-v3",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-cap-004",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-02-12T10:35:00+02:00",
+      "eventId": "cap-run-004",
+      "decision": "approve_discharge_and_follow_up_plan",
+      "reviewedChanges": [
+        {
+          "templateStepId": "inpatient-care",
+          "newStatus": "completed_from_discharge_summary"
+        },
+        {
+          "templateStepId": "inpatient-antimicrobial-treatment",
+          "newStatus": "completed_from_administration_log"
+        },
+        {
+          "templateStepId": "outpatient-antimicrobial-course",
+          "newStatus": "planned_from_clinician_order"
+        },
+        {
+          "templateStepId": "follow-up-radiograph",
+          "newStatus": "planned_from_discharge_plan"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-cap-001-v4",
+      "resultingPathwayStatus": "active",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-cap-005",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-04-07T11:15:00+03:00",
+      "eventId": "cap-run-005",
+      "decision": "approve_clinician_documented_resolution_and_close",
+      "reviewedChanges": [
+        {
+          "templateStepId": "outpatient-antimicrobial-course",
+          "result": "completed_patient_reported_unverified"
+        },
+        {
+          "templateStepId": "follow-up-radiograph",
+          "result": "completed_from_radiology_report"
+        },
+        {
+          "templateStepId": "follow-up-review",
+          "result": "completed_from_clinician_note"
+        },
+        {
+          "pathwayStatus": "closed",
+          "closureReason": "resolved"
+        }
+      ],
+      "medicationCompletionEvidence": "patient_reported_unverified",
+      "resultingPathwayVersionId": "pathway-syn-cap-001-v5",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    }
+  ],
+  "demoReviewOutcomesAreNotClinicalValidation": true,
+  "knownDataQualityIssues": [
+    {
+      "issueId": "dq-cap-diagnosis-code-001",
+      "type": "coding_unverified",
+      "affectedRecordId": "condition-syn-cap-001",
+      "status": "open",
+      "resolutionRequired": "Verify the diagnosis code and display against the current Finnish classification source."
+    },
+    {
+      "issueId": "dq-cap-lab-codes-001",
+      "type": "coding_unverified",
+      "affectedRecordIds": [
+        "observation-cap-crp-001",
+        "observation-cap-leukocytes-001"
+      ],
+      "status": "open",
+      "resolutionRequired": "Verify laboratory code, terminology version and display against an authoritative Finnish terminology source."
+    },
+    {
+      "issueId": "dq-cap-lab-reference-ranges-001",
+      "type": "source_context_missing",
+      "affectedRecordIds": [
+        "observation-cap-crp-001",
+        "observation-cap-leukocytes-001"
+      ],
+      "status": "open",
+      "reason": "No named laboratory is selected for this generic public healthcare fixture.",
+      "resolutionRequired": "Select a source laboratory and use its applicable reference intervals, or keep the intervals explicitly unavailable."
+    },
+    {
+      "issueId": "dq-cap-medication-review-001",
+      "type": "medication_review_pending",
+      "affectedRecordIds": [
+        "medreq-cap-cefuroxime-001",
+        "medreq-cap-amoxicillin-001"
+      ],
+      "status": "source_checks_completed_individual_review_unvalidated",
+      "checkedSources": [
+        "medicine-label-amoxin-fi",
+        "medicine-label-cefuroxim-mip-fi",
+        "guideline-cap-professional-fi"
+      ],
+      "resolutionRequired": "The documented doses and options were compared with public sources. The exact dispensed products, Finnish codes, patient-specific suitability and treatment choice still cannot be certified from this fixture."
+    },
+    {
+      "issueId": "dq-cap-medication-context-001",
+      "type": "clinical_context_incomplete",
+      "affectedRecordIds": [
+        "medreq-cap-cefuroxime-001",
+        "medreq-cap-amoxicillin-001"
+      ],
+      "status": "open",
+      "reason": "Renal function is not included in this synthetic source bundle; the allergy statement is patient-reported.",
+      "resolutionRequired": "Keep medication dose and patient-specific suitability unvalidated because renal-dose adjustment and allergy history cannot be checked from this record."
+    },
+    {
+      "issueId": "dq-cap-amoxicillin-start-time-001",
+      "type": "temporal_precision_missing",
+      "affectedRecordIds": [
+        "doc-cap-008b-outpatient-medication-order",
+        "medreq-cap-amoxicillin-001",
+        "pathnode-cap-treatment-outpatient-001"
+      ],
+      "status": "represented_as_unknown",
+      "reason": "The prescription gives the dose, frequency and stop time, but no exact first-dose time. The treatment was intended for after discharge.",
+      "resolutionRequired": "Keep the exact start time blank; do not calculate an exact oral treatment duration from the discharge time."
+    },
+    {
+      "issueId": "dq-cap-cefuroxime-planned-start-time-001",
+      "type": "planned_time_not_documented",
+      "affectedRecordIds": [
+        "doc-cap-006-medication-order-initial",
+        "medreq-cap-cefuroxime-001",
+        "pathnode-cap-treatment-inpatient-001"
+      ],
+      "status": "represented_as_unknown_for_order; actual_time_recorded",
+      "reason": "The order is authored at 11:08, but does not state a planned first-dose time. The administration log records the first dose at 12:00.",
+      "resolutionRequired": "Keep authoredOn and actual first administration separate; do not present the order time as treatment start."
+    },
+    {
+      "issueId": "dq-cap-cefuroxime-selection-rationale-001",
+      "type": "clinical_decision_rationale_not_documented",
+      "affectedRecordIds": [
+        "doc-cap-005-admission-and-treatment-note",
+        "doc-cap-006-medication-order-initial",
+        "medreq-cap-cefuroxime-001"
+      ],
+      "status": "open",
+      "reason": "The recorded clinician selected inpatient cefuroxime. The source bundle does not record an explicit severity score or why this option was chosen over another listed option. The guideline says to consider switching to G-penicillin after diagnosis is confirmed, especially in working-age patients; this patient is 68 and the record does not state why cefuroxime continued.",
+      "resolutionRequired": "Treat the medicine and admission as recorded clinician decisions, not AI decisions. Do not infer severity or patient-specific suitability; preserve the missing rationale as a documented gap, not proof that the treatment was wrong."
+    },
+    {
+      "issueId": "dq-cap-adherence-reported-001",
+      "type": "patient_report_not_independently_verified",
+      "affectedRecordId": "medstatement-cap-antibiotic-completion-001",
+      "status": "documented_not_error",
+      "reason": "Completion is based on the patient's report at follow-up; no dispense record or home administration log is included."
+    }
+  ],
+  "replayTests": [
+    {
+      "testKind": "idempotency_fixture_expectation",
+      "replayEventId": "cap-run-002-replay-001",
+      "replayOfEventId": "cap-run-002",
+      "replayedIngestionEventId": "ingest-cap-run-002-replay-001",
+      "sourceRecordIds": [
+        "doc-cap-003-laboratory-report",
+        "doc-cap-004-radiology-report"
+      ],
+      "expectedResult": "No duplicate Observation, DiagnosticReport or pathway node is created; the prior event and evidence links remain unchanged.",
+      "expectedAdditionalClinicalRecords": 0,
+      "expectedAdditionalPathwayNodes": 0,
+      "deduplicationBasis": [
+        "source record ID",
+        "content hash"
+      ],
+      "status": "not_run_generator_not_implemented",
+      "requires": "Run the same source records twice through the implemented generator and compare record IDs, pathway node IDs and evidence links."
+    }
+  ],
+  "clinicalSources": [
+    {
+      "sourceId": "guideline-cap-professional-fi",
+      "title": "Adult community-acquired bacterial pneumonia, professional guideline",
+      "displayLanguage": "en",
+      "publisherDisplay": "Current Care Guidelines (Käypä hoito)",
+      "url": "https://www.kaypahoito.fi/hoi50100",
+      "language": "fi-FI",
+      "use": [
+        "clinical pathway topics",
+        "documented medication options",
+        "follow-up timing"
+      ],
+      "notes": "The recommendation states that most cases can be treated at home and CRP has no single diagnostic threshold. It lists cefuroxime 1.5 g three to four times daily among inpatient intravenous options and oral amoxicillin 750 mg–1 g three times daily. It says to consider switching from cefuroxime to G-penicillin after diagnosis is confirmed, especially for working-age patients; this fixture does not document why cefuroxime was continued. It recommends a minimum 5-day antibiotic course with 2–3 fever-free days before stopping and follow-up chest radiography 6–12 weeks after diagnosis for patients over 50 or smokers. The admission and prescriptions are clinician-recorded decisions, not rules for all patients; source comparison does not confirm this patient's individual suitability.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "guideline-cap-patient-fi",
+      "title": "Pneumonia (adult community-acquired bacterial pneumonia), patient version",
+      "displayLanguage": "en",
+      "publisherDisplay": "Current Care Guidelines (Käypä hoito)",
+      "url": "https://www.kaypahoito.fi/khp00110",
+      "language": "fi-FI",
+      "publishedAt": "2024-01-30",
+      "use": [
+        "patient-facing explanations",
+        "English-language summary of Finnish patient terminology"
+      ],
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "medicine-label-amoxin-fi",
+      "title": "Amoxin (amoxicillin) Summary of Product Characteristics, Fimea",
+      "displayLanguage": "en",
+      "publisherDisplay": "Finnish Medicines Agency (Fimea)",
+      "url": "https://spc.fimea.fi/indox/nam/html/nam/humspc/7/23856067.pdf",
+      "language": "fi-FI",
+      "use": [
+        "ingredient-level adult CAP dose range",
+        "renal dose adjustment",
+        "route and transition context"
+      ],
+      "notes": "Sections 4.1–4.2 list adult community-acquired pneumonia dosing as 500 mg–1 g every 8 hours. The dose is unchanged above GFR 30 mL/min; the label lowers the maximum dose at GFR 10–30 and below 10 mL/min. This checks the active ingredient against this product label only. The case does not name the dispensed product or document renal function, so it does not establish patient-specific suitability.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "medicine-label-cefuroxim-mip-fi",
+      "title": "Cefuroxim MIP Pharma Summary of Product Characteristics, Fimea",
+      "displayLanguage": "en",
+      "publisherDisplay": "Finnish Medicines Agency (Fimea)",
+      "url": "https://spc.fimea.fi/indox/nam/html/nam/humspc/8/25519738.pdf",
+      "language": "fi-FI",
+      "use": [
+        "ingredient-level adult CAP dose range",
+        "renal dose adjustment",
+        "route context"
+      ],
+      "notes": "Sections 4.1–4.2 list 750 mg every 8 hours for adult community-acquired pneumonia and 1.5 g every 8 hours under severe infections. Renal dose adjustment applies at creatinine clearance 20 mL/min/1.73 m² or below. The Käypä hoito inpatient guideline separately lists 1.5 g three to four times daily as an inpatient option. The case does not name the dispensed product or document renal function, so this comparison does not establish patient-specific suitability.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "coding-kanta-service",
+      "title": "Kanta Code Service classification list",
+      "displayLanguage": "en",
+      "publisherDisplay": "Kanta Code Service",
+      "url": "https://koodistopalvelu.kanta.fi/codeserver/pages/classification-list-page.xhtml",
+      "language": "fi-FI",
+      "use": [
+        "verify Finnish diagnosis and laboratory code bindings"
+      ],
+      "status": "verification_pending"
+    },
+    {
+      "sourceId": "medicine-fimea-search",
+      "title": "Fimea medicine search",
+      "displayLanguage": "en",
+      "publisherDisplay": "Finnish Medicines Agency (Fimea)",
+      "url": "https://www.fimea.fi/laakehaut_ja_luettelot/laakehaku",
+      "language": "fi-FI",
+      "use": [
+        "verify Finnish medicinal products and product details"
+      ],
+      "status": "verification_pending"
+    }
+  ],
+  "reviewChecklist": {
+    "clinicalPlausibility": "independent_AI_review_against_public_sources_completed; not_clinically_validated",
+    "fhirR4Conformance": "not_claimed_or_validated; this is an application-specific fixture",
+    "diagnosisCode": "pending_kanta_code_service_verification",
+    "crpAndLeukocyteCodes": "pending_finnish_terminology_verification",
+    "laboratoryReferenceRanges": "pending_selection_of_source_laboratory",
+    "medicationProductsAndCodes": "active_ingredient_labels_checked; dispensed_product_and_local_codes_unverified",
+    "medicationDoseAndDuration": "public dose ranges checked; individual suitability and exact oral start time unvalidated",
+    "finnishRecordStyle": "generic_public_healthcare_style; not validated against a named provider template",
+    "sourceRecordLineage": "stable fixture IDs and SHA-256 hashes over exact UTF-8 source text",
+    "duplicateReplayTest": "not_run",
+    "pathwayDeltaTest": "not_run"
+  }
+}

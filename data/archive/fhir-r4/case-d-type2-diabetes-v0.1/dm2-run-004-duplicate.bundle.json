@@ -1,0 +1,265 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-dm2-run-004-duplicate",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-primary-care-type2-diabetes-12m-001/dm2-run-004-duplicate"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-02T10:30:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-dm2-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-DM2-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Liisa Virtanen",
+            "given": [
+              "Liisa"
+            ],
+            "family": "Virtanen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1963-09-22",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-dm2-lab-2025-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory_diagnostic"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "type": [
+          {
+            "text": "Laboratory testing"
+          }
+        ],
+        "period": {
+          "start": "2025-10-02",
+          "end": "2025-10-02"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-health-centre-laboratory",
+              "display": "Health Centre Laboratory"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-health-centre-laboratory",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Health Centre Laboratory",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-dm2-004-lab-2025-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-DM2-SRC-004"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Laboratory report"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "date": "2025-10-02T07:30:00+03:00",
+        "description": "Finnish public primary care",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "TGFib3JhdG9yeSByZXBvcnQgZGF0ZWQgMiBPY3RvYmVyIDIwMjU6CkhiQTFjIDYxIG1tb2wvbW9sLgpQbGFzbWEgY3JlYXRpbmluZTogODEgwrVtb2wvTCwgZUdGUiA3MSBtTC9taW4vMS43MyBtwrIuClVyaW5lIGFsYnVtaW4tdG8tY3JlYXRpbmluZSByYXRpbzogMS44IG1nL21tb2wuClRoZSByZXN1bHRzIHdlcmUgc2VudCB0byB0aGUgY2FyZSB1bml0IGZvciBjb21wYXJpc29uIHdpdGggdGhlIHByZXZpb3VzIGFubnVhbCByZXZpZXcu",
+              "title": "Laboratory report",
+              "creation": "2025-10-02T07:30:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-dm2-lab-2025-10"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Laboratory"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "obs-dm2-hba1c-2025-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-02",
+        "issued": "2025-10-02T07:30:00+03:00",
+        "valueQuantity": {
+          "value": 61,
+          "unit": "mmol/mol",
+          "system": "http://unitsofmeasure.org",
+          "code": "mmol/mol"
+        },
+        "code": {
+          "text": "HbA1c",
+          "coding": []
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-dm2-lab-2025-10"
+        },
+        "note": [
+          {
+            "text": "The laboratory report records the result date but not the specimen collection time."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-obs-dm2-hba1c-2025-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/obs-dm2-hba1c-2025-10"
+          }
+        ],
+        "recorded": "2025-10-02T10:30:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-dm2-004-lab-2025-10"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

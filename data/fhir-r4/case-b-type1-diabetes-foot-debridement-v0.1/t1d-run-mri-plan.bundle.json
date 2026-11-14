@@ -1,0 +1,406 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-mri-plan",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-mri-plan"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-06T16:10:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-0dd025947baa7ccc73b1768d61f95a64bc48c678f29eee67",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-06T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-033-mri-appointment-device-plan",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-033"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "MRI appointment and diabetes device-management order"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-06T16:00:00+03:00",
+        "description": "Fictional regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IE1SSSBhcHBvaW50bWVudCBhbmQgZGlhYmV0ZXMgZGV2aWNlLW1hbmFnZW1lbnQgb3JkZXIuCkFwcG9pbnRtZW50IGFuZCBwcmVwYXJhdGlvbjogTGVmdC1mb290IE1SSSBpcyBib29rZWQgZm9yIDcgT2N0b2JlciBhdCAxMTowMCBpbiB0aGUgaG9zcGl0YWwgcmFkaW9sb2d5IE1SSSB1bml0LCBncm91bmQtZmxvb3IgcmVjZXB0aW9uIFIuIFdhcmQgc3RhZmYgd2lsbCBhcnJhbmdlIHdoZWVsY2hhaXIgdHJhbnNmZXIgYXQgMTA6NDAgYW5kIGFycml2YWwgYXQgMTA6NTA7IHRoZSBwYXRpZW50IGlzIG5vdCB0byB3YWxrIG9uIHRoZSB3b3VuZCB0byByZWFjaCBpbWFnaW5nLiBUaGlzIGlzIGEgbm9uLWNvbnRyYXN0IGZvb3Qgc3R1ZHkgd2l0aCBubyBzZWRhdGlvbiBhbmQgbm8gYWRkaXRpb25hbCBmYXN0aW5nIG9yZGVyLiBUaGUgcmFkaW9ncmFwaGVyIHdpbGwgY29tcGxldGUgdGhlIHN0YW5kYXJkIG1ldGFsIGFuZCBpbXBsYW50IHNhZmV0eSBxdWVzdGlvbm5haXJlIGJlZm9yZSBlbnRyeTsgcmVwb3J0IGFueSBpbXBsYW50IG9yIG1ldGFsIGV4cG9zdXJlIHRvIHRoZSByYWRpb2dyYXBoZXIuClByZXNjcmliZWQgTVJJIGRldmljZSBwbGFuOiBUaGUgZGlhYmV0ZXMgcGh5c2ljaWFuIGFuZCByYWRpb2dyYXBoZXIgYWdyZWVkIGEgcGxhbm5lZCBwdW1wIHN1c3BlbnNpb24gZnJvbSAxMTowMCB0byAxMTo0MCwgdW5kZXIgb25lIGhvdXIsIGZvciB0aGlzIHNob3J0IHNjYW4uIFRoZSBtYW51YWwgaW5zdWxpbiBwdW1wIG11c3QgYmUgZGlzY29ubmVjdGVkIGFuZCBrZXB0IG91dHNpZGUgdGhlIE1SSSByb29tOyBubyBjbGFpbSBvZiBNUkkgY29tcGF0aWJpbGl0eSBpcyBtYWRlLiBTdG9wIHRoZSBEZXhjb20gRzYgc2Vuc29yIHNlc3Npb24gYW5kIHJlbW92ZSBpdHMgc2Vuc29yIGFuZCB0cmFuc21pdHRlciBiZWZvcmUgZW50ZXJpbmc7IHRoZSByZWNlaXZlciBhbmQgcGhvbmUgcmVtYWluIG91dHNpZGUuIFRoZSB3YXJkIG51cnNlIGNoZWNrcyBjYXBpbGxhcnkgZ2x1Y29zZSBiZWZvcmUgZGlzY29ubmVjdGlvbiBhbmQgaW1tZWRpYXRlbHkgYWZ0ZXIgcmVjb25uZWN0aW9uLCBzdXBlcnZpc2VzIHB1bXAgY2hlY2tzIGFuZCByZXN1bWVzIHRoZSBlc3RhYmxpc2hlZCBiYXNhbCB3aXRob3V0IGEgY29ycmVjdGlvbiB1bmxlc3Mgc2VwYXJhdGVseSBwcmVzY3JpYmVkLiBJZiBzY2FubmluZyBpcyBkZWxheWVkLCB0aGUgcGF0aWVudCBpcyB1bndlbGwsIGdsdWNvc2UgaXMgb3V0c2lkZSB0aGUgYWdyZWVkIHJhbmdlLCBvciB0aGUgb2ZmLXB1bXAgcGVyaW9kIG1heSBleGNlZWQgb25lIGhvdXIsIHN0b3AgdGhlIHNob3J0LXBhdXNlIHBsYW4gYW5kIG9idGFpbiBhIHJlcGxhY2VtZW50LWluc3VsaW4gb3JkZXIgZnJvbSB0aGUgZGlhYmV0ZXMgcGh5c2ljaWFuIGJlZm9yZSBwcm9jZWVkaW5nLgpTZW5zb3IgcmVwbGFjZW1lbnQgYW5kIGhhbmRvdmVyIHBsYW46IEFmdGVyIE1SSSB0aGUgbnVyc2Ugd2lsbCBpbnNlcnQgYSBuZXcgRGV4Y29tIEc2IHNlbnNvciBhbmQgc3RhcnQgaXRzIHR3by1ob3VyIHdhcm11cC4gVXNlIG1lYXN1cmVkIGNhcGlsbGFyeSBnbHVjb3NlIGZvciB0cmVhdG1lbnQgdGhyb3VnaG91dCBzZW5zb3IgYWJzZW5jZSBhbmQgd2FybXVwOyBjaGVjayBhZ2FpbiBvbmUgaG91ciBhZnRlciByZWNvbm5lY3Rpb24uIFRoZSBkaWFiZXRlcyBwaHlzaWNpYW4gcmVtYWlucyByZXNwb25zaWJsZSBmb3IgY2hhbmdlcyB0byBpbnN1bGluLCB0aGUgcmFkaW9ncmFwaGVyIGZvciBNUkkgc2NyZWVuaW5nIGFuZCBkZXZpY2UgZXhjbHVzaW9uLCBhbmQgdGhlIHdhcmQgbnVyc2UgZm9yIGRpc2Nvbm5lY3Rpb24sIHJlY29ubmVjdGlvbiBhbmQgdGhlIHdyaXR0ZW4gaGFuZG92ZXIu",
+              "title": "MRI appointment and diabetes device-management order",
+              "creation": "2025-10-06T16:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Diabetes physician, radiographer and ward nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-booking",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "Left-foot MRI is booked for 7 October at 11:00 in the hospital radiology MRI unit, ground-floor reception R. Ward staff will arrange wheelchair transfer at 10:40 and arrival at 10:50; the patient is not to walk on the wound to reach imaging. This is a non-contrast foot study with no sedation and no additional fasting order. The radiographer will complete the standard metal and implant safety questionnaire before entry; report any implant or metal exposure to the radiographer.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-e24dcc09a05248030126cd2fe77ceec134766eeb5386598c",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-booking"
+          }
+        ],
+        "recorded": "2025-10-06T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-devices",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "The diabetes physician and radiographer agreed a planned pump suspension from 11:00 to 11:40, under one hour, for this short scan. The manual insulin pump must be disconnected and kept outside the MRI room; no claim of MRI compatibility is made. Stop the Dexcom G6 sensor session and remove its sensor and transmitter before entering; the receiver and phone remain outside. The ward nurse checks capillary glucose before disconnection and immediately after reconnection, supervises pump checks and resumes the established basal without a correction unless separately prescribed. If scanning is delayed, the patient is unwell, glucose is outside the agreed range, or the off-pump period may exceed one hour, stop the short-pause plan and obtain a replacement-insulin order from the diabetes physician before proceeding.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-4cb4202d13f5ef63e15d6eace7dccb0b08d411321a4094c6",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-devices"
+          }
+        ],
+        "recorded": "2025-10-06T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-sensor",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "After MRI the nurse will insert a new Dexcom G6 sensor and start its two-hour warmup. Use measured capillary glucose for treatment throughout sensor absence and warmup; check again one hour after reconnection. The diabetes physician remains responsible for changes to insulin, the radiographer for MRI screening and device exclusion, and the ward nurse for disconnection, reconnection and the written handover.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-b5ae341531cafd500745f2278946bb4792ef22f8a079b675",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-sensor"
+          }
+        ],
+        "recorded": "2025-10-06T16:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

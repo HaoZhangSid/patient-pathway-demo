@@ -1,0 +1,576 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-013",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-013"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T17:40:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-907e6eded4941c557cf5974cfc3d5f3d5a204b94fe4a34b8",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-027-iv-antibiotic-order",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-027"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Inpatient intravenous antimicrobial order"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T17:30:00+03:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IElucGF0aWVudCBpbnRyYXZlbm91cyBhbnRpbWljcm9iaWFsIG9yZGVyLgpJbmRpY2F0aW9uOiBUaGUgc3VyZ2ljYWwgd2FyZCBwaHlzaWNpYW4gcHJlc2NyaWJlZCBpbnRyYXZlbm91cyBjZWZ1cm94aW1lIGZvciB0aGUgZG9jdW1lbnRlZCBtb2RlcmF0ZSBsZWZ0IHBsYW50YXIgc29mdC10aXNzdWUgaW5mZWN0aW9uIGFuZCBhYnNjZXNzLCBwZW5kaW5nIGRlZXAgdGlzc3VlIGN1bHR1cmUgYW5kIHJldmlldy4KTWVkaWNhdGlvbiBvcmRlcjogQ2VmdXJveGltIE1JUCBQaGFybWEgKGNlZnVyb3hpbWUpIDEuNSBnIGludHJhdmVub3VzbHkgZXZlcnkgZWlnaHQgaG91cnMsIGZpcnN0IGRvc2UgNSBPY3RvYmVyIDIwMjUgYXQgMTg6MDAuIFJldmlldyBhZnRlciBzb3VyY2UgY29udHJvbCBhbmQgbWljcm9iaW9sb2d5OyBkbyBub3QgY29udGludWUgYW4gYXV0b21hdGljIGZpeGVkIGludHJhdmVub3VzIGNvdXJzZS4KU2FmZXR5IHJldmlldzogVGhlIHByZXNjcmliZXIgY2hlY2tlZCB0aGUgcGF0aWVudC1yZXBvcnRlZCBhYnNlbmNlIG9mIG1lZGljYXRpb24gYWxsZXJneSwgY3JlYXRpbmluZSA3NiBtaWNyb21vbC9MIGFuZCBhdmFpbGFibGUgcmVuYWwtZnVuY3Rpb24gaGlzdG9yeSBiZWZvcmUgc2lnbmluZzsgbm8gcmVuYWwgZG9zZSByZWR1Y3Rpb24gd2FzIGVudGVyZWQuCk1vbml0b3Jpbmc6IFdhcmQgc3RhZmYgd2VyZSBhc2tlZCB0byBtb25pdG9yIGNsaW5pY2FsIHJlc3BvbnNlLCByYXNoLCBkaWFycmhvZWEgYW5kIGludHJhdmVub3VzIGFjY2VzcywgYW5kIHRvIG9idGFpbiByZXZpZXcgZm9yIGRldGVyaW9yYXRpb24gcmF0aGVyIHRoYW4gY2hhbmdlIGFudGltaWNyb2JpYWwgdHJlYXRtZW50IHRoZW1zZWx2ZXMuCldhcmQgZGlhYmV0ZXMgbW9uaXRvcmluZyBvcmRlcjogQXQgMTc6MzAgdGhlIHdhcmQgcGh5c2ljaWFuIHJlcXVlc3RlZCBtZWFzdXJlZCBnbHVjb3NlIGV2ZXJ5IHR3byBob3VycyBpbml0aWFsbHksIHdpdGggYSB3YXJkIHRhcmdldCBvZiA4LTEwIG1tb2wvTCBhbmQgcmV2aWV3IGZvciBrZXRvbmVzLCB2b21pdGluZywgaHlwb2dseWNhZW1pYSBvciBkZXRlcmlvcmF0aW9uLiBUaGUgd2FyZCBwaHlzaWNpYW4gd2lsbCByZWFzc2VzcyBhdCAxOTozMDsgb25seSBhZnRlciBjb25maXJtaW5nIGNsaW5pY2FsIHN0YWJpbGl0eSBtYXkgdGhlIHNjaGVkdWxlIGNoYW5nZSB0byBiZWZvcmUgbWVhbHMgYW5kIGJlZHRpbWUgd2hpbGUgZWF0aW5nLCBhbmQgZXZlcnkgZm91ciB0byBzaXggaG91cnMgZHVyaW5nIHRoZSBvdmVybmlnaHQgZmFzdC4gTnVyc2luZyBzdGFmZiBtdXN0IGRvY3VtZW50IG1lYXN1cmVtZW50cyBhbmQgY2FsbCB0aGUgd2FyZCBwaHlzaWNpYW4gcmF0aGVyIHRoYW4gY2hhbmdlIHB1bXAgc2V0dGluZ3MgaW5kZXBlbmRlbnRseS4=",
+              "title": "Inpatient intravenous antimicrobial order",
+              "creation": "2025-10-05T17:30:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Surgical ward physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-027-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "The surgical ward physician prescribed intravenous cefuroxime for the documented moderate left plantar soft-tissue infection and abscess, pending deep tissue culture and review.",
+        "created": "2025-10-05T17:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-f3214c376a1ddaa2f712022d8fabcb23c8d098c98d7c5489",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-027-01"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationRequest",
+        "id": "proj-assert-t1d-027-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-05T17:30:00+03:00",
+        "medicationCodeableConcept": {
+          "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenous dose"
+        },
+        "dosageInstruction": [
+          {
+            "text": "Cefuroxim MIP Pharma (cefuroxime) 1.5 g intravenously every eight hours, first dose 5 October 2025 at 18:00. Review after source control and microbiology; do not continue an automatic fixed intravenous course.",
+            "timing": {
+              "repeat": {
+                "frequency": 1,
+                "period": 8,
+                "periodUnit": "h"
+              }
+            },
+            "route": {
+              "text": "Intravenous"
+            },
+            "doseAndRate": [
+              {
+                "doseQuantity": {
+                  "value": 1.5,
+                  "unit": "g",
+                  "system": "http://unitsofmeasure.org",
+                  "code": "g"
+                }
+              }
+            ]
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        },
+        "requester": {
+          "display": "Surgical ward physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-108b2d1ea6247202df233de67ae0ae64d1839d10f227ce02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationRequest/proj-assert-t1d-027-02"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-027-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T17:30:00+03:00",
+        "valueString": "The prescriber checked the patient-reported absence of medication allergy, creatinine 76 micromol/L and available renal-function history before signing; no renal dose reduction was entered.",
+        "code": {
+          "text": "Recorded clinical or care finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-01d522f91e080316a75a366bf3c62c942291e2856db882cc",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-027-03"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-027-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "Ward staff were asked to monitor clinical response, rash, diarrhoea and intravenous access, and to obtain review for deterioration rather than change antimicrobial treatment themselves.",
+        "created": "2025-10-05T17:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-9487c4fa742aa5df55fac62446d5966fb894dededac1f913",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-027-04"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-027-glucose-order",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "At 17:30 the ward physician requested measured glucose every two hours initially, with a ward target of 8-10 mmol/L and review for ketones, vomiting, hypoglycaemia or deterioration. The ward physician will reassess at 19:30; only after confirming clinical stability may the schedule change to before meals and bedtime while eating, and every four to six hours during the overnight fast. Nursing staff must document measurements and call the ward physician rather than change pump settings independently.",
+        "created": "2025-10-05T17:30:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a20b7e7a151e897ad5a087d47a9d2fb12c252d6d00db754d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-027-glucose-order"
+          }
+        ],
+        "recorded": "2025-10-05T17:40:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

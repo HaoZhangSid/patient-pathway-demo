@@ -1,0 +1,2929 @@
+{
+  "fixtureFormatVersion": "0.1",
+  "internalMetadata": {
+    "format": "application_specific_synthetic_case_fixture",
+    "clinicalRecordsArray": "demoReviewedClinicalProjections",
+    "userFacingNotice": "none",
+    "fhirR4Conformance": "not_claimed_or_validated",
+    "clinicalValidation": "not_performed",
+    "demoReviewActorType": "simulated_demo_workflow; no real clinician reviewed this fixture",
+    "candidateAssertionAuthoring": "Manually authored synthetic fixture; no extraction model ran."
+  },
+  "dataset": {
+    "dataOrigin": "synthetic",
+    "scenarioId": "fi-primary-care-type2-diabetes-12m-001",
+    "version": "0.1.0-draft",
+    "status": "draft_pending_clinical_and_terminology_review",
+    "patientId": "syn-patient-dm2-001",
+    "dataOriginAppliesToContainedRecords": true,
+    "contentHashAlgorithm": "SHA-256 over the exact UTF-8 sourceRecord.content string",
+    "createdFrom": "Fictional 12-month scenario authored for this prototype; no real patient record was used or adapted.",
+    "jurisdiction": "Finland",
+    "careContext": "Generic Finnish public primary care; health centre and diabetes care team.",
+    "locale": "en-FI",
+    "timezone": "Europe/Helsinki",
+    "clinicalReviewStatus": "pending",
+    "terminologyReviewStatus": "pending"
+  },
+  "patient": {
+    "resourceType": "Patient",
+    "id": "syn-patient-dm2-001",
+    "dataOrigin": "synthetic",
+    "identifier": [
+      {
+        "system": "https://example.invalid/identifiers/synthetic-patient",
+        "value": "SYN-DM2-001",
+        "use": "usual"
+      }
+    ],
+    "name": [
+      {
+        "use": "usual",
+        "text": "Liisa Virtanen",
+        "given": [
+          "Liisa"
+        ],
+        "family": "Virtanen"
+      }
+    ],
+    "gender": "female",
+    "birthDate": "1963-09-22",
+    "communication": [
+      {
+        "language": {
+          "coding": [
+            {
+              "system": "urn:ietf:bcp:47",
+              "code": "fi-FI",
+              "display": "Finnish"
+            }
+          ],
+          "text": "Finnish"
+        },
+        "preferred": true
+      }
+    ],
+    "syntheticBackground": {
+      "livingSituation": "Lives with a partner in an apartment; independently manages daily activities.",
+      "relevantHistory": [
+        "Type 2 diabetes recorded in prior care notes since 2021.",
+        "Hypertension."
+      ],
+      "reportedMedication": [
+        {
+          "text": "Metformin product; the exact product and dosage are not included in the source material for this case.",
+          "status": "reported_on_medication_list",
+          "codingReviewStatus": "pending"
+        }
+      ],
+      "reportedAllergies": {
+        "text": "According to the patient, there are no known drug allergies.",
+        "assertionType": "patient_reported"
+      },
+      "workAndDailyLife": "Works part time; reports that meal timing varies with work shifts.",
+      "smokingHistory": "Does not currently smoke; detailed history not recorded in this fixture."
+    },
+    "meta": {
+      "tag": [
+        {
+          "system": "https://example.invalid/codes/data-origin",
+          "code": "synthetic",
+          "display": "Synthetic demo data"
+        }
+      ]
+    }
+  },
+  "scenario": {
+    "conditionText": "Adult type 2 diabetes with long-term primary care follow-up.",
+    "episodeType": "continuing_condition",
+    "ageAtPathwayStartYears": 61,
+    "careRoute": [
+      "primary_care",
+      "diabetes_nurse_follow_up",
+      "laboratory_monitoring",
+      "annual_review"
+    ],
+    "followUpPeriodMonths": 12,
+    "duplicateImportIncluded": true,
+    "medicationInformationConflictIncluded": true,
+    "medicationDecisionOwner": "treating_clinician",
+    "selectedCourseIsNotAUniversalProtocol": true,
+    "clinicalCode": {
+      "text": "Type 2 diabetes",
+      "codingStatus": "pending_authoritative_verification",
+      "codingSystem": null,
+      "code": null,
+      "version": null
+    }
+  },
+  "conditionEpisode": {
+    "id": "episode-syn-dm2-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-dm2-001",
+    "conditionId": "condition-syn-dm2-001",
+    "episodeType": "continuing_condition",
+    "start": null,
+    "startStatus": "The prior diagnosis is recorded only by calendar year 2021; the exact start date is unavailable.",
+    "end": null,
+    "encounterIds": [
+      "enc-dm2-lab-2025-03",
+      "enc-dm2-baseline",
+      "enc-dm2-nurse-jun",
+      "enc-dm2-medication-review-2025-10",
+      "enc-dm2-lab-2025-10",
+      "enc-dm2-autumn",
+      "enc-dm2-lab-2026-01",
+      "enc-dm2-nurse-jan",
+      "enc-dm2-lab-2026-03",
+      "enc-dm2-annual"
+    ],
+    "initialStatus": "active",
+    "finalStatus": "active",
+    "resolutionEvidence": []
+  },
+  "condition": {
+    "resourceType": "Condition",
+    "id": "condition-syn-dm2-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-dm2-001",
+    "subject": "Patient/syn-patient-dm2-001",
+    "code": {
+      "text": "Type 2 diabetes",
+      "codingStatus": "pending_authoritative_verification",
+      "coding": []
+    },
+    "clinicalStatus": "active",
+    "verificationHistory": [
+      {
+        "status": "confirmed",
+        "effectiveAt": "2025-03-04T09:00:00+02:00",
+        "sourceRecordId": "doc-dm2-001-baseline"
+      }
+    ],
+    "clinicalStatusHistory": [
+      {
+        "status": "active",
+        "effectiveAt": "2025-03-04T09:00:00+02:00",
+        "sourceRecordId": "doc-dm2-001-baseline"
+      },
+      {
+        "status": "active",
+        "effectiveAt": "2026-03-05T09:00:00+02:00",
+        "sourceRecordId": "doc-dm2-010-annual-2026"
+      }
+    ]
+  },
+  "encounters": [
+    {
+      "id": "enc-dm2-lab-2025-03",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Laboratory testing",
+      "class": "ambulatory_diagnostic",
+      "start": "2025-03-04",
+      "end": "2025-03-04",
+      "periodPrecision": "The report records the test date but not specimen collection time.",
+      "status": "finished",
+      "location": "Health Centre Laboratory"
+    },
+    {
+      "id": "enc-dm2-baseline",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Type 2 diabetes annual review",
+      "class": "outpatient",
+      "start": "2025-03-04T09:00:00+02:00",
+      "end": "2025-03-04T09:45:00+02:00",
+      "location": "Health Centre"
+    },
+    {
+      "id": "enc-dm2-nurse-jun",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Diabetes nurse follow-up",
+      "class": "outpatient",
+      "start": "2025-06-18T14:00:00+03:00",
+      "end": "2025-06-18T14:30:00+03:00",
+      "location": "Health Centre"
+    },
+    {
+      "id": "enc-dm2-medication-review-2025-10",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Nurse medication information review contact",
+      "class": "outpatient",
+      "start": "2025-10-02",
+      "end": "2025-10-02",
+      "status": "finished"
+    },
+    {
+      "id": "enc-dm2-lab-2025-10",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Laboratory testing",
+      "class": "ambulatory_diagnostic",
+      "start": "2025-10-02",
+      "end": "2025-10-02",
+      "periodPrecision": "The report records the test date but not specimen collection time.",
+      "status": "finished",
+      "location": "Health Centre Laboratory"
+    },
+    {
+      "id": "enc-dm2-autumn",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Diabetes follow-up and medication information review",
+      "class": "outpatient",
+      "start": "2025-10-03T10:00:00+03:00",
+      "end": "2025-10-03T10:25:00+03:00",
+      "location": "Health Centre"
+    },
+    {
+      "id": "enc-dm2-lab-2026-01",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Laboratory testing",
+      "class": "ambulatory_diagnostic",
+      "start": "2026-01-12",
+      "end": "2026-01-12",
+      "periodPrecision": "The report records the test date but not specimen collection time.",
+      "status": "finished",
+      "location": "Health Centre Laboratory"
+    },
+    {
+      "id": "enc-dm2-nurse-jan",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Scheduled diabetes nurse follow-up",
+      "class": "outpatient",
+      "start": "2026-01-13T13:00:00+02:00",
+      "end": "2026-01-13T13:30:00+02:00",
+      "location": "Health Centre"
+    },
+    {
+      "id": "enc-dm2-lab-2026-03",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Laboratory testing",
+      "class": "ambulatory_diagnostic",
+      "start": "2026-03-04",
+      "end": "2026-03-04",
+      "periodPrecision": "The report records the test date but not specimen collection time.",
+      "status": "finished",
+      "location": "Health Centre Laboratory"
+    },
+    {
+      "id": "enc-dm2-annual",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "type": "Type 2 diabetes annual review",
+      "class": "outpatient",
+      "start": "2026-03-05T09:00:00+02:00",
+      "end": "2026-03-05T09:40:00+02:00",
+      "location": "Health Centre"
+    }
+  ],
+  "sourceRecords": [
+    {
+      "id": "doc-dm2-001-baseline",
+      "sourceRecordId": "SYN-DM2-SRC-001",
+      "ingestionEventId": "ingest-dm2-run-001",
+      "encounterId": "enc-dm2-baseline",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Outpatient visit note",
+      "authorRole": "Primary care physician",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-03-04T09:00:00+02:00",
+      "receivedAt": "2025-03-04T09:07:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Visit: Annual review of type 2 diabetes.\nBackground: According to a previous patient record, type 2 diabetes was diagnosed in 2021. Follow-up has taken place in primary care. The patient also has hypertension.\nCurrent status: The patient reports feeling as usual. Meal timing during the workday varies. She walks part of the way to work on some days of the week. She has not noticed unusual thirst or increased urination.\nMedication: A metformin product is marked active on the medication list. During the visit, the patient is unable to confirm whether she has been taking it regularly.\nAssessment: Long-term diabetes care and follow-up continue. No prescriptions are changed in this note.\nPlan: HbA1c, creatinine/eGFR and urine albumin-creatinine ratio are ordered. A review of the results is arranged. The next annual review is planned in approximately 12 months.",
+      "contentHash": "0c69998314d6dbd132beb7037ba946404f5314195d2aa295f13faa1f2edddcc3"
+    },
+    {
+      "id": "doc-dm2-002-lab-2025-03",
+      "sourceRecordId": "SYN-DM2-SRC-002",
+      "ingestionEventId": "ingest-dm2-run-001",
+      "encounterId": "enc-dm2-lab-2025-03",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Laboratory report",
+      "authorRole": "Laboratory",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-03-04T10:10:00+02:00",
+      "receivedAt": "2025-03-04T10:22:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Laboratory report dated 4 March 2025:\nHbA1c 58 mmol/mol.\nPlasma creatinine: 78 µmol/L, eGFR 74 mL/min/1.73 m².\nUrine albumin-to-creatinine ratio: 1.5 mg/mmol.\nThe results were sent to the care unit.",
+      "contentHash": "5aa6874a5aa7ee2b5994bca850ad8c880cd2bdc214171567574ec3cb0ba5180d"
+    },
+    {
+      "id": "doc-dm2-003-nurse-2025-06",
+      "sourceRecordId": "SYN-DM2-SRC-003",
+      "ingestionEventId": "ingest-dm2-run-002",
+      "encounterId": "enc-dm2-nurse-jun",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Nursing note",
+      "authorRole": "Diabetes nurse",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-06-18T14:00:00+03:00",
+      "receivedAt": "2025-06-18T14:10:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Scheduled diabetes nurse follow-up.\nThe patient reports feeling well. Her daily meal schedule varies with her work shifts. She says she walks part of the way to work several days a week. She has no new concerns about diabetes care.\nPlan: Review the previously agreed follow-up and self-care goals. Continue the current plan. The patient will contact the care unit if her condition or medication use changes.",
+      "contentHash": "04dfcdd2f5333cbd1fc2fc4e500c2b115fd8bce4fb0e111f7e79cf82e8a9c6da"
+    },
+    {
+      "id": "doc-dm2-004-lab-2025-10",
+      "sourceRecordId": "SYN-DM2-SRC-004",
+      "ingestionEventId": "ingest-dm2-run-003",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Laboratory report",
+      "authorRole": "Laboratory",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-10-02T07:30:00+03:00",
+      "receivedAt": "2025-10-02T08:08:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Laboratory report dated 2 October 2025:\nHbA1c 61 mmol/mol.\nPlasma creatinine: 81 µmol/L, eGFR 71 mL/min/1.73 m².\nUrine albumin-to-creatinine ratio: 1.8 mg/mmol.\nThe results were sent to the care unit for comparison with the previous annual review.",
+      "contentHash": "189d72e338d18e0ec325880ddfb3fcf9f3cf43b1e8934960e4e148b870312632",
+      "encounterId": "enc-dm2-lab-2025-10"
+    },
+    {
+      "id": "doc-dm2-005-medication-check",
+      "sourceRecordId": "SYN-DM2-SRC-005",
+      "ingestionEventId": "ingest-dm2-run-003",
+      "encounterId": "enc-dm2-medication-review-2025-10",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Medication information review",
+      "authorRole": "Nurse",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-10-02T09:05:00+03:00",
+      "receivedAt": "2025-10-02T09:16:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Review of the medication list and the patient's report.\nThe metformin product remains active on the medication list. The patient reports having paused metformin for approximately two weeks because of gastrointestinal symptoms. The start date of the pause and the dose used could not be confirmed during this contact.\nThe medication-list information and the patient's report of use differ. The matter is referred to the treating physician for review. Pharmacy dispensing information is not available in this dataset.",
+      "contentHash": "21e6068c240909086fcd44be0884cd78442bc068bf50ab197e9cb28418ff8728"
+    },
+    {
+      "id": "doc-dm2-006-clinician-plan",
+      "sourceRecordId": "SYN-DM2-SRC-006",
+      "ingestionEventId": "ingest-dm2-run-005",
+      "encounterId": "enc-dm2-autumn",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Outpatient visit note",
+      "authorRole": "Primary care physician",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2025-10-03T10:00:00+03:00",
+      "receivedAt": "2025-10-03T10:14:00+03:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Physician visit: diabetes follow-up and review of medication information.\nAssessment: The patient's reported pause in metformin use and the active prescription were reviewed together. The prescription is not changed during this contact. The patient-reported pause is recorded separately from the current prescription information.\nPlan: A diabetes nurse follow-up visit is agreed with the patient for approximately three months later, with a new HbA1c test before the visit. The change to the follow-up schedule is a decision documented by the physician. A single laboratory result does not automatically change medication treatment in this dataset.",
+      "contentHash": "e67648cf9bc208c351f03858d7f834923e1cbdf82c105272c7fce2baa892c645"
+    },
+    {
+      "id": "doc-dm2-007-lab-2026-01",
+      "sourceRecordId": "SYN-DM2-SRC-007",
+      "ingestionEventId": "ingest-dm2-run-006",
+      "encounterId": "enc-dm2-lab-2026-01",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Laboratory report",
+      "authorRole": "Laboratory",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2026-01-12T08:00:00+02:00",
+      "receivedAt": "2026-01-12T08:32:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Laboratory report dated 12 January 2026:\nHbA1c 60 mmol/mol.\nThe result was sent to the care unit before the scheduled follow-up visit.",
+      "contentHash": "a85c56cf27d822f3f820c45274627339051cbad201822d27de5ad6304392c96b"
+    },
+    {
+      "id": "doc-dm2-008-nurse-2026-01",
+      "sourceRecordId": "SYN-DM2-SRC-008",
+      "ingestionEventId": "ingest-dm2-run-006",
+      "encounterId": "enc-dm2-nurse-jan",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Nursing note",
+      "authorRole": "Diabetes nurse",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2026-01-13T13:00:00+02:00",
+      "receivedAt": "2026-01-13T13:14:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Scheduled diabetes nurse follow-up.\nThe patient reports taking metformin regularly since the beginning of December. Use was not verified against pharmacy dispensing information during this contact. The patient reports that the gastrointestinal symptoms have settled. She has no new concerns related to self-care.\nPlan: Review the follow-up plan documented by the physician. No medication changes are made in this nursing note. Continue the agreed follow-up.",
+      "contentHash": "57c5f75bb7be408e87a702d69ee574496d014fdfb570213574fce26b79a25ace"
+    },
+    {
+      "id": "doc-dm2-009-lab-2026-03",
+      "sourceRecordId": "SYN-DM2-SRC-009",
+      "ingestionEventId": "ingest-dm2-run-007",
+      "encounterId": "enc-dm2-lab-2026-03",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Laboratory report",
+      "authorRole": "Laboratory",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2026-03-04T07:50:00+02:00",
+      "receivedAt": "2026-03-04T08:20:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Laboratory report dated 4 March 2026:\nHbA1c 59 mmol/mol.\nPlasma creatinine: 79 µmol/L, eGFR 73 mL/min/1.73 m².\nUrine albumin-to-creatinine ratio: 1.6 mg/mmol.\nThe results were sent for the annual review.",
+      "contentHash": "c93dfe4029da574edb31827f47fa059ac7b70b06e19efbdc3beb84147e5cdb45"
+    },
+    {
+      "id": "doc-dm2-010-annual-2026",
+      "sourceRecordId": "SYN-DM2-SRC-010",
+      "ingestionEventId": "ingest-dm2-run-007",
+      "encounterId": "enc-dm2-annual",
+      "conditionEpisodeId": "episode-syn-dm2-001",
+      "sourceSystemVersion": "synthetic-demo-adapter/0.1",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "documentType": "Outpatient visit note",
+      "authorRole": "Primary care physician",
+      "organizationContext": "Finnish public primary care",
+      "language": "en",
+      "authoredAt": "2026-03-05T09:00:00+02:00",
+      "receivedAt": "2026-03-05T09:24:00+02:00",
+      "sourceSystem": "synthetic-demo-adapter",
+      "content": "Annual review of type 2 diabetes on 5 March 2026.\nThe patient reports that her health and daily life are as usual. Medication-use information recorded during the year, laboratory reports and diabetes nurse follow-up are reviewed. No new prescription is recorded during this contact.\nAssessment: Long-term follow-up continues. Information about medication use is based on the patient's own report; pharmacy dispensing information is not available in this dataset.\nPlan: Continue the previously documented follow-up. The next annual review and the laboratory tests beforehand are planned for approximately one year later.",
+      "contentHash": "5c4b900e70ff282d588bf481296a7d9282563e3f0c241584272c92158883853b"
+    }
+  ],
+  "inputEvents": [
+    {
+      "eventId": "dm2-run-001",
+      "ingestionEventId": "ingest-dm2-run-001",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2025-03-04T11:15:00+02:00",
+      "sourceRecordIds": [
+        "doc-dm2-001-baseline",
+        "doc-dm2-002-lab-2025-03"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-established-001",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "Condition",
+          "assertionType": "historical",
+          "fact": "According to a previous patient record, type 2 diabetes was diagnosed in 2021.",
+          "evidence": [
+            "doc-dm2-001-baseline#Background"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-001-baseline",
+              "sourceRecordId": "SYN-DM2-SRC-001",
+              "section": "Background",
+              "quote": "According to a previous patient record, type 2 diabetes was diagnosed in 2021."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "According to a previous patient record, type 2 diabetes was diagnosed in 2021."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-001-baseline"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-hba1c-2025-03",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "HbA1c 58 mmol/mol",
+          "evidence": [
+            "doc-dm2-002-lab-2025-03#Laboratory report"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-002-lab-2025-03",
+              "sourceRecordId": "SYN-DM2-SRC-002",
+              "section": "Laboratory report",
+              "quote": "HbA1c 58 mmol/mol."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "HbA1c 58 mmol/mol"
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-002-lab-2025-03"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-plan-annual-2025",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "fact": "The next annual review is planned in approximately 12 months.",
+          "evidence": [
+            "doc-dm2-001-baseline#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-001-baseline",
+              "sourceRecordId": "SYN-DM2-SRC-001",
+              "section": "Plan",
+              "quote": "The next annual review is planned in approximately 12 months."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "The next annual review is planned in approximately 12 months."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-001-baseline"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-002",
+      "ingestionEventId": "ingest-dm2-run-002",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2025-06-18T15:00:00+03:00",
+      "sourceRecordIds": [
+        "doc-dm2-003-nurse-2025-06"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-nurse-2025-06",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "observed",
+          "fact": "The diabetes nurse follow-up took place, and the existing plan is continued.",
+          "evidence": [
+            "doc-dm2-003-nurse-2025-06#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-003-nurse-2025-06",
+              "sourceRecordId": "SYN-DM2-SRC-003",
+              "section": "Plan",
+              "quote": "Continue the current plan."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "The diabetes nurse follow-up took place, and the existing plan is continued."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-003-nurse-2025-06"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-003",
+      "ingestionEventId": "ingest-dm2-run-003",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2025-10-02T10:00:00+03:00",
+      "sourceRecordIds": [
+        "doc-dm2-004-lab-2025-10",
+        "doc-dm2-005-medication-check"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-hba1c-2025-10",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "HbA1c 61 mmol/mol",
+          "evidence": [
+            "doc-dm2-004-lab-2025-10#Laboratory report"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-004-lab-2025-10",
+              "sourceRecordId": "SYN-DM2-SRC-004",
+              "section": "Laboratory report",
+              "quote": "HbA1c 61 mmol/mol."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "HbA1c 61 mmol/mol"
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-004-lab-2025-10"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-medication-conflict-2025-10",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "MedicationStatement",
+          "assertionType": "reported",
+          "fact": "The patient reports having paused metformin for approximately two weeks because of gastrointestinal symptoms.",
+          "evidence": [
+            "doc-dm2-005-medication-check#Medication list and patient report review"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-005-medication-check",
+              "sourceRecordId": "SYN-DM2-SRC-005",
+              "section": "Medication list and patient report review",
+              "quote": "The patient reports having paused metformin for approximately two weeks because of gastrointestinal symptoms."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "The patient reports having paused metformin for approximately two weeks because of gastrointestinal symptoms."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-005-medication-check"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-004-duplicate",
+      "ingestionEventId": "ingest-dm2-run-004-duplicate",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2025-10-02T10:30:00+03:00",
+      "sourceRecordIds": [
+        "doc-dm2-004-lab-2025-10"
+      ],
+      "candidateAssertions": []
+    },
+    {
+      "eventId": "dm2-run-005",
+      "ingestionEventId": "ingest-dm2-run-005",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2025-10-03T11:30:00+03:00",
+      "sourceRecordIds": [
+        "doc-dm2-006-clinician-plan"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-plan-change-2025-10",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "fact": "Follow-up in approximately three months, with a new HbA1c before the visit.",
+          "evidence": [
+            "doc-dm2-006-clinician-plan#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-006-clinician-plan",
+              "sourceRecordId": "SYN-DM2-SRC-006",
+              "section": "Plan",
+              "quote": "A diabetes nurse follow-up visit is agreed with the patient for approximately three months later, with a new HbA1c test before the visit."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Follow-up in approximately three months, with a new HbA1c before the visit."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-006-clinician-plan"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-medication-review-2025-10",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "MedicationRequest",
+          "assertionType": "planned",
+          "fact": "The prescription is not changed during this contact.",
+          "evidence": [
+            "doc-dm2-006-clinician-plan#Assessment"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-006-clinician-plan",
+              "sourceRecordId": "SYN-DM2-SRC-006",
+              "section": "Assessment",
+              "quote": "The prescription is not changed during this contact."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "The prescription is not changed during this contact."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-006-clinician-plan"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-006",
+      "ingestionEventId": "ingest-dm2-run-006",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2026-01-13T14:00:00+02:00",
+      "sourceRecordIds": [
+        "doc-dm2-007-lab-2026-01",
+        "doc-dm2-008-nurse-2026-01"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-hba1c-2026-01",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "HbA1c 60 mmol/mol",
+          "evidence": [
+            "doc-dm2-007-lab-2026-01#Laboratory report"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-007-lab-2026-01",
+              "sourceRecordId": "SYN-DM2-SRC-007",
+              "section": "Laboratory report",
+              "quote": "HbA1c 60 mmol/mol."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "HbA1c 60 mmol/mol"
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-007-lab-2026-01"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-use-report-2026-01",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "MedicationStatement",
+          "assertionType": "reported",
+          "fact": "The patient reports taking metformin regularly since the beginning of December.",
+          "evidence": [
+            "doc-dm2-008-nurse-2026-01#Scheduled diabetes nurse follow-up"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-008-nurse-2026-01",
+              "sourceRecordId": "SYN-DM2-SRC-008",
+              "section": "Scheduled diabetes nurse follow-up",
+              "quote": "The patient reports taking metformin regularly since the beginning of December."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "The patient reports taking metformin regularly since the beginning of December."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-008-nurse-2026-01"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-007",
+      "ingestionEventId": "ingest-dm2-run-007",
+      "dataOrigin": "synthetic",
+      "patientId": "syn-patient-dm2-001",
+      "receivedAt": "2026-03-05T10:00:00+02:00",
+      "sourceRecordIds": [
+        "doc-dm2-009-lab-2026-03",
+        "doc-dm2-010-annual-2026"
+      ],
+      "candidateAssertions": [
+        {
+          "assertionId": "assert-dm2-hba1c-2026-03",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "Observation",
+          "assertionType": "observed",
+          "fact": "HbA1c 59 mmol/mol",
+          "evidence": [
+            "doc-dm2-009-lab-2026-03#Laboratory report"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-009-lab-2026-03",
+              "sourceRecordId": "SYN-DM2-SRC-009",
+              "section": "Laboratory report",
+              "quote": "HbA1c 59 mmol/mol."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "HbA1c 59 mmol/mol"
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-009-lab-2026-03"
+          ],
+          "clinicalVerification": "unknown",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        },
+        {
+          "assertionId": "assert-dm2-plan-continue-2026-03",
+          "dataOrigin": "synthetic",
+          "candidateResourceType": "CarePlan",
+          "assertionType": "planned",
+          "fact": "Continue follow-up; the next annual review is planned in approximately one year.",
+          "evidence": [
+            "doc-dm2-010-annual-2026#Plan"
+          ],
+          "sourceSpans": [
+            {
+              "sourceDocumentId": "doc-dm2-010-annual-2026",
+              "sourceRecordId": "SYN-DM2-SRC-010",
+              "section": "Plan",
+              "quote": "The next annual review and the laboratory tests beforehand are planned for approximately one year later."
+            }
+          ],
+          "reviewState": "needs_review",
+          "candidateValue": {
+            "text": "Continue follow-up; the next annual review is planned in approximately one year."
+          },
+          "sourceDocumentIds": [
+            "doc-dm2-010-annual-2026"
+          ],
+          "clinicalVerification": "confirmed",
+          "extractionConfidence": null,
+          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "reviewOutcome": "pending",
+          "sourceStatementStatus": "supported_by_exact_source_quote"
+        }
+      ]
+    }
+  ],
+  "demoReviewedClinicalProjections": [
+    {
+      "resourceType": "Observation",
+      "id": "obs-dm2-hba1c-2025-03",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-002",
+          "sourceDocumentId": "doc-dm2-002-lab-2025-03",
+          "section": "Laboratory report",
+          "quote": "HbA1c 58 mmol/mol."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "code": {
+        "text": "HbA1c",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "valueQuantity": {
+        "value": 58,
+        "unit": "mmol/mol",
+        "system": "http://unitsofmeasure.org",
+        "code": "mmol/mol"
+      },
+      "effectiveDateTime": "2025-03-04",
+      "encounter": "Encounter/enc-dm2-lab-2025-03",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time.",
+      "issued": "2025-03-04T10:10:00+02:00"
+    },
+    {
+      "resourceType": "Observation",
+      "id": "obs-dm2-hba1c-2025-10",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-004",
+          "sourceDocumentId": "doc-dm2-004-lab-2025-10",
+          "section": "Laboratory report",
+          "quote": "HbA1c 61 mmol/mol."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "code": {
+        "text": "HbA1c",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "valueQuantity": {
+        "value": 61,
+        "unit": "mmol/mol",
+        "system": "http://unitsofmeasure.org",
+        "code": "mmol/mol"
+      },
+      "effectiveDateTime": "2025-10-02",
+      "issued": "2025-10-02T07:30:00+03:00",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time.",
+      "encounter": "Encounter/enc-dm2-lab-2025-10"
+    },
+    {
+      "resourceType": "MedicationRequest",
+      "id": "medreq-dm2-metformin-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-001",
+          "sourceDocumentId": "doc-dm2-001-baseline",
+          "section": "Medication",
+          "quote": "A metformin product is marked active on the medication list."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "intent": "order",
+      "medicationCodeableConcept": {
+        "text": "Metformin product; the exact product and dose are not included in this source material."
+      },
+      "note": [
+        {
+          "text": "The active medication-list entry is represented here; its original prescription date and exact product details are not available."
+        }
+      ]
+    },
+    {
+      "resourceType": "MedicationStatement",
+      "id": "medstmt-dm2-patient-report-2025-10",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-005",
+          "sourceDocumentId": "doc-dm2-005-medication-check",
+          "section": "Medication list and patient report review",
+          "quote": "The patient reports having paused metformin for approximately two weeks because of gastrointestinal symptoms."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "medicationCodeableConcept": {
+        "text": "Metformin product"
+      },
+      "taken": "no",
+      "informationSource": {
+        "display": "Patient"
+      },
+      "statementStatus": "patient_reported_not_taking",
+      "effectiveTimePrecision": "The patient reported pausing metformin for approximately two weeks as of 2 October 2025. The start date of the pause was not confirmed."
+    },
+    {
+      "resourceType": "CarePlan",
+      "id": "careplan-dm2-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-001",
+          "sourceDocumentId": "doc-dm2-001-baseline",
+          "section": "Plan",
+          "quote": "The next annual review is planned in approximately 12 months."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "intent": "plan",
+      "period": {
+        "start": "2025-03-04T09:00:00+02:00"
+      },
+      "activity": [
+        {
+          "detail": {
+            "description": "Documented annual follow-up and laboratory tests"
+          }
+        }
+      ],
+      "encounter": "Encounter/enc-dm2-baseline"
+    },
+    {
+      "resourceType": "CarePlan",
+      "id": "careplan-dm2-002",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-006",
+          "sourceDocumentId": "doc-dm2-006-clinician-plan",
+          "section": "Plan",
+          "quote": "A diabetes nurse follow-up visit is agreed with the patient for approximately three months later, with a new HbA1c test before the visit."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "intent": "plan",
+      "period": {
+        "start": "2025-10-03T10:00:00+03:00"
+      },
+      "activity": [
+        {
+          "detail": {
+            "description": "Diabetes nurse follow-up visit in approximately three months"
+          }
+        },
+        {
+          "detail": {
+            "description": "New HbA1c test before the follow-up visit"
+          }
+        }
+      ],
+      "encounter": "Encounter/enc-dm2-autumn",
+      "basedOn": [
+        "CarePlan/careplan-dm2-001"
+      ]
+    },
+    {
+      "resourceType": "Observation",
+      "id": "obs-dm2-hba1c-2026-01",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-007",
+          "sourceDocumentId": "doc-dm2-007-lab-2026-01",
+          "section": "Laboratory report",
+          "quote": "HbA1c 60 mmol/mol."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "code": {
+        "text": "HbA1c",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "valueQuantity": {
+        "value": 60,
+        "unit": "mmol/mol",
+        "system": "http://unitsofmeasure.org",
+        "code": "mmol/mol"
+      },
+      "effectiveDateTime": "2026-01-12",
+      "encounter": "Encounter/enc-dm2-lab-2026-01",
+      "issued": "2026-01-12T08:00:00+02:00",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time."
+    },
+    {
+      "resourceType": "MedicationStatement",
+      "id": "medstmt-dm2-patient-report-2026-01",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-008",
+          "sourceDocumentId": "doc-dm2-008-nurse-2026-01",
+          "section": "Scheduled diabetes nurse follow-up",
+          "quote": "The patient reports taking metformin regularly since the beginning of December."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "medicationCodeableConcept": {
+        "text": "Metformin product"
+      },
+      "taken": "yes",
+      "informationSource": {
+        "display": "Patient"
+      },
+      "encounter": "Encounter/enc-dm2-nurse-jan",
+      "statementStatus": "patient_reported_taking",
+      "effectiveTimePrecision": "The patient reported taking metformin regularly since the beginning of December 2025. The exact start date was not recorded."
+    },
+    {
+      "resourceType": "Observation",
+      "id": "obs-dm2-hba1c-2026-03",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "final",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-009",
+          "sourceDocumentId": "doc-dm2-009-lab-2026-03",
+          "section": "Laboratory report",
+          "quote": "HbA1c 59 mmol/mol."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "code": {
+        "text": "HbA1c",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "valueQuantity": {
+        "value": 59,
+        "unit": "mmol/mol",
+        "system": "http://unitsofmeasure.org",
+        "code": "mmol/mol"
+      },
+      "effectiveDateTime": "2026-03-04",
+      "encounter": "Encounter/enc-dm2-lab-2026-03",
+      "issued": "2026-03-04T07:50:00+02:00",
+      "effectiveTimePrecision": "The laboratory report records the result date but not the specimen collection time."
+    },
+    {
+      "resourceType": "CarePlan",
+      "id": "careplan-dm2-003",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-010",
+          "sourceDocumentId": "doc-dm2-010-annual-2026",
+          "section": "Plan",
+          "quote": "The next annual review and the laboratory tests beforehand are planned for approximately one year later."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "intent": "plan",
+      "period": {
+        "start": "2026-03-05T09:00:00+02:00"
+      },
+      "activity": [
+        {
+          "detail": {
+            "description": "Next annual review and laboratory tests in approximately one year"
+          }
+        }
+      ],
+      "encounter": "Encounter/enc-dm2-annual",
+      "basedOn": [
+        "CarePlan/careplan-dm2-002"
+      ]
+    },
+    {
+      "resourceType": "ServiceRequest",
+      "id": "request-dm2-hba1c-next-001",
+      "dataOrigin": "synthetic",
+      "recordOrigin": "accepted_in_simulated_demo_workflow",
+      "status": "active",
+      "subject": "Patient/syn-patient-dm2-001",
+      "sourceEvidence": [
+        {
+          "sourceRecordId": "SYN-DM2-SRC-010",
+          "sourceDocumentId": "doc-dm2-010-annual-2026",
+          "section": "Plan",
+          "quote": "The next annual review and the laboratory tests beforehand are planned for approximately one year later."
+        }
+      ],
+      "demoReviewState": "accepted_in_simulated_demo_workflow",
+      "clinicalReviewState": "pending_qualified_review",
+      "intent": "order",
+      "code": {
+        "text": "HbA1c before the next annual review",
+        "coding": [],
+        "codingStatus": "pending_finnish_terminology_verification"
+      },
+      "authoredOn": "2026-03-05T09:00:00+02:00",
+      "encounter": "Encounter/enc-dm2-annual"
+    }
+  ],
+  "pathwayTemplate": {
+    "templateId": "template-dm2-adult-fi-001",
+    "version": "0.1-draft",
+    "dataOrigin": "synthetic",
+    "jurisdiction": "Finland",
+    "language": "en",
+    "applicability": {
+      "condition": "Established type 2 diabetes in adult primary care",
+      "setting": "Generic Finnish public primary care",
+      "populationNotes": "This is one 12-month follow-up course; not a monitoring schedule for all patients."
+    },
+    "triggerRules": [
+      "An established condition and clinician-recorded follow-up plan may create an ongoing pathway proposal for review."
+    ],
+    "effectivePeriodStatus": "not_set_pending_qualified_review",
+    "careContext": "Generic Finnish public primary care; repeated outpatient monitoring and diabetes nurse follow-up.",
+    "clinicalReviewState": "pending_qualified_review",
+    "stepDefinitions": [
+      {
+        "templateStepId": "ongoing-condition",
+        "type": "condition_management",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "annual-review",
+        "type": "assessment",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "laboratory-monitoring",
+        "type": "test",
+        "required": true,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "nurse-follow-up",
+        "type": "follow_up",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "medication-reconciliation",
+        "type": "medication_review",
+        "required": false,
+        "patientExplanationRequired": true
+      },
+      {
+        "templateStepId": "care-plan-update",
+        "type": "care_plan",
+        "required": false,
+        "patientExplanationRequired": true,
+        "decisionSource": "clinician_record"
+      },
+      {
+        "templateStepId": "next-annual-check",
+        "type": "follow_up",
+        "required": true,
+        "patientExplanationRequired": true
+      }
+    ],
+    "generationRules": [
+      "Keep the existing condition episode active across routine follow-up visits.",
+      "Do not create a new episode for each laboratory result or appointment.",
+      "Keep medication orders, dispensing, administration and patient-reported use separate.",
+      "Do not infer a medication change or diagnosis from one laboratory result.",
+      "Treat the follow-up interval change as a clinician-recorded plan update.",
+      "Ignore a repeated source with identical content when reconciling facts and pathway nodes."
+    ],
+    "knowledgeReferences": [
+      {
+        "templateStepId": "ongoing-condition",
+        "knowledgeId": "knowledge-dm2-condition-fi"
+      },
+      {
+        "templateStepId": "annual-review",
+        "knowledgeId": "knowledge-dm2-follow-up-fi"
+      },
+      {
+        "templateStepId": "laboratory-monitoring",
+        "knowledgeId": "knowledge-dm2-labs-fi"
+      },
+      {
+        "templateStepId": "nurse-follow-up",
+        "knowledgeId": "knowledge-dm2-self-care-fi"
+      },
+      {
+        "templateStepId": "medication-reconciliation",
+        "knowledgeId": "knowledge-dm2-medicines-fi"
+      },
+      {
+        "templateStepId": "care-plan-update",
+        "knowledgeId": "knowledge-dm2-follow-up-fi"
+      },
+      {
+        "templateStepId": "next-annual-check",
+        "knowledgeId": "knowledge-dm2-follow-up-fi"
+      }
+    ],
+    "sourceEvidence": [
+      "guideline-dm2-professional-fi",
+      "guideline-dm2-patient-fi"
+    ]
+  },
+  "expectedPathway": {
+    "pathwayId": "pathway-syn-dm2-001",
+    "dataOrigin": "synthetic",
+    "patientId": "syn-patient-dm2-001",
+    "episodeIds": [
+      "episode-syn-dm2-001"
+    ],
+    "relatedConditionIds": [
+      "condition-syn-dm2-001"
+    ],
+    "templateId": "template-dm2-adult-fi-001",
+    "templateVersion": "0.1-draft",
+    "scope": "condition_episode",
+    "startPeriod": {
+      "start": "2025-03-04T09:00:00+02:00"
+    },
+    "endPeriod": null,
+    "status": "active",
+    "closureReason": null,
+    "generationRunId": "dm2-run-007",
+    "rulesVersion": "pathway-reconciliation/0.1-draft",
+    "version": 7,
+    "lastReconciledAt": "2026-03-05T10:05:00+02:00",
+    "reviewedBy": {
+      "role": "Simulated demo workflow",
+      "reviewId": "review-dm2-007",
+      "reviewedAt": "2026-03-05T10:05:00+02:00",
+      "approvalScope": "synthetic_demo_workflow_only",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    "visibilityPolicy": "project_demo_view",
+    "finalStatus": "active",
+    "finalClosureReason": null,
+    "nodeIds": [
+      "node-dm2-ongoing",
+      "node-dm2-review-2025-03",
+      "node-dm2-labs-2025-03",
+      "node-dm2-nurse-2025-06",
+      "node-dm2-labs-2025-10",
+      "node-dm2-medication",
+      "node-dm2-plan-2025-10",
+      "node-dm2-nurse-2026-01",
+      "node-dm2-review-2026-03",
+      "node-dm2-next-check"
+    ],
+    "relationshipIds": [
+      "edge-dm2-01-02",
+      "edge-dm2-02-03",
+      "edge-dm2-03-04",
+      "edge-dm2-04-05",
+      "edge-dm2-05-06",
+      "edge-dm2-06-07",
+      "edge-dm2-07-08",
+      "edge-dm2-08-09",
+      "edge-dm2-09-10"
+    ],
+    "relationships": [
+      {
+        "relationshipId": "edge-dm2-01-02",
+        "type": "continues_as",
+        "fromTemplateStepId": "ongoing-condition",
+        "toTemplateStepId": "annual-review"
+      },
+      {
+        "relationshipId": "edge-dm2-02-03",
+        "type": "continues_as",
+        "fromTemplateStepId": "annual-review",
+        "toTemplateStepId": "laboratory-monitoring"
+      },
+      {
+        "relationshipId": "edge-dm2-03-04",
+        "type": "continues_as",
+        "fromTemplateStepId": "laboratory-monitoring",
+        "toTemplateStepId": "nurse-follow-up"
+      },
+      {
+        "relationshipId": "edge-dm2-04-05",
+        "type": "continues_as",
+        "fromTemplateStepId": "nurse-follow-up",
+        "toTemplateStepId": "laboratory-monitoring"
+      },
+      {
+        "relationshipId": "edge-dm2-05-06",
+        "type": "continues_as",
+        "fromTemplateStepId": "laboratory-monitoring",
+        "toTemplateStepId": "medication-reconciliation"
+      },
+      {
+        "relationshipId": "edge-dm2-06-07",
+        "type": "continues_as",
+        "fromTemplateStepId": "medication-reconciliation",
+        "toTemplateStepId": "care-plan-update"
+      },
+      {
+        "relationshipId": "edge-dm2-07-08",
+        "type": "continues_as",
+        "fromTemplateStepId": "care-plan-update",
+        "toTemplateStepId": "nurse-follow-up"
+      },
+      {
+        "relationshipId": "edge-dm2-08-09",
+        "type": "continues_as",
+        "fromTemplateStepId": "nurse-follow-up",
+        "toTemplateStepId": "annual-review"
+      },
+      {
+        "relationshipId": "edge-dm2-09-10",
+        "type": "continues_as",
+        "fromTemplateStepId": "annual-review",
+        "toTemplateStepId": "next-annual-check"
+      }
+    ],
+    "evidenceRelations": [
+      {
+        "relationId": "evidence-node-dm2-ongoing",
+        "subjectNodeId": "node-dm2-ongoing",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-001-baseline"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-review-2025-03",
+        "subjectNodeId": "node-dm2-review-2025-03",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-001-baseline"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-labs-2025-03",
+        "subjectNodeId": "node-dm2-labs-2025-03",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-002-lab-2025-03"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-nurse-2025-06",
+        "subjectNodeId": "node-dm2-nurse-2025-06",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-003-nurse-2025-06"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-labs-2025-10",
+        "subjectNodeId": "node-dm2-labs-2025-10",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-004-lab-2025-10"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-medication",
+        "subjectNodeId": "node-dm2-medication",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-005-medication-check",
+          "doc-dm2-006-clinician-plan"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-plan-2025-10",
+        "subjectNodeId": "node-dm2-plan-2025-10",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-006-clinician-plan"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-nurse-2026-01",
+        "subjectNodeId": "node-dm2-nurse-2026-01",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-007-lab-2026-01",
+          "doc-dm2-008-nurse-2026-01"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-review-2026-03",
+        "subjectNodeId": "node-dm2-review-2026-03",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-009-lab-2026-03",
+          "doc-dm2-010-annual-2026"
+        ]
+      },
+      {
+        "relationId": "evidence-node-dm2-next-check",
+        "subjectNodeId": "node-dm2-next-check",
+        "type": "supported_by",
+        "sourceReferences": [
+          "doc-dm2-010-annual-2026"
+        ]
+      }
+    ],
+    "nodes": [
+      {
+        "nodeId": "node-dm2-ongoing",
+        "dataOrigin": "synthetic",
+        "templateStepId": "ongoing-condition",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "condition_management",
+        "title": "Long-term diabetes follow-up",
+        "initialStatus": "proposed",
+        "workflowStatus": "active",
+        "finalStatus": "active",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": null,
+        "position": 1,
+        "connections": [],
+        "referenceRefs": [
+          "Condition/condition-syn-dm2-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-001"
+          },
+          {
+            "status": "active",
+            "eventId": "dm2-run-001"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-001-baseline"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-ongoing"
+        ],
+        "actualPeriodStatus": "Ongoing condition; no end date recorded."
+      },
+      {
+        "nodeId": "node-dm2-review-2025-03",
+        "dataOrigin": "synthetic",
+        "templateStepId": "annual-review",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "assessment",
+        "title": "Annual review in March 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-04T09:00:00+02:00",
+          "end": "2025-03-04T09:45:00+02:00"
+        },
+        "position": 2,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-dm2-baseline",
+          "CarePlan/careplan-dm2-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-001"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-001"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-001-baseline"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-review-2025-03"
+        ]
+      },
+      {
+        "nodeId": "node-dm2-labs-2025-03",
+        "dataOrigin": "synthetic",
+        "templateStepId": "laboratory-monitoring",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "Laboratory tests in March 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-03-04"
+        },
+        "position": 3,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-dm2-lab-2025-03",
+          "Observation/obs-dm2-hba1c-2025-03"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-001"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-001"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-002-lab-2025-03"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-labs-2025-03"
+        ],
+        "actualPeriodStatus": "The laboratory report records the date but not the exact testing time."
+      },
+      {
+        "nodeId": "node-dm2-nurse-2025-06",
+        "dataOrigin": "synthetic",
+        "templateStepId": "nurse-follow-up",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "follow_up",
+        "title": "Diabetes nurse follow-up in June 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-06-18T14:00:00+03:00",
+          "end": "2025-06-18T14:30:00+03:00"
+        },
+        "position": 4,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-dm2-nurse-jun"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-002"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-002"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-003-nurse-2025-06"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-nurse-2025-06"
+        ]
+      },
+      {
+        "nodeId": "node-dm2-labs-2025-10",
+        "dataOrigin": "synthetic",
+        "templateStepId": "laboratory-monitoring",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "test",
+        "title": "Laboratory tests in October 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-10-02"
+        },
+        "position": 5,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-dm2-lab-2025-10",
+          "Observation/obs-dm2-hba1c-2025-10"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-003"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-003"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-004-lab-2025-10"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-labs-2025-10"
+        ],
+        "actualPeriodStatus": "The report records the date but not the specimen collection time."
+      },
+      {
+        "nodeId": "node-dm2-medication",
+        "dataOrigin": "synthetic",
+        "templateStepId": "medication-reconciliation",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "medication_review",
+        "title": "Medication information reconciliation in October 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "reviewed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-10-02",
+          "end": "2025-10-03"
+        },
+        "actualPeriodStatus": "The nurse contact is documented on 2 October and the physician review on 3 October; the exact time of the nurse contact is not recorded.",
+        "position": 6,
+        "connections": [],
+        "referenceRefs": [
+          "MedicationRequest/medreq-dm2-metformin-001",
+          "MedicationStatement/medstmt-dm2-patient-report-2025-10",
+          "Encounter/enc-dm2-medication-review-2025-10",
+          "Encounter/enc-dm2-autumn"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-003"
+          },
+          {
+            "status": "needs_review",
+            "eventId": "dm2-run-003"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-005"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-005-medication-check",
+          "doc-dm2-006-clinician-plan"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-medication"
+        ]
+      },
+      {
+        "nodeId": "node-dm2-plan-2025-10",
+        "dataOrigin": "synthetic",
+        "templateStepId": "care-plan-update",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "care_plan",
+        "title": "Follow-up plan changed in October 2025",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2025-10-03T10:00:00+03:00",
+          "end": "2025-10-03T10:25:00+03:00"
+        },
+        "position": 7,
+        "connections": [],
+        "referenceRefs": [
+          "CarePlan/careplan-dm2-002",
+          "Encounter/enc-dm2-autumn"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-005"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-005"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-006-clinician-plan"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-plan-2025-10"
+        ]
+      },
+      {
+        "nodeId": "node-dm2-nurse-2026-01",
+        "dataOrigin": "synthetic",
+        "templateStepId": "nurse-follow-up",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "follow_up",
+        "title": "January laboratory result and nurse follow-up",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2026-01-12",
+          "end": "2026-01-13"
+        },
+        "position": 8,
+        "connections": [],
+        "referenceRefs": [
+          "Encounter/enc-dm2-lab-2026-01",
+          "Encounter/enc-dm2-nurse-jan",
+          "MedicationStatement/medstmt-dm2-patient-report-2026-01",
+          "Observation/obs-dm2-hba1c-2026-01"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-005"
+          },
+          {
+            "status": "planned",
+            "eventId": "dm2-run-005"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-006"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-007-lab-2026-01",
+          "doc-dm2-008-nurse-2026-01"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-nurse-2026-01"
+        ],
+        "actualPeriodStatus": "The laboratory result is dated 12 January and the nurse visit occurred on 13 January; the specimen time is not recorded."
+      },
+      {
+        "nodeId": "node-dm2-review-2026-03",
+        "dataOrigin": "synthetic",
+        "templateStepId": "annual-review",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "actual",
+        "nodeType": "assessment",
+        "title": "March laboratory result and annual review",
+        "initialStatus": "proposed",
+        "workflowStatus": "completed",
+        "finalStatus": "completed",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": {
+          "start": "2026-03-04",
+          "end": "2026-03-05"
+        },
+        "position": 9,
+        "connections": [],
+        "referenceRefs": [
+          "CarePlan/careplan-dm2-003",
+          "Encounter/enc-dm2-annual",
+          "Encounter/enc-dm2-lab-2026-03",
+          "Observation/obs-dm2-hba1c-2026-03"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-007"
+          },
+          {
+            "status": "completed",
+            "eventId": "dm2-run-007"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-009-lab-2026-03",
+          "doc-dm2-010-annual-2026"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-review-2026-03"
+        ],
+        "actualPeriodStatus": "The laboratory result is dated 4 March and the annual review took place on 5 March; the specimen time is not recorded."
+      },
+      {
+        "nodeId": "node-dm2-next-check",
+        "dataOrigin": "synthetic",
+        "templateStepId": "next-annual-check",
+        "pathwayId": "pathway-syn-dm2-001",
+        "nodeKind": "planned",
+        "nodeType": "follow_up",
+        "title": "Next annual review and laboratory tests",
+        "initialStatus": "proposed",
+        "workflowStatus": "planned",
+        "finalStatus": "planned",
+        "verificationStatus": "confirmed",
+        "plannedPeriod": null,
+        "actualPeriod": null,
+        "position": 10,
+        "connections": [],
+        "referenceRefs": [
+          "CarePlan/careplan-dm2-003",
+          "ServiceRequest/request-dm2-hba1c-next-001"
+        ],
+        "statusHistory": [
+          {
+            "status": "proposed",
+            "eventId": "dm2-run-007"
+          },
+          {
+            "status": "planned",
+            "eventId": "dm2-run-007"
+          }
+        ],
+        "sourceReferences": [
+          "doc-dm2-010-annual-2026"
+        ],
+        "visibilityPolicy": "project_demo_view",
+        "evidenceRelationRefs": [
+          "evidence-node-dm2-next-check"
+        ],
+        "plannedPeriodStatus": "The tests and annual review are planned for approximately one year after 5 March 2026; no specific date or time is recorded."
+      }
+    ],
+    "sourceReferences": [
+      "doc-dm2-001-baseline",
+      "doc-dm2-002-lab-2025-03",
+      "doc-dm2-003-nurse-2025-06",
+      "doc-dm2-004-lab-2025-10",
+      "doc-dm2-005-medication-check",
+      "doc-dm2-006-clinician-plan",
+      "doc-dm2-007-lab-2026-01",
+      "doc-dm2-008-nurse-2026-01",
+      "doc-dm2-009-lab-2026-03",
+      "doc-dm2-010-annual-2026"
+    ],
+    "knowledgeReferences": [
+      {
+        "knowledgeId": "knowledge-dm2-condition-fi",
+        "sourceId": "guideline-dm2-patient-fi",
+        "nodeId": "node-dm2-ongoing",
+        "url": "https://www.kaypahoito.fi/khp00066",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-follow-up-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-review-2025-03",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-labs-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-labs-2025-03",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-self-care-fi",
+        "sourceId": "guideline-dm2-patient-fi",
+        "nodeId": "node-dm2-nurse-2025-06",
+        "url": "https://www.kaypahoito.fi/khp00066",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-labs-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-labs-2025-10",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-medicines-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-medication",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-follow-up-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-plan-2025-10",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-self-care-fi",
+        "sourceId": "guideline-dm2-patient-fi",
+        "nodeId": "node-dm2-nurse-2026-01",
+        "url": "https://www.kaypahoito.fi/khp00066",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-follow-up-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-review-2026-03",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      },
+      {
+        "knowledgeId": "knowledge-dm2-follow-up-fi",
+        "sourceId": "guideline-dm2-professional-fi",
+        "nodeId": "node-dm2-next-check",
+        "url": "https://www.kaypahoito.fi/hoi50056",
+        "audience": "patient",
+        "language": "en",
+        "reviewState": "needs_review",
+        "sourceLanguage": "fi-FI",
+        "displayLanguage": "en"
+      }
+    ],
+    "patientFacingTexts": [
+      {
+        "nodeId": "node-dm2-ongoing",
+        "text": "Type 2 diabetes follow-up continues. The care plan is reviewed at scheduled visits and in light of the results.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-review-2025-03",
+        "text": "At your annual review, your health was assessed and a year of follow-up was planned.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-labs-2025-03",
+        "text": "Your laboratory results were sent to the care unit on 4 March 2025.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-nurse-2025-06",
+        "text": "At the follow-up visit, daily life and the previously agreed plan were reviewed.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-labs-2025-10",
+        "text": "Your October test results were sent to your care team for comparison with your previous annual review.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-medication",
+        "text": "Your prescription details and your report about how you take your medicine were reviewed as separate facts.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-plan-2025-10",
+        "text": "The physician arranged a diabetes nurse visit and a new HbA1c test in approximately three months.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-nurse-2026-01",
+        "text": "At your January visit, the test result and your report about how you take your medicine were reviewed.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-review-2026-03",
+        "text": "The annual review covered the year's follow-up. Long-term care continues.",
+        "language": "en",
+        "reviewState": "needs_review"
+      },
+      {
+        "nodeId": "node-dm2-next-check",
+        "text": "The next laboratory tests and annual review are planned for approximately one year later.",
+        "language": "en",
+        "reviewState": "needs_review"
+      }
+    ],
+    "savedVersions": [
+      {
+        "versionId": "pathway-syn-dm2-001-v1",
+        "version": 1,
+        "basedOnEventId": "dm2-run-001",
+        "proposedAt": "2025-03-04T11:15:00+02:00",
+        "savedAt": "2025-03-04T11:20:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v2",
+        "version": 2,
+        "basedOnEventId": "dm2-run-002",
+        "proposedAt": "2025-06-18T15:00:00+03:00",
+        "savedAt": "2025-06-18T15:05:00+03:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v3",
+        "version": 3,
+        "basedOnEventId": "dm2-run-003",
+        "proposedAt": "2025-10-02T10:00:00+03:00",
+        "savedAt": "2025-10-02T10:05:00+03:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-medication",
+            "status": "needs_review"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v4",
+        "version": 4,
+        "basedOnEventId": "dm2-run-004-duplicate",
+        "proposedAt": "2025-10-02T10:30:00+03:00",
+        "savedAt": "2025-10-02T10:35:00+03:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-medication",
+            "status": "needs_review"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v5",
+        "version": 5,
+        "basedOnEventId": "dm2-run-005",
+        "proposedAt": "2025-10-03T11:30:00+03:00",
+        "savedAt": "2025-10-03T11:35:00+03:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-medication",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-plan-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2026-01",
+            "status": "planned"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v6",
+        "version": 6,
+        "basedOnEventId": "dm2-run-006",
+        "proposedAt": "2026-01-13T14:00:00+02:00",
+        "savedAt": "2026-01-13T14:05:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-medication",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-plan-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2026-01",
+            "status": "completed"
+          }
+        ]
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v7",
+        "version": 7,
+        "basedOnEventId": "dm2-run-007",
+        "proposedAt": "2026-03-05T10:00:00+02:00",
+        "savedAt": "2026-03-05T10:05:00+02:00",
+        "status": "active",
+        "reviewState": "approved_for_demo_workflow_only",
+        "clinicalValidation": "not_performed",
+        "nodeStates": [
+          {
+            "nodeId": "node-dm2-ongoing",
+            "status": "active"
+          },
+          {
+            "nodeId": "node-dm2-review-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2025-06",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-labs-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-medication",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-plan-2025-10",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-nurse-2026-01",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-review-2026-03",
+            "status": "completed"
+          },
+          {
+            "nodeId": "node-dm2-next-check",
+            "status": "planned"
+          }
+        ]
+      }
+    ],
+    "changeHistory": [
+      {
+        "versionId": "pathway-syn-dm2-001-v1",
+        "reviewId": "review-dm2-001",
+        "eventId": "dm2-run-001"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v2",
+        "reviewId": "review-dm2-002",
+        "eventId": "dm2-run-002"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v3",
+        "reviewId": "review-dm2-003",
+        "eventId": "dm2-run-003"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v4",
+        "reviewId": "review-dm2-004",
+        "eventId": "dm2-run-004-duplicate"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v5",
+        "reviewId": "review-dm2-005",
+        "eventId": "dm2-run-005"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v6",
+        "reviewId": "review-dm2-006",
+        "eventId": "dm2-run-006"
+      },
+      {
+        "versionId": "pathway-syn-dm2-001-v7",
+        "reviewId": "review-dm2-007",
+        "eventId": "dm2-run-007"
+      }
+    ],
+    "patientFacingTextLanguage": "en"
+  },
+  "expectedDemoReviewOutcomes": [
+    {
+      "eventId": "dm2-run-001",
+      "decision": "approve_existing_condition_and_baseline_plan_for_demo",
+      "note": "The established condition and baseline monitoring plan remain distinct from the lab results.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "ongoing-condition",
+          "annual-review",
+          "laboratory-monitoring"
+        ],
+        "keepConditionEpisodeActive": true,
+        "reviewRequired": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v1",
+      "reviewedChanges": [
+        {
+          "templateStepId": "ongoing-condition",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        },
+        {
+          "templateStepId": "annual-review",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-002",
+      "decision": "approve_documented_nurse_follow_up",
+      "note": "The recorded visit supports continuing the existing plan.",
+      "expectedPathwayDelta": {
+        "createOrUpdateTemplateStepIds": [
+          "nurse-follow-up"
+        ],
+        "keepConditionEpisodeActive": true,
+        "reviewRequired": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v2",
+      "reviewedChanges": [
+        {
+          "templateStepId": "nurse-follow-up",
+          "result": "approve_documented_nurse_follow_up"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-003",
+      "decision": "flag_medication_information_conflict_for_review",
+      "note": "Keep the active prescription and patient-reported pause as separate facts until review.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "laboratory-monitoring"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "medication-reconciliation"
+        ],
+        "conflictReviewRequired": true,
+        "doNotChangeMedicationAutomatically": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v3",
+      "reviewedChanges": [
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "flag_medication_information_conflict_for_review"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "flag_medication_information_conflict_for_review"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-004-duplicate",
+      "decision": "ignore_duplicate_source_content",
+      "note": "The repeated laboratory import has the same source content and must not create another result or node.",
+      "expectedPathwayDelta": {
+        "noOp": true,
+        "noDuplicateObservation": true,
+        "noDuplicatePathwayNode": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v4",
+      "reviewedChanges": []
+    },
+    {
+      "eventId": "dm2-run-005",
+      "decision": "approve_clinician_recorded_reconciliation_and_follow_up_change",
+      "note": "The physician documents no new prescription and a shorter follow-up interval.",
+      "expectedPathwayDelta": {
+        "updateTemplateStepIds": [
+          "medication-reconciliation"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "care-plan-update",
+          "nurse-follow-up",
+          "laboratory-monitoring"
+        ],
+        "decisionSource": "clinician_record",
+        "keepMedicationOrderUnchanged": true,
+        "reviewRequired": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v5",
+      "reviewedChanges": [
+        {
+          "templateStepId": "care-plan-update",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "nurse-follow-up",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-006",
+      "decision": "approve_follow_up_and_keep_patient_reported_use_unverified",
+      "note": "The medication use remains a patient report; no dispensing record is present.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "nurse-follow-up",
+          "laboratory-monitoring"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "medication-reconciliation"
+        ],
+        "verificationState": "patient_reported",
+        "keepConditionEpisodeActive": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v6",
+      "reviewedChanges": [
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "approve_follow_up_and_keep_patient_reported_use_unverified"
+        }
+      ]
+    },
+    {
+      "eventId": "dm2-run-007",
+      "decision": "approve_12_month_review_and_continue_long_term_pathway",
+      "note": "The annual contact documents ongoing care and a next review; it does not close the chronic condition pathway.",
+      "expectedPathwayDelta": {
+        "markCompletedTemplateStepIds": [
+          "annual-review",
+          "laboratory-monitoring"
+        ],
+        "createOrUpdateTemplateStepIds": [
+          "next-annual-check"
+        ],
+        "pathwayStatus": "active",
+        "closureReason": null,
+        "reviewRequired": true
+      },
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v7",
+      "reviewedChanges": [
+        {
+          "templateStepId": "next-annual-check",
+          "result": "approve_12_month_review_and_continue_long_term_pathway"
+        }
+      ]
+    }
+  ],
+  "demoReviewOutcomesAreNotClinicalValidation": true,
+  "workflowReviewTrail": [
+    {
+      "reviewId": "review-dm2-001",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-03-04T11:20:00+02:00",
+      "eventId": "dm2-run-001",
+      "decision": "approve_existing_condition_and_baseline_plan_for_demo",
+      "reviewedChanges": [
+        {
+          "templateStepId": "ongoing-condition",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        },
+        {
+          "templateStepId": "annual-review",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "approve_existing_condition_and_baseline_plan_for_demo"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v1",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-002",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-06-18T15:05:00+03:00",
+      "eventId": "dm2-run-002",
+      "decision": "approve_documented_nurse_follow_up",
+      "reviewedChanges": [
+        {
+          "templateStepId": "nurse-follow-up",
+          "result": "approve_documented_nurse_follow_up"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v2",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-003",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-10-02T10:05:00+03:00",
+      "eventId": "dm2-run-003",
+      "decision": "flag_medication_information_conflict_for_review",
+      "reviewedChanges": [
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "flag_medication_information_conflict_for_review"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "flag_medication_information_conflict_for_review"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v3",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-004",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-10-02T10:35:00+03:00",
+      "eventId": "dm2-run-004-duplicate",
+      "decision": "ignore_duplicate_source_content",
+      "reviewedChanges": [],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v4",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-005",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2025-10-03T11:35:00+03:00",
+      "eventId": "dm2-run-005",
+      "decision": "approve_clinician_recorded_reconciliation_and_follow_up_change",
+      "reviewedChanges": [
+        {
+          "templateStepId": "care-plan-update",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "nurse-follow-up",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "laboratory-monitoring",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        },
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "approve_clinician_recorded_reconciliation_and_follow_up_change"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v5",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-006",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2026-01-13T14:05:00+02:00",
+      "eventId": "dm2-run-006",
+      "decision": "approve_follow_up_and_keep_patient_reported_use_unverified",
+      "reviewedChanges": [
+        {
+          "templateStepId": "medication-reconciliation",
+          "result": "approve_follow_up_and_keep_patient_reported_use_unverified"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v6",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    },
+    {
+      "reviewId": "review-dm2-007",
+      "dataOrigin": "synthetic",
+      "reviewerRole": "Simulated demo workflow",
+      "reviewedAt": "2026-03-05T10:05:00+02:00",
+      "eventId": "dm2-run-007",
+      "decision": "approve_12_month_review_and_continue_long_term_pathway",
+      "reviewedChanges": [
+        {
+          "templateStepId": "next-annual-check",
+          "result": "approve_12_month_review_and_continue_long_term_pathway"
+        }
+      ],
+      "resultingPathwayVersionId": "pathway-syn-dm2-001-v7",
+      "clinicalValidation": "not_performed",
+      "reviewActorType": "simulated_demo_workflow"
+    }
+  ],
+  "knownDataQualityIssues": [
+    {
+      "issueId": "dq-dm2-diagnosis-code-001",
+      "type": "coding_unverified",
+      "affectedRecordId": "condition-syn-dm2-001",
+      "status": "open",
+      "resolutionRequired": "Verify the Finnish diagnosis coding system, code and display against the current authoritative source."
+    },
+    {
+      "issueId": "dq-dm2-lab-codes-001",
+      "type": "terminology_and_reference_ranges_unverified",
+      "affectedRecordId": "obs-dm2-hba1c-2025-03",
+      "status": "open",
+      "resolutionRequired": "The synthetic laboratory names and units are plausible, but no named laboratory, local code set or reference intervals are selected."
+    },
+    {
+      "issueId": "dq-dm2-medication-product-001",
+      "type": "medication_detail_incomplete",
+      "affectedRecordId": "medreq-dm2-metformin-001",
+      "status": "open",
+      "resolutionRequired": "The source bundle does not identify the exact dispensed product, strength, dose or pharmacy supply history."
+    },
+    {
+      "issueId": "dq-dm2-patient-reported-use-001",
+      "type": "patient_report_not_independently_verified",
+      "affectedRecordId": "medstmt-dm2-patient-report-2026-01",
+      "status": "open",
+      "resolutionRequired": "Medication use is based on the patient's statement; no dispensing or administration data are included."
+    },
+    {
+      "issueId": "dq-dm2-clinical-review-001",
+      "type": "clinical_review_pending",
+      "affectedRecordId": "pathway-syn-dm2-001",
+      "status": "open",
+      "resolutionRequired": "No qualified clinician has reviewed the synthetic case for patient-specific clinical plausibility."
+    }
+  ],
+  "replayTests": [
+    {
+      "testId": "replay-dm2-duplicate-import-001",
+      "eventId": "dm2-run-004-duplicate",
+      "expected": "Do not create a second observation or pathway node when the same source content is imported again."
+    },
+    {
+      "testId": "replay-dm2-medication-conflict-001",
+      "eventId": "dm2-run-003",
+      "resolutionEventId": "dm2-run-005",
+      "expected": "Keep the active prescription separate from the patient-reported pause until the clinician-recorded reconciliation is reviewed."
+    },
+    {
+      "testId": "replay-dm2-plan-update-001",
+      "eventId": "dm2-run-005",
+      "expected": "Shorten follow-up only because the clinician record explicitly changes the plan; keep the condition episode active."
+    }
+  ],
+  "clinicalSources": [
+    {
+      "sourceId": "guideline-dm2-professional-fi",
+      "title": "Type 2 diabetes: Current Care Guideline",
+      "displayLanguage": "en",
+      "publisherDisplay": "Finnish Medical Society Duodecim and the Finnish Diabetes Association",
+      "publisher": "Suomalainen Lääkäriseura Duodecim ja Suomen Diabetesliitto",
+      "url": "https://www.kaypahoito.fi/hoi50056",
+      "language": "fi-FI",
+      "publishedAt": "2024-03-18",
+      "status": "valid_at_access",
+      "use": [
+        "general follow-up context",
+        "individualized care planning",
+        "monitoring context"
+      ],
+      "notes": "Professional recommendation published 18 March 2024 and marked valid on the source page when checked. Used for general structure of long-term follow-up only; it does not determine this patient's medication or care decisions.",
+      "accessedAt": "2026-10-31"
+    },
+    {
+      "sourceId": "guideline-dm2-patient-fi",
+      "title": "Type 2 diabetes: Patient version",
+      "displayLanguage": "en",
+      "publisherDisplay": "Current Care Guidelines (Käypä hoito); Finnish Medical Society Duodecim",
+      "publisher": "Käypä hoito / Suomalainen Lääkäriseura Duodecim",
+      "url": "https://www.kaypahoito.fi/khp00066",
+      "language": "fi-FI",
+      "publishedAt": "2024-08-12",
+      "status": "patient_information",
+      "use": [
+        "patient-facing explanations",
+        "daily life and follow-up topics"
+      ],
+      "notes": "Patient version published 12 August 2024 and linked from the professional recommendation. Its English summary is used for general patient-facing concepts, not for patient-specific clinical decisions.",
+      "accessedAt": "2026-10-31"
+    }
+  ],
+  "reviewChecklist": {
+    "schemaStructure": "checked_by_fixture_validator",
+    "sourceHashes": "checked_by_fixture_validator",
+    "sourceQuotes": "checked_by_fixture_validator",
+    "internalReferences": "checked_by_fixture_validator",
+    "chronology": "drafted_for_internal_consistency",
+    "diagnosisCoding": "pending_authoritative_verification",
+    "laboratoryCodingAndRanges": "pending",
+    "medicationProductAndPatientSpecificSuitability": "pending",
+    "clinicalPlausibility": "pending_qualified_review",
+    "fhirConformance": "not_claimed_or_validated",
+    "demoReviewWorkflow": "simulated_only"
+  }
+}

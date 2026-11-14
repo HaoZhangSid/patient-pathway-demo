@@ -1,0 +1,569 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-mri-completed",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-mri-completed"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-07T14:00:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-inpatient-2025-10-05-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "in-progress",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "IMP",
+          "display": "Inpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital surgical ward"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-935936370c1fb03a0a248a994885899ddc6e70920613a2e2",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Encounter/enc-inpatient-2025-10-05-08"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-027-iv-antibiotic-order"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-034-mri-device-completion",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-034"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "MRI diabetes-device and nursing handover chart"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-07T13:50:00+03:00",
+        "description": "Fictional regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IE1SSSBkaWFiZXRlcy1kZXZpY2UgYW5kIG51cnNpbmcgaGFuZG92ZXIgY2hhcnQuCk1SSSBlcXVpcG1lbnQgYW5kIGluc3VsaW4gZGVsaXZlcnk6IFRoZSBNUkkgc2FmZXR5IHF1ZXN0aW9ubmFpcmUgd2FzIGNvbXBsZXRlZC4gVGhlIERleGNvbSBHNiBzZXNzaW9uIHdhcyBzdG9wcGVkIGFuZCB0aGUgc2Vuc29yIGFuZCB0cmFuc21pdHRlciByZW1vdmVkIGJlZm9yZSBlbnRyeTsgdGhlIHB1bXAsIHJlY2VpdmVyIGFuZCBwaG9uZSByZW1haW5lZCBvdXRzaWRlIHRoZSBNUkkgcm9vbS4gQ2FwaWxsYXJ5IGdsdWNvc2Ugd2FzIDguOCBtbW9sL0wgYXQgMTA6NTUuIFRoZSBwdW1wIHdhcyBzdXNwZW5kZWQgYXQgMTE6MDAsIHRoZSBmb290IE1SSSByYW4gZnJvbSAxMTowNSB0byAxMTozNSwgYW5kIHRoZSBudXJzZSByZWNvbm5lY3RlZCBhbmQgY2hlY2tlZCB0aGUgcHVtcCBhdCAxMTo0MC4gQ2FwaWxsYXJ5IGdsdWNvc2Ugd2FzIDkuMCBtbW9sL0wgYXQgcmVjb25uZWN0aW9uLiBUaGUgcGxhbm5lZCBzdXNwZW5zaW9uIGxhc3RlZCA0MCBtaW51dGVzOyBubyBpbmplY3RlZCByZXBsYWNlbWVudCBiYXNhbCBvciBjb3JyZWN0aW9uIGJvbHVzIHdhcyBhZG1pbmlzdGVyZWQuIFRoZSBlc3RhYmxpc2hlZCAwLjgwLXVuaXQvaG91ciBiYXNhbCByZXN1bWVkIHVudGlsIG5vb24sIGZvbGxvd2VkIGJ5IHRoZSB1c3VhbCAwLjc1LXVuaXQvaG91ciBub29uIHJhdGUuClBvc3QtTVJJIHNlbnNvciBhbmQgZ2x1Y29zZSBoYW5kb3ZlcjogVGhlIG51cnNlIGluc2VydGVkIGEgbmV3IERleGNvbSBHNiBzZW5zb3IgYXQgMTE6NDU7IGl0cyB0d28taG91ciB3YXJtdXAgY29tcGxldGVkIGF0IDEzOjQ1LiBNZWFzdXJlZCBjYXBpbGxhcnkgZ2x1Y29zZSB3YXMgOS4xIG1tb2wvTCBiZWZvcmUgdGhlIHVzdWFsIDEyOjAwIG1lYWwgYW5kIDkuMCBtbW9sL0wgYXQgMTI6NDAsIG9uZSBob3VyIGFmdGVyIHJlY29ubmVjdGlvbi4gQ2FwaWxsYXJ5IG1lYXN1cmVtZW50cyBndWlkZWQgY2FyZSBkdXJpbmcgdGhlIHNlbnNvciBnYXA7IG5vIHNlbnNvciB2YWx1ZSB3YXMgdXNlZCBmb3IgYW4gaW5zdWxpbiBkZWNpc2lvbiBkdXJpbmcgd2FybXVwLiBUaGUgcGF0aWVudCB3YXMgd2VsbCwgdGhlIHB1bXAgd2FzIGZ1bmN0aW9uaW5nLCB0aGUgd2FyZCBudXJzZSBhY2NlcHRlZCB0aGUgaGFuZG92ZXIgYW5kIHRoZSB1c3VhbCBtZWFsIHBsYW4gY29udGludWVkLiBUaGUgcmFkaW9sb2dpc3QncyBkaWFnbm9zdGljIHJlcG9ydCB3YXMgc3RpbGwgcGVuZGluZyB3aGVuIHRoaXMgbnVyc2luZyBjaGFydCB3YXMgc2lnbmVkLg==",
+              "title": "MRI diabetes-device and nursing handover chart",
+              "creation": "2025-10-07T13:50:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-inpatient-2025-10-05-08"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Radiographer and ward nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-booking",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "Left-foot MRI is booked for 7 October at 11:00 in the hospital radiology MRI unit, ground-floor reception R. Ward staff will arrange wheelchair transfer at 10:40 and arrival at 10:50; the patient is not to walk on the wound to reach imaging. This is a non-contrast foot study with no sedation and no additional fasting order. The radiographer will complete the standard metal and implant safety questionnaire before entry; report any implant or metal exposure to the radiographer.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-94c7072e6cdc83ec75f2303f5dd7c831aa68a8e84b42e1e1",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-booking"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-034-mri-device-completion"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-devices",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "The diabetes physician and radiographer agreed a planned pump suspension from 11:00 to 11:40, under one hour, for this short scan. The manual insulin pump must be disconnected and kept outside the MRI room; no claim of MRI compatibility is made. Stop the Dexcom G6 sensor session and remove its sensor and transmitter before entering; the receiver and phone remain outside. The ward nurse checks capillary glucose before disconnection and immediately after reconnection, supervises pump checks and resumes the established basal without a correction unless separately prescribed. If scanning is delayed, the patient is unwell, glucose is outside the agreed range, or the off-pump period may exceed one hour, stop the short-pause plan and obtain a replacement-insulin order from the diabetes physician before proceeding.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-cba54103436b2aedaba0b9f25d2331d558dce4d6fdbed0b4",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-devices"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-034-mri-device-completion"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-033-sensor",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "After MRI the nurse will insert a new Dexcom G6 sensor and start its two-hour warmup. Use measured capillary glucose for treatment throughout sensor absence and warmup; check again one hour after reconnection. The diabetes physician remains responsible for changes to insulin, the radiographer for MRI screening and device exclusion, and the ward nurse for disconnection, reconnection and the written handover.",
+        "created": "2025-10-06T16:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ae1113cba5c373f7c95f080d911793811c0887371e4125b5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-033-sensor"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-033-mri-appointment-device-plan"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-034-mri-device-completion"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-034-device-completion",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectivePeriod": {
+          "start": "2025-10-07T10:55:00+03:00",
+          "end": "2025-10-07T11:40:00+03:00"
+        },
+        "valueString": "The MRI safety questionnaire was completed. The Dexcom G6 session was stopped and the sensor and transmitter removed before entry; the pump, receiver and phone remained outside the MRI room. Capillary glucose was 8.8 mmol/L at 10:55. The pump was suspended at 11:00, the foot MRI ran from 11:05 to 11:35, and the nurse reconnected and checked the pump at 11:40. Capillary glucose was 9.0 mmol/L at reconnection. The planned suspension lasted 40 minutes; no injected replacement basal or correction bolus was administered. The established 0.80-unit/hour basal resumed until noon, followed by the usual 0.75-unit/hour noon rate.",
+        "code": {
+          "text": "MRI equipment and insulin delivery"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-e6f12eb030f33aefe9dbcff2ffc313f0354db4c7cae2b43b",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-034-device-completion"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-034-mri-device-completion"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-034-handover",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-07T13:50:00+03:00",
+        "valueString": "The nurse inserted a new Dexcom G6 sensor at 11:45; its two-hour warmup completed at 13:45. Measured capillary glucose was 9.1 mmol/L before the usual 12:00 meal and 9.0 mmol/L at 12:40, one hour after reconnection. Capillary measurements guided care during the sensor gap; no sensor value was used for an insulin decision during warmup. The patient was well, the pump was functioning, the ward nurse accepted the handover and the usual meal plan continued. The radiologist's diagnostic report was still pending when this nursing chart was signed.",
+        "code": {
+          "text": "Post-MRI sensor and glucose handover"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-inpatient-2025-10-05-08"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-b532ec9ad49f0a63824606e55f849e01dfb11fd15e3dcfa9",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-034-handover"
+          }
+        ],
+        "recorded": "2025-10-07T14:00:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-034-mri-device-completion"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

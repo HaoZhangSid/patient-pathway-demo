@@ -1,0 +1,287 @@
+{
+  "catalogId": "fi-pathway-knowledge",
+  "version": "0.2.0",
+  "status": "maintained_original_publisher_link_catalog",
+  "maintainedIn": "data/knowledge/catalog-v0.2.json",
+  "createdAt": "2026-11-09",
+  "policy": {
+    "runtimeMedicalTextGeneration": "prohibited",
+    "sameEntryVersionForAllPatients": true,
+    "newSourceRevisionRequiresNewReview": true,
+    "originalSourceLanguageMustBeShown": true,
+    "caseSpecificMedicationOrPreparation": "Only from the patient source record; these entries must not create orders or dosing instructions.",
+    "englishTranslations": "No AI-translated medical paragraphs are published. English display titles identify links; linked articles remain in their original language.",
+    "releaseLimit": "This prototype publishes fixed original-publisher links with English labels and accurate original-language metadata. Locally hosted or translated English medical articles are not part of this content mode. Their absence does not prevent source-link routing from being accepted. Any future full-text or translation mode needs its own content review.",
+    "contentAcceptance": "Check source identity, topic match, original language, link target, version digest and the selected fixed entry. Never generate or translate medical paragraphs during pathway generation."
+  },
+  "sources": [
+    {
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "title": "Influenza",
+      "publisherDisplay": "Duodecim Health Library",
+      "url": "https://www.terveyskirjasto.fi/dlk00570",
+      "sourceLanguage": "fi-FI",
+      "audience": "patient",
+      "publisherRevisionDate": "2026-10-07",
+      "revisionStatus": "date_confirmed_on_source",
+      "retrievedAt": "2026-11-09",
+      "httpStatusAtReview": 200,
+      "articleTextSha256": "d25ad96758486a1586e6530bfc59f325c57b6d164cd6af7a8a484bd9049eff90",
+      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
+      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
+    },
+    {
+      "sourceId": "source-flu-thl-professional-fi",
+      "title": "Influenza: laboratory testing",
+      "publisherDisplay": "Finnish Institute for Health and Welfare",
+      "url": "https://thl.fi/ohjeita-ammattilaisille/influenssarokote/influenssa",
+      "sourceLanguage": "fi-FI",
+      "audience": "professional",
+      "publisherRevisionDate": null,
+      "revisionStatus": "not_established",
+      "retrievedAt": "2026-11-09",
+      "httpStatusAtReview": 200,
+      "articleTextSha256": "a35a87ae4d4961f8414d4c81f3e7a5fce2fd6a89ee223823cbf182681523634f",
+      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
+      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
+    },
+    {
+      "sourceId": "source-t1d-patient-fi",
+      "title": "Insulin-deficiency diabetes",
+      "publisherDisplay": "Finnish Medical Society Duodecim",
+      "url": "https://www.kaypahoito.fi/khp00125",
+      "sourceLanguage": "fi-FI",
+      "audience": "patient",
+      "publisherRevisionDate": "2026-09-28",
+      "revisionStatus": "date_confirmed_on_source",
+      "retrievedAt": "2026-11-09",
+      "httpStatusAtReview": 200,
+      "articleTextSha256": "cc106b982a7253fdec98942ad3277e4f9a51f0c3521873772546407ebd06b163",
+      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
+      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
+    },
+    {
+      "sourceId": "source-diabetic-foot-patient-fi",
+      "title": "Diabetes-related foot problems",
+      "publisherDisplay": "Finnish Medical Society Duodecim",
+      "url": "https://www.kaypahoito.fi/khp00087",
+      "sourceLanguage": "fi-FI",
+      "audience": "patient",
+      "publisherRevisionDate": "2021-07-27",
+      "revisionStatus": "date_confirmed_on_source",
+      "retrievedAt": "2026-11-09",
+      "httpStatusAtReview": 200,
+      "articleTextSha256": "747f9f76d0cc56d426af3279eab3b95aace60b2c1321a9e01b9a30b1d6e68f6d",
+      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
+      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
+    }
+  ],
+  "entries": [
+    {
+      "knowledgeId": "knowledge-flu-symptoms-fi",
+      "version": "0.1.0",
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "displayTitle": "About influenza",
+      "displayLanguage": "en",
+      "sourceTopic": "Recognition and symptoms",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "trackIds": [
+          "respiratory"
+        ],
+        "requiresContext": {
+          "current_flu": true
+        },
+        "genericEvent": true,
+        "priority": 50
+      }
+    },
+    {
+      "knowledgeId": "knowledge-flu-testing-fi",
+      "version": "0.1.0",
+      "sourceId": "source-flu-thl-professional-fi",
+      "displayTitle": "About influenza testing",
+      "displayLanguage": "en",
+      "sourceTopic": "Laboratory confirmation",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "trackIds": [
+          "respiratory"
+        ],
+        "requiresContext": {
+          "current_flu": true
+        },
+        "genericEvent": true,
+        "priority": 10,
+        "activityTypes": [
+          "test"
+        ]
+      }
+    },
+    {
+      "knowledgeId": "knowledge-flu-treatment-fi",
+      "version": "0.1.0",
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "displayTitle": "About influenza care",
+      "displayLanguage": "en",
+      "sourceTopic": "General treatment information",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "priority": 30,
+        "anyOf": [
+          {
+            "trackIds": [
+              "respiratory"
+            ],
+            "requiresContext": {
+              "current_flu": true
+            },
+            "genericEvent": true,
+            "activityTypes": [
+              "medication",
+              "procedure"
+            ]
+          },
+          {
+            "trackIds": [
+              "respiratory"
+            ],
+            "requiresContext": {
+              "current_flu": true
+            },
+            "genericEvent": true,
+            "phases": [
+              "treatment"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "knowledgeId": "knowledge-flu-warning-fi",
+      "version": "0.1.0",
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "displayTitle": "When to contact care services",
+      "displayLanguage": "en",
+      "sourceTopic": "When to seek care and complications",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "trackIds": [
+          "respiratory"
+        ],
+        "requiresContext": {
+          "current_flu": true
+        },
+        "genericEvent": true,
+        "priority": 40,
+        "factTypes": [
+          "instruction"
+        ],
+        "patientAction": true
+      }
+    },
+    {
+      "knowledgeId": "knowledge-flu-recovery-fi",
+      "version": "0.1.0",
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "displayTitle": "About recovery from influenza",
+      "displayLanguage": "en",
+      "sourceTopic": "Recovery",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "trackIds": [
+          "respiratory"
+        ],
+        "requiresContext": {
+          "current_flu": true
+        },
+        "genericEvent": true,
+        "priority": 20,
+        "phases": [
+          "recovery"
+        ]
+      }
+    },
+    {
+      "knowledgeId": "knowledge-t1d-patient",
+      "version": "0.1.0",
+      "sourceId": "source-t1d-patient-fi",
+      "displayTitle": "About type 1 and insulin-deficiency diabetes",
+      "displayLanguage": "en",
+      "sourceTopic": "Condition information",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "priority": 10,
+        "trackIds": [
+          "diabetes"
+        ],
+        "requiresContext": {
+          "known_diabetes": true
+        },
+        "genericEvent": true
+      }
+    },
+    {
+      "knowledgeId": "knowledge-diabetic-foot-patient",
+      "version": "0.1.0",
+      "sourceId": "source-diabetic-foot-patient-fi",
+      "displayTitle": "About diabetes-related foot problems",
+      "displayLanguage": "en",
+      "sourceTopic": "Foot care, wounds and treatment",
+      "contentMode": "original_publisher_link",
+      "publicationState": "verified_source_link_only",
+      "reviewState": "source_identity_and_topic_checked_by_AI",
+      "englishMedicalContentStatus": "not_available_in_this_catalog",
+      "patientSpecificAdvice": false,
+      "matching": {
+        "priority": 10,
+        "trackIds": [
+          "foot"
+        ],
+        "requiresContext": {
+          "known_diabetes": true
+        },
+        "genericEvent": true
+      }
+    }
+  ],
+  "changeLog": [
+    {
+      "version": "0.1.0",
+      "date": "2026-11-09",
+      "change": "Established fixed source IDs, entry versions, original-language links and article revision digests. Selected the actual Duodecim patient articles rather than a professional guideline section."
+    }
+  ],
+  "changeHistory": [
+    {
+      "version": "0.2.0",
+      "date": "2026-11-09",
+      "change": "Clarify that the selected product mode is fixed publisher links. An unimplemented English full-text mode is a separate feature, not a missing source-link deliverable. Source articles and entry versions are unchanged."
+    }
+  ],
+  "matchingVersion": "1.0.0"
+}

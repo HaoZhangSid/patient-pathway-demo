@@ -1,0 +1,956 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-006",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-006"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T10:15:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-health-centre-2025-10-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Sunday urgent primary-care clinic"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05T10:05:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-north-health-centre-urgent-primary-care-clinic-m",
+              "display": "North Health Centre urgent primary-care clinic, main entrance A, ground-floor urgent reception U"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-north-health-centre-urgent-primary-care-clinic-m",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "North Health Centre urgent primary-care clinic, main entrance A, ground-floor urgent reception U",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-005-health-centre",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-005"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Urgent health-centre physician note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T10:05:00+03:00",
+        "description": "Finnish public Sunday urgent primary-care clinic",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFVyZ2VudCBoZWFsdGgtY2VudHJlIHBoeXNpY2lhbiBub3RlLgpFeGFtaW5hdGlvbjogQSBwbGFudGFyIHVsY2VyIGJlbmVhdGggdGhlIGxlZnQgZmlyc3QgbWV0YXRhcnNhbCBoZWFkIG1lYXN1cmVkIDEuNiBieSAxLjIgY2VudGltZXRyZXMuCkV4YW1pbmF0aW9uOiBUaGUgdWxjZXIgZXh0ZW5kZWQgdGhyb3VnaCB0aGUgZGVybWlzIGludG8gc3ViY3V0YW5lb3VzIHRpc3N1ZTsgYm9uZSBhbmQgdGVuZG9uIHdlcmUgbm90IHZpc2libGUgb24gZXhhbWluYXRpb24uCkV4YW1pbmF0aW9uOiBQdXJ1bGVudCBkcmFpbmFnZSwgd2FybXRoIGFuZCBlcnl0aGVtYSBleHRlbmRpbmcgdGhyZWUgY2VudGltZXRyZXMgYmV5b25kIHRoZSB1bGNlciBlZGdlIHdlcmUgcmVjb3JkZWQuCkV4YW1pbmF0aW9uOiBQcm90ZWN0aXZlIHNlbnNhdGlvbiB3YXMgcmVkdWNlZCBvbiBtb25vZmlsYW1lbnQgdGVzdGluZzsgcGVkYWwgcHVsc2VzIHdlcmUgcGFscGFibGUgYW5kIHRoZSBmb290IHdhcyB3YXJtLgpFeGFtaW5hdGlvbjogTm8gZHJ5IGJsYWNrIHRpc3N1ZSB3YXMgc2VlbiBpbiB0aGUgd291bmQuCkFzc2Vzc21lbnQgYW5kIHBsYW46IFRoZSBwaHlzaWNpYW4gZG9jdW1lbnRlZCBhIG1vZGVyYXRlIGRpYWJldGljLWZvb3QgaW5mZWN0aW9uIGFuZCByZWZlcnJlZCB0aGUgcGF0aWVudCB1cmdlbnRseSB0byBob3NwaXRhbCBmb3Igc2FtZS1kYXkgc3BlY2lhbGlzdCBhc3Nlc3NtZW50LgpTZXJ2aWNlIHNldHRpbmc6IFRoZSBwaHlzaWNpYW4gYXNzZXNzZWQgdGhlIHBhdGllbnQgaW4gdGhlIFN1bmRheSB1cmdlbnQgcHJpbWFyeS1jYXJlIGNsaW5pYzsgdGhpcyByZWNvcmQgZG9lcyBub3QgcmVwcmVzZW50IG9yZGluYXJ5IHdlZWtkYXktb25seSBoZWFsdGgtY2VudHJlIG9wZW5pbmcgaG91cnMuClJlZmVycmFsIGRlc3RpbmF0aW9uOiBUaGUgcmVmZXJyYWwgd2FzIGFjY2VwdGVkIGZvciBzYW1lLWRheSBhc3Nlc3NtZW50IGF0IFJlZ2lvbmFsIFB1YmxpYyBIb3NwaXRhbCwgZW1lcmdlbmN5IGVudHJhbmNlIEUsIGdyb3VuZC1mbG9vciBlbWVyZ2VuY3kgcmVjZXB0aW9uLiBUaGUgbnVyc2UgZ2F2ZSB0aGUgcGF0aWVudCB0aGUgZW1lcmdlbmN5LWVudHJhbmNlIGRpcmVjdGlvbnMgYW5kIHRvbGQgaGVyIHRvIGNoZWNrIGluIG9uIGFycml2YWwgd2l0aG91dCB3YWl0aW5nIGZvciBhIHJvdXRpbmUgb3V0cGF0aWVudCBhcHBvaW50bWVudDsgdHJpYWdlIHdvdWxkIGRldGVybWluZSB0aGUgYXNzZXNzbWVudCBvcmRlci4KVHJhbnNmZXIgYXJyYW5nZW1lbnQ6IEFmdGVyIHRoZSBwaHlzaWNpYW4gY29uZmlybWVkIHRoYXQgYXNzaXN0ZWQgcHJpdmF0ZSB0cmFuc3BvcnQgd2FzIHN1aXRhYmxlLCB0aGUgc3BvdXNlIGFncmVlZCB0byBkcml2ZSB0aGUgcGF0aWVudCBkaXJlY3RseSB0byB0aGUgcmVjZWl2aW5nIGVtZXJnZW5jeSBkZXBhcnRtZW50LiBUaGUgcmVmZXJyYWwgYW5kIGN1cnJlbnQgbWVkaWNhdGlvbiBpbmZvcm1hdGlvbiB3ZXJlIHNlbnQgYWhlYWQu",
+              "title": "Urgent health-centre physician note",
+              "creation": "2025-10-05T10:05:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-health-centre-2025-10-05"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "General practitioner"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-004-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "order",
+        "authoredOn": "2025-10-05T09:15:00+03:00",
+        "code": {
+          "text": "The triage nurse arranged a same-day health-centre assessment because the wound was on a person with diabetes."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        },
+        "requester": {
+          "display": "Registered nurse documenting patient report"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-f6a11d94d56a59607b832bb2ad2b251363807bd50a703a62",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-004-04"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-005-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T10:05:00+03:00",
+        "valueString": "A plantar ulcer beneath the left first metatarsal head measured 1.6 by 1.2 centimetres.",
+        "code": {
+          "text": "A plantar ulcer beneath the left first metatarsal head measured 1.6 by 1.2 centimetres."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a4144441e1ff6fd09b79c83fa98352e5ef652e89228ba44a",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-005-01"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-005-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T10:05:00+03:00",
+        "valueString": "The ulcer extended through the dermis into subcutaneous tissue; bone and tendon were not visible on examination.",
+        "code": {
+          "text": "The ulcer extended through the dermis into subcutaneous tissue; bone and tendon were not visible on examination."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-501ba23ab39f9fb2bb96c2a33c522c406a905cec49ea6a2d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-005-02"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-005-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T10:05:00+03:00",
+        "valueString": "Purulent drainage, warmth and erythema extending three centimetres beyond the ulcer edge were recorded.",
+        "code": {
+          "text": "Purulent drainage, warmth and erythema extending three centimetres beyond the ulcer edge were recorded."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-2a8c5d08ea43f8e55a209b3b23ad9949e61c9b742bca5417",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-005-03"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-005-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T10:05:00+03:00",
+        "valueString": "Protective sensation was reduced on monofilament testing; pedal pulses were palpable and the foot was warm.",
+        "code": {
+          "text": "Protective sensation was reduced on monofilament testing; pedal pulses were palpable and the foot was warm."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a16c316bbaaa038324d31b83adfb58ed498b2ad9dbe5e991",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-005-04"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-005-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T10:05:00+03:00",
+        "valueString": "No dry black tissue was seen in the wound.",
+        "code": {
+          "text": "No dry black tissue was seen in the wound."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-3879b47687729455815f293355bc266498cd20c4df72dd54",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-005-05"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-foot-infection",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-10-05T10:05:00+03:00",
+        "code": {
+          "text": "Left plantar infected ulcer; moderate diabetic-foot infection"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-9ce3b2cfd79e8310794c2b18e05fe81159645c15764122fe",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-foot-infection"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-005-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T10:05:00+03:00",
+        "payload": [
+          {
+            "contentString": "The physician assessed the patient in the Sunday urgent primary-care clinic; this record does not represent ordinary weekday-only health-centre opening hours."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        },
+        "sender": {
+          "display": "General practitioner"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-04eac9e7c7b4c5e3d72eebf987c9837d61d0bb1a61ef0667",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-005-logistics-01"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-005-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T10:05:00+03:00",
+        "payload": [
+          {
+            "contentString": "The referral was accepted for same-day assessment at Regional Public Hospital, emergency entrance E, ground-floor emergency reception. The nurse gave the patient the emergency-entrance directions and told her to check in on arrival without waiting for a routine outpatient appointment; triage would determine the assessment order."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        },
+        "sender": {
+          "display": "General practitioner"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c36a5a13eb6dc1cb016900a2721125d13c661973263130bc",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-005-logistics-02"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-005-logistics-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T10:05:00+03:00",
+        "payload": [
+          {
+            "contentString": "After the physician confirmed that assisted private transport was suitable, the spouse agreed to drive the patient directly to the receiving emergency department. The referral and current medication information were sent ahead."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-health-centre-2025-10-05"
+        },
+        "sender": {
+          "display": "General practitioner"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-99137197460a565d7d78759937aaa102ed83e1c83d689be3",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-005-logistics-03"
+          }
+        ],
+        "recorded": "2025-10-05T10:15:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-005-health-centre"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

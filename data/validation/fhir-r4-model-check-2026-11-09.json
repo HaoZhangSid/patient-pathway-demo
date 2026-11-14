@@ -1,0 +1,774 @@
+{
+  "reportVersion": "1.0",
+  "checkedAt": "2026-11-09T18:08:23.494934+00:00",
+  "validator": {
+    "kind": "FHIR R4 Python resource-model parsing",
+    "package": "fhir.resources",
+    "packageVersion": "6.1.0",
+    "fhirVersion": "4.0.1",
+    "pydanticVersion": "1.10.27"
+  },
+  "scope": {
+    "included": [
+      "All event-scoped Bundles generated in memory from both active fixtures",
+      "FHIR R4 base resource field names, Python-model types, required fields and cardinalities",
+      "Nested resource parsing including medication dosage, references and non-clinical provenance resources"
+    ],
+    "notIncluded": [
+      "Finnish Base Profiles or other implementation-guide profiles",
+      "Terminology-server validation or complete terminology bindings",
+      "All FHIR invariants or an official HL7 validator run",
+      "Clinical plausibility, clinical safety or qualified clinical review",
+      "Hospital-specific interface or record-template equivalence"
+    ],
+    "dependencies": "Installed in an isolated temporary target; no repository or global Python dependency changes"
+  },
+  "exporterSha256": "62e8f7ec155b929b68e5ad2fc60acb9faf53a7ea9400618930381d1805c2373c",
+  "cases": [
+    {
+      "fixture": "data/synthetic/case-a-influenza-v0.1.json",
+      "fixtureSha256": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
+      "sourceDocumentCount": 7,
+      "eventCount": 7,
+      "resourceInstanceCount": 114,
+      "events": [
+        {
+          "eventId": "flu-run-001",
+          "resourceCount": 26,
+          "resourceTypes": {
+            "Communication": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 8,
+            "Patient": 1,
+            "Provenance": 11
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-002",
+          "resourceCount": 28,
+          "resourceTypes": {
+            "CarePlan": 1,
+            "Communication": 2,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 7,
+            "Patient": 1,
+            "Provenance": 12,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-003",
+          "resourceCount": 6,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Patient": 1,
+            "Provenance": 1,
+            "Specimen": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-004",
+          "resourceCount": 14,
+          "resourceTypes": {
+            "DiagnosticReport": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 5,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-005",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 2,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-006",
+          "resourceCount": 8,
+          "resourceTypes": {
+            "Communication": 2,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Patient": 1,
+            "Provenance": 2
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "flu-run-007",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        }
+      ],
+      "errors": [],
+      "status": "passed_base_resource_model"
+    },
+    {
+      "fixture": "data/synthetic/case-b-type1-diabetes-foot-debridement-v0.1.json",
+      "fixtureSha256": "9316bb6b7c868eb3cac86e15f0fe8893fafd2b58a8f8af9b309a3773557a9ce2",
+      "sourceDocumentCount": 34,
+      "eventCount": 34,
+      "resourceInstanceCount": 545,
+      "events": [
+        {
+          "eventId": "t1d-run-001",
+          "resourceCount": 25,
+          "resourceTypes": {
+            "CarePlan": 1,
+            "Communication": 3,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 4,
+            "Patient": 1,
+            "Provenance": 11,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-002",
+          "resourceCount": 22,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "MedicationRequest": 4,
+            "MedicationStatement": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 9
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-003",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 5,
+            "Patient": 1,
+            "Provenance": 6,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-004",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-005",
+          "resourceCount": 15,
+          "resourceTypes": {
+            "Communication": 2,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 6,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-006",
+          "resourceCount": 24,
+          "resourceTypes": {
+            "Communication": 3,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 5,
+            "Patient": 1,
+            "Provenance": 10,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-007",
+          "resourceCount": 12,
+          "resourceTypes": {
+            "AllergyIntolerance": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 4
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-008",
+          "resourceCount": 12,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 4,
+            "Patient": 1,
+            "Provenance": 4
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-009",
+          "resourceCount": 6,
+          "resourceTypes": {
+            "DiagnosticReport": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Patient": 1,
+            "Provenance": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-010",
+          "resourceCount": 6,
+          "resourceTypes": {
+            "DiagnosticReport": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Patient": 1,
+            "Provenance": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-011",
+          "resourceCount": 10,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 3
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-012",
+          "resourceCount": 14,
+          "resourceTypes": {
+            "Communication": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 5,
+            "ServiceRequest": 2
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-013",
+          "resourceCount": 14,
+          "resourceTypes": {
+            "CarePlan": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationRequest": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-014",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "CarePlan": 3,
+            "Communication": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Patient": 1,
+            "Provenance": 7
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-015",
+          "resourceCount": 20,
+          "resourceTypes": {
+            "CarePlan": 7,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationRequest": 1,
+            "Patient": 1,
+            "Provenance": 9
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-016",
+          "resourceCount": 18,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Procedure": 1,
+            "Provenance": 8,
+            "ServiceRequest": 2,
+            "Specimen": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-017",
+          "resourceCount": 30,
+          "resourceTypes": {
+            "CarePlan": 5,
+            "Communication": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationAdministration": 2,
+            "MedicationRequest": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 14,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-mri-plan",
+          "resourceCount": 10,
+          "resourceTypes": {
+            "CarePlan": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Patient": 1,
+            "Provenance": 4
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-mri-completed",
+          "resourceCount": 14,
+          "resourceTypes": {
+            "CarePlan": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-018",
+          "resourceCount": 8,
+          "resourceTypes": {
+            "DiagnosticReport": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Patient": 1,
+            "Provenance": 3,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-019",
+          "resourceCount": 8,
+          "resourceTypes": {
+            "DiagnosticReport": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Patient": 1,
+            "Provenance": 3,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-020",
+          "resourceCount": 12,
+          "resourceTypes": {
+            "CarePlan": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 5
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-021",
+          "resourceCount": 28,
+          "resourceTypes": {
+            "CarePlan": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationAdministration": 9,
+            "MedicationRequest": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 13
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-022",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "CarePlan": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 4,
+            "Patient": 1,
+            "Provenance": 7,
+            "ServiceRequest": 1
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-023",
+          "resourceCount": 8,
+          "resourceTypes": {
+            "Communication": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationRequest": 1,
+            "Patient": 1,
+            "Provenance": 3
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-024",
+          "resourceCount": 26,
+          "resourceTypes": {
+            "CarePlan": 4,
+            "Communication": 6,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 12
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-025",
+          "resourceCount": 22,
+          "resourceTypes": {
+            "CarePlan": 5,
+            "Communication": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 10
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-026",
+          "resourceCount": 18,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 2,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Procedure": 1,
+            "Provenance": 7
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-027",
+          "resourceCount": 20,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 3,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "MedicationStatement": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 8
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-028",
+          "resourceCount": 19,
+          "resourceTypes": {
+            "CarePlan": 2,
+            "Communication": 2,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "MedicationRequest": 1,
+            "MedicationStatement": 2,
+            "Observation": 1,
+            "Patient": 1,
+            "Provenance": 8
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-029",
+          "resourceCount": 12,
+          "resourceTypes": {
+            "Communication": 3,
+            "DocumentReference": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 5
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-030",
+          "resourceCount": 22,
+          "resourceTypes": {
+            "CarePlan": 5,
+            "Communication": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 2,
+            "Patient": 1,
+            "Provenance": 9
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-031",
+          "resourceCount": 10,
+          "resourceTypes": {
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 3
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        },
+        {
+          "eventId": "t1d-run-032",
+          "resourceCount": 16,
+          "resourceTypes": {
+            "Appointment": 1,
+            "Communication": 1,
+            "Condition": 1,
+            "DocumentReference": 1,
+            "Encounter": 1,
+            "Location": 1,
+            "Observation": 3,
+            "Patient": 1,
+            "Provenance": 6
+          },
+          "status": "passed_base_resource_model",
+          "errors": []
+        }
+      ],
+      "errors": [],
+      "status": "passed_base_resource_model"
+    }
+  ],
+  "errors": [],
+  "negativeControl": [
+    {
+      "name": "unknown_resource_field",
+      "expected": "rejected",
+      "observed": "rejected",
+      "errors": [
+        {
+          "loc": [
+            "entry",
+            0,
+            "resource",
+            "unrecognizedField"
+          ],
+          "msg": "extra fields not permitted",
+          "type": "value_error.extra"
+        }
+      ]
+    },
+    {
+      "name": "wrong_primitive_type",
+      "expected": "rejected",
+      "observed": "rejected",
+      "errors": [
+        {
+          "loc": [
+            "entry",
+            0,
+            "resource",
+            "gender"
+          ],
+          "msg": "str type expected",
+          "type": "type_error.str"
+        }
+      ]
+    },
+    {
+      "name": "missing_required_status",
+      "expected": "rejected",
+      "observed": "rejected",
+      "errors": [
+        {
+          "loc": [
+            "entry",
+            0,
+            "resource",
+            "__root__",
+            "status"
+          ],
+          "msg": "field required",
+          "type": "value_error.missing"
+        }
+      ]
+    },
+    {
+      "name": "wrong_reference_cardinality",
+      "expected": "rejected",
+      "observed": "rejected",
+      "errors": [
+        {
+          "loc": [
+            "entry",
+            0,
+            "resource",
+            "request"
+          ],
+          "msg": "value is not a valid list",
+          "type": "type_error.list"
+        }
+      ]
+    },
+    {
+      "name": "wrong_medication_dosage_field",
+      "expected": "rejected",
+      "observed": "rejected",
+      "errors": [
+        {
+          "loc": [
+            "entry",
+            0,
+            "resource",
+            "dosageInstruction"
+          ],
+          "msg": "extra fields not permitted",
+          "type": "value_error.extra"
+        }
+      ]
+    }
+  ],
+  "status": "passed_base_resource_model"
+}

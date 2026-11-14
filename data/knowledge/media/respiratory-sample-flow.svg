@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 180" role="img" aria-labelledby="title desc">
+  <title id="title">A simple sample to report flow</title>
+  <desc id="desc">A sample is collected, sent to a laboratory, and a report is returned to the care team.</desc>
+  <rect width="720" height="180" rx="12" fill="#f1f6f9"/>
+  <g font-family="Arial, sans-serif" fill="#172b3a" text-anchor="middle">
+    <rect x="30" y="45" width="190" height="90" rx="10" fill="#fff" stroke="#8ab4c6" stroke-width="2"/>
+    <text x="125" y="82" font-size="18">Sample</text><text x="125" y="108" font-size="14">taken from the patient</text>
+    <rect x="265" y="45" width="190" height="90" rx="10" fill="#fff" stroke="#8ab4c6" stroke-width="2"/>
+    <text x="360" y="82" font-size="18">Laboratory</text><text x="360" y="108" font-size="14">examines the sample</text>
+    <rect x="500" y="45" width="190" height="90" rx="10" fill="#fff" stroke="#8ab4c6" stroke-width="2"/>
+    <text x="595" y="82" font-size="18">Report</text><text x="595" y="108" font-size="14">sent to the care team</text>
+  </g>
+  <g stroke="#00658a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M225 90h30m200 0h30"/><path d="m244 80 12 10-12 10m200-20 12 10-12 10"/></g>
+</svg>

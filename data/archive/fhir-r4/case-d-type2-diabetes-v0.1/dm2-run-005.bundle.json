@@ -1,0 +1,267 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-dm2-run-005",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-primary-care-type2-diabetes-12m-001/dm2-run-005"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-03T11:30:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-dm2-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-DM2-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Liisa Virtanen",
+            "given": [
+              "Liisa"
+            ],
+            "family": "Virtanen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1963-09-22",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-dm2-autumn",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Outpatient"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "type": [
+          {
+            "text": "Diabetes follow-up and medication information review"
+          }
+        ],
+        "period": {
+          "start": "2025-10-03T10:00:00+03:00",
+          "end": "2025-10-03T10:25:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-health-centre",
+              "display": "Health Centre"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-health-centre",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Health Centre",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-dm2-006-clinician-plan",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-DM2-SRC-006"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Outpatient visit note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "date": "2025-10-03T10:00:00+03:00",
+        "description": "Finnish public primary care",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "UGh5c2ljaWFuIHZpc2l0OiBkaWFiZXRlcyBmb2xsb3ctdXAgYW5kIHJldmlldyBvZiBtZWRpY2F0aW9uIGluZm9ybWF0aW9uLgpBc3Nlc3NtZW50OiBUaGUgcGF0aWVudCdzIHJlcG9ydGVkIHBhdXNlIGluIG1ldGZvcm1pbiB1c2UgYW5kIHRoZSBhY3RpdmUgcHJlc2NyaXB0aW9uIHdlcmUgcmV2aWV3ZWQgdG9nZXRoZXIuIFRoZSBwcmVzY3JpcHRpb24gaXMgbm90IGNoYW5nZWQgZHVyaW5nIHRoaXMgY29udGFjdC4gVGhlIHBhdGllbnQtcmVwb3J0ZWQgcGF1c2UgaXMgcmVjb3JkZWQgc2VwYXJhdGVseSBmcm9tIHRoZSBjdXJyZW50IHByZXNjcmlwdGlvbiBpbmZvcm1hdGlvbi4KUGxhbjogQSBkaWFiZXRlcyBudXJzZSBmb2xsb3ctdXAgdmlzaXQgaXMgYWdyZWVkIHdpdGggdGhlIHBhdGllbnQgZm9yIGFwcHJveGltYXRlbHkgdGhyZWUgbW9udGhzIGxhdGVyLCB3aXRoIGEgbmV3IEhiQTFjIHRlc3QgYmVmb3JlIHRoZSB2aXNpdC4gVGhlIGNoYW5nZSB0byB0aGUgZm9sbG93LXVwIHNjaGVkdWxlIGlzIGEgZGVjaXNpb24gZG9jdW1lbnRlZCBieSB0aGUgcGh5c2ljaWFuLiBBIHNpbmdsZSBsYWJvcmF0b3J5IHJlc3VsdCBkb2VzIG5vdCBhdXRvbWF0aWNhbGx5IGNoYW5nZSBtZWRpY2F0aW9uIHRyZWF0bWVudCBpbiB0aGlzIGRhdGFzZXQu",
+              "title": "Outpatient visit note",
+              "creation": "2025-10-03T10:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-dm2-autumn"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Primary care physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "careplan-dm2-002",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "period": {
+          "start": "2025-10-03T10:00:00+03:00"
+        },
+        "activity": [
+          {
+            "detail": {
+              "description": "Diabetes nurse follow-up visit in approximately three months"
+            }
+          },
+          {
+            "detail": {
+              "description": "New HbA1c test before the follow-up visit"
+            }
+          }
+        ],
+        "basedOn": [
+          "CarePlan/careplan-dm2-001"
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-dm2-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-dm2-autumn"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-careplan-dm2-002",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/careplan-dm2-002"
+          }
+        ],
+        "recorded": "2025-10-03T11:30:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-dm2-006-clinician-plan"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

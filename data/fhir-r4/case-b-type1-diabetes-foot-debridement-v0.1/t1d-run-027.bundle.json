@@ -1,0 +1,811 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-027",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-027"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-17T10:10:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-wound-clinic-2025-10-17",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital wound clinic"
+          }
+        ],
+        "period": {
+          "start": "2025-10-17T10:00:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-regional-public-hospital-outpatient-entrance-b-l",
+              "display": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-regional-public-hospital-outpatient-entrance-b-l",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-020-wound-review-week",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-020"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Wound-clinic review note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-17T10:00:00+03:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFdvdW5kLWNsaW5pYyByZXZpZXcgbm90ZS4KV291bmQgYXNzZXNzbWVudDogVGhlIGxlZnQgcGxhbnRhciB3b3VuZCBtZWFzdXJlZCAwLjggYnkgMC40IGNlbnRpbWV0cmVzIGFuZCBjb250aW51ZWQgdG8gZ3JhbnVsYXRlLgpXb3VuZCBhc3Nlc3NtZW50OiBObyBwdXJ1bGVuY2UsIHNwcmVhZGluZyBlcnl0aGVtYSBvciBmZXZlciB3YXMgcmVjb3JkZWQuClRyZWF0bWVudCBzdGF0dXM6IFRoZSBudXJzZSBkb2N1bWVudGVkIHRoYXQgdGhlIHBhdGllbnQgd2FzIGNvbXBsZXRpbmcgdGhlIGFudGltaWNyb2JpYWwgY291cnNlIGFzIHByZXNjcmliZWQuClBsYW46IE9mZi1sb2FkaW5nIGFuZCB3b3VuZCBkcmVzc2luZ3Mgd2VyZSBjb250aW51ZWQsIHdpdGggYSBmdXJ0aGVyIHJldmlldyBhcnJhbmdlZCBmb3IgMTQgTm92ZW1iZXIuCkRyZXNzaW5nLWZyZXF1ZW5jeSBvcmRlcjogVGhlIHdvdW5kIHBoeXNpY2lhbiByZXZpZXdlZCB0aGUgbnVyc2UgZmluZGluZ3MgYW5kIGF1dGhvcmlzZWQgZGFpbHkgZHJlc3NpbmcgY2FyZSB0aHJvdWdoIDE5IE9jdG9iZXIsIHRoZW4gY29tbXVuaXR5IG51cnNpbmcgb24gTW9uZGF5cywgV2VkbmVzZGF5cyBhbmQgRnJpZGF5cyBmcm9tIDIwIE9jdG9iZXIgd2hpbGUgZHJhaW5hZ2UgY29udGludWVkIHRvIHJlZHVjZS4gVGhlIGNvbW11bml0eSBzZXJ2aWNlIGFjY2VwdGVkIHRoZSB1cGRhdGVkIHBsYW4uCk5leHQgYm9va2luZzogVGhlIG5leHQgd291bmQtY2xpbmljIHJldmlldyB3YXMgYm9va2VkIGZvciAxNCBOb3ZlbWJlciBhdCAwOTowMCBhdCBSZWdpb25hbCBQdWJsaWMgSG9zcGl0YWwsIG91dHBhdGllbnQgZW50cmFuY2UgQiwgbGV2ZWwgMSwgV291bmQgQ2xpbmljIHJlY2VwdGlvbiAyLiBBcnJpdmUgYXQgMDg6NTAgd2l0aCB0aGUgc2hvZSwgbWVkaWNhdGlvbiBsaXN0IGFuZCBnbHVjb3NlIG1ldGVyOyBubyBmYXN0aW5nIGlzIHJlcXVlc3RlZC4KV29yay1yZXZpZXcgYXJyYW5nZW1lbnQ6IEEgdGVsZXBob25lIHdvcmstY2FwYWNpdHkgcmVhc3Nlc3NtZW50IHdhcyBib29rZWQgZm9yIDIwIE9jdG9iZXIgYXQgMTE6MDAuIFRoZSBjdXJyZW50IGNlcnRpZmljYXRlIHJ1bnMgdGhyb3VnaCBTdW5kYXkgMTkgT2N0b2JlcjsgdGhlIHBoeXNpY2lhbiB3aWxsIGRlY2lkZSB0aGUgbmV4dCBwZXJpb2QgYXQgdGhhdCByZXZpZXcsIGFuZCB0aGUgcGF0aWVudCB3YXMgdG9sZCBub3QgdG8gcmVzdW1lIHByb2xvbmdlZC1zdGFuZGluZyBjYXRlcmluZyBkdXRpZXMgYmVmb3JlIHJlYXNzZXNzbWVudC4=",
+              "title": "Wound-clinic review note",
+              "creation": "2025-10-17T10:00:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-wound-clinic-2025-10-17"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Wound-care nurse"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-019-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "intent": "plan",
+        "description": "A further wound-clinic review was arranged for 17 October.",
+        "created": "2025-10-10T10:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-10"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-8dacc96a9b0d70584799f44cf7427c24a4922e11d3ae9975",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-019-04"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-019-wound-review-48h"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-020-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-17T10:00:00+03:00",
+        "valueString": "The left plantar wound measured 0.8 by 0.4 centimetres and continued to granulate.",
+        "code": {
+          "text": "The left plantar wound measured 0.8 by 0.4 centimetres and continued to granulate."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-710e8583bc19d467dfca1345db3bdf572412283ced94d01c",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-020-01"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-020-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-17T10:00:00+03:00",
+        "valueString": "No purulence, spreading erythema or fever was recorded.",
+        "code": {
+          "text": "No purulence, spreading erythema or fever was recorded."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-2e23201fba33799738d4cc9215b320904dada5638c0892f3",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-020-02"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "MedicationStatement",
+        "id": "proj-assert-t1d-020-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "effectiveDateTime": "2025-10-17T10:00:00+03:00",
+        "dosage": [
+          {
+            "text": "Patient reported taking the reconciled oral prescription; the nurse did not witness individual doses."
+          }
+        ],
+        "medicationCodeableConcept": {
+          "text": "Flucloxacillin Orion 750 mg film-coated tablets"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "context": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        },
+        "informationSource": {
+          "display": "Patient, as recorded by wound-clinic nurse"
+        },
+        "note": [
+          {
+            "text": "Patient-reported adherence on 17 October, not witnessed administration."
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-41157376f6e6e11f5c005d75cbdc402f288573220001e401",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "MedicationStatement/proj-assert-t1d-020-03"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-018-antibiotic-order"
+            }
+          },
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-020-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "Off-loading and wound dressings were continued, with a further review arranged for 14 November.",
+        "created": "2025-10-17T10:00:00+03:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-2b5a75013ac2aad772ccafc6de12ba655f694ea93ac4b347",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-020-04"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-020-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-17T10:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        },
+        "sender": {
+          "display": "Wound-care nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-d75bab85c08d218f0496a585841d39e90d537bcf36f676c5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-020-logistics-01"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-020-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-17T10:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "The next wound-clinic review was booked for 14 November at 09:00 at Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2. Arrive at 08:50 with the shoe, medication list and glucose meter; no fasting is requested."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        },
+        "sender": {
+          "display": "Wound-care nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-69d254c139e76d1cac2297afa7b9a813195b777c6079d39b",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-020-logistics-02"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-020-logistics-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-17T10:00:00+03:00",
+        "payload": [
+          {
+            "contentString": "A telephone work-capacity reassessment was booked for 20 October at 11:00. The current certificate runs through Sunday 19 October; the physician will decide the next period at that review, and the patient was told not to resume prolonged-standing catering duties before reassessment."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-wound-clinic-2025-10-17"
+        },
+        "sender": {
+          "display": "Wound-care nurse"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1c933366053121d58d2aece5f52c58257c0eb30505b0f5c2",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-020-logistics-03"
+          }
+        ],
+        "recorded": "2025-10-17T10:10:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-020-wound-review-week"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

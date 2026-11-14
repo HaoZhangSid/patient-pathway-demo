@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#00658a">
+    <meta name="description" content="Understand your care, what happens next, and what you need to do.">
+    <title>Pathway · Your care pathway</title>
+    <link rel="stylesheet" href="/styles.css?v=20261113-confirm-1">
+    <link rel="stylesheet" href="/patient.css?v=20261113-ux-11">
+    <script src="/patient-ui.js?v=patient-understanding-5.31" defer></script>
+    <script src="/app.js?v=20261113-ux-8" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main-content">Skip to care pathway</a>
+    <div class="app-shell patient-mode">
+      <aside class="sidebar" aria-label="Care pathway">
+        <a class="brand" href="/clinician" aria-label="Pathway home"><span class="brand-mark" aria-hidden="true">p.</span><span>pathway<span class="brand-subtitle">Your care, in one place</span></span></a>
+        <details class="demo-controls" id="demo-controls">
+          <summary>Clinician workspace</summary>
+          <div class="demo-controls-content">
+        <div class="case-controls">
+          <label class="field-label" for="case-select">Care story</label>
+          <select id="case-select" aria-describedby="case-description"><option value="">Loading care stories…</option></select>
+          <p class="case-description" id="case-description">Connecting to the care records.</p>
+          <div class="delivery-meter"><span id="delivery-label">Care updates received</span><span id="delivery-count">—</span></div>
+          <div class="meter-track" aria-hidden="true"><span id="delivery-fill"></span></div>
+          <button class="button button-primary" id="advance-button" type="button" disabled>Receive next update <span aria-hidden="true">→</span></button>
+          <div class="playback-controls">
+            <button class="button button-secondary" id="play-button" type="button" disabled>Play sequence</button>
+            <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
+          </div>
+          <details class="scenario-controls">
+            <summary>Other demo options</summary>
+            <label class="field-label sequence-label" for="scenario-select">Choose a change or full-history import</label>
+            <select id="scenario-select" disabled><option value="">Select an option…</option></select>
+            <button class="button button-secondary" id="scenario-button" type="button" disabled>Start selected option</button>
+            <button class="button button-secondary" id="import-button" type="button" disabled>Import complete record</button>
+          </details>
+          <details class="record-import-controls" id="record-import-controls">
+            <summary>Try other records</summary>
+            <div class="record-trial-options">
+              <label class="field-label" for="record-trial-select">Example source records</label>
+              <select id="record-trial-select"><option value="">Loading examples…</option></select>
+              <p class="record-import-help" id="record-trial-description">Read original records, then review the pathway they create.</p>
+              <button class="button button-secondary" id="record-trial-button" type="button" disabled>Use these records</button>
+              <a class="record-source-download" id="record-source-download" href="/api/record-trials/hearing/source-file" download>Download original records</a>
+            </div>
+            <form id="record-import-form" class="record-import-form">
+              <h2>Use your own source records</h2>
+              <p class="record-import-help" id="record-import-help">Choose a .txt or .json file, or paste the original record. Up to 1 MB. PDF is not supported.</p>
+              <label class="field-label" for="record-import-target">Add records to</label>
+              <select id="record-import-target"><option value="new">A new patient pathway</option></select>
+              <label class="field-label" for="record-import-name">Patient name or label <span>(optional)</span></label>
+              <input id="record-import-name" name="patient_name" type="text" maxlength="120" autocomplete="off" placeholder="For example, Hearing record trial">
+              <label class="field-label" for="record-import-file">Source file <span>(optional)</span></label>
+              <input id="record-import-file" name="source_file" type="file" accept=".txt,.json,text/plain,application/json" aria-describedby="record-import-help record-import-file-status">
+              <p class="record-import-help record-import-file-status" id="record-import-file-status" role="status"></p>
+              <label class="field-label" for="record-import-content">Original record text or JSON</label>
+              <textarea id="record-import-content" name="content" rows="6" maxlength="1000000" aria-describedby="record-import-help" placeholder="Paste the original clinical note or source-record JSON here."></textarea>
+              <label class="field-label" for="record-import-date">Record date <span>(if missing from the record)</span></label>
+              <input id="record-import-date" name="record_date" type="date" aria-describedby="record-import-date-help">
+              <p class="record-import-help" id="record-import-date-help">Use the date this note was recorded, not a future appointment date.</p>
+              <p class="record-import-error" id="record-import-error" role="alert" hidden></p>
+              <button class="button button-secondary" id="record-import-submit" type="submit">Create pathway</button>
+              <p class="record-import-help">The proposed pathway will open here for review before you publish it.</p>
+            </form>
+          </details>
+          <p class="control-note" id="sequence-progress">Each care update creates a proposed change for care-team review.</p>
+        </div>
+        <details class="inspection-controls">
+          <summary>Inspection controls</summary>
+          <div class="inspection-content">
+            <button class="button button-secondary" id="sources-button" type="button" disabled>All source records <span id="source-count"></span></button>
+            <label class="field-label" for="patient-select">Patient record</label>
+            <select id="patient-select" disabled><option value="">Default patient</option></select>
+          </div>
+        </details>
+          </div>
+        </details>
+        <div class="sidebar-footer" id="service-footer"><span class="service-indicator" id="service-dot" aria-hidden="true"></span><span id="service-status">Care records unavailable</span></div>
+      </aside>
+
+      <main class="main-content" id="main-content" tabindex="-1">
+        <header class="page-header">
+          <div><p class="eyebrow">Your care</p><h1 id="page-title">Your care pathway</h1><p class="page-meta" id="page-meta">Choose a care story to begin.</p></div>
+          <div class="header-actions">
+            <nav class="view-switch" aria-label="Pathway view">
+              <button class="view-switch-button active" id="patient-view-button" type="button" aria-pressed="true">Patient pathway</button>
+              <button class="view-switch-button" id="review-view-button" type="button" aria-pressed="false">Clinician review</button>
+            </nav>
+            <a class="workspace-link" id="other-view-link" href="/clinician" hidden>Clinician workspace</a>
+            <a class="workspace-link" id="knowledge-admin-link" href="/knowledge" hidden>Knowledge library</a>
+            <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh patient pathway" title="Refresh patient pathway" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button>
+          </div>
+        </header>
+
+        <section class="job-panel" id="job-panel" aria-labelledby="job-title" hidden>
+          <div class="job-copy"><span class="job-spinner" aria-hidden="true"></span><div><h2 id="job-title">Reading the clinical document</h2><p id="job-message">A proposed pathway update will be ready for review when processing finishes.</p></div></div><progress id="job-progress" aria-label="Document processing progress"></progress>
+        </section>
+        <div class="notice" id="notice" role="status" aria-live="polite" hidden><p id="notice-text"></p><button class="text-button" id="dismiss-notice" type="button" aria-label="Dismiss message">Dismiss</button></div>
+        <p class="sr-only" id="live-status" role="status" aria-live="polite"></p>
+
+        <div id="pathway-content" aria-busy="true">
+          <div class="empty-state loading-state"><span class="loading-line" aria-hidden="true"></span><p>Opening the care record…</p></div>
+        </div>
+        <footer class="page-footer"><span id="record-version">Times shown in Finnish local time</span></footer>
+      </main>
+    </div>
+
+    <dialog class="detail-drawer" id="detail-dialog" aria-labelledby="drawer-title">
+      <div class="drawer-header"><div><p class="eyebrow" id="drawer-eyebrow">Activity details</p><h2 id="drawer-title">The record behind this step</h2></div><button class="icon-button close-button" id="close-drawer" type="button" aria-label="Close details">×</button></div>
+      <div class="drawer-body" id="drawer-body"></div>
+    </dialog>
+
+    <dialog class="confirmation-dialog" id="confirmation-dialog" aria-labelledby="confirmation-title" aria-describedby="confirmation-message">
+      <h2 id="confirmation-title">Start over?</h2>
+      <p id="confirmation-message"></p>
+      <div class="confirmation-actions">
+        <button class="confirmation-cancel" id="confirmation-cancel" type="button" autofocus>Cancel</button>
+        <button class="confirmation-confirm" id="confirmation-confirm" type="button">Continue</button>
+      </div>
+    </dialog>
+  </body>
+</html>

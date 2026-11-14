@@ -1,0 +1,612 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-005",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-005"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T09:17:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-phone-triage-2025-10-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "VR",
+          "display": "Telephone"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Finnish public health centre"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05T09:15:00+03:00"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-004-patient-call",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-004"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Telephone triage note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T09:15:00+03:00",
+        "description": "Finnish public urgent-care nurse triage on Sunday",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IFRlbGVwaG9uZSB0cmlhZ2Ugbm90ZS4KUGF0aWVudCByZXBvcnQ6IFRoZSBwYXRpZW50IHJlcG9ydGVkIG5vdGljaW5nIGEgYmxpc3RlciBiZW5lYXRoIHRoZSBsZWZ0IGZvcmVmb290IGFib3V0IGZpdmUgZGF5cyBhZnRlciBzdGFydGluZyBuZXcgd29yayBzaG9lcy4KUGF0aWVudCByZXBvcnQ6IFNoZSByZXBvcnRlZCB0aGF0IHRoZSBibGlzdGVyIG9wZW5lZCB0d28gZGF5cyBlYXJsaWVyIGFuZCB0aGF0IHJlZG5lc3MgYW5kIGRyYWluYWdlIGhhZCBpbmNyZWFzZWQuClBhdGllbnQgcmVwb3J0OiBTaGUgcmVwb3J0ZWQgcGFpbiB3aGVuIHdhbGtpbmcgYnV0IGRlbmllZCBmZXZlciBhbmQgY2hpbGxzLgpUcmlhZ2UgcGxhbjogVGhlIHRyaWFnZSBudXJzZSBhcnJhbmdlZCBhIHNhbWUtZGF5IGhlYWx0aC1jZW50cmUgYXNzZXNzbWVudCBiZWNhdXNlIHRoZSB3b3VuZCB3YXMgb24gYSBwZXJzb24gd2l0aCBkaWFiZXRlcy4KU2VydmljZSBzZXR0aW5nIGFuZCBib29raW5nOiBUaGlzIFN1bmRheSBjb250YWN0IHdhcyBoYW5kbGVkIGJ5IHVyZ2VudC1jYXJlIG51cnNlIHRyaWFnZS4gVGhlIG51cnNlIGJvb2tlZCB0aGUgcGF0aWVudCBpbnRvIHRoZSBTdW5kYXkgdXJnZW50IHByaW1hcnktY2FyZSBjbGluaWMgYXQgMTA6MDUgb24gNSBPY3RvYmVyLCB3aXRoIGFycml2YWwgYXQgMDk6NTUgYXQgTm9ydGggSGVhbHRoIENlbnRyZSB1cmdlbnQgcHJpbWFyeS1jYXJlIGNsaW5pYywgbWFpbiBlbnRyYW5jZSBBLCBncm91bmQtZmxvb3IgdXJnZW50IHJlY2VwdGlvbiBVLgpBcnJpdmFsIHByZXBhcmF0aW9uOiBUaGUgbnVyc2UgYXNrZWQgdGhlIHBhdGllbnQgdG8gYnJpbmcgaGVyIG1lZGljYXRpb24gbGlzdCwgcHVtcCBhbmQgZ2x1Y29zZS1tZXRlciBzdXBwbGllcyBhbmQgdGhlIHNob2VzIHNoZSBoYWQgYmVlbiB3ZWFyaW5nOyBubyBmYXN0aW5nIHdhcyByZXF1ZXN0ZWQgZm9yIHRoZSB1cmdlbnQgZm9vdCBhc3Nlc3NtZW50Lg==",
+              "title": "Telephone triage note",
+              "creation": "2025-10-05T09:15:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-phone-triage-2025-10-05"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Registered nurse documenting patient report"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-004-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T09:15:00+03:00",
+        "valueString": "The patient reported noticing a blister beneath the left forefoot about five days after starting new work shoes.",
+        "code": {
+          "text": "The patient reported noticing a blister beneath the left forefoot about five days after starting new work shoes."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-8d1f96951cc2a347d965c2625070575f60a25ebee0e04190",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-004-01"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-004-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T09:15:00+03:00",
+        "valueString": "She reported that the blister opened two days earlier and that redness and drainage had increased.",
+        "code": {
+          "text": "She reported that the blister opened two days earlier and that redness and drainage had increased."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-07a5b11749dadac92d45ae9187a13ba0a23b48ae8d4e1415",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-004-02"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-004-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T09:15:00+03:00",
+        "valueString": "She reported pain when walking but denied fever and chills.",
+        "code": {
+          "text": "She reported pain when walking but denied fever and chills."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-4edf687d43be691f2d41dba3fe11d27be52cb4ea3ef41b4b",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-004-03"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-004-04",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-10-05T09:15:00+03:00",
+        "code": {
+          "text": "The triage nurse arranged a same-day health-centre assessment because the wound was on a person with diabetes."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        },
+        "requester": {
+          "display": "Registered nurse documenting patient report"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-88a36d55ad2123e9f1228ab0431727e186dcfafd17ce13a5",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-004-04"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-004-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T09:15:00+03:00",
+        "payload": [
+          {
+            "contentString": "This Sunday contact was handled by urgent-care nurse triage. The nurse booked the patient into the Sunday urgent primary-care clinic at 10:05 on 5 October, with arrival at 09:55 at North Health Centre urgent primary-care clinic, main entrance A, ground-floor urgent reception U."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        },
+        "sender": {
+          "display": "Registered nurse documenting patient report"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-3a84fc0d60fdd49866cfa9a48efd0c03d84c48c9045a1287",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-004-logistics-01"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-004-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-10-05T09:15:00+03:00",
+        "payload": [
+          {
+            "contentString": "The nurse asked the patient to bring her medication list, pump and glucose-meter supplies and the shoes she had been wearing; no fasting was requested for the urgent foot assessment."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-phone-triage-2025-10-05"
+        },
+        "sender": {
+          "display": "Registered nurse documenting patient report"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-52e040bd2061dda843f8331d3f5e42cf37bce4ed782aab97",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-004-logistics-02"
+          }
+        ],
+        "recorded": "2025-10-05T09:17:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-004-patient-call"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

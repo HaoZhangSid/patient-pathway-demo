@@ -1,0 +1,253 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-009",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-009"
+  },
+  "type": "collection",
+  "timestamp": "2025-10-05T15:05:00+03:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-emergency-2025-10-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "EMER",
+          "display": "Emergency"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Regional public hospital emergency department"
+          }
+        ],
+        "period": {
+          "start": "2025-10-05T13:05:00+03:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-regional-public-hospital-emergency-entrance-e-gr",
+              "display": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-regional-public-hospital-emergency-entrance-e-gr",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Regional Public Hospital, emergency entrance E, ground-floor emergency reception",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-008-foot-radiograph",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-008"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Left-foot radiology report"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-10-05T14:45:00+03:00",
+        "description": "Generic Finnish regional public hospital",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IExlZnQtZm9vdCByYWRpb2xvZ3kgcmVwb3J0LgpGaW5kaW5nczogVGhlIGxlZnQtZm9vdCByYWRpb2dyYXBoIHNob3dlZCBwbGFudGFyIHNvZnQtdGlzc3VlIHN3ZWxsaW5nIHdpdGhvdXQgc29mdC10aXNzdWUgZ2FzIG9yIGEgcmFkaW9wYXF1ZSBmb3JlaWduIGJvZHkuCkltcHJlc3Npb246IE5vIGNvcnRpY2FsIGVyb3Npb24gd2FzIHZpc2libGU7IHRoZSByZXBvcnQgc3RhdGVzIHRoYXQgZWFybHkgb3N0ZW9teWVsaXRpcyBjYW5ub3QgYmUgZXhjbHVkZWQgYnkgcmFkaW9ncmFwaHku",
+              "title": "Left-foot radiology report",
+              "creation": "2025-10-05T14:45:00+03:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-emergency-2025-10-05"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Radiologist"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DiagnosticReport",
+        "id": "report-left-foot-radiograph",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-10-05T14:45:00+03:00",
+        "issued": "2025-10-05T14:45:00+03:00",
+        "conclusion": "The left-foot radiograph showed plantar soft-tissue swelling without soft-tissue gas or a radiopaque foreign body. No cortical erosion was visible; the report states that early osteomyelitis cannot be excluded by radiography.",
+        "code": {
+          "text": "Left-foot radiograph"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-emergency-2025-10-05"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c7efff0fa3f5e594d32139a80f885a6cfab447dc668d1b45",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "DiagnosticReport/report-left-foot-radiograph"
+          }
+        ],
+        "recorded": "2025-10-05T15:05:00+03:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-008-foot-radiograph"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

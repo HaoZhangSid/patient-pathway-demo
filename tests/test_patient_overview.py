@@ -1,0 +1,337 @@
+from copy import deepcopy
+import unittest
+
+from pathway_generator.overview import build_overview
+
+
+def activity(key, fact_type="order", activity_type="test", status="ordered", **extra):
+    fact = {"fact_id": "fact-" + key, "source_key": "source-" + key,
+            "fact_type": fact_type, "activity_type": activity_type, "status": status,
+            "text": key, "clinical_time": "2026-11-01T10:00:00+02:00",
+            "responsible_party": "unknown", **extra.pop("fact", {})}
+    return {"id": key, "title": key, "text": key, "status": status,
+            "activity_type": activity_type, "clinical_time": fact["clinical_time"],
+            "facts": [fact], "source_keys": [fact["source_key"]], "phase": "investigation", **extra}
+
+
+def view_for(*activities, stage="investigation", track_id="case"):
+    return {"as_of": "2026-11-01T12:00:00+02:00", "tracks": [
+        {"id": track_id, "current_stage": stage, "status": "active", "activities": list(activities)}]}
+
+
+class PatientOverviewTests(unittest.TestCase):
+    def test_one_preparation_card_shows_both_food_and_water_deadlines(self):
+        fasting = "For your procedure tomorrow, do not eat solid food from midnight."
+        water = "Clear water is allowed until 07:30 on 2 November 2026."
+        prepare = activity("prepare", "instruction", "communication", "active", phase="treatment", fact={
+            "activity_name": "Preoperative food preparation", "patient_action": True, "text": fasting})
+        prepare["facts"].append({**prepare["facts"][0], "fact_id": "fact-water",
+                                  "activity_name": "Preoperative water allowance", "text": water})
+        item = {"activity_id": "prepare", "track_id": "case", "activity_type": "communication",
+                "status": "active", "bucket": "now", "patient_title": "Care instructions",
+                "patient_text": water, "texts": [water, fasting],
+                "fact_ids": ["fact-prepare", "fact-water"], "source_keys": ["source-prepare"],
+                "responsibility_label": "You", "responsibility_text": "Ask your nurse if anything is unclear."}
+        view, summary = view_for(prepare), {"today": [item]}
+        before = deepcopy((view, summary))
+        result = build_overview(view, summary)
+        visible = result["actions"][0]
+        self.assertEqual(visible["instruction_lines"], [fasting, water])
+        self.assertEqual(visible["patient_title"], "Eating and drinking instructions")
+        self.assertEqual(visible["fact_ids"], item["fact_ids"])
+        self.assertEqual(visible["source_keys"], item["source_keys"])
+        self.assertEqual(visible["responsibility_text"], item["responsibility_text"])
+        self.assertEqual(result["action"]["text"], fasting)
+        self.assertEqual((view, summary), before)
+
+    def test_preparation_does_not_turn_long_term_diet_or_conditional_fasting_into_new_tasks(self):
+        for name, instruction, status in (
+                ("Healthy eating", "Eat regular meals and drink water.", "active"),
+                ("Medicine while fasting", "If fasting, follow the recorded medicine plan.", "conditional")):
+            with self.subTest(name=name):
+                care = activity("care", "instruction", "care", status, fact={
+                    "activity_name": name, "text": instruction, "patient_action": True})
+                item = {"activity_id": "care", "track_id": "case", "status": status,
+                        "patient_text": instruction, "texts": [instruction], "fact_ids": ["fact-care"]}
+                result = build_overview(view_for(care), {"today": [item]})
+                self.assertFalse(any(i.get("preparation_kind") for i in result["actions"]))
+
+    def test_unknown_old_instruction_is_not_promoted_as_current_home_care(self):
+        note = activity("wound-note", "instruction", "care", "active", phase="recovery", fact={
+            "text": "Do not soak the wound.", "patient_action": True,
+            "instruction_scope": {"kind": "unknown", "text": "Do not soak the wound."}})
+        note["instruction_applicability"] = {
+            "fact-wound-note": {"state": "unknown", "reason": "recorded_scope_uncertain"}}
+
+        result = build_overview(view_for(note, stage="recovery"), {})
+
+        self.assertEqual(result["headline"], "Your current plan is not recorded")
+        self.assertIn("Ask your care team before following them", result["description"])
+        self.assertNotIn("Do not soak the wound", result["description"])
+        self.assertEqual(result["selection"]["reason"], "no_current_applicable_care_recorded")
+        self.assertEqual(result["actions"], [])
+
+    def test_historical_only_activity_does_not_imply_care_is_continuing(self):
+        old_visit = activity("old-visit", "appointment", "contact", "completed")
+        old_visit["facts"][0]["is_historical"] = True
+
+        result = build_overview(view_for(old_visit, stage="recovery"), {})
+
+        self.assertEqual(result["headline"], "Your care record has started")
+        self.assertEqual(result["selection"]["reason"], "no_current_plan_recorded")
+
+    def test_completed_activity_does_not_imply_care_is_continuing(self):
+        old_visit = activity("old-visit", "appointment", "contact", "completed")
+
+        result = build_overview(view_for(old_visit, stage="recovery"), {})
+
+        self.assertEqual(result["headline"], "Your current plan is not recorded")
+        self.assertEqual(result["selection"]["reason"], "no_current_applicable_care_recorded")
+
+    def test_actionable_patient_instruction_precedes_pointer_to_attached_plan(self):
+        pointer = activity("pointer", "instruction", "care", "active",
+                           fact={"text": "Instructions are recorded in the attached discharge plan."})
+        concrete = activity("concrete", "instruction", "care", "active",
+                            fact={"text": "Wear the protective shoe whenever standing or walking.",
+                                  "patient_action": True, "responsible_party": "patient"})
+        pointer_item = {"activity_id": "pointer", "track_id": "case", "activity_type": "care",
+                        "bucket": "now", "patient_title": "Device instructions",
+                        "patient_text": "Instructions are recorded in the attached discharge plan."}
+        concrete_item = {"activity_id": "concrete", "track_id": "case", "activity_type": "care",
+                         "bucket": "now", "responsibility_label": "You",
+                         "patient_title": "Walking with your protective shoe",
+                         "patient_text": "Wear the protective shoe whenever standing or walking."}
+        summary = {"today": [pointer_item, concrete_item]}
+
+        result = build_overview(view_for(pointer, concrete), summary)
+
+        self.assertEqual(result["actions"][0]["activity_id"], "concrete")
+
+    def test_requested_test_waits_for_booking_not_result(self):
+        view = view_for(activity("test"))
+        result = build_overview(view, {})
+        self.assertEqual(result["waiting"]["kind"], "booking")
+        self.assertIn("date and time have not been recorded", result["description"])
+        self.assertEqual(result["waiting"]["responsible_party"], "unknown")
+        self.assertNotIn("will call", str(result))
+
+    def test_waiting_sentence_does_not_repeat_an_order_state_from_the_test_title(self):
+        for title, subject in (("Hearing test requested", "Hearing test"),
+                               ("Chest X-ray ordered", "Chest X-ray"),
+                               ("Knee ultrasound has been requested", "Knee ultrasound"),
+                               ("Skin scan was ordered", "Skin scan")):
+            with self.subTest(title=title):
+                view = view_for(activity("test", patient_display={"patient_title": title}))
+                original = deepcopy(view)
+                result = build_overview(view, {})
+                self.assertEqual(result["description"],
+                                 f"{subject} has been requested. A date and time have not been recorded yet.")
+                self.assertEqual(result["waiting"]["source_keys"], ["source-test"])
+                self.assertEqual(view, original)
+
+    def test_collected_sample_waits_for_result_not_repeat_collection(self):
+        result = build_overview(view_for(activity("test", "procedure", status="completed")), {})
+        self.assertEqual(result["waiting"]["kind"], "result")
+        self.assertEqual(result["action"]["kind"], "not_recorded")
+
+    def test_result_wait_names_a_recorded_phone_contact_when_one_is_arranged(self):
+        sample = activity("sample", "procedure", status="performed")
+        waiting = {"activity_id": "sample", "track_id": "case", "status": "waiting", "bucket": "waiting",
+                   "patient_title": "Waiting for your test result",
+                   "patient_text": "The sample was collected and sent to the laboratory. The result has not arrived yet.",
+                   "fact_ids": ["fact-sample"], "source_keys": ["source-sample"]}
+        call = {"activity_id": "call", "track_id": "case", "activity_type": "contact", "item_type": "appointment",
+                "status": "booked", "bucket": "scheduled", "scheduled_start": "2026-11-02T12:00:00+02:00",
+                "patient_title": "Doctor results call", "patient_text": "The doctor will call you.",
+                "contact": {"mode": "phone", "who_contacts_whom": "The doctor will call you."},
+                "fact_ids": ["fact-call"], "source_keys": ["source-call"]}
+        result = build_overview(view_for(sample), {"sections": {"waiting": [waiting]}, "next_arrangement": call})
+        self.assertEqual(result["waiting"]["responsible_party"], "care_team")
+        self.assertIn("doctor will call you", result["waiting"]["responsibility_text"].lower())
+        self.assertIn("source-call", result["waiting"]["source_keys"])
+        self.assertEqual(result["next_arrangement"]["activity_id"], "call")
+
+    def test_waiting_names_the_completed_sample_instead_of_an_anonymous_test(self):
+        sample = activity("biopsy", "procedure", status="performed",
+                          patient_display={"patient_title": "Skin biopsy sample"})
+        result = build_overview(view_for(sample), {})
+        self.assertEqual(result["waiting"]["text"],
+                         "Skin biopsy sample has been collected. The result has not been recorded yet.")
+
+    def test_explicit_sample_wait_keeps_its_explanation_not_a_completed_waiting_status(self):
+        sample = activity("sample", "procedure", status="performed",
+                          patient_display={"patient_title": "Nose or throat sample"})
+        explanation = "The sample was collected and sent to the laboratory. The result has not arrived yet."
+        waiting = {"activity_id": "sample", "track_id": "case", "status": "waiting", "bucket": "waiting",
+                   "patient_title": "Waiting for your test result", "patient_text": explanation,
+                   "clinical_time": "2026-11-01T10:01:00+02:00",
+                   "source_keys": ["source-sample"], "fact_ids": ["fact-sample"]}
+        result = build_overview(view_for(sample), {"sections": {"waiting": [waiting]}})
+        self.assertEqual(result["waiting"]["text"], explanation)
+        self.assertNotIn("result is complete", result["waiting"]["text"])
+
+    def test_waiting_status_title_cannot_replace_the_recorded_test_name(self):
+        sample = activity("sample", "procedure", status="performed",
+                          patient_display={"patient_title": "Waiting for your test result"},
+                          fact={"patient_title": "Skin biopsy sample"})
+        result = build_overview(view_for(sample), {})
+        self.assertEqual(result["waiting"]["text"],
+                         "Skin biopsy sample has been collected. The result has not been recorded yet.")
+        self.assertNotIn("Waiting", result["waiting"]["text"])
+
+    def test_related_escort_assignment_is_cited_without_borrowing_unrelated_staff_work(self):
+        operation = activity("operation", "procedure", "procedure", "planned", phase="treatment",
+                             fact={"source_key": "source-preparation", "episode_id": "episode-one"})
+        escort = activity("escort", "work_plan", "care", "planned", fact={
+            "source_key": "source-preparation", "episode_id": "episode-one",
+            "activity_name": "Staff escort to procedure", "text": "Staff will escort you to the procedure room."})
+        medication = activity("medicine", "work_plan", "care", "planned", fact={
+            "source_key": "source-preparation", "episode_id": "episode-one",
+            "activity_name": "Medication recording", "text": "The nurse will record medicine delivery."})
+        waiting = {"activity_id": "operation", "track_id": "case", "status": "planned",
+                   "bucket": "waiting", "patient_text": "Your procedure is planned for tomorrow.",
+                   "source_keys": ["source-preparation"], "fact_ids": ["fact-operation"]}
+        result = build_overview(view_for(operation, escort, medication), {"sections": {"waiting": [waiting]}})
+        self.assertEqual(result["waiting"]["responsible_party"], "care_team")
+        self.assertEqual(result["waiting"]["responsibility_text"], "Staff will escort you to the procedure room.")
+        self.assertEqual(result["waiting"]["responsibility_fact_ids"], ["fact-escort"])
+        self.assertEqual(set(result["waiting"]["fact_ids"]), {"fact-operation", "fact-escort"})
+        self.assertNotIn("fact-medicine", result["waiting"]["fact_ids"])
+
+        # Two procedures in one note do not prove which one this escort is for.
+        other = deepcopy(operation)
+        other.update(id="other-operation", title="other-operation")
+        other["facts"][0].update(fact_id="fact-other-operation", activity_name="Other procedure")
+        ambiguous = build_overview(view_for(operation, other, escort), {"sections": {"waiting": [waiting]}})
+        self.assertEqual(ambiguous["waiting"]["responsible_party"], "unknown")
+
+        unrelated = deepcopy(escort)
+        unrelated["facts"][0]["episode_id"] = "other-episode"
+        separate = build_overview(view_for(operation, unrelated), {"sections": {"waiting": [waiting]}})
+        self.assertEqual(separate["waiting"]["responsible_party"], "unknown")
+
+    def test_linked_result_review_adds_its_own_fact_and_source_references(self):
+        sample = activity("biopsy", "procedure", status="performed", fact={
+            "episode_id": "episode-one", "activity_name": "Skin biopsy sample"},
+            patient_display={"patient_title": "Skin biopsy sample"})
+        review = activity("review", "work_plan", "communication", "planned", fact={
+            "episode_id": "episode-one", "activity_name": "Skin biopsy result review",
+            "text": "The physician will contact you about the biopsy result.",
+            "source_links": [{"recordKey": "source-biopsy", "relation": "based-on-order"}]})
+        result = build_overview(view_for(sample, review), {})
+        self.assertEqual(result["waiting"]["responsible_party"], "care_team")
+        self.assertEqual(set(result["waiting"]["source_keys"]), {"source-biopsy", "source-review"})
+        self.assertEqual(set(result["waiting"]["fact_ids"]), {"fact-biopsy", "fact-review"})
+
+    def test_result_without_plan_does_not_invent_phone_call_or_diagnosis(self):
+        test = activity("test", "result", status="final", fact={"text": "Normal test threshold."})
+        report = {"activity_id": "test", "activity_ids": ["test"], "track_id": "case",
+                  "source_keys": ["source-test"], "fact_ids": ["fact-test"],
+                  "patient_text": "Normal test threshold.", "clinical_time": test["clinical_time"]}
+        result = build_overview(view_for(test), {"results": [report]})
+        self.assertEqual(result["kind"], "result")
+        self.assertIsNone(result["waiting"])
+        self.assertIsNone(result["next_arrangement"])
+        self.assertIn("No new action", result["action"]["text"])
+        self.assertNotIn("will call", str(result))
+
+    def test_current_assessment_precedes_a_result_repeated_in_the_same_review(self):
+        assessment = activity("assessment", "diagnosis", "diagnosis", "confirmed", phase="assessment", fact={
+            "source_key": "source-review", "text": "Your current condition has an unconfirmed cause."})
+        test = activity("test", "result", status="final", fact={"source_key": "source-review"})
+        report = {"activity_id": "test", "activity_ids": ["test"], "track_id": "case",
+                  "source_keys": ["source-review"], "patient_text": "The earlier result was corrected.",
+                  "clinical_time": test["clinical_time"], "review_status": "awaiting_discussion"}
+        view = view_for(assessment, test)
+        view["summary"] = {"current_diagnoses": [{"activity_id": "assessment"}]}
+        result = build_overview(view, {"results": [report]})
+        self.assertEqual(result["kind"], "assessment")
+        self.assertEqual(result["headline"], "What your doctor recorded")
+        self.assertEqual(result["description"], "Your current condition has an unconfirmed cause.")
+        self.assertEqual(result["fact_ids"], ["fact-assessment"])
+
+        # A genuinely later, separate report still needs patient attention.
+        test["facts"][0].update(source_key="source-new-test", clinical_time="2026-11-01T11:00:00+02:00")
+        test["source_keys"] = ["source-new-test"]
+        report.update(source_keys=["source-new-test"], clinical_time="2026-11-01T11:00:00+02:00")
+        later = build_overview(view_for(assessment, test), {"results": [report]})
+        self.assertEqual(later["kind"], "result")
+
+    def test_date_only_discharge_is_current_context_when_its_note_repeats_a_result(self):
+        discharge = activity("discharge", "care_transition", "care", "completed", phase="recovery", fact={
+            "source_key": "source-discharge", "occurred_at": "2026-11-01",
+            "text": "The patient was discharged home after hospital care."})
+        test = activity("test", "result", status="reported", fact={"source_key": "source-discharge"})
+        report = {"activity_id": "test", "activity_ids": ["test"], "track_id": "case",
+                  "source_keys": ["source-discharge"], "clinical_time": test["clinical_time"],
+                  "patient_text": "The earlier scan result is repeated in the discharge note."}
+        result = build_overview(view_for(discharge, test), {"results": [report]})
+        self.assertEqual(result["kind"], "home_care")
+        self.assertEqual(result["fact_ids"], ["fact-discharge"])
+        self.assertIsNone(discharge.get("performed_start"))
+
+        test["facts"][0].update(source_key="source-new-report", clinical_time="2026-11-01T11:00:00+02:00")
+        test["source_keys"] = ["source-new-report"]
+        report.update(source_keys=["source-new-report"], clinical_time="2026-11-01T11:00:00+02:00")
+        later = build_overview(view_for(discharge, test), {"results": [report]})
+        self.assertEqual(later["kind"], "result")
+
+    def test_booking_preserves_details_and_does_not_cover_current_care(self):
+        care = activity("care", "instruction", "care", "active",
+                        fact={"patient_action": True, "responsible_party": "patient"})
+        item = {"activity_id": "care", "track_id": "case", "status": "active", "patient_text": "Keep the recorded dressing dry.", "responsibility_label": "You"}
+        booking = {"activity_id": "visit", "track_id": "case", "status": "booked", "bucket": "scheduled",
+                   "scheduled_start": "2026-11-09T10:00+02:00", "scheduled_end": "2026-11-09T10:30+02:00",
+                   "arrival_time": "2026-11-09T09:50+02:00", "location": "Clinic B, ground floor",
+                   "preparation": ["Bring your medicine list"], "contact": {"mode": "in_person"}}
+        source_summary = {"today": [item], "next_arrangement": booking}
+        result = build_overview(view_for(care), source_summary)
+        self.assertEqual(result["kind"], "care")
+        self.assertEqual(result["action"]["text"], item["patient_text"])
+        self.assertEqual(result["next_arrangement"], booking)
+        result["next_arrangement"]["preparation"].append("changed")
+        self.assertEqual(len(booking["preparation"]), 1)
+
+    def test_staff_work_plan_is_not_a_patient_appointment(self):
+        staff = activity("staff", "work_plan", "communication", "planned")
+        result = build_overview(view_for(staff), {"next_arrangement": {
+            "activity_id": "staff", "status": "planned", "track_id": "case", "scheduled_start": "2026-11-02"}})
+        self.assertIsNone(result["next_arrangement"])
+
+    def test_newer_long_term_record_does_not_replace_hospital_context(self):
+        admission = activity("admission", "care_transition", "contact", "completed",
+                             fact={"text": "The patient was admitted for hospital treatment."})
+        device = activity("device", "instruction", "care", "active", clinical_time="2026-11-01T11:00+02:00")
+        view = view_for(admission, track_id="acute", stage="treatment")
+        view["tracks"].append({"id": "long-term", "current_stage": "ongoing", "status": "active", "activities": [device]})
+        result = build_overview(view, {"today": [{"activity_id": "device", "track_id": "long-term", "status": "active", "patient_text": "Use your recorded device plan."}]})
+        self.assertEqual(result["track_id"], "acute")
+        self.assertIn("hospital", result["headline"])
+        self.assertEqual(result["continuing_tracks"][0]["track_id"], "long-term")
+
+    def test_closed_acute_episode_does_not_close_long_term_care(self):
+        resolved = activity("closure", "outcome", "care", "completed",
+                            fact={"text": "The acute care episode is resolved."})
+        view = view_for(resolved, track_id="acute", stage="ongoing")
+        view["tracks"].append({"id": "long-term", "current_stage": "ongoing", "status": "active", "activities": [
+            activity("monitor", "instruction", "care", "active")]})
+        result = build_overview(view, {})
+        self.assertEqual(result["track_id"], "long-term")
+        self.assertNotEqual(result["kind"], "complete")
+
+    def test_cancelled_and_old_booking_do_not_appear_as_current(self):
+        old = {"activity_id": "old", "track_id": "case", "status": "cancelled", "scheduled_start": "2026-11-02"}
+        new = {"activity_id": "new", "track_id": "case", "status": "booked", "scheduled_start": "2026-11-04"}
+        result = build_overview(view_for(activity("new", "appointment", "contact", "booked")), {
+            "next_arrangement": old, "sections": {"scheduled": [old, new]}})
+        self.assertEqual(result["next_arrangement"]["activity_id"], "new")
+
+    def test_does_not_mutate_inputs(self):
+        view, summary = view_for(activity("test")), {"today": [], "results": []}
+        before = deepcopy((view, summary))
+        build_overview(view, summary)
+        self.assertEqual((view, summary), before)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -1,0 +1,992 @@
+{
+  "resourceType": "Bundle",
+  "id": "bundle-t1d-run-001",
+  "meta": {
+    "tag": [
+      {
+        "system": "https://visual-pathway.example.org/codes/data-origin",
+        "code": "synthetic",
+        "display": "Synthetic test data"
+      }
+    ]
+  },
+  "identifier": {
+    "system": "https://visual-pathway.example.org/identifiers/hospital-event",
+    "value": "fi-public-t1d-diabetic-foot-debridement-12m-001/t1d-run-001"
+  },
+  "type": "collection",
+  "timestamp": "2025-03-04T09:07:00+02:00",
+  "entry": [
+    {
+      "resource": {
+        "resourceType": "Patient",
+        "id": "syn-patient-t1d-foot-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://example.invalid/identifiers/synthetic-patient",
+            "value": "SYN-FI-T1D-FOOT-001",
+            "use": "usual"
+          }
+        ],
+        "name": [
+          {
+            "use": "usual",
+            "text": "Aino Lehtinen",
+            "given": [
+              "Aino"
+            ],
+            "family": "Lehtinen"
+          }
+        ],
+        "gender": "female",
+        "birthDate": "1972-11-08",
+        "communication": [
+          {
+            "language": {
+              "coding": [
+                {
+                  "system": "urn:ietf:bcp:47",
+                  "code": "fi-FI",
+                  "display": "Finnish"
+                }
+              ],
+              "text": "Finnish"
+            },
+            "preferred": true
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Encounter",
+        "id": "enc-diabetes-review-2025-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "finished",
+        "class": {
+          "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
+          "code": "AMB",
+          "display": "Ambulatory"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "type": [
+          {
+            "text": "Finnish public specialist diabetes clinic"
+          }
+        ],
+        "period": {
+          "start": "2025-03-04T09:00:00+02:00"
+        },
+        "location": [
+          {
+            "location": {
+              "reference": "Location/loc-specialist-outpatient-centre-entrance-b-level-2-",
+              "display": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3"
+            },
+            "status": "completed"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Location",
+        "id": "loc-specialist-outpatient-centre-entrance-b-level-2-",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "name": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
+        "status": "active"
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "DocumentReference",
+        "id": "doc-t1d-001-baseline",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "identifier": [
+          {
+            "system": "https://visual-pathway.example.org/identifiers/source-record",
+            "value": "SYN-T1D-FOOT-SRC-001"
+          }
+        ],
+        "status": "current",
+        "type": {
+          "text": "Diabetes physician outpatient note"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "date": "2025-03-04T09:00:00+02:00",
+        "description": "Generic Finnish public healthcare",
+        "content": [
+          {
+            "attachment": {
+              "contentType": "text/plain",
+              "language": "en",
+              "data": "RG9jdW1lbnQ6IERpYWJldGVzIHBoeXNpY2lhbiBvdXRwYXRpZW50IG5vdGUuCkJhY2tncm91bmQ6IFRoZSBkaWFiZXRlcyByZWNvcmQgbGlzdHMgZXN0YWJsaXNoZWQgdHlwZSAxIGRpYWJldGVzIHNpbmNlIDE5OTkuCkJhY2tncm91bmQ6IFRoZSBleGFjdCBvcmlnaW5hbCBkaWFnbm9zaXMgZGF0ZSBpcyBub3QgcHJlc2VudCBpbiB0aGlzIGltcG9ydGVkIHN1bW1hcnkuClRyZWF0bWVudDogU2hlIHVzZXMgYSBjb250aW51b3VzIHN1YmN1dGFuZW91cyBpbnN1bGluIGluZnVzaW9uIHB1bXAgYW5kIGEgY29udGludW91cyBnbHVjb3NlIG1vbml0b3IuClRyZWF0bWVudDogVGhlIGN1cnJlbnQgaW5zdWxpbiBwcm9kdWN0IGFuZCBpbmRpdmlkdWFsIHB1bXAgaW5zdHJ1Y3Rpb25zIGFyZSByZWNvcmRlZCBpbiB0aGUgcmVjb25jaWxlZCBtZWRpY2F0aW9uIGFuZCBkZXZpY2UgcmVjb3JkIHN1cHBsaWVkIHdpdGggdGhpcyB2aXNpdC4KRm9vdCBoaXN0b3J5OiBUaGUgbW9zdCByZWNlbnQgc3VwcGxpZWQgZm9vdCBzY3JlZW4gZG9jdW1lbnRlZCByZWR1Y2VkIHByb3RlY3RpdmUgc2Vuc2F0aW9uIGF0IHR3byBzaXRlcyBvbiBlYWNoIGZvb3QuCkZvb3QgaGlzdG9yeTogTm8gcHJldmlvdXMgZm9vdCB1bGNlciBvciBhbXB1dGF0aW9uIGlzIGxpc3RlZCBpbiB0aGUgc3VwcGxpZWQgZGlhYmV0ZXMgc3VtbWFyeS4KU29jaWFsIGhpc3Rvcnk6IFNoZSBsaXZlcyB3aXRoIGhlciBzcG91c2UgYW5kIHdvcmtzIGluIHNjaG9vbCBjYXRlcmluZywgd2hlcmUgc2hlIHN0YW5kcyBmb3IgbXVjaCBvZiBoZXIgc2hpZnQuCkFzc2Vzc21lbnQ6IE5vIGluc3VsaW4gb3IgZGV2aWNlIGNoYW5nZXMgd2VyZSByZWNvcmRlZCBhdCB0aGlzIHZpc2l0LgpQbGFuOiBIYkExYywga2lkbmV5IGZ1bmN0aW9uIGFuZCB1cmluZSBhbGJ1bWluLXRvLWNyZWF0aW5pbmUgcmF0aW8gd2VyZSByZXF1ZXN0ZWQgZm9yIHJvdXRpbmUgbW9uaXRvcmluZy4KUGxhbjogQSBkaWFiZXRlcyBudXJzZSByZXZpZXcgd2FzIHBsYW5uZWQgZm9yIEp1bmUgMjAyNS4KTGFib3JhdG9yeSBib29raW5nOiBUaGUgcmVxdWVzdGVkIGJsb29kIGFuZCBzcG90LXVyaW5lIGNvbGxlY3Rpb24gd2FzIGJvb2tlZCBmb3IgNCBNYXJjaCBhdCAwOTo1MCBhdCBTcGVjaWFsaXN0IE91dHBhdGllbnQgQ2VudHJlLCBlbnRyYW5jZSBCLCBncm91bmQtZmxvb3Igc2FtcGxpbmcgcmVjZXB0aW9uLiBUaGUgcGF0aWVudCB3YXMgdG9sZCB0byBjaGVjayBpbiBhdCAwOTo0MCwgYnJpbmcgaWRlbnRpZmljYXRpb24gYW5kIGhlciBnbHVjb3NlIG1ldGVyLCBhbmQgdGhhdCBubyBmYXN0aW5nIHdhcyByZXF1ZXN0ZWQgZm9yIHRoZXNlIG9yZGVyZWQgdGVzdHMuCk51cnNlLXJldmlldyBib29raW5nOiBUaGUgZGlhYmV0ZXMgbnVyc2UgcmV2aWV3IHdhcyBib29rZWQgZm9yIDE4IEp1bmUgMjAyNSBhdCAxNDowMCBhdCBTcGVjaWFsaXN0IE91dHBhdGllbnQgQ2VudHJlLCBlbnRyYW5jZSBCLCBsZXZlbCAyLCBEaWFiZXRlcyBDbGluaWMgcmVjZXB0aW9uIDMuIFRoZSBwYXRpZW50IHdhcyBhc2tlZCB0byBhcnJpdmUgdGVuIG1pbnV0ZXMgZWFybHkgYW5kIGJyaW5nIHRoZSBwdW1wLCBzZW5zb3IgcmVhZGVyIG9yIHBob25lLCBnbHVjb3NlIG1ldGVyIGFuZCBjdXJyZW50IG1lZGljYXRpb24gbGlzdC4KQ29udGFjdCByb3V0ZTogRm9yIGFwcG9pbnRtZW50IGNoYW5nZXMgYW5kIG5vbi11cmdlbnQgZGlhYmV0ZXMgcXVlc3Rpb25zLCB1c2UgdGhlIGRpYWJldGVzLW51cnNlIGNhbGxiYWNrIGFjdGlvbiBpbiB0aGlzIGNhcmUgcmVjb3JkIG9uIHdlZWtkYXlzIDA4OjAwLTE1OjAwLiBJZiB1cmdlbnQgZGlhYmV0ZXMgaGVscCBpcyBuZWVkZWQgb3V0c2lkZSB0aG9zZSBob3VycyBjYWxsIDExNjExNzsgY2FsbCAxMTIgZm9yIGEgbGlmZS10aHJlYXRlbmluZyBlbWVyZ2VuY3ku",
+              "title": "Diabetes physician outpatient note",
+              "creation": "2025-03-04T09:00:00+02:00"
+            }
+          }
+        ],
+        "context": {
+          "encounter": [
+            {
+              "reference": "Encounter/enc-diabetes-review-2025-03"
+            }
+          ]
+        },
+        "author": [
+          {
+            "display": "Diabetes physician"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-001-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-03-04T09:00:00+02:00",
+        "valueString": "She uses a continuous subcutaneous insulin infusion pump and a continuous glucose monitor.",
+        "code": {
+          "text": "Recorded clinical or care finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-a43235841d3b8f5bc1cd0cd5de10bebe50c7a115657ad33e",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-001-03"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-001-05",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-03-04T09:00:00+02:00",
+        "valueString": "The most recent supplied foot screen documented reduced protective sensation at two sites on each foot.",
+        "code": {
+          "text": "The most recent supplied foot screen documented reduced protective sensation at two sites on each foot."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-aa47d1104fbb7a6ade7806111dfc2a27b09cd51a283b2f7f",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-001-05"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-001-06",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-03-04T09:00:00+02:00",
+        "valueString": "No previous foot ulcer or amputation is listed in the supplied diabetes summary.",
+        "code": {
+          "text": "No previous foot ulcer or amputation is listed in the supplied diabetes summary."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-1ab817fc6cb75dee93f411fd36e85f46a90a9ec954d3fa4d",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-001-06"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-db2aee026d0741f0b326338888e8afd7fdba5af73812d158",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "proj-assert-t1d-001-08",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "final",
+        "effectiveDateTime": "2025-03-04T09:00:00+02:00",
+        "valueString": "No insulin or device changes were recorded at this visit.",
+        "code": {
+          "text": "Recorded treatment review finding"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-83616e166c6ee9c18e7091d2fc8ba3126ce91f96601ebf50",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Observation/proj-assert-t1d-001-08"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "ServiceRequest",
+        "id": "proj-assert-t1d-001-09",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "order",
+        "authoredOn": "2025-03-04T09:00:00+02:00",
+        "code": {
+          "text": "HbA1c, kidney function and urine albumin-to-creatinine ratio were requested for routine monitoring."
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        },
+        "requester": {
+          "display": "Diabetes physician"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-c2e7c8d3df32143090c68585b6d3774a5d5d1d89b11666c3",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "ServiceRequest/proj-assert-t1d-001-09"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "CarePlan",
+        "id": "proj-assert-t1d-001-10",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "active",
+        "intent": "plan",
+        "description": "A diabetes nurse review was planned for June 2025.",
+        "created": "2025-03-04T09:00:00+02:00",
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-cad1a7d1e606da8515ccbcf1443940ddcf2235b43ac5f2e9",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "CarePlan/proj-assert-t1d-001-10"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Condition",
+        "id": "condition-syn-t1d-001",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "clinicalStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-clinical",
+              "code": "active"
+            }
+          ]
+        },
+        "verificationStatus": {
+          "coding": [
+            {
+              "system": "http://terminology.hl7.org/CodeSystem/condition-ver-status",
+              "code": "confirmed"
+            }
+          ]
+        },
+        "recordedDate": "2025-03-04T09:00:00+02:00",
+        "code": {
+          "text": "Type 1 diabetes mellitus"
+        },
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-76866c84ed73477d602f35e21580d5e28c5e0a985f30e39a",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Condition/condition-syn-t1d-001"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-001-logistics-01",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-03-04T09:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        },
+        "sender": {
+          "display": "Diabetes physician"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-cec4611d076b14f1b832c4437a581378fdc60e46f05b55f6",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-001-logistics-01"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-001-logistics-02",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-03-04T09:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        },
+        "sender": {
+          "display": "Diabetes physician"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-ea5fb7ae836f7f51c84d2cb60272d832c4f4b8266100e914",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-001-logistics-02"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Communication",
+        "id": "communication-t1d-001-logistics-03",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "status": "completed",
+        "category": [
+          {
+            "text": "recorded appointment, access or care-coordination instructions"
+          }
+        ],
+        "sent": "2025-03-04T09:00:00+02:00",
+        "payload": [
+          {
+            "contentString": "For appointment changes and non-urgent diabetes questions, use the diabetes-nurse callback action in this care record on weekdays 08:00-15:00. If urgent diabetes help is needed outside those hours call 116117; call 112 for a life-threatening emergency."
+          }
+        ],
+        "subject": {
+          "reference": "Patient/syn-patient-t1d-foot-001"
+        },
+        "encounter": {
+          "reference": "Encounter/enc-diabetes-review-2025-03"
+        },
+        "sender": {
+          "display": "Diabetes physician"
+        },
+        "recipient": [
+          {
+            "reference": "Patient/syn-patient-t1d-foot-001"
+          }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Provenance",
+        "id": "provenance-15d70e703eee682d5ad201dd47752c33c3fe4c5caf76a8d2",
+        "meta": {
+          "tag": [
+            {
+              "system": "https://visual-pathway.example.org/codes/data-origin",
+              "code": "synthetic",
+              "display": "Synthetic test data"
+            }
+          ]
+        },
+        "target": [
+          {
+            "reference": "Communication/communication-t1d-001-logistics-03"
+          }
+        ],
+        "recorded": "2025-03-04T09:07:00+02:00",
+        "agent": [
+          {
+            "who": {
+              "display": "Hospital information system"
+            },
+            "type": {
+              "coding": [
+                {
+                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
+                  "code": "assembler"
+                }
+              ]
+            }
+          }
+        ],
+        "entity": [
+          {
+            "role": "source",
+            "what": {
+              "reference": "DocumentReference/doc-t1d-001-baseline"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
