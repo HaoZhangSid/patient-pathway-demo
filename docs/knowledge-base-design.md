@@ -1,39 +1,32 @@
-# Knowledge base design
+# 知识库结构设计
 
-The knowledge library explains a recorded care step. It does not decide what happened to a patient, create a diagnosis, or add a prescription. Patient-specific facts, times, places, doses, appointments and clinician plans remain in the case records.
+知识库只解释病例中已经记录的护理事项。它不判断患者发生了什么，不创建诊断，也不增加处方。患者个人的事实、时间、地点、剂量、预约和医护计划仍然来自病例记录。
 
-Patient-facing placement, reading order and interaction rules are defined in [the patient knowledge experience design](knowledge-patient-experience.md).
+患者页面的放置位置、阅读顺序和交互要求见 [患者知识体验设计](knowledge-patient-experience.md)。
 
-## What one entry contains
+## 一条知识包含什么
 
-Each entry has a stable `explanationId` and version, a short patient-readable title and summary, intended audiences, stable `topicTags`/`conceptKeys`, supported pathway event types, source IDs, evidence excerpts, jurisdiction and language, review state, and `patientSpecificAdvice: false`.
+每条知识包含稳定的 `explanationId` 和版本、患者能看懂的标题和摘要、适用受众、稳定的 `topicTags`/`conceptKeys`、支持的路径事项类型、来源编号、证据摘录、适用国家或地区、语言、审核状态以及 `patientSpecificAdvice: false`。
 
-The maintained body is kept for older clients. New clients can render `contentBlocks` in `displayOrder`:
+维护中的正文保留给旧客户端。新客户端可以按 `displayOrder` 显示 `contentBlocks`：
 
-- `text`: fixed editorial text;
-- `image`: a local asset or a publisher URL with an accurate `altText` and caption;
-- `video`: a publisher or hosted video, always with a transcript or a readable summary;
-- `audio`: optional spoken version, with a text transcript;
-- `document`: an official source or printable handout.
+- `text`：固定的编辑文字；
+- `image`：本地图片或发布方地址，必须有准确的 `altText` 和说明；
+- `video`：发布方或托管视频，必须有文字稿或可读摘要；
+- `audio`：可选的朗读版本，必须有文字稿；
+- `document`：官方来源或可打印资料。
 
-The first block must explain the point in words. Media enriches the explanation and never replaces it. A failed image or video request must leave the text and source link usable.
+第一块内容必须用文字说明重点。媒体只能补充理解，不能替代文字。图片或视频加载失败时，患者仍要能看到文字和来源链接。
 
-## Mapping to a pathway
+## 如何关联到路径
 
-The generator matches a stable concept or event type such as `test`, `test_result`, `procedure`, `medication_general`, `wound_care`, `rehabilitation`, `caregiver`, or `when_to_contact_service`. It does not select content from a disease-specific treatment template. A match means “this explains what this recorded item is”, not “this item should happen”.
+生成器根据稳定概念或事项类型匹配知识，例如 `test`、`test_result`、`procedure`、`medication_general`、`wound_care`、`rehabilitation`、`caregiver` 和 `when_to_contact_service`。它不从疾病治疗模板选择内容。匹配只表示“这条知识解释这个已经记录的事项”，不表示“患者应该接受这项治疗”。
 
-### Data-driven matching, 2026-11-11
+### 数据驱动的匹配
 
-`pathway_generator/knowledge_matching.py` applies maintained rules without naming
-diseases or knowledge entry IDs in its Python logic. The `1.3.0` explanation
-catalogue holds the vocabulary and matching rules. Source-bound `concept_keys`
-from extraction are matched first; `conceptAliases` maps ordinary medical matter
-names for older extractions which do not contain concept keys. The matcher does
-not search arbitrary details, source identifiers or the whole note: one booking
-message can mention several other appointments.
+`pathway_generator/knowledge_matching.py` 使用维护的数据规则，不在 Python 代码里写死疾病名或知识条目编号。`1.3.0` 解释目录保存词汇和匹配规则。优先使用提取结果中的 `concept_keys`；`conceptAliases` 为没有概念键的旧提取结果提供常用名称。匹配器不会搜索任意细节、来源编号或整篇原文，因为一条预约消息可能提到多个其他预约。
 
-Each entry may define a `matching` object. For example, routing metadata for a
-new spirometry entry can be added as data:
+每条知识可以有 `matching` 对象。例如，新的肺功能检查可以用数据添加路由规则：
 
 ```json
 {
@@ -49,55 +42,38 @@ new spirometry entry can be added as data:
 }
 ```
 
-This is a routing example, not a new medical content entry. Actual text, evidence,
-sources and media must be maintained in the normal entry fields.
+这只是路由示例，不是新增医疗内容。真正的文字、证据、来源和媒体仍要写在普通知识条目中。
 
-Matching supports specific concepts or maintained name patterns, constrained by
-activity type, fact type, stated status, audience and language. `contextConceptsAny`
-can require explicitly recorded patient background: diabetes-related foot
-information is not attached to an ordinary foot wound without that background.
-`genericEvent: true` is an explicit choice for truly general information. A
-specific MRI explanation is never selected solely because an activity is a test.
+匹配可以按具体概念或维护的名称模式进行，并受事项类型、事实类型、明确状态、受众和语言限制。`contextConceptsAny` 可以要求病例中明确出现某个背景；例如糖尿病足知识不能因为事项名称里有“足部”就挂到普通足部伤口上。`genericEvent: true` 表示这确实是通用说明。不能因为事项类型都是 `test`，就把 MRI 解释挂到所有检查上。
 
-Placement is also data:
+放置方式也是数据：
 
-- `activity`: explain the relevant recorded matter.
-- `first`: introduce the topic on its first relevant activity.
-- `first_per_status`: introduce it when the recorded status first changes, for
-  example from a possible diagnosis to a confirmed one.
-- `report_representative`: attach to the displayed representative laboratory
-  report instead of every component result.
+- `activity`：解释对应的记录事项；
+- `first`：在该主题第一次出现时介绍；
+- `first_per_status`：在记录状态第一次变化时介绍，例如从疑似诊断变为确认诊断；
+- `report_representative`：挂到页面显示的代表性实验室报告，而不是每个组成结果上。
 
-The presentation layer performs cross-activity placement and deduplication;
-`match_explanations()` itself selects IDs for one matter. Retired content,
-different languages and patient-specific advice are excluded. A negative test
-result can retain a general report explanation; a negated or refuted diagnosis
-does not introduce disease information as a current diagnosis. No match returns
-an empty list and never triggers generated medical education.
+展示层负责跨事项放置和去重；`match_explanations()` 只为一项事项选择编号。停用内容、语言不符的内容和患者专属建议都会被排除。阴性检查结果仍可以显示“什么是报告”的一般解释；被否定或撤销的诊断不能作为当前诊断引入疾病知识。没有匹配时返回空列表，不自动生成医疗科普。
 
-The older publisher-link catalogue retains its content and catalogue versions
-to preserve the authored case references. Its routing metadata has a separate
-`matchingVersion` and is included in `knowledge_signature()` together with the
-explanation catalogue. That makes changes to either routing or multimedia
-metadata visible to the generator without rewriting source case records.
+旧的发布方链接目录仍要保留内容和目录版本，以保证病例引用稳定。路由元数据有单独的 `matchingVersion`，并和解释目录一起计入 `knowledge_signature()`；匹配规则或多媒体元数据发生变化时，生成器可以识别变化，而不必重写病例来源。
 
-## Maintaining an entry
+## 如何维护一条知识
 
-1. Add or update the source and record its publisher, URL, language, jurisdiction, retrieval date and evidence excerpt.
-2. Write a short, neutral explanation that is supported by the excerpt. Do not add an individual dose, diagnosis, appointment, or action that is not in the record.
-3. Add audience and concept tags. Use `caregiver` when the same information is useful to a family member or professional carer; do not create a second disease pathway.
-4. Add media only when it helps understanding. Record a useful alternative text; for video/audio include a transcript or summary.
-5. Increase the entry version when the meaning or source changes. Retire old versions rather than silently replacing them.
+1. 添加或更新来源，记录发布方、网址、语言、适用地区、获取日期和证据摘录。
+2. 用证据支持的短句写中性解释。不能增加病例没有提供的个人剂量、诊断、预约或动作。
+3. 添加受众和概念标签。如果同一内容对家属或专业照护人员也有用，使用 `caregiver`，不要因此创建第二条疾病路径。
+4. 只有媒体确实有帮助时才添加。图片记录替代文字；视频和音频记录文字稿或摘要。
+5. 内容意义或来源变化时增加版本。旧版本要停用，不能悄悄覆盖。
 
-The prototype catalogue is intentionally small: it covers the influenza and type 1 diabetes/diabetic-foot demonstrations. It is a demonstration of the structure, not a complete Finnish medical reference library.
+当前目录很小，只覆盖流感和 1 型糖尿病足部清创演示。它展示的是结构，不是完整的芬兰医学知识库。
 
-## Optional demonstration videos
+## 演示视频
 
-The `1.2.0` catalogue adds two real public YouTube videos. Their titles, publisher identities and thumbnails were checked against YouTube oEmbed metadata on 2026-11-11. The digest on a video source records that checked metadata, not a transcript or a review of every audiovisual statement.
+`1.2.0` 目录包含两个公开 YouTube 视频。2026-11-11 已用 YouTube oEmbed 元数据核对标题、发布方和缩略图；视频来源的摘要只记录已核对的元数据，不代表检查过视频中的每一句话。
 
-- **What to expect during your MRI scan** — Bristol NHS Foundation Trust, English: <https://www.youtube.com/watch?v=V53X55On_Bg>
-- **Mayo Clinic Minute: 5 steps to diabetic foot care** — Mayo Clinic, English: <https://www.youtube.com/watch?v=SulNOSMMNLY>
+- **What to expect during your MRI scan** — Bristol NHS Foundation Trust，英语：<https://www.youtube.com/watch?v=V53X55On_Bg>
+- **Mayo Clinic Minute: 5 steps to diabetic foot care** — Mayo Clinic，英语：<https://www.youtube.com/watch?v=SulNOSMMNLY>
 
-Each video has fixed title/publisher/language/summary, a YouTube watch URL, a `youtube-nocookie.com` embed URL, and a checked thumbnail URL. The video does not autoplay. The ordinary source link remains available if embedding is unavailable, and fixed text appears before the video. Compact cards show only the short explanation and an expansion control; media remains inside the expanded content.
+每个视频保存固定的标题、发布方、语言、摘要、YouTube 地址、`youtube-nocookie.com` 内嵌地址和已核对的缩略图地址。视频不自动播放；无法内嵌时仍保留普通来源链接，视频前先显示固定文字。紧凑卡片只显示短解释和展开入口，媒体放在展开内容中。
 
-The respiratory sampling video search found COVID-specific collection demonstrations, so no such video was added to the influenza explanation. This avoids presenting a different test's instructions as this patient's preparation.
+呼吸道采样搜索到的是针对 COVID 的采样演示，因此没有把它加入流感知识。这样可以避免把另一种检查的准备方法误当成当前患者的准备要求。

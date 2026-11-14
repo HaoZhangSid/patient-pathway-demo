@@ -42,3 +42,4 @@
 - Avoid unexplained abbreviations, jargon, and overly formal wording.
 - Lead with the practical answer, then add only the detail needed to make it clear.
 - After each single-issue investigation, implementation, or acceptance session, update [the fixed six-item progress table](docs/patient-consistency-progress.md) and repeat the complete table in the final response. Keep its numbering and completed rows; distinguish planning completed, implementation completed, and independent patient-experience acceptance.
+- Project documentation written or updated by the agent must be in Chinese. Keep code identifiers, API paths, JSON keys, source quotations, official product names, and patient-facing English fixture content unchanged when translation would alter their meaning.

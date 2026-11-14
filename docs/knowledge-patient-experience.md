@@ -89,9 +89,9 @@ YouTube 视频可以用于当前概念演示。保持固定选择和固定链接
 - 首页紧凑知识卡不自动展开视频和长文字稿；完整内容放到详情中。
 - 来源入口合并显示，避免同一 URL 因为既是内容块又是引用而重复出现。
 
-## Acceptance Requirements
+## 验收要求
 
-Use the same knowledge structure and presentation for both current cases and later conditions. Add media only when it helps the patient understand the related recorded care step.
+当前两个病例和以后增加的疾病都使用同一套知识结构和展示组件。只有确实帮助患者理解已记录事项时，才添加媒体。
 
 1. 患者先找到当前行动、时间和地点，再按需了解知识。
 2. 相应事项能打开一张真实关联的知识卡；文字、图片和视频入口可区分。
@@ -100,8 +100,8 @@ Use the same knowledge structure and presentation for both current cases and lat
 5. 个人处方、剂量、预约与医嘱始终来自病例；知识没有替患者新增医疗安排。
 6. 新增或停用一个资源主要通过修改知识数据完成，不需要为每个疾病重写页面。
 
-## Publication
+## 发布规则
 
-Use versioned knowledge entries. A draft is not shown in the patient pathway until it is published; retiring an entry must not silently rewrite what was previously shown. Patient-specific diagnosis, prescription, dose, booking, and care instructions always come from the case records.
+知识条目必须有版本。草稿在发布前不能出现在患者路径中；停用条目不能悄悄改写患者以前已经看到的内容。患者个人的诊断、处方、剂量、预约和护理说明始终来自病例记录。
 
-The prototype needs only a small sourced catalog for its demonstrations. It does not claim to be a complete Finnish medical library or a substitute for professional content maintenance.
+原型演示只需要一套规模较小、带来源的知识目录。它不声称是完整的芬兰医学知识库，也不能替代专业人员维护内容。

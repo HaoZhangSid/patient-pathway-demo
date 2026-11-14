@@ -1,57 +1,57 @@
-# Patient Experience Direction
+# 患者体验方向
 
-This document records the patient-facing design principles and the market references behind them. It describes the desired experience, not the current completion status; see `patient-consistency-progress.md` for current status.
+本文记录患者页面的设计原则和市场参考。它描述希望达到的体验，不代表当前已经完成；当前状态请看 `patient-consistency-progress.md`。
 
-## Who The Page Is For
+## 页面服务谁
 
-Design for someone who feels unwell or worried, reads slowly, may forget what a clinician said, and may not know medical terms. The page should join the pieces of care together so the patient does not have to search several sections, remember earlier details, or guess what to do.
+页面面对身体不舒服、紧张、阅读较慢、可能忘记医生口头说明、也不熟悉医学词汇的人。系统要把就医过程中的信息连起来，让患者不用在多个区域寻找、回忆之前看到的内容或猜测下一步。
 
-The patient should be able to answer: what is happening now, what has happened, what should I do or wait for, when and where, who is responsible, and why is this step part of my care? Caregivers may also need relevant explanations and practical information, clearly identified for them.
+患者应该能回答：现在发生什么、已经发生什么、我现在要做什么或等谁、什么时候和在哪里、谁负责推进、为什么要做这一步。家属和照护人员也可能需要相关解释和实际信息，这些内容要明确标出受众。
 
-## Patient Page
+## 患者页面
 
-Keep the page structure familiar as the case changes. Give the most important current fact the clearest position, and adapt its content to the current event rather than stacking identical cards for every possible category.
+病例变化时，页面结构要保持熟悉。当前最重要的事实放在最清楚的位置，内容随着当前事项变化，不要把所有可能的类别都堆成一排相同卡片。
 
-1. **Current situation:** one plain sentence, such as “Your test result is ready. The doctor has not discussed it with you yet.”
-2. **What to do now:** say whether the patient needs to act or wait. Name who will act next when the record says so.
-3. **Next arrangement:** show the complete date and time, who calls or where to go, full location, preparation, and responsible service when known.
-4. **Care today:** keep immediate care separate from a later appointment, a long-term condition, or an instruction that applies only under a condition.
-5. **What has happened:** show meaningful completed events in everyday language. Do not substitute a count of records or fields for an explanation.
-6. **More information and help:** offer fixed, source-backed explanations and a real contact action. Never show a contact button that cannot complete its stated action.
+1. **当前情况：**用一句普通话说明，例如“检查报告已经出来，医生还没有向你解释”。
+2. **现在要做什么：**明确患者要行动还是等待；记录中有负责方时，写明谁会做下一步。
+3. **下一项安排：**记录有这些信息时，完整显示日期和时间、谁来电或去哪里、完整地点、准备事项和负责服务。
+4. **今天的护理：**把眼前要做的事和以后预约、长期疾病、仅在特定条件下适用的说明分开。
+5. **已经发生什么：**用日常语言列出有意义的完成事项，不要用记录数量或字段数量代替说明。
+6. **更多信息和求助：**提供固定、带来源的解释和真实可执行的联系入口。不能显示一个实际上无法完成所写动作的按钮。
 
-On a phone, put the current situation and the next action first. On a desktop, related details can sit side by side, but future appointments must not visually overpower what the patient should do today. Use stable labels and locations so patients do not need to relearn the page at each update.
+手机上先显示当前情况和下一步。电脑上可以并排放相关内容，但以后的预约不能抢过今天要做的事。每次更新都保持标签和位置稳定，让患者不需要重新学习页面。
 
-## Words And Information
+## 文字和信息
 
-- Use short, direct sentences and familiar words. Explain a necessary medical term beside it.
-- Distinguish a test result from a clinician's interpretation and diagnosis. Say plainly whether a report is ready and whether it has been discussed.
-- Distinguish a medicine prescribed, a medicine given, and general care information. If a drug or dose is missing from the record, say that it is not recorded and how to ask the responsible service; never fill the gap by guessing.
-- Do not invent a clock time, address, preparation, callback route, or expected result. Preserve uncertainty when the source is uncertain.
-- After a correction or reschedule, put the new current information first, explain what changed, and label the old information as no longer active. Keep unrelated completed events unchanged.
-- Keep source identifiers, raw fields, version details, and model language in the clinician workspace, not in the patient's main view.
-- Use a calm, adult tone. No baby talk, unexplained abbreviations, alarmist language, or reassurance that the records cannot support.
+- 使用短句和日常词；必须保留的医学词要在旁边解释。
+- 区分检查结果、医生解释和诊断。直接说报告是否出来、医生是否已经讨论。
+- 区分已开出的药、已经给患者使用的药和一般护理知识。记录没有药名或剂量时，要说明“记录中没有提供”，并告诉患者如何向负责服务确认，不能猜。
+- 不虚构具体时间、地址、准备事项、回电方式或预期结果。来源不确定时保留不确定性。
+- 更正或改期后先显示新的当前信息，说明改变了什么，并把旧信息标为不再有效。无关的已完成历史不变。
+- 来源编号、原始字段、版本信息和模型语言放在医护工作区，不放在患者首页。
+- 使用平静、成人化的语气。不卖萌、不使用没有解释的缩写、不制造恐慌，也不做记录无法支持的保证。
 
-## Visual Direction
+## 视觉方向
 
-The product should look like a clear healthcare service: calm, ordinary, trustworthy, and easy to scan. Do not make it look like a lifestyle or wellness marketing site.
+产品应该像清楚的医疗服务：平静、普通、可信、容易扫读。不要做成生活方式或健康营销网站。
 
-- Use a light neutral background, white reading surfaces, dark high-contrast text, and a restrained blue/teal action color. Reserve green for completed states and red for genuine urgent warnings or errors. Color never carries meaning by itself.
-- Use familiar sans-serif system fonts, clear headings, comfortable line height, and body text that remains readable on a phone. Avoid thin pale text, letter-spaced micro-labels, oversized decorative names, and large serif display headings.
-- Prefer descriptive labels and icon-plus-text controls. A result, appointment, message, completed step, and waiting state should be recognizable without guessing from an icon.
-- Keep important time, place, preparation, result, and responsibility visually prominent. Use motion sparingly; updates must not unexpectedly move the page or hide the information being read.
-- Aim for touch targets of at least 48 CSS pixels and clear keyboard focus. Meet WCAG text contrast requirements where practical.
+- 使用浅色中性背景、白色阅读区域、深色高对比文字和克制的蓝青色操作色。绿色只表示完成，红色只用于确实需要注意的警告或错误；不能只靠颜色传达含义。
+- 使用容易阅读的无衬线系统字体、清楚的标题和舒适的行距。避免浅色细字、字距很大的小标签、过大的装饰性姓名和大面积衬线标题。
+- 控件使用说明性文字，必要时采用图标加文字。检查结果、预约、消息、完成和等待状态不能让患者靠猜图标来理解。
+- 时间、地点、准备事项、结果和负责方要明显。少用动效；更新不能突然把患者正在看的内容推走或隐藏。
+- 触摸目标尽量达到 48 个 CSS 像素，并提供清楚的键盘焦点；文字对比度尽量符合 WCAG 要求。
 
-## Market References
+## 市场参考
 
-The direction draws on publicly presented screens, not logged-in patient accounts. Store screenshots are selected by the product publisher and cannot establish the full quality of the real service.
+以下参考来自公开展示页面，没有登录真实患者账户。应用商店截图是产品方挑选的宣传材料，不能证明真实服务的全部体验。
 
-| Product | Observed pattern | Useful lesson |
+| 产品 | 看到的模式 | 对我们的启发 |
 | --- | --- | --- |
-| [Omapolku](https://apps.apple.com/fi/app/omapolku/id1513530507), HUS | A vertical care path, small tasks, and messages | Keep the care story continuous and make the current step understandable. |
-| [Maisa](https://apps.apple.com/fi/app/maisa/id1412054160), Apotti | Appointment details, preparation, and results presented as distinct items | Make arrangements and new results concrete and actionable. |
-| [OmaKanta](https://apps.apple.com/fi/app/omakanta/id6744238514), Kela | Restrained blue/teal styling and familiar lists | Keep the visual language calm and recognizable; the pathway must still connect separate records into a story. |
-| [NHS App](https://apps.apple.com/gb/app/nhs-app/id1388411277), NHS Digital | Named tasks, readable text, and explicit links | Prefer clear action labels over icons or abstract categories. |
+| [Omapolku](https://apps.apple.com/fi/app/omapolku/id1513530507)，HUS | 纵向路径、小任务和消息 | 保持就医故事连续，让当前步骤容易理解。 |
+| [Maisa](https://apps.apple.com/fi/app/maisa/id1412054160)，Apotti | 把预约详情、准备事项和结果分成清楚的事项 | 让安排和新结果具体、能执行。 |
+| [OmaKanta](https://apps.apple.com/fi/app/omakanta/id6744238514)，Kela | 克制的蓝青色和熟悉的列表 | 视觉保持平静、容易识别；我们的路径还要把分散记录连接成故事。 |
+| [NHS App](https://apps.apple.com/gb/app/nhs-app/id1388411277)，NHS Digital | 明确命名的任务、易读文字和直接链接 | 操作名称要清楚，不要让患者只看图标或抽象分类。 |
 
-The [reference board](../artifacts/patient-ui-research-2026-11-10/reference-board.png) contains the observed screens. Source notes: [Nordic patient products](research/nordic-patient-ui-sources-2026-11-10.md) and [NHS patient interface](research/nhs-patient-ui-sources-2026-11-10.md). General patient explanations and their sources are documented in [the knowledge source review](research/patient-explanations-sources-2026-11-10.md).
+[视觉参考板](../artifacts/patient-ui-research-2026-11-10/reference-board.png)保存了看到的界面。来源记录见 [芬兰患者产品调研](research/nordic-patient-ui-sources-2026-11-10.md) 和 [NHS 患者界面调研](research/nhs-patient-ui-sources-2026-11-10.md)。一般患者解释及其来源见 [患者解释来源记录](research/patient-explanations-sources-2026-11-10.md)。
 
-This is a design direction for a fictional concept prototype. It is not a claim that the cited interfaces work the same way for every hospital or patient, nor a substitute for future patient research.
+这是虚构概念原型的设计方向，不表示这些产品对所有医院和患者都完全相同，也不能替代未来的患者研究。

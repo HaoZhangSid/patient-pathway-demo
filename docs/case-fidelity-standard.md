@@ -1,45 +1,45 @@
-# Case Fidelity and Completeness Standard 1.0
+# 病例完整性与拟真标准 1.0
 
-This is the acceptance standard for every active synthetic patient case. The current active set has two cases: type 1 diabetes with diabetic-foot debridement, and influenza. Both meet the same standard. This overrides any earlier description of a case as "compact" or sufficiently complete merely because it passes structural tests.
+这是所有当前合成病例都必须遵守的验收标准。当前有两个病例：伴糖尿病足清创术的 1 型糖尿病，以及流感。两者使用同一套标准。即使结构检查通过，也不能再把短提纲称为“完整”或“足够拟真”。
 
-## What "100%" Means Here
+## 这里的“100%”是什么意思
 
-The project target is 100% coverage of every clinically and operationally relevant fact inside each case's declared care story, with every displayed pathway statement traceable to its source. The two active cases must meet the same depth and evidence requirements. Their natural lengths and numbers of records may differ because their care courses differ.
+项目目标是：病例声明的完整就医故事中，所有与临床或实际照护有关的事实都被覆盖，并且患者页面的每一句话都能追溯到来源。两个病例必须达到相同的事实深度和证据要求；病例自然长度不同是因为就医过程不同。
 
-This does not mean that a fictional record can be proven identical to real patient records from every Finnish hospital. No named hospital system, local record template, or real case corpus has been selected, and no real patient record may be copied or adapted. Therefore the honest target is a coherent, source-grounded, Finnish-care-context simulation at the level of each complete case, not a claim of literal or universal identity. Never weaken the target by calling a short outline "100% realistic".
+这不等于可以证明虚构病例与芬兰每家医院的真实记录完全一样。当前没有选定具体医院系统、当地病历模板或真实病例库，也不能复制或改写真实患者记录。因此，诚实的目标是：在芬兰公共医疗背景下，形成一份完整、连贯、有来源依据的模拟病例，而不是声称它对所有医院都字面等价。不能把简短大纲包装成“100% 真实”。
 
-## Mandatory Gates
+## 必须通过的九项门槛
 
-Every case must pass every gate below before it may be described as complete or accepted.
+每个病例在被称为完整或接受前，都必须通过以下所有门槛：
 
-1. **Complete case scope.** Define the setting, patient background relevant to care, start and end of the episode, all meaningful encounters and transitions, responsible care roles, and the case outcome. Cover the full declared course: resolution, death, emergency surgery and recovery, or ongoing long-term management, as applicable.
-2. **Realistic source records.** Include the source-document types that the declared course would need to explain: for example referral or triage, clinician assessment, diagnostic orders and results, imaging or pathology reports, treatment decisions, medication orders and administrations where relevant, procedure and recovery records, discharge, appointments and preparation, follow-up, patient communication, and outcome documentation. Each document must contain the context appropriate to that document type and point in time. A brief result or appointment notice may naturally be short; a major assessment or discharge summary may not be reduced to a placeholder. Do not pad records with irrelevant facts.
-3. **Exhaustive fact accounting.** For every source document, account for every fact that can affect the patient's diagnosis history, what happened, clinician-recorded decisions, tests and results, treatment already prescribed or delivered, appointments and preparation, next steps, patient explanation, or pathway status. Each such fact must map to one or more candidate assertions and, when accepted in the demo workflow, to the corresponding structured clinical projection and pathway evidence. If it is intentionally not structured or shown, record the reason (for example duplicate, irrelevant to the patient view, unresolved conflict, or not supported strongly enough). No material fact may disappear between layers.
-4. **Verifiable evidence chain.** Every extracted assertion and pathway node must link to the exact supporting source record and a matching text span or structured field. Preserve author/role, event, authored time, clinical time, received time, status, certainty, and correction/conflict history when applicable. The provenance must let a reviewer follow source -> extracted fact -> reviewed record -> pathway item without guessing.
-5. **Clinically coherent timeline.** The patient's background, symptoms, findings, diagnostic refinement, decisions, orders, administrations, appointments, reports, transfers, and outcome must agree across the entire file. Distinguish planned, completed, cancelled, unknown, and entered-in-error information. Do not use a test value alone to invent a diagnosis, admission decision, prescription, or treatment rationale.
-6. **Complete patient-facing pathway.** Show what has happened, what the clinician recorded, which tests and treatments were recorded, the current stage, and what is next when the source records support it. Include relevant preparation instructions and report availability. Explain confirmed conditions using the project's maintained, versioned knowledge sources; AI must not invent or vary medical knowledge. Do not present unsupported or unresolved claims as facts.
-7. **Credible Finnish context and English content.** Use realistic Finnish public-care roles, transitions, terminology, time zone, units, and workflow for the stated setting. Write all readable case and product-facing content in English. Preserve official source names, standardized language codes, and identifiers needed for traceability. Use fictional identities and never copy or adapt real patient records.
-8. **Evidence-based clinical and terminology review.** Check clinical statements, codes, units, medicines, doses, and workflow claims against current authoritative sources appropriate to the jurisdiction. Resolve material questions or change the case so it no longer depends on an unsupported claim. An unresolved item that could change a patient's displayed information or the pathway is a blocker, not a harmless warning. Final acceptance as clinically representative also requires qualified clinical review of case-specific plausibility. Automated or AI review must never be described as review by a clinician.
-9. **Equal review depth.** Review both active cases against the same gates, with an independent second-pass review for omissions, contradictions, and unsupported claims. Do not give one case a reduced source bundle or assertion inventory because another case is more detailed.
+1. **病例范围完整。** 说明医疗场景、与照护有关的患者背景、就医起点和终点、有意义的接触和转段、负责的照护角色以及结果。按声明的病程覆盖结束、死亡、急诊手术和恢复或持续的长期管理。
+2. **来源记录合理。** 按声明的病程包含需要的来源文档，例如转诊或分诊、医生评估、检查申请和结果、影像或病理报告、治疗决定、必要时的药物处方和给药、操作和恢复记录、出院、预约和准备、随访、患者沟通和结果记录。每份文档要有符合该文档类型和时间点的上下文。简短结果或预约通知可以自然较短，但主要评估或出院总结不能缩成占位文字。不要用无关事实凑长度。
+3. **事实逐项登记。** 对每份来源文档，记录所有可能影响诊断历史、已发生的事情、医生记录的决定、检查和结果、已开出或已实施的治疗、预约和准备、下一步、患者解释或路径状态的事实。每个事实都要对应候选断言，并在演示审核接受后对应结构化投影和路径证据。如果有意不结构化或不显示，必须说明原因，例如重复、与患者无关、冲突未解决或证据不足。任何重要事实都不能在层与层之间消失。
+4. **证据链可核查。** 每个提取断言和路径节点都要链接到准确的来源记录和对应文字片段或结构化字段。保留作者/角色、事项、记录时间、临床时间、接收时间、状态、确定性以及更正或冲突历史。审核者应能沿着“来源 → 提取事实 → 审核记录 → 路径事项”核对，不需要猜。
+5. **时间线临床上自洽。** 患者背景、症状、发现、诊断变化、决定、医嘱、给药、预约、报告、转诊和结果要互相一致。区分计划、完成、取消、未知和误录。不能只凭一个检查值编造诊断、入院决定、处方或治疗理由。
+6. **患者路径完整。** 在来源支持的范围内显示已发生什么、医生记录了什么、记录了哪些检查和治疗、当前阶段和下一步，包含相关准备和报告状态。确认的疾病使用项目维护的、有版本的知识来源解释；AI 不得自行编写或改变医学知识。没有依据或仍有冲突的内容不能当成事实。
+7. **芬兰场景和可读内容可信。** 使用符合芬兰公共医疗的角色、转段、术语、时区、单位和流程。病例和产品页面中可读的内容使用英文；官方来源名、标准语言码和追溯所需编号保留原样。患者身份必须是虚构的，不能复制或改写真实病历。
+8. **临床和术语有依据。** 用适合芬兰场景的权威来源检查临床说法、代码、单位、药物、剂量和流程。解决会影响患者页面或路径的重大疑问，或修改病例使其不再依赖无依据说法。重大未解决项是阻塞问题，不是普通警告。要把病例称为具有临床代表性，还需要具备资质的人员审核病例合理性；自动化或 AI 检查不能称为临床人员审核。
+9. **两个病例同等深度。** 两个当前病例都要按同一套门槛检查，并进行独立第二遍检查，查找遗漏、矛盾和无依据说法。不能因为一个病例更复杂就降低另一个病例的来源材料或事实清单要求。
 
-## Required Coverage Ledger
+## 必须有事实覆盖台账
 
-Each case must have an internal, reviewable coverage ledger. For every source document it records:
+每个病例都要有内部、可复核的覆盖台账。每份来源文档至少记录：
 
-| Item | Required content |
+| 项目 | 必须包含 |
 | --- | --- |
-| Source | Source record ID, document type, author role, relevant encounter, and times |
-| Relevant facts | Atomic facts from the document that matter to the declared pathway |
-| Extraction | Candidate assertion ID(s) and exact evidence quote/field for each fact |
-| Disposition | Reviewed projection ID and pathway node/evidence link, or a specific reason it is not projected |
-| Review | Check result, unresolved issue if any, and reviewer type; never imply a clinician reviewer |
+| 来源 | 来源记录编号、文档类型、作者角色、相关接触和时间 |
+| 相关事实 | 影响声明路径的原子事实 |
+| 提取 | 候选断言编号，以及每个事实对应的原文摘录或字段 |
+| 处理结果 | 审核后的投影编号、路径节点和证据链接，或明确说明未投影的原因 |
+| 审核 | 检查结果、未解决问题和审核者类型；不能暗示有临床人员审核 |
 
-The ledger must make omissions visible. A source document with zero extracted facts needs an explicit explanation. Every event that changes or confirms the course needs enough assertions to account for all relevant content; "one assertion per event" is not an acceptable shortcut. The ledger may be stored in each fixture or in a linked internal audit file, but it must be versioned with the case and included in acceptance review.
+台账要让遗漏可见。没有提取事实的来源文档也要说明原因。改变或确认病程的事件必须有足够断言来解释相关内容；“每个事件一个断言”不是合格的快捷方式。台账可以放在病例内，或放在链接的内部审计文件中，但必须和病例一起版本化并纳入验收。
 
-## Acceptance And Reporting
+## 验收和报告
 
-- Structural validators and unit tests are necessary checks only. They do not establish realism, completeness, clinical plausibility, or equal quality across cases.
-- A fixture is **not accepted** while any mandatory gate fails or any material issue remains unresolved. Do not hide this state behind a passing test result or a `WARN` line.
-- Do not use JSON line count, byte count, or equal object counts as a realism target. Use the coverage ledger and the mandatory gates.
-- Report what was checked, which authoritative sources were used, what remains unresolved, and whether review was automated, AI-assisted, or performed by a qualified clinician. Without qualified clinical review, describe the work as an AI-reviewed draft, not a clinically validated or fully accepted case.
-- Literal "indistinguishable from a real patient record" is not a claim we can verify under the current project constraints. If that level of assurance is required, a named hospital workflow and qualified clinical comparison are prerequisites; do not pretend they happened.
+- 结构检查和单元测试只是必要检查，不能证明拟真、完整、临床合理或两个病例质量相同。
+- 任何门槛失败或重大问题未解决时，病例都不能接受。不能用通过测试或 `WARN` 行掩盖这个状态。
+- 不能用 JSON 行数、字节数或对象数量相等作为拟真目标，应依据覆盖台账和上述门槛判断。
+- 报告要写清检查范围、使用的权威来源、未解决问题，以及检查是自动化、AI 辅助还是具备资质的人员完成。没有临床人员审核时，只能称为 AI 审查的草稿，不能称为临床验证或完整接受。
+- 在当前约束下，无法验证“与真实患者病历无法区分”这种说法。若需要这种保证，必须先选定具体医院流程并取得具备资质的比较审核；不能假装已经完成。

@@ -1,62 +1,62 @@
-# Product Goal And Demo Acceptance
+# 产品目标与演示验收
 
-This is the product target for the prototype. Read it with `AGENTS.md` before changing the pathway generator or its screens. `patient-consistency-progress.md` is the only place that records current work status.
+这是本原型的产品目标。修改路径生成器或页面前，要和 `AGENTS.md` 一起阅读。当前工作状态只记录在 `patient-consistency-progress.md`。
 
-## Product Goal
+## 产品目标
 
-Turn fictional healthcare records into a clear, useful patient pathway. Records may arrive one at a time or as an existing history. As each new record is reviewed and confirmed, the pathway explains what happened, what is still waiting, and what the patient needs to do next.
+把虚构的医疗记录整理成清楚、实用的患者就医路径。记录可以一条一条到达，也可以一次导入已有历史。每条新记录经过整理、医护确认后，路径要说明已经发生什么、什么还在等待、患者下一步要做什么。
 
-The clinician view supports review of automatically organized information. It should not require clinicians to re-enter facts already present in the records. The patient view explains the same confirmed information in everyday language and can also show fixed knowledge for patients and caregivers.
+医护工作区用于审核自动整理出的信息，不应要求医护把原记录里已经存在的事实重新录入。患者页使用同一份已确认的信息，用日常语言解释给患者和照护人员看，也可以显示固定的健康知识。
 
-This is a Finland-only concept prototype. It is not a production patient portal, a real hospital integration, a clinical decision system, or proof of equivalence to a Finnish hospital record.
+这是芬兰场景的概念原型，不是正式患者门户、真实医院接口、临床决策系统，也不能证明与芬兰医院病历等价。
 
-## Product Rules
+## 产品规则
 
-- Use shared activity types such as visit, assessment, diagnosis, test, result, procedure, medicine, appointment, care instruction, communication, and follow-up. Do not require a disease-specific pathway template.
-- Treat the source record as the authority for an individual patient's diagnosis, treatment, medication, time, place, and plan. AI may extract, connect, summarize, and simplify recorded facts; it must not add a diagnosis, treatment choice, dose, appointment, or personal instruction that is not supported by those facts.
-- Use the maintained knowledge catalog to explain general health topics. Each explanation must have a trusted source and a clear audience. Text comes first; images, video, audio, and documents may add help but cannot replace readable text. Knowledge does not decide what should happen to an individual patient.
-- Keep each event and its history traceable to its source. A correction or new booking changes only affected current information; preserve unrelated history and clearly mark superseded information.
-- Keep completed, waiting, scheduled, future, conditional, and patient-action states distinct. Never imply that a planned step has happened.
-- Let a clinician review, correct, and confirm generated patient-facing content before publication. Do not make routine manual data entry part of the intended workflow.
-- Show date-only records as dates. Interpret local times without an explicit timezone as `Europe/Helsinki`, using the event date's winter or summer offset.
-- Support desktop web and mobile web from the same pathway data.
+- 使用通用事项类型，例如就诊、评估、诊断、检查、结果、操作、药物、预约、护理说明、沟通和随访。不要求每种疾病单独维护一套路径模板。
+- 患者个人的诊断、治疗、药物、时间、地点和计划，以病例原始记录为准。AI 可以提取、连接、总结和简化已有事实，但不能凭空增加诊断、治疗选择、剂量、预约或个人护理要求。
+- 使用维护中的知识目录解释一般健康知识。每条解释都要有可信来源和明确受众；文字优先，图片、视频、音频和文件只能帮助理解，不能替代文字。知识库不决定某个患者应该接受什么治疗。
+- 每个事项及其历史都要能追溯到来源。更正或新预约只改变受影响的当前信息；无关的历史要保留，并明确标记已经被替代的内容。
+- 明确区分已完成、等待中、已安排、以后、仅在条件满足时适用和需要患者行动。不能把计划中的事情写成已经发生。
+- 医护确认后才发布患者能看到的内容。日常流程不应要求医护手动重新录入已经存在的事实。
+- 只有日期的记录就显示日期。没有明确时区的本地时间按 `Europe/Helsinki` 解释，并根据事件日期判断冬令时或夏令时。
+- 电脑网页和手机网页使用同一份路径数据。
 
-## Demo Cases
+## 演示病例
 
-- **Influenza:** first contact, assessment, test order, sample, result, clinician review, patient communication, and follow-up.
-- **Type 1 diabetes with diabetic-foot debridement:** ongoing diabetes care alongside an acute foot problem, investigations, admission, procedure, medicines, discharge, wound care, and follow-up.
+- **流感：**首次接触、评估、检查申请、采样、结果、医生审核、患者沟通和随访。
+- **伴糖尿病足清创术的 1 型糖尿病：**长期糖尿病护理，同时经历急性足部问题、检查、住院、手术、药物、出院、伤口护理和随访。
 
-These cases demonstrate shared modules, not separate disease-specific products. A new case should still produce a truthful general pathway from the records available, even when no matching education entry exists.
+这两个病例展示的是同一组通用模块，不是两个独立的疾病产品。即使没有匹配的健康知识条目，新病例也应该根据已有记录生成真实的通用路径。
 
-## Acceptance
+## 验收标准
 
-### Records and updates
+### 记录和更新
 
-- Start from an empty case and deliver one source record per action. Also import an existing record history.
-- Show the source, the facts it contributed, and the pathway changes supported by those facts.
-- Keep a test order, sample collection, report arrival, clinician interpretation, and patient communication as separate events when the records distinguish them.
-- For corrections, cancellations, and appointment changes, show what changed and why. The new current information must be clear; old information remains only as labeled history.
-- The patient view changes only after clinician confirmation. Replaying the same confirmed event sequence produces the same pathway state.
+- 从空病例开始，每次操作只接收一条来源记录；同时支持导入已有历史。
+- 显示来源、这条来源贡献了哪些事实，以及这些事实支持了哪些路径变化。
+- 如果记录能区分检查申请、采样、报告到达、医生解释和患者沟通，就必须把它们作为不同事项。
+- 对更正、取消和预约变化，说明改了什么、为什么改。新的当前信息必须清楚，旧信息只能作为有标签的历史保留。
+- 只有医护确认后患者页才变化。重复播放同一组已确认事件，应该得到同一份路径状态。
 
-### Patient understanding
+### 患者是否看得懂
 
-At the important points in both cases, a person unfamiliar with medical terms should be able to tell from the patient page:
+在两个病例的关键节点，缺少医学知识的普通人打开患者页后，应该能说出：
 
-- what is happening now and what has already happened;
-- the next action, including whether the patient must act or wait for a named service;
-- the date and time, place, preparation, and responsible service when the records provide them;
-- what a result or care step means, with a source-backed explanation;
-- what changed after a new record, correction, or reschedule, and which earlier details no longer apply.
+- 现在发生什么，已经发生什么；
+- 下一步是什么，患者要自己做还是等待某个服务；
+- 记录提供了哪些日期、时间、地点、准备事项和负责服务；
+- 检查结果或护理事项是什么意思，并能打开来源支持的解释；
+- 新记录、更正或改期后改了什么，哪些旧信息不再适用。
 
-The page should reduce searching, remembering, and guessing. Use short everyday wording, clear status labels, stable page structure, readable contrast, and direct controls. Do not make a patient infer meaning from color, counts, raw identifiers, or a long timeline.
+页面要减少查找、记忆和猜测。使用日常短句、清楚的状态、稳定的页面结构、足够的对比度和直接的操作入口。不能让患者靠颜色、记录数量、原始编号或长时间线自己猜意思。
 
-### Clinician and buyer walkthrough
+### 医护与买家演示
 
-- A clinician can compare current and proposed information, review its source, correct or reject a proposal, and confirm what will be shared.
-- The buyer can start each case from the beginning, advance it step by step, and see the patient view change after each confirmation.
-- Demonstrate at least one result update, one correction, one appointment change, and the type 1 diabetes procedure and recovery story.
-- Check desktop and mobile patient views. Automated checks support this review but cannot establish that the pathway feels clear or reassuring to a patient.
+- 医护可以比较当前内容和新提案，查看来源，修改或拒绝提案，并确认要发布的内容。
+- 买家可以从两个病例的起点开始，一步一步推进，并在每次确认后看到患者页变化。
+- 至少演示一次结果更新、一次更正、一次预约变化，以及糖尿病足清创术和恢复过程。
+- 检查电脑和手机上的患者页。自动化检查只能辅助，不能证明患者感觉清楚、安心。
 
-## Patient Experience Reference
+## 患者体验参考
 
-The current design principles and Finnish/NHS interface research are in [`patient-experience-direction-2026-11-10.md`](patient-experience-direction-2026-11-10.md). Case completeness and provenance requirements are in [`case-fidelity-standard.md`](case-fidelity-standard.md).
+当前患者体验原则和芬兰、NHS 界面调研在 [患者体验方向](patient-experience-direction-2026-11-10.md)。病例完整性和证据链要求在 [病例完整性标准](case-fidelity-standard.md)。

@@ -38,7 +38,7 @@
 | `POST /api/record-trials/hearing/reset` | 只清空此示例的状态 |
 | `GET /api/record-trials/hearing/source-file` | 下载只含 `records` 原始来源的 JSON |
 
-来源文件为 `data/synthetic/record-trials/hearing.sources.json`。其来源内容与此前真实模型调用的 `scripts/probe_generic_model.py::records()` 一致，可复用相同配置和提取版本的真实缓存。程序不从 `output/` 读取运行所需的来源。
+来源文件为 `data/synthetic/record-trials/hearing.sources.json`。其来源内容与此前真实模型调用的 `scripts/probe_generic_model.py::records()` 一致，可复用相同配置和提取版本的真实缓存。程序只从已维护的来源文件和运行数据库读取，不依赖测试生成目录。
 
 ## 文本和 JSON 导入
 
@@ -101,13 +101,13 @@
 这是文本与原始 JSON 的概念原型入口。PDF、OCR、FHIR Bundle 和真实医院适配器未实现。预写事实、患者页面、路径模板和测试答案不能作为来源输入；不支持的格式返回可读错误。普通文本只代表收到的资料，不声称完整病史，默认 `history_completeness=latest_only`。
 
 定向核对：`tests/test_record_import.py`、`tests/test_generator_api.py`、`tests/test_gate3_review_api.py`、`tests/test_patient_delivery_api.py` 共 32 项通过，覆盖日期含义、重试稳定、来源版本保留、命名空间隔离、逐份接收、待审核保护和发布边界。此处使用提取替身验证接口，不据此声称真实模型准确性或患者体验已通过。
-## Care-team screen
+## 医护页面
 
-The clinician sidebar has a `Try other records` disclosure. Selecting the hearing source example adds it to the existing `Care story` selector under `Other records`. The main `Enter next record` button sends one source at a time through the existing processing job and review; the complete-import option is separate. The source-file download contains the original records.
+医护侧栏有一个 `Try other records` 折叠区。选择听力来源示例后，它会出现在 `Care story` 选择器的 `Other records` 下。主按钮 `Enter next record` 每次把一份来源送进现有处理和审核流程；完整导入是另一条操作。下载来源文件时，文件只包含原始记录。
 
-The same disclosure accepts a `.txt`/`.json` file (less than 1 MB) or pasted source text/JSON. The file is shown in an editable text area before submission. Patient label and record date are optional inputs; a missing date is reported by the import boundary rather than inferred from an appointment. `Create pathway` creates a separate imported patient. `Add records to` offers only a new pathway or the currently selected imported patient; it never offers the two active demo patients or the hearing trial as upload targets.
+同一个折叠区接受小于 1 MB 的 `.txt` / `.json` 文件或粘贴的来源文字/JSON。提交前会在可编辑文本框中显示内容。患者标签和记录日期可以不填；缺少日期时由导入边界报错，不能从预约日期猜出记录日期。`Create pathway` 会创建独立的导入患者。`Add records to` 只允许新路径或当前选中的导入患者，不能把文件追加到两个演示病例或听力示例。
 
-Imported patients are recovered from `GET /api/record-imports` in the `Other records` selector. Browser refresh preserves the selected care story within that tab when session storage is available. Resetting an imported record calls its import-specific endpoint and returns to the source form; it does not switch to or reset an active demo case. The patient link remains a separate `/patient/{id}` URL, and unknown patient routes no longer inherit an unrelated demo patient's name.
+导入患者通过 `GET /api/record-imports` 恢复到 `Other records` 选择器。如果浏览器支持会话存储，刷新页面仍保留当前页签选中的故事。重置导入记录只调用导入专用接口并回到来源表单，不会切换或重置当前演示病例。患者链接仍是独立的 `/patient/{id}`，未知患者地址不会继承另一个演示患者的姓名。
 
-UI code passes JavaScript syntax checking. Final desktop/mobile walkthrough is performed by the primary agent in the isolated preview, before restarting the main demo service.
+界面代码通过 JavaScript 语法检查。最终电脑和手机走查应在重新启动主演示服务前完成；测试不能再启动第二个项目端口。
 

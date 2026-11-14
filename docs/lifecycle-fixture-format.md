@@ -1,85 +1,35 @@
-# Source Lifecycle Fixture Packages 1.0
+# 来源生命周期 Fixture 包 1.0
 
-The two packages extend the active influenza and type 1 diabetes cases with source identity, booking and order lifecycles, source revisions and isolated delivery scenarios. They are development inputs and evaluation data. They do not implement medical extraction or patient-pathway generation.
+这两个包为当前流感和 1 型糖尿病病例增加来源身份、预约和医嘱生命周期、来源版本以及隔离的接收场景。它们是开发输入和评估数据，不实现医疗提取或患者路径生成。
 
-## Files and boundaries
+## 文件和边界
 
-| File | Purpose |
+| 文件 | 用途 |
 | --- | --- |
-| `data/synthetic/lifecycle/provider-directory.json` | Fictional provider, system and unit IDs; source availability for the baseline only. |
-| `influenza.inputs.json`, `type1-diabetes.inputs.json` | Source references, additional structured source messages, patient mappings and delivery sequences. |
-| Matching `.expectations.json` | Expected current source revisions, retained history, detected issues, patient-view changes and facts to preserve. Never extractor input. |
-| Matching `.coverage.json` | Exact structured fields and individual text spans accounting for supplemental source facts; original documents link to the original detailed case ledgers. Never extractor input. |
-| `authoring/booking-source-map.json` | AI-reviewed source quotations and arrangement inventory used to author the packages. Never extractor input. |
+| `data/synthetic/lifecycle/provider-directory.json` | 虚构的机构、系统和科室编号；只描述基线可用来源。 |
+| `influenza.inputs.json`、`type1-diabetes.inputs.json` | 来源引用、补充结构化消息、患者映射和接收顺序。 |
+| 对应的 `.expectations.json` | 预期当前来源版本、保留历史、发现的问题、患者页面变化和必须保留的事实；不能作为提取器输入。 |
+| 对应的 `.coverage.json` | 补充来源事实的结构化字段和逐段原文覆盖；原始文档链接到原病例台账；不能作为提取器输入。 |
+| `authoring/booking-source-map.json` | 编写这些包时使用的 AI 审核来源摘录和预约清单；不能作为提取器输入。 |
 
-The original two case files remain the clinical-story baseline. The builder repairs their complete-timeline declarations, including the two MRI deliveries; it does not rewrite their clinical text. New pharmacy, nursing closure, report and diagnosis variants are explicitly authored fictional sources. They are not recovered records, actual hospital version history or verified local hospital identifiers.
+原始两份病例仍是临床故事基线。构建器只补齐完整时间线声明，包括两次 MRI 到达，不改写原始临床正文。新增的药房、护理结束、报告和诊断变体都是明确编写的虚构来源，不是找回的真实版本，也不是经过验证的医院编号。
 
-The current lifecycle input is a project-specific hospital-message format. An exact appointment start with an unknown end is preserved as such. It must not be made into a purported conformant FHIR R4 Appointment by inventing an end time. The original event-scoped FHIR bundles remain separate; these lifecycle variants have not been exported or certified as Finnish hospital FHIR messages.
+当前生命周期输入是项目自有的医院消息格式。只有开始日期、结束时间未知的预约，要保留这个精度，不能编造结束时间后声称它是符合标准的 FHIR R4 `Appointment`。原始事件级 FHIR Bundle 仍单独保存；这些生命周期变体没有被认证为芬兰医院 FHIR 消息。
 
-## Source identity and revision semantics
+## 来源身份和版本语义
 
-A record is identified by `(systemId, sourcePatientId, recordId)`. A revision adds `revisionId`; its predecessor is explicit. Revision labels are opaque. Equal local numbers at different systems do not identify one record. The case-scoped patient bindings explicitly map each source identity to the fictional patient. An unlinked source is rejected for that patient rather than matched by demographic resemblance.
+记录由 `(systemId, sourcePatientId, recordId)` 识别。修订版本增加 `revisionId`，并明确写出前一个版本；版本标签本身是不透明的，不能按字母顺序推断新旧。不同系统中出现同一个本地编号，也不能因此认为是同一条记录。病例范围的患者绑定会明确把每个来源身份映射到虚构患者；没有绑定的来源要拒绝，不能靠姓名、出生日期等相似信息猜测。
 
-Each source revision has an organization, unit, responsible author role, original clinical context time and authored time. Revisions also retain `revisionEffectiveAt` and describe the meaning of `clinicalTime`; a report correction does not move the original examination to the correction date. Planned start, actual performance, completion-evidence time and device-care completion are distinct fields.
+每个版本保留机构、科室、作者角色、原始临床时间和编写时间，并记录 `revisionEffectiveAt` 以及 `clinicalTime` 的含义。报告更正不能把原始检查移动到更正日期。计划开始、实际执行、完成证据时间和护理完成时间是不同字段。
 
-`sourceRef` resolves exactly one original source document with matching content hash. The resolver reads the original `sourceRecords` collection only. It never supplies the fixture's final condition snapshot, patient background summary, authored assertions, expected views, review answers or case-specific pathway template to the extractor.
+`sourceRef` 必须准确解析到一份原始来源文档，并匹配内容摘要。解析器只能读取原始 `sourceRecords`，不能把病例最终诊断、患者背景摘要、作者断言、预期页面、审核答案或病例专属路径模板提供给提取器。
 
-Inline `sourcePayload` messages contain original fictional structured source information plus readable content. Their hashes use UTF-8 canonical JSON: sorted keys, no extra separators, non-finite values rejected and Unicode retained. Internal authoring notes, coverage, expected outputs and the fact ledger are excluded from the source-input builder.
+## 接收和更新
 
-## Scenarios and clinical meaning
+每条接收事件都要保留来源记录编号、接收时间、来源系统、患者绑定和版本关系。新增记录、修正、撤回、误录和新的护理决定要使用不同的变更含义。真实预约取消不等于把一条误录的预约撤回。
 
-Every scenario starts from an explicit prefix of the baseline deliveries and sets `excludeRemainingBaseline: true`. Only its own additional deliveries follow. This prevents a rescheduled appointment from silently inheriting a completed encounter at the old appointment time.
+使用临床发生/生效时间、编写或修订时间和接收时间，保持原始精度和时区。历史临床时间不能证明记录在当时已经被系统收到；必须以接收事件为准。
 
-Both cases cover first-contact arrivals, full and latest-only historical import, import followed by a new record and correction, booking correction/rescheduling/cancellation, duplicate and late deliveries, successor-before-predecessor, payload collision, unlinked patient, equal local IDs in different systems, amended/materially corrected/retracted reports, wrong-patient withdrawal, forwarded reports, cross-provider disagreement, missing references and later resolution, and a stale generation-job schedule.
+## 评估边界
 
-The influenza case also contains an explicit physician reassessment after a corrected laboratory result. The report correction alone does not amend the diagnosis; only the subsequent physician record withdraws the prior confirmation. Expected knowledge attribution changes with that recorded reassessment, while the original dated judgment remains in history. No new medical knowledge or treatment is generated.
-
-The diabetes case additionally covers an actual erroneous prescription transcription followed by correction, prescription closure, dispensing after prescription, the existing IV-to-oral order transition, implemented nursing-frequency changes, temporary nursing-service closure, MRI performance before report availability, and later attachment of the diagnostic report.
-
-- Prescriptions, supplies, patient-reported use and witnessed administrations remain different evidence types. The new pharmacy source explicitly supplies 32 tablets against the existing prescription; it does not establish ingestion or retail pack presentation.
-- The IV-to-oral scenario uses the existing cefuroxime stop/administration chart and separate flucloxacillin prescription. It does not invent a medication regimen or rewrite past administrations.
-- Nursing plans link continuation and replacement. The later summary supplies implementation evidence and dates, and a separately authored closure record ends the temporary dressing service. Continuing diabetes and preventive foot care remain active.
-- MRI request, booking, devices, performance and report are explicitly linked. The scan ran 11:05–11:35; device care completed at 13:45. The later nursing record's time is not the scan time.
-- New revisions do not erase performed surgery or other independently supported care. A withdrawn report invalidates that source's current claim, not every historical action a clinician documented.
-
-Each expected patient-view check specifies its target, source keys, expected change and facts to preserve. These are authored acceptance requirements, not generated views or proof of working pathway updates.
-
-## Coverage review
-
-Every original source document retains its original fact ledger. Supplemental structured fields have exact field/value evidence, and readable source content is accounted for by smaller text spans with offsets and exact quotations. Missing/null fields stay unknown. Internal authoring identifiers are audit metadata; old origin quotations are historical context, not current appointment or clinical values.
-
-The automated checker verifies field/span matching and detects omitted coverage. Independent AI source reading checks the clinical and workflow meaning. Field matching alone cannot prove that all meaningful facts were recognized or establish clinical validation.
-
-## What the audit actually runs
-
-`validate_lifecycle_fixtures.py` resolves raw sources, validates identities/providers/times/hashes/coverage and replays source-revision storage. It independently compares the resulting current revisions, retained history and issue codes with the separate expectations.
-
-It verifies that duplicates do not create new source records, late predecessors do not replace successors, incompatible payloads under one revision are rejected, unlinked patients are not merged, and forwarded reports retain one source origin. Partial history and unresolved cross-provider statements are reported explicitly. Full-batch and incremental delivery are compared for the same final source state.
-
-The source-state audit is implemented. Medical fact extraction, actual generated patient views, knowledge rerouting and generation-job publication are **not implemented** here. Those report fields remain `not_run`; a declared processing schedule is not a concurrency test of a running generator. Future generator tests must compare actual patient output with the authored checks and must not pass those answers into the model.
-
-## Rebuild and check
-
-```powershell
-python scripts/build_lifecycle_fixtures.py
-python scripts/validate_lifecycle_fixtures.py
-python scripts/replay_fixtures.py
-python -m unittest discover -s tests -v
-```
-
-Rebuilding is deterministic and rewrites the authored lifecycle artifacts and baseline replay declarations. After editing the original cases, also regenerate their FHIR bundles and validation reports. All saved reports must refer to the final file hashes.
-
-## Completion and verification, 2026-11-09
-
-| Package | Source-version entries, including intentional duplicate/conflict variants | Isolated scenarios | Fact-ledger evidence entries |
-| --- | --- | --- | --- |
-| Influenza | 30 | 23 | 361 |
-| Type 1 diabetes | 95 | 30 | 1,128 |
-
-Counts describe the artifacts, not their clinical quality. Two independent AI source/workflow reviews found and resolved missing completion links, nursing transitions, misleading correction examples, time-field ambiguity and insufficiently detailed evidence accounting. The final source-revision audit passes all 53 scenarios. The ledgers contain 338 exact text spans and 1,151 structured-field evidence entries in addition to the original case ledgers.
-
-The full repository suite passed 150 tests. The final scheduling-time refinement was followed by all 58 lifecycle tests and all 53 scenario audits passing again. Original case structure/provenance checks, 41 authored patient-view boundary checks, fixed knowledge-catalog routing and complete source-only replay checks passed. All 41 original event-scoped FHIR bundles were regenerated; 659 resource instances passed the separate R4 base-resource model check, with five invalid controls rejected. Lifecycle messages are custom source inputs and are not included in that FHIR result.
-
-The [saved lifecycle report](../data/validation/lifecycle-2026-11-09.json) binds the result to the final packages, ledgers, checker and builder. Existing patient-view, replay and FHIR reports were refreshed and their file hashes checked; earlier reports are retained under `data/archive/validation/before-lifecycle-revision-2026-11-09/`. Rebuilding the authored JSON artifacts produced identical hashes.
-
-This completes the supplemental data-preparation scope. Actual model extraction, patient-pathway generation, knowledge attribution updates and stale-job publication remain the next implementation and evaluation work.
+生命周期包中的 `expectations`、`coverage`、审核结果、路径预期和测试答案，只能用于检查。生成器只能接收原始来源和真实的接收元数据。回放成功不证明病例完整、真实或已通过临床审核。
