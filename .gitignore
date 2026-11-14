@@ -7,3 +7,10 @@ __pycache__/
 .runtime/
 output/generator-live/
 output/generator-evaluation/private/
+/tmp/
+/output/
+/.build-luscii/
+/artifacts/*
+!/artifacts/patient-ui-research-2026-11-10/
+/artifacts/patient-ui-research-2026-11-10/*
+!/artifacts/patient-ui-research-2026-11-10/*.png

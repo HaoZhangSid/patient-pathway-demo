@@ -1,6 +1,6 @@
-# 多媒体知识库：患者怎么用、另一位 AI 要交付什么
+# Patient-Facing Knowledge Experience
 
-日期：2026-11-11。状态：本轮设计要求；由知识库实现任务逐项落实。本文不是已完成体验验收的声明。
+This document defines how fixed knowledge content should support patients and caregivers inside a pathway. It is a design requirement, not a claim that every item has passed patient testing.
 
 ## 先让患者知道怎么办，再解释为什么
 
@@ -89,11 +89,9 @@ YouTube 视频可以用于当前概念演示。保持固定选择和固定链接
 - 首页紧凑知识卡不自动展开视频和长文字稿；完整内容放到详情中。
 - 来源入口合并显示，避免同一 URL 因为既是内容块又是引用而重复出现。
 
-## 本轮范围与验收
+## Acceptance Requirements
 
-先支持流感与 1 型糖尿病足部清创演示。优先补与现有事项直接相关的少量资源，让 MRI、采样或足部护理中的两三项有实际可用的视频素材。后续补充新病例时，沿用同样的知识结构和通用展示组件。
-
-本轮完成应能实际看到：
+Use the same knowledge structure and presentation for both current cases and later conditions. Add media only when it helps the patient understand the related recorded care step.
 
 1. 患者先找到当前行动、时间和地点，再按需了解知识。
 2. 相应事项能打开一张真实关联的知识卡；文字、图片和视频入口可区分。
@@ -102,10 +100,8 @@ YouTube 视频可以用于当前概念演示。保持固定选择和固定链接
 5. 个人处方、剂量、预约与医嘱始终来自病例；知识没有替患者新增医疗安排。
 6. 新增或停用一个资源主要通过修改知识数据完成，不需要为每个疾病重写页面。
 
-技术检查由实现 AI 完成；主负责人负责核对患者是否看懂、是否增加信息负担，以及关键安排有没有被媒体挤走。
+## Publication
 
-## 后续再决定
+Use versioned knowledge entries. A draft is not shown in the patient pathway until it is published; retiring an entry must not silently rewrite what was previously shown. Patient-specific diagnosis, prescription, dose, booking, and care instructions always come from the case records.
 
-芬兰语/瑞典语整套内容、专业内容管理后台、自动检查外链、音频制作、字幕翻译和大型资源库均为后续候选事项。本轮只保留结构和扩展位置，不据此扩大开发范围。
-
-2026-11-12：知识库管理页面已在隔离预览服务实现第一版。患者端仍使用固定、带版本的知识卡组件；后台草稿不会进入患者页，只有发布后患者才会看到更新。当前阶段记录和待验收项见[知识后台规划](knowledge-admin-plan-2026-11-12.md)。原患者展示要求继续适用。
+The prototype needs only a small sourced catalog for its demonstrations. It does not claim to be a complete Finnish medical library or a substitute for professional content maintenance.
