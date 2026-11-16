@@ -3,21 +3,26 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#00658a">
+    <meta name="theme-color" content="#17324a">
     <meta name="description" content="Understand your care, what happens next, and what you need to do.">
-    <title>Pathway · Your care pathway</title>
+    <title>Pathway Generator · Pathway review</title>
+    <link rel="stylesheet" href="/ui/tokens.css">
+    <link rel="stylesheet" href="/ui/base.css">
+    <link rel="stylesheet" href="/ui/shell.css">
     <link rel="stylesheet" href="/styles.css?v=20261114-demo-state-1">
     <link rel="stylesheet" href="/patient.css?v=20261115-medicine-question-1">
-  <script src="/patient-ui.js?v=20261116-scheduling-stage-1" defer></script>
+    <script src="/ui/format.js" defer></script>
+    <script src="/patient-ui.js?v=20261116-scheduling-stage-1" defer></script>
     <script src="/app.js?v=20261115-medicine-question-1" defer></script>
   </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to care pathway</a>
-    <div class="app-shell patient-mode">
-      <aside class="sidebar" aria-label="Care pathway">
-        <a class="brand" href="/clinician" aria-label="Pathway home"><span class="brand-mark" aria-hidden="true">p.</span><span>pathway<span class="brand-subtitle">Your care, in one place</span></span></a>
+  <body data-role="clinician" data-presentation="clinician">
+    <a class="skip-link" href="#main-content">Skip to pathway review</a>
+    <div class="app-shell clinician-mode professional-shell">
+      <aside class="sidebar professional-sidebar" aria-label="Professional workspace">
+        <a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a>
+        <nav class="professional-nav" aria-label="Workspace"><a href="/clinician" aria-current="page">Pathway review</a><a href="/knowledge">Knowledge library</a></nav>
         <details class="demo-controls" id="demo-controls">
-          <summary>Clinician workspace</summary>
+          <summary>Demo controls</summary>
           <div class="demo-controls-content">
         <div class="case-controls">
           <label class="field-label" for="case-select">Care story</label>
@@ -90,16 +95,16 @@
         <div class="sidebar-footer" id="service-footer"><span class="service-indicator" id="service-dot" aria-hidden="true"></span><span id="service-status">Care records unavailable</span></div>
       </aside>
 
-      <main class="main-content" id="main-content" tabindex="-1">
+      <div class="professional-content"><main class="main-content" id="main-content" tabindex="-1">
         <header class="page-header">
-          <div><p class="eyebrow">Your care</p><h1 id="page-title" tabindex="-1">Your care pathway</h1><p class="page-meta" id="page-meta">Choose a care story to begin.</p></div>
+          <div><p class="eyebrow">Professional workspace</p><h1 id="page-title" tabindex="-1">Pathway review</h1><p class="page-meta" id="page-meta">Opening the care records…</p></div>
           <div class="header-actions">
-            <nav class="view-switch" aria-label="Pathway view">
+            <nav class="view-switch" aria-label="Pathway view" hidden>
               <button class="view-switch-button active" id="patient-view-button" type="button" aria-pressed="true">Patient pathway</button>
               <button class="view-switch-button" id="review-view-button" type="button" aria-pressed="false">Clinician review</button>
             </nav>
             <a class="workspace-link" id="other-view-link" href="/clinician" hidden>Clinician workspace</a>
-            <a class="workspace-link" id="knowledge-admin-link" href="/knowledge" hidden>Knowledge library</a>
+            <a id="knowledge-admin-link" href="/knowledge" hidden>Knowledge library</a>
             <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh patient pathway" title="Refresh patient pathway" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button>
           </div>
         </header>
@@ -114,7 +119,7 @@
           <div class="empty-state loading-state"><span class="loading-line" aria-hidden="true"></span><p>Opening the care record…</p></div>
         </div>
         <footer class="page-footer"><span id="record-version">Times shown in Finnish local time</span></footer>
-      </main>
+      </main></div>
     </div>
 
     <dialog class="detail-drawer" id="detail-dialog" aria-labelledby="drawer-title">

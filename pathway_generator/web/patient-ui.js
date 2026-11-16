@@ -3,50 +3,13 @@
 "use strict";
 
 const PatientUI = (() => {
+  const {patientTimeParts, formatDate} = window.PathwayFormat;
   const node = (tag, className = "", content = null) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
     if (content !== null && content !== undefined) element.textContent = String(content);
     return element;
   };
-  function patientTimeParts(value, compact = false) {
-    if (!value) return {date:"", day:"", clock:""};
-    const raw = textValue(value);
-    const match = raw.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/);
-    const unknown = {date:"Date and time need checking", day:"", clock:""};
-    if (!match) return unknown;
-    const [, year, month, day, hour, minute, second, fraction, offset] = match;
-    const calendar = `${year}-${month || "01"}-${day || "01"}`;
-    // Validate the written date before conversion: Date otherwise rolls an
-    // invalid February day into March. A date-only record has no clock.
-    const local = new Date(`${calendar}T${hour || "00"}:${minute || "00"}:${second || "00"}${fraction || ""}Z`);
-    if (!Number(year) || Number.isNaN(local.getTime()) || local.toISOString().slice(0, 10) !== calendar
-      || Number(hour || 0) > 23 || Number(minute || 0) > 59 || Number(second || 0) > 59) return unknown;
-    // Unzoned timestamps already name a Finnish wall clock. Use UTC only as
-    // a calendar carrier so the computer/browser timezone cannot shift it.
-    const date = offset ? new Date(raw) : local;
-    if (Number.isNaN(date.getTime())) return unknown;
-    const timeZone = offset ? "Europe/Helsinki" : "UTC";
-    const options = {year:"numeric", timeZone};
-    if (month) options.month = compact ? "short" : "long";
-    if (day) options.day = "numeric";
-    if (hour) options.weekday = compact ? "short" : "long";
-    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", options).formatToParts(date).map((part) => [part.type, part.value]));
-    const label = [parts.weekday, parts.day, parts.month, (!compact || !day) ? parts.year : ""].filter(Boolean).join(" ");
-    let clock = "";
-    if (hour) {
-      const includeSeconds = Number(second || 0) !== 0 || Number(fraction || 0) !== 0;
-      clock = new Intl.DateTimeFormat("en-GB", {hour:"2-digit", minute:"2-digit",
-        ...(includeSeconds ? {second:"2-digit"} : {}), hourCycle:"h23", timeZone}).format(date);
-      if (Number(fraction || 0)) clock += fraction;
-    }
-    const localDay = new Intl.DateTimeFormat("en-CA", {year:"numeric", month:"2-digit", day:"2-digit", timeZone}).format(date);
-    return {date:label, day:day ? localDay : "", clock};
-  }
-  function formatDate(value, compact = false) {
-    const parts = patientTimeParts(value, compact);
-    return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
-  }
   const list = (value) => Array.isArray(value) ? value : [];
   const safeKnowledgeUrl = (value) => {
     try { const url = new URL(value, window.location.origin); return ["https:", "http:"].includes(url.protocol) ? url.href : null; }
@@ -1602,7 +1565,7 @@ const PatientUI = (() => {
     elements["page-title"].textContent = patientName;
     elements["page-meta"].textContent = state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information";
     elements["record-version"].textContent = "All times are local to Finland.";
-    elements["source-count"].textContent = String(state.sources.length);
+    if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "On this page");
     [["Overview", "patient-overview"], ["Care pathway", "patient-journey"], ["Contact", "patient-contact"]].forEach(([label, id]) => { const a = node("a", "", label); a.href = `#${id}`; nav.append(a); });

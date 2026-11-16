@@ -1,0 +1,50 @@
+@font-face {
+  font-family: "Manrope";
+  src: url("/ui/fonts/manrope.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "DM Sans";
+  src: url("/ui/fonts/dmsans.woff2") format("woff2");
+  font-style: normal;
+  font-weight: 100 1000;
+  font-display: swap;
+}
+:root {
+  --font-body: "DM Sans", "Segoe UI", sans-serif;
+  --font-heading: "Manrope", "Segoe UI", sans-serif;
+  --color-ink: #17324a;
+  --color-muted: #586e7e;
+  --color-canvas: #f4f7f7;
+  --color-surface: #ffffff;
+  --color-action: #286b9e;
+  --color-action-hover: #1d557f;
+  --color-brand: #2b807b;
+  --color-brand-ink: #226863;
+  --color-brand-surface: #e6f4f1;
+  --color-info-surface: #e9f3f9;
+  --color-line: #dfe8ec;
+  --color-input: #7b8d98;
+  --color-success: #326a50;
+  --color-success-surface: #e9f5ed;
+  --color-warning: #815911;
+  --color-warning-surface: #fff5dc;
+  --color-danger: #b42318;
+  --color-danger-surface: #fff1f0;
+  --color-on-dark: #ffffff;
+  --color-on-dark-muted: #c9dde8;
+  --radius-card: 1rem;
+  --radius-control: .625rem;
+  --shadow-card: 0 3px 12px #1d3d500f;
+  --shadow-dialog: 0 18px 60px #17324a26;
+  --space-1: .25rem;
+  --space-2: .5rem;
+  --space-3: .75rem;
+  --space-4: 1rem;
+  --space-6: 1.5rem;
+  --space-8: 2rem;
+  --space-12: 3rem;
+  --sidebar-width: 14rem;
+}

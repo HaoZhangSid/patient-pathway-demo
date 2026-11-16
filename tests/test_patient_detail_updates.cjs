@@ -14,7 +14,9 @@ const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
 const web = path.join(__dirname, "..", "pathway_generator", "web");
-const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const patientHtml = fs.readFileSync(path.join(web, "patient.html"), "utf8");
+const clinicianHtml = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const formatSource = fs.readFileSync(path.join(web, "ui", "format.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(web, "patient-ui.js"), "utf8");
 const appSource = fs.readFileSync(path.join(web, "app.js"), "utf8");
 assert.match(appSource, /\binitialize\(\);\s*$/);
@@ -88,7 +90,8 @@ function sourcesFor(view) {
   ];
 }
 
-async function runtime(initial = makeView(), { role = "patient", review = null, sources = null, contactRequests = [], callbackError = null, callbackNetworkError = false,
+async function runtime(initial = makeView(), { role = "patient", boot = false, patientPath = "/patient/demo-patient", pathwayError = null,
+  review = null, sources = null, contactRequests = [], callbackError = null, callbackNetworkError = false,
   contactRoutes = [{ route_id: "health-centre-nurse", label: "Ask a nurse to call", hours: "Weekdays" }] } = {}) {
   let serverView = clone(initial);
   let serverSources = clone(sources || sourcesFor(initial));
@@ -98,9 +101,14 @@ async function runtime(initial = makeView(), { role = "patient", review = null, 
   const posts = [];
   const requests = [];
   const errors = [];
-  const dom = new JSDOM(html, { url: role === "clinician" ? "http://localhost/clinician" : "http://localhost/patient/demo-patient", runScripts: "outside-only", pretendToBeVisual: true });
+  const dom = new JSDOM(role === "clinician" ? clinicianHtml : patientHtml, {
+    url: role === "clinician" ? "http://localhost/clinician" : `http://localhost${patientPath}`,
+    runScripts: "outside-only", pretendToBeVisual: true,
+  });
   const { window } = dom;
   const context = dom.getInternalVMContext();
+  window.setInterval = (callback) => { pollCallback = callback; return 1; };
+  window.clearInterval = () => {};
   window.scrollTo = ({ top = 0 } = {}) => Object.defineProperty(window, "scrollY", { configurable: true, value: top });
   window.HTMLElement.prototype.scrollIntoView = function () {};
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; this.setAttribute("open", ""); };
@@ -125,16 +133,23 @@ async function runtime(initial = makeView(), { role = "patient", review = null, 
       publication_id:serverView.publication_id, review_pending:serverView.review_pending,
       update_status:serverView.update_status, presentation_version:serverView.summary.presentation_version,
       knowledge_version:serverView.summary.knowledge_snapshot_id };
-    else if (String(url).includes("/pathway")) payload = serverView;
+    else if (String(url).includes("/pathway")) {
+      if (pathwayError) return { ok:false, status:pathwayError.status, json:async () => ({detail:pathwayError.message}) };
+      payload = serverView;
+    }
     else throw new Error(`Unexpected mocked request: ${url}`);
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
+  vm.runInContext(formatSource, context, { filename: "ui/format.js" });
   vm.runInContext(uiSource, context, { filename: "patient-ui.js" });
   vm.runInContext(isolatedAppSource, context, { filename: "app.js" });
-  window.__initialView = clone(initial);
-  window.__initialSources = clone(serverSources);
-  window.__initialReview = review && clone(review);
-  vm.runInContext('state.selectedCase = {id:"demo-case",patient_id:"demo-patient",name:"Demo Patient"}; state.patientId="demo-patient"; state.view=__initialView; state.sources=__initialSources; state.review=__initialReview; renderPathway(); updateControls();', context);
+  if (boot) await vm.runInContext("initialize()", context);
+  else {
+    window.__initialView = clone(initial);
+    window.__initialSources = clone(serverSources);
+    window.__initialReview = review && clone(review);
+    vm.runInContext('state.selectedCase = {id:"demo-case",patient_id:"demo-patient",name:"Demo Patient"}; state.patientId="demo-patient"; state.view=__initialView; state.sources=__initialSources; state.review=__initialReview; renderPathway(); updateControls();', context);
+  }
   const settle = async () => { await new Promise((resolve) => setTimeout(resolve, 35)); assert.deepEqual(errors, [], "DOM event handlers must not throw"); };
   await settle();
   const click = (label, scope = window.document) => {
@@ -160,6 +175,63 @@ async function runtime(initial = makeView(), { role = "patient", review = null, 
     close: () => window.close(),
   };
 }
+
+test("患者使用纯患者模板真实启动，只请求本人资料，刷新及详情不依赖医护控件", async (t) => {
+  const r = await runtime(makeView(), {boot:true}); t.after(r.close);
+  const document = r.window.document;
+  for (const id of ["case-select", "patient-select", "demo-controls", "scenario-select", "record-import-form", "confirmation-dialog", "source-count"]) {
+    assert.equal(document.getElementById(id), null, `${id} must not be present in the patient page`);
+  }
+  assert.equal(document.body.dataset.role, "patient");
+  assert.equal(document.getElementById("page-title").textContent, "Demo Patient");
+  assert.ok(r.requests.includes("/api/patients/demo-patient/pathway?audience=patient"));
+  assert.ok(r.requests.includes("/api/patients/demo-patient/published-sources"));
+  const allowed = (endpoint) => endpoint.startsWith("/api/patients/demo-patient/") || endpoint.startsWith("/api/patient-explanations");
+  assert.deepEqual(r.requests.filter((endpoint) => !allowed(endpoint)), [], "patient initialization must not fetch cross-patient or clinician resources");
+  assert.ok(!r.requests.some((endpoint) => endpoint.endsWith("/review") || endpoint.endsWith("/sources")));
+  const readsBefore = r.requests.filter((endpoint) => endpoint.includes("/pathway?")).length;
+  document.getElementById("refresh-button").click();
+  await r.settle();
+  assert.equal(r.requests.filter((endpoint) => endpoint.includes("/pathway?")).length, readsBefore + 1);
+  r.click("View test result");
+  await r.settle();
+  assert.equal(r.dialog.open, true);
+  assert.match(r.body().textContent, /The test found influenza A/);
+  document.getElementById("close-drawer").click();
+  await r.settle();
+  assert.equal(r.dialog.open, false);
+  assert.deepEqual(r.requests.filter((endpoint) => !allowed(endpoint)), []);
+});
+
+test("患者链接没有标识时不选默认病例、不请求目录，并明确说明需要个人链接", async (t) => {
+  const r = await runtime(makeView(), {boot:true,patientPath:"/patient"}); t.after(r.close);
+  const document = r.window.document;
+  assert.deepEqual(r.requests, []);
+  assert.match(document.getElementById("pathway-content").textContent, /Open your personal care link/);
+  assert.match(document.getElementById("pathway-content").textContent, /cannot select a patient for you/);
+  assert.doesNotMatch(document.getElementById("pathway-content").textContent, /Demo Patient|influenza A|No action/);
+  assert.equal(document.getElementById("refresh-button").disabled, true);
+});
+
+test("只有空记录的指定链接保持空状态，不借用其它患者病例或假称护理完成", async (t) => {
+  const empty = {patient_id:"unshared-patient",status:"empty",tracks:[],patient_summary:null,review_pending:false};
+  const r = await runtime(empty, {boot:true,patientPath:"/patient/unshared-patient",sources:[],contactRoutes:[]}); t.after(r.close);
+  const content = r.window.document.getElementById("pathway-content").textContent;
+  assert.match(content, /No care information has been shared here yet/);
+  assert.match(content, /cannot yet tell you what to do next/);
+  assert.doesNotMatch(content, /Demo Patient|influenza A|care is complete|No action is needed/);
+  assert.ok(r.requests.some((endpoint) => endpoint === "/api/patients/unshared-patient/pathway?audience=patient"));
+  assert.deepEqual(r.requests.filter((endpoint) => !endpoint.startsWith("/api/patients/unshared-patient/") && !endpoint.startsWith("/api/patient-explanations")), []);
+});
+
+test("无法打开指定患者时保留明确失败说明，不改取另一个患者", async (t) => {
+  const r = await runtime(makeView(), {boot:true,patientPath:"/patient/unknown-patient",sources:[],pathwayError:{status:404,message:"The care link could not be opened."}}); t.after(r.close);
+  assert.match(r.window.document.getElementById("pathway-content").textContent, /The record could not be opened/);
+  assert.match(r.window.document.getElementById("notice-text").textContent, /The care link could not be opened/);
+  assert.doesNotMatch(r.window.document.body.textContent, /Demo Patient|influenza A/);
+  assert.deepEqual(r.requests.filter((endpoint) => !endpoint.startsWith("/api/patients/unknown-patient/")), []);
+  assert.equal(r.window.document.getElementById("refresh-button").disabled, false);
+});
 
 test("长历史默认收起，但展开后仍保留全部记录", async (t) => {
   const view = makeView();

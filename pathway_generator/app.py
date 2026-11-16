@@ -682,7 +682,9 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
         view = published_display_cache.read(display_key, rebuild_display)
         view["status"] = "partial" if any(i["code"] == "extraction_failed" for i in view["issues"]) else "ready"
-        if patient_id in {trial.patient_id for trial in record_trials.values()} or IMPORT_ID.fullmatch(patient_id):
+        if (patient_id in {case.patient_id for case in cases.values()}
+                or patient_id in {trial.patient_id for trial in record_trials.values()}
+                or IMPORT_ID.fullmatch(patient_id)):
             view["patient_name"] = record_patient_name(patient_id)
         publication_state = service.store.publication_state(patient_id)
         # 读取期间可能已发布另一版。当前响应仍标明它自己的准确发布，
@@ -1037,20 +1039,30 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     web = Path(__file__).parent / "web"
     @app.get("/")
     def index(): return FileResponse(web / "index.html")
-    # The demo deliberately exposes two separate entry points.  They still
-    # use the same frontend bundle and the same server-side SQLite state, but
-    # the URL makes the role obvious when two browser tabs are open.
+    # Role-specific templates share the same service and published state.
     @app.get("/clinician")
     def clinician_page(): return FileResponse(web / "index.html")
     @app.get("/knowledge")
     def knowledge_page(): return FileResponse(web / "knowledge.html")
     @app.get("/patient")
-    def patient_page_without_id(): return FileResponse(web / "index.html")
+    def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")
-    def patient_page(patient_id: str): return FileResponse(web / "index.html")
+    def patient_page(patient_id: str): return FileResponse(web / "patient.html")
     # The demo is edited and reloaded while two browser tabs are open. Do not
     # let a tab keep an older presentation bundle after a patient-facing fix.
     no_store = {"Cache-Control": "no-store, max-age=0"}
+    @app.get("/ui/{asset_path:path}")
+    def interface_asset(asset_path: str):
+        asset_root = (web / "ui").resolve()
+        candidate = (asset_root / asset_path).resolve()
+        try:
+            candidate.relative_to(asset_root)
+        except ValueError:
+            raise HTTPException(404, "Interface asset not found")
+        if not candidate.is_file():
+            raise HTTPException(404, "Interface asset not found")
+        media_type = {".woff2": "font/woff2", ".svg": "image/svg+xml"}.get(candidate.suffix)
+        return FileResponse(candidate, media_type=media_type, headers=no_store)
     @app.get("/app.js")
     def javascript(): return FileResponse(web / "app.js", media_type="text/javascript", headers=no_store)
     @app.get("/styles.css")

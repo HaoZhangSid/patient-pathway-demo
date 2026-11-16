@@ -1,226 +1,230 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#12384b">
-    <meta name="description" content="维护患者路径中的固定医疗知识说明。">
-    <title>知识库 · Pathway</title>
+    <meta name="theme-color" content="#17324a">
+    <meta name="description" content="Manage general health information shown alongside patient care pathways.">
+    <title>Knowledge library · Pathway Generator</title>
+    <link rel="stylesheet" href="/ui/tokens.css">
+    <link rel="stylesheet" href="/ui/base.css">
+    <link rel="stylesheet" href="/ui/shell.css">
     <link rel="stylesheet" href="/knowledge-admin.css?v=20261112-2">
     <link rel="stylesheet" href="/patient.css?v=20261113-ux-8">
+    <script src="/ui/format.js" defer></script>
     <script src="/patient-ui.js?v=patient-understanding-5.15" defer></script>
     <script src="/knowledge-admin.js?v=20261112-2" defer></script>
   </head>
-  <body>
-    <a class="skip-link" href="#knowledge-main">跳到知识内容</a>
-    <div class="knowledge-shell">
-      <header class="knowledge-header">
-        <a class="brand" href="/clinician" aria-label="返回医护工作区">
-          <span class="brand-mark" aria-hidden="true">p.</span>
-          <span class="brand-name">pathway<span>知识维护</span></span>
+  <body data-role="knowledge" data-presentation="professional">
+    <a class="skip-link" href="#knowledge-main">Skip to knowledge content</a>
+    <div class="knowledge-shell professional-shell">
+      <aside class="professional-sidebar" aria-label="Professional workspace">
+        <a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home">
+          <img src="/ui/brand.svg" width="40" height="40" alt="">
+          <span>Pathway<span>Generator</span></span>
         </a>
-        <div class="header-context">
-          <span class="context-mark" aria-hidden="true"></span>
-          <span>固定说明库</span>
-          <span class="header-divider" aria-hidden="true"></span>
-          <a href="/clinician">返回医护工作区</a>
-        </div>
-      </header>
-
+        <nav class="professional-nav" aria-label="Workspace navigation">
+          <a href="/clinician">Pathway review</a>
+          <a href="/knowledge" aria-current="page">Knowledge library</a>
+        </nav>
+        <p class="professional-sidebar-note">Professional workspace</p>
+      </aside>
+      <div class="professional-content">
       <main id="knowledge-main">
         <section class="page-intro" aria-labelledby="page-title">
           <div>
-            <p class="eyebrow">内容管理</p>
-            <h1 id="page-title">知识库</h1>
-            <p class="intro-copy">维护患者能看到的固定解释和资料链接。这里的草稿不会改变患者页面。</p>
+            <p class="eyebrow">Content management</p>
+            <h1 id="page-title">Knowledge library</h1>
+            <p class="intro-copy">Manage health information and source links for patients. Draft changes do not affect patient pages.</p>
           </div>
           <div class="intro-actions">
-            <button class="button button-secondary" id="new-link-entry" type="button">添加资料链接</button>
-            <button class="button button-primary" id="new-entry" type="button">新建知识</button>
+            <button class="button button-secondary" id="new-link-entry" type="button">Add source link</button>
+            <button class="button button-primary" id="new-entry" type="button">New article</button>
           </div>
         </section>
 
-        <section class="workspace" aria-label="知识库工作区">
+        <section class="workspace" aria-label="Knowledge library workspace">
           <aside class="library-panel" aria-labelledby="library-title">
             <div class="library-heading">
-              <div><h2 id="library-title">全部内容</h2><span id="entry-count" class="count-label">正在读取…</span></div>
+              <div><h2 id="library-title">All content</h2><span id="entry-count" class="count-label">Loading…</span></div>
               <span class="library-mark" aria-hidden="true">K</span>
             </div>
             <label class="search-box" for="entry-search">
               <span aria-hidden="true" class="search-glyph"></span>
-              <input id="entry-search" type="search" placeholder="搜索标题或主题" autocomplete="off">
+              <input id="entry-search" type="search" placeholder="Search titles or topics" autocomplete="off">
             </label>
             <div class="filter-row">
-              <label class="sr-only" for="audience-filter">按受众筛选</label>
+              <label class="sr-only" for="audience-filter">Filter by audience</label>
               <select id="audience-filter">
-                <option value="">所有受众</option>
-                <option value="patient">患者</option>
-                <option value="caregiver">家属和照护者</option>
-                <option value="professional">专业照护人员</option>
+                <option value="">All audiences</option>
+                <option value="patient">Patients</option>
+                <option value="caregiver">Family and caregivers</option>
+                <option value="professional">Care professionals</option>
               </select>
-              <label class="sr-only" for="kind-filter">按内容类型筛选</label>
+              <label class="sr-only" for="kind-filter">Filter by content type</label>
               <select id="kind-filter">
-                <option value="">所有类型</option>
-                <option value="explanation">固定解释</option>
-                <option value="link">外部资料链接</option>
+                <option value="">All types</option>
+                <option value="explanation">Knowledge article</option>
+                <option value="link">Source link</option>
               </select>
             </div>
-            <p class="list-label">知识条目</p>
+            <p class="list-label">Knowledge articles</p>
             <div id="entry-list" class="entry-list" aria-live="polite" aria-busy="true">
-              <div class="list-loading"><span class="loading-line" aria-hidden="true"></span><span>正在读取知识库…</span></div>
+              <div class="list-loading"><span class="loading-line" aria-hidden="true"></span><span>Loading the library…</span></div>
             </div>
             <p id="list-error" class="inline-error" role="alert" hidden></p>
           </aside>
 
           <section class="editor-panel" aria-labelledby="editor-title">
-            <button class="button button-secondary mobile-back-to-list" id="mobile-back-to-list" type="button">返回知识列表</button>
+            <button class="button button-secondary mobile-back-to-list" id="mobile-back-to-list" type="button">Back to the library</button>
             <div class="editor-topbar">
               <div class="editor-heading">
-                <p class="eyebrow" id="editor-kicker">固定说明</p>
-                <h2 id="editor-title">选择一条知识开始</h2>
-                <p id="editor-meta" class="editor-meta">每条内容都保留来源和版本信息。</p>
+                <p class="eyebrow" id="editor-kicker">Knowledge article</p>
+                <h2 id="editor-title">Select an article to begin</h2>
+                <p id="editor-meta" class="editor-meta">Each article keeps its sources and version history.</p>
               </div>
               <div class="editor-actions">
-                <span id="save-state" class="save-state" role="status">未修改</span>
-                <button class="button button-secondary" id="preview-toggle" type="button" aria-pressed="false">查看患者预览</button>
-                <button class="button button-save" id="save-entry" type="button" disabled>保存草稿</button>
-                <button class="button button-publish" id="publish-entry" type="button" disabled>发布给患者</button>
+                <span id="save-state" class="save-state" role="status">No changes</span>
+                <button class="button button-secondary" id="preview-toggle" type="button" aria-pressed="false">Preview content</button>
+                <button class="button button-save" id="save-entry" type="button" disabled>Save draft</button>
+                <button class="button button-publish" id="publish-entry" type="button" disabled>Publish</button>
               </div>
             </div>
             <div id="editor-empty" class="editor-empty">
               <span class="empty-symbol" aria-hidden="true">＋</span>
-              <h3>从一条现有知识开始</h3>
-              <p>左侧选择内容，或新建一条。编辑后可以先看患者样式，再保存草稿。</p>
-              <button class="button button-secondary" id="empty-new-entry" type="button">新建知识</button>
+              <h3>Start with an existing article</h3>
+              <p>Choose an article from the list or create one. Preview how the content looks while editing.</p>
+              <button class="button button-secondary" id="empty-new-entry" type="button">New article</button>
             </div>
 
             <form id="knowledge-form" class="knowledge-form" hidden>
               <div class="form-layout">
                 <div class="form-column">
                   <section class="form-section" aria-labelledby="basic-heading">
-                    <div class="section-heading"><span class="section-number">01</span><div><h3 id="basic-heading">这条知识讲什么</h3><p>写一个能让普通人明白的标题和简短说明。</p></div></div>
+                    <div class="section-heading"><span class="section-number">01</span><div><h3 id="basic-heading">Article basics</h3><p>Use a title and short explanation that are easy to understand.</p></div></div>
                     <div class="field-grid">
-                      <label class="field"><span>标题</span><input name="title" type="text" maxlength="180" required placeholder="例如：什么是清创术"></label>
-                      <label class="field"><span>语言</span><select name="language"><option value="en">英语</option><option value="fi">芬兰语</option><option value="sv">瑞典语</option></select></label>
-                      <label class="field field-wide"><span>简短说明</span><textarea name="body" rows="3" maxlength="1600" placeholder="一句话解释这是什么。不要写患者个人的用药或治疗安排。"></textarea><small>这段话会直接出现在对应的患者路径步骤旁。</small></label>
-                      <label class="field field-wide"><span>主题标签</span><input name="topicTags" type="text" placeholder="用逗号分开，例如：procedure, wound care"><small>用于后台整理和搜索，不会作为医疗建议展示给患者。</small></label>
+                      <label class="field"><span>Title</span><input name="title" type="text" maxlength="180" required placeholder="For example: What is wound debridement?"></label>
+                      <label class="field"><span>Content language</span><select name="language"><option value="en">English</option><option value="fi">Finnish</option><option value="sv">Swedish</option></select></label>
+                      <label class="field field-wide"><span>Short explanation</span><textarea name="body" rows="3" maxlength="1600" placeholder="Briefly explain the topic. Do not add personal medication or treatment instructions."></textarea><small>This explanation appears alongside matching care steps.</small></label>
+                      <label class="field field-wide"><span>Topic tags</span><input name="topicTags" type="text" placeholder="Separate with commas, for example: procedure, wound care"><small>Used for organisation and search, not shown as medical advice.</small></label>
                     </div>
                   </section>
 
                   <section class="form-section" aria-labelledby="audience-heading">
-                    <div class="section-heading"><span class="section-number">02</span><div><h3 id="audience-heading">给谁看</h3><p>同一条知识可以给不同的人看；没有内容的受众不会出现空入口。</p></div></div>
+                    <div class="section-heading"><span class="section-number">02</span><div><h3 id="audience-heading">Audience</h3><p>An article can serve more than one audience. Add content relevant to each selected group.</p></div></div>
                     <fieldset class="audience-options">
-                      <legend class="sr-only">选择内容受众</legend>
-                      <label class="check-option"><input type="checkbox" name="audience" value="patient"><span class="check-box" aria-hidden="true"></span><span><strong>患者</strong><small>帮助理解当前医疗事项</small></span></label>
-                      <label class="check-option"><input type="checkbox" name="audience" value="caregiver"><span class="check-box" aria-hidden="true"></span><span><strong>家属和照护者</strong><small>帮助患者理解和记住安排</small></span></label>
-                      <label class="check-option"><input type="checkbox" name="audience" value="professional"><span class="check-box" aria-hidden="true"></span><span><strong>专业照护人员</strong><small>在对应事项中查看补充资料</small></span></label>
+                      <legend class="sr-only">Select the audience</legend>
+                      <label class="check-option"><input type="checkbox" name="audience" value="patient"><span class="check-box" aria-hidden="true"></span><span><strong>Patients</strong><small>Help people understand their care</small></span></label>
+                      <label class="check-option"><input type="checkbox" name="audience" value="caregiver"><span class="check-box" aria-hidden="true"></span><span><strong>Family and caregivers</strong><small>Help patients understand and remember their care</small></span></label>
+                      <label class="check-option"><input type="checkbox" name="audience" value="professional"><span class="check-box" aria-hidden="true"></span><span><strong>Care professionals</strong><small>Read supporting information for related care steps</small></span></label>
                     </fieldset>
                   </section>
 
                   <section class="form-section" aria-labelledby="blocks-heading">
-                    <div class="section-heading"><span class="section-number">03</span><div><h3 id="blocks-heading">内容和媒体</h3><p>先用文字讲清重点，再按需要添加图片或视频。</p></div></div>
+                    <div class="section-heading"><span class="section-number">03</span><div><h3 id="blocks-heading">Content and media</h3><p>Explain the main points in text, then add images or video when helpful.</p></div></div>
                     <div id="content-blocks" class="content-blocks"></div>
                     <div class="add-block-row">
-                      <label class="field compact-field"><span>添加内容</span><select id="block-type"><option value="text">文字</option><option value="image">图片</option><option value="video">视频</option><option value="audio">音频</option><option value="document">资料链接</option></select></label>
-                      <button class="button button-secondary" id="add-block" type="button">添加内容块</button>
+                      <label class="field compact-field"><span>Content type</span><select id="block-type"><option value="text">Text</option><option value="image">Image</option><option value="video">Video</option><option value="audio">Audio</option><option value="document">Source link</option></select></label>
+                      <button class="button button-secondary" id="add-block" type="button">Add content block</button>
                     </div>
-                    <p class="helper-note">视频需要提供文字摘要或文字稿。图片需要替代说明。外部媒体只使用 HTTPS 链接。</p>
+                    <p class="helper-note">Include a text summary or transcript for videos and alternative text for images. External media must use HTTPS links.</p>
                   </section>
 
                   <section class="form-section" aria-labelledby="matching-heading">
-                    <div class="section-heading"><span class="section-number">04</span><div><h3 id="matching-heading">什么时候显示</h3><p>这是“解释什么”，不是给患者增加一项医疗安排。</p></div></div>
+                    <div class="section-heading"><span class="section-number">04</span><div><h3 id="matching-heading">Where this appears</h3><p>These rules place information alongside existing care steps. They do not add care tasks.</p></div></div>
                     <div class="field-grid">
-                      <fieldset class="field-checks field-wide"><legend>放在哪类步骤旁边</legend><p>可以多选；稍后会列出实际匹配到的患者步骤。</p><div class="choice-grid">
-                        <label><input type="checkbox" name="activityTypes" value="diagnosis"><span>疾病或诊断</span></label>
-                        <label><input type="checkbox" name="activityTypes" value="test"><span>检查</span></label>
-                        <label><input type="checkbox" name="activityTypes" value="procedure"><span>手术或操作</span></label>
-                        <label><input type="checkbox" name="activityTypes" value="medication"><span>药物</span></label>
-                        <label><input type="checkbox" name="activityTypes" value="care"><span>日常照护或康复</span></label>
-                        <label><input type="checkbox" name="activityTypes" value="communication"><span>医护沟通</span></label>
+                      <fieldset class="field-checks field-wide"><legend>Care step types</legend><p>Select one or more types, then preview matching patient care steps.</p><div class="choice-grid">
+                        <label><input type="checkbox" name="activityTypes" value="diagnosis"><span>Condition or diagnosis</span></label>
+                        <label><input type="checkbox" name="activityTypes" value="test"><span>Test</span></label>
+                        <label><input type="checkbox" name="activityTypes" value="procedure"><span>Procedure</span></label>
+                        <label><input type="checkbox" name="activityTypes" value="medication"><span>Medication</span></label>
+                        <label><input type="checkbox" name="activityTypes" value="care"><span>Care or recovery</span></label>
+                        <label><input type="checkbox" name="activityTypes" value="communication"><span>Care team communication</span></label>
                       </div></fieldset>
                       <div class="matching-preview-box field-wide">
-                        <button class="button button-secondary" id="run-match-preview" type="button">查看哪些患者步骤会出现</button>
-                        <div id="matching-results" class="matching-results" aria-live="polite"><span>只检查已发布的患者路径，不会修改病例。</span></div>
+                        <button class="button button-secondary" id="run-match-preview" type="button">Preview matching care steps</button>
+                        <div id="matching-results" class="matching-results" aria-live="polite"><span>Checks published pathways only. It does not change care records.</span></div>
                       </div>
                       <div class="advanced-preserve field-wide">
                         <details id="matching-options">
-                          <summary>更多显示条件（可选）</summary>
-                          <p>通常先选上面的步骤类型并查看匹配结果即可。只有需要更精确范围时再改这些条件。</p>
+                          <summary>More placement rules (optional)</summary>
+                          <p>Start with care step types and preview the matches. Use these options only when you need a narrower scope.</p>
                           <div class="field-grid matching-advanced-grid">
-                            <label class="field"><span>显示位置</span><select name="placement"><option value="activity">每个相关步骤</option><option value="first">第一次相关步骤</option><option value="first_per_status">状态首次变化时</option><option value="report_representative">代表性检查报告</option></select></label>
-                            <div class="field field-wide"><label for="concept-search">已有概念（可直接选择）</label><input id="concept-search" type="search" placeholder="搜索概念，例如：流感、检查、清创" autocomplete="off"><div id="concept-picker" class="concept-choice-list" aria-label="选择已有医疗概念"><span>正在读取概念…</span></div><small>勾选一个或多个概念；需要补充时，再在下面输入记录中的匹配词。</small></div>
-                            <label class="field"><span>记录中的匹配词（高级）</span><input name="conceptKeys" type="text" placeholder="例如：mri, debridement"><small>用于精确识别病历里提到的具体事项。</small></label>
-                            <fieldset class="field-checks field-wide"><legend>仅匹配这些结果状态</legend><p>不勾选表示所有状态都可以匹配。</p><div class="choice-grid">
-                              <label><input type="checkbox" name="statuses" value="ordered"><span>已申请</span></label>
-                              <label><input type="checkbox" name="statuses" value="planned"><span>已计划</span></label>
-                              <label><input type="checkbox" name="statuses" value="booked"><span>已预约</span></label>
-                              <label><input type="checkbox" name="statuses" value="active"><span>正在进行</span></label>
-                              <label><input type="checkbox" name="statuses" value="completed"><span>已完成</span></label>
-                              <label><input type="checkbox" name="statuses" value="final"><span>已有结果</span></label>
+                            <label class="field"><span>Placement</span><select name="placement"><option value="activity">Each matching step</option><option value="first">First matching step</option><option value="first_per_status">First occurrence of each status</option><option value="report_representative">Representative test report</option></select></label>
+                            <div class="field field-wide"><label for="concept-search">Available concepts</label><input id="concept-search" type="search" placeholder="Search concepts, for example: influenza, test, debridement" autocomplete="off"><div id="concept-picker" class="concept-choice-list" aria-label="Select medical concepts"><span>Loading concepts…</span></div><small>Select one or more concepts. Add further matching terms below if needed.</small></div>
+                            <label class="field"><span>Matching terms in care records (advanced)</span><input name="conceptKeys" type="text" placeholder="For example: mri, debridement"><small>Identifies specific topics mentioned in care records.</small></label>
+                            <fieldset class="field-checks field-wide"><legend>Match only these statuses</legend><p>Leave all unchecked to allow any status.</p><div class="choice-grid">
+                              <label><input type="checkbox" name="statuses" value="ordered"><span>Ordered</span></label>
+                              <label><input type="checkbox" name="statuses" value="planned"><span>Planned</span></label>
+                              <label><input type="checkbox" name="statuses" value="booked"><span>Booked</span></label>
+                              <label><input type="checkbox" name="statuses" value="active"><span>In progress</span></label>
+                              <label><input type="checkbox" name="statuses" value="completed"><span>Completed</span></label>
+                              <label><input type="checkbox" name="statuses" value="final"><span>Result available</span></label>
                             </div></fieldset>
-                            <label class="field field-wide"><span>适合解释的内容类别（高级）</span><select name="supportedEventTypes" multiple size="4"><option value="condition">疾病说明</option><option value="test">检查</option><option value="test_result">检查结果</option><option value="procedure">手术或操作</option><option value="medication_general">一般药物说明</option><option value="wound_care">伤口护理</option><option value="rehabilitation">康复</option><option value="caregiver">照护支持</option><option value="when_to_contact_service">联系服务</option></select><small>与上方步骤类型一起控制范围；普通情况无需修改。</small></label>
-                            <label class="field"><span>匹配优先顺序（高级）</span><input name="priority" type="number" min="0" max="999" step="1"><small>数字较小的内容排在前面。</small></label>
+                            <label class="field field-wide"><span>Supported content categories (advanced)</span><select name="supportedEventTypes" multiple size="4"><option value="condition">Condition information</option><option value="test">Test</option><option value="test_result">Test result</option><option value="procedure">Procedure</option><option value="medication_general">General medication information</option><option value="wound_care">Wound care</option><option value="rehabilitation">Recovery</option><option value="caregiver">Caregiver support</option><option value="when_to_contact_service">Contacting a service</option></select><small>Works with care step types to narrow the scope. Usually no change is needed.</small></label>
+                            <label class="field"><span>Matching priority (advanced)</span><input name="priority" type="number" min="0" max="999" step="1"><small>Lower numbers appear first.</small></label>
                           </div>
                         </details>
                       </div>
                     </div>
                     <div class="advanced-preserve">
                       <details id="advanced-details">
-                        <summary>查看或保留其他匹配条件</summary>
-                        <p>旧条目中可能有当前表单尚未提供选项的规则。保存时会原样保留；需要修改时可在这里编辑JSON。</p>
-                        <label class="field"><span>高级规则（JSON）</span><textarea id="advanced-json" rows="8" spellcheck="false" aria-label="高级匹配条件JSON"></textarea></label>
-                        <p id="advanced-error" class="inline-error" role="alert" hidden>这里的内容不是有效 JSON，请检查后再保存。</p>
+                        <summary>Other matching rules</summary>
+                        <p>Some existing articles use rules that are not shown in this form. They are preserved when saved and can be edited here as JSON.</p>
+                        <label class="field"><span>Advanced rules (JSON)</span><textarea id="advanced-json" rows="8" spellcheck="false" aria-label="Advanced matching rules as JSON"></textarea></label>
+                        <p id="advanced-error" class="inline-error" role="alert" hidden>This is not valid JSON. Check it before saving.</p>
                       </details>
                     </div>
                   </section>
 
                   <section class="form-section" aria-labelledby="sources-heading">
-                    <div class="section-heading"><span class="section-number">05</span><div><h3 id="sources-heading">来源和依据</h3><p>记下资料来自哪里，以及原文如何支持这条解释。</p></div></div>
+                    <div class="section-heading"><span class="section-number">05</span><div><h3 id="sources-heading">Sources and evidence</h3><p>Record where the information comes from and how the source supports the explanation.</p></div></div>
                     <div id="source-evidence" class="source-evidence"></div>
-                    <button class="button button-secondary evidence-add" id="add-evidence" type="button">添加依据摘录</button>
+                    <button class="button button-secondary evidence-add" id="add-evidence" type="button">Add source excerpt</button>
                     <div class="source-library-editor">
-                      <div class="source-library-heading"><div><h4>关联来源</h4><p>可复用当前条目中已有的来源，或为这条知识新增来源资料。</p></div></div>
-                      <div class="source-add-row"><label class="field"><span>知识库中已有来源</span><select id="source-library-select"><option value="">选择知识库中已有来源…</option></select></label><button class="button button-secondary" id="link-source" type="button">关联来源</button><button class="button button-secondary" id="add-source" type="button">新增来源</button></div>
+                      <div class="source-library-heading"><div><h4>Link sources</h4><p>Reuse a source already in the library or add a source for this article.</p></div></div>
+                      <div class="source-add-row"><label class="field"><span>Existing library source</span><select id="source-library-select"><option value="">Choose a library source…</option></select></label><button class="button button-secondary" id="link-source" type="button">Link source</button><button class="button button-secondary" id="add-source" type="button">Add source</button></div>
                       <div id="source-record-editor" class="source-record-editor"></div>
                     </div>
-                    <p class="helper-note">来源核查信息会保留。这里的“已核对”只表示已有来源记录，不代表医疗人员审核。</p>
+                    <p class="helper-note">Source check information is preserved. A recorded source check does not mean a clinical review has taken place.</p>
                   </section>
                 </div>
 
-                <aside id="preview-panel" class="preview-panel" aria-label="患者页面预览" hidden>
-                  <div class="preview-heading"><div><span class="preview-kicker">实时预览</span><h3>患者会看到什么</h3></div><span class="preview-readonly">草稿 · 未发布</span></div>
+                <aside id="preview-panel" class="preview-panel" aria-label="Patient content preview" hidden>
+                  <div class="preview-heading"><div><span class="preview-kicker">Live preview</span><h3>Content preview</h3></div><span class="preview-readonly">Draft · Not published</span></div>
                   <div class="preview-controls">
-                    <div class="segmented" role="group" aria-label="选择预览屏幕大小">
-                      <button type="button" data-viewport="desktop" aria-pressed="true">电脑</button>
-                      <button type="button" data-viewport="mobile" aria-pressed="false">手机</button>
+                    <div class="segmented" role="group" aria-label="Preview screen size">
+                      <button type="button" data-viewport="desktop" aria-pressed="true">Desktop</button>
+                      <button type="button" data-viewport="mobile" aria-pressed="false">Mobile</button>
                     </div>
-                    <label class="sr-only" for="preview-audience">预览给谁看</label>
-                    <select id="preview-audience"><option value="patient">患者看到的</option><option value="caregiver">家属看到的</option><option value="professional">专业人员看到的</option></select>
+                    <label class="sr-only" for="preview-audience">Preview audience</label>
+                    <select id="preview-audience"><option value="patient">Patient view</option><option value="caregiver">Caregiver view</option><option value="professional">Professional view</option></select>
                   </div>
                   <div class="preview-stage" id="preview-stage">
                     <div class="patient-preview" id="patient-preview" aria-live="polite">
-                      <div class="preview-brand"><span>p.</span><strong>pathway</strong><small>你的就医路径</small></div>
-                      <div class="preview-person"><span>当前医疗事项</span><strong id="preview-event-title">相关步骤</strong></div>
+                      <div class="preview-brand"><img src="/ui/brand.svg" width="28" height="28" alt=""><strong>Pathway Generator</strong><small>Your care pathway</small></div>
+                      <div class="preview-person"><span>Current care step</span><strong id="preview-event-title">Related care step</strong></div>
                       <article class="preview-knowledge" id="preview-knowledge"></article>
-                      <p class="preview-note">个人安排和医嘱仍以病历记录为准。</p>
+                      <p class="preview-note">Personal care plans and instructions come from the care record.</p>
                     </div>
                   </div>
-                  <p class="preview-match" id="preview-match">选择或填写内容后，这里会显示知识卡预览。</p>
+                  <p class="preview-match" id="preview-match">Select or enter content to preview the knowledge card.</p>
                 </aside>
               </div>
               <div class="mobile-preview-bar" id="mobile-preview-bar" hidden>
-                <button class="button button-secondary" id="mobile-hide-preview" type="button">返回编辑</button>
+                <button class="button button-secondary" id="mobile-hide-preview" type="button">Back to editing</button>
               </div>
               <div id="form-error" class="form-error" role="alert" hidden></div>
               <section class="publication-panel" aria-labelledby="publication-title">
-                <div class="publication-heading"><div><h3 id="publication-title">发布状态</h3><p id="publication-note">草稿不会改变患者页面。保存后做一次关联预览，确认内容会出现在哪里。</p></div><span id="publication-badge" class="publication-badge">尚未选择</span></div>
-                <div class="publication-actions"><button class="button button-secondary" id="history-entry" type="button" disabled>查看发布历史</button><button class="button button-secondary" id="retire-entry" type="button" disabled>停用当前版本</button></div>
+                <div class="publication-heading"><div><h3 id="publication-title">Publication status</h3><p id="publication-note">Draft changes do not affect patient pages. Save and preview placement before publishing.</p></div><span id="publication-badge" class="publication-badge">Nothing selected</span></div>
+                <div class="publication-actions"><button class="button button-secondary" id="history-entry" type="button" disabled>View publication history</button><button class="button button-secondary" id="retire-entry" type="button" disabled>Retire current version</button></div>
                 <div id="history-list" class="history-list" hidden></div>
               </section>
             </form>
           </section>
         </section>
       </main>
+      </div>
       <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
   </body>

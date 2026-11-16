@@ -1,0 +1,59 @@
+"use strict";
+
+/* 共用日期显示只处理已有时间值，不判断医疗状态或安排是否有效。 */
+globalThis.PathwayFormat = (() => {
+  function textValue(value, fallback = "") {
+    if (value === null || value === undefined || value === "") return fallback;
+    if (typeof value === "object") return textValue(value.text || value.title || value.label || value.name || value.stage, fallback);
+    return String(value);
+  }
+  function patientTimeParts(value, compact = false) {
+    if (!value) return {date:"", day:"", clock:""};
+    const raw = textValue(value);
+    const match = raw.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/);
+    const unknown = {date:"Date and time need checking", day:"", clock:""};
+    if (!match) return unknown;
+    const [, year, month, day, hour, minute, second, fraction, offset] = match;
+    const calendar = `${year}-${month || "01"}-${day || "01"}`;
+    // 先核对书面日期，避免浏览器把无效的二月日期自动滚到三月。
+    const local = new Date(`${calendar}T${hour || "00"}:${minute || "00"}:${second || "00"}${fraction || ""}Z`);
+    if (!Number(year) || Number.isNaN(local.getTime()) || local.toISOString().slice(0, 10) !== calendar
+      || Number(hour || 0) > 23 || Number(minute || 0) > 59 || Number(second || 0) > 59) return unknown;
+    // 未附时区的临床时间已经是芬兰墙钟；UTC仅用来承载其日期和钟点。
+    const date = offset ? new Date(raw) : local;
+    if (Number.isNaN(date.getTime())) return unknown;
+    const timeZone = offset ? "Europe/Helsinki" : "UTC";
+    const options = {year:"numeric", timeZone};
+    if (month) options.month = compact ? "short" : "long";
+    if (day) options.day = "numeric";
+    if (hour) options.weekday = compact ? "short" : "long";
+    const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", options).formatToParts(date).map((part) => [part.type, part.value]));
+    const label = [parts.weekday, parts.day, parts.month, (!compact || !day) ? parts.year : ""].filter(Boolean).join(" ");
+    let clock = "";
+    if (hour) {
+      const includeSeconds = Number(second || 0) !== 0 || Number(fraction || 0) !== 0;
+      clock = new Intl.DateTimeFormat("en-GB", {hour:"2-digit", minute:"2-digit",
+        ...(includeSeconds ? {second:"2-digit"} : {}), hourCycle:"h23", timeZone}).format(date);
+      if (Number(fraction || 0)) clock += fraction;
+    }
+    const localDay = new Intl.DateTimeFormat("en-CA", {year:"numeric", month:"2-digit", day:"2-digit", timeZone}).format(date);
+    return {date:label, day:day ? localDay : "", clock};
+  }
+  function formatDate(value, compact = false) {
+    const parts = patientTimeParts(value, compact);
+    return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
+  }
+  function formatSystemTime(value, {includeYear = false, prefix = "Finland time ", suffix = ""} = {}) {
+    const raw = textValue(value).replace(" ", "T");
+    const match = raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?$/);
+    if (!match) return "Time not recorded";
+    // 此入口只接收系统时间：SQLite未附偏移的时间按UTC解释，临床时间不走这里。
+    const instant = match[2] ? raw : `${raw}Z`;
+    if (!patientTimeParts(instant).clock) return "Time not recorded";
+    const shown = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Helsinki",
+      ...(includeYear ? {year:"numeric"} : {}), month:"2-digit", day:"2-digit",
+      hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(instant));
+    return `${prefix}${shown}${suffix}`;
+  }
+  return Object.freeze({patientTimeParts, formatDate, formatSystemTime});
+})();

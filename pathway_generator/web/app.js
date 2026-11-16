@@ -1,18 +1,19 @@
 "use strict";
 
 const pathname = window.location.pathname;
-const role = pathname === "/clinician" || pathname.startsWith("/clinician/")
-  ? "clinician"
-  : pathname === "/" || pathname === ""
-    ? "legacy"
-    : "patient";
-const routePatientId = role === "patient" && pathname.startsWith("/patient/") ? decodeURIComponent(pathname.slice("/patient/".length).split("/")[0]) : null;
+const role = pathname === "/patient" || pathname.startsWith("/patient/") ? "patient" : "clinician";
+const routePatientId = (() => {
+  if (role !== "patient" || !pathname.startsWith("/patient/")) return null;
+  try { return decodeURIComponent(pathname.slice("/patient/".length).split("/")[0]) || null; }
+  catch { return null; }
+})();
 const state = { cases: [], recordTrials: [], recordImports: [], patients: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, mode: role === "clinician" ? "review" : "patient", role, review: null, reviewError: null, busy: false, playing: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 const $ = (id) => document.getElementById(id);
-const elements = Object.fromEntries(["demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "play-button", "sequence-progress", "import-button", "patient-select", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "page-title", "page-meta", "patient-view-button", "review-view-button", "other-view-link", "knowledge-admin-link", "sources-button", "source-count", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "close-drawer", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm"].map((id) => [id, $(id)]));
+const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "close-drawer"];
+const clinicianElementIds = ["demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "play-button", "sequence-progress", "import-button", "patient-select", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "patient-view-button", "review-view-button", "other-view-link", "knowledge-admin-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
+const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
-for (const id of ["demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"]) elements[id] = $(id);
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -22,6 +23,7 @@ function node(tag, className, text) {
 }
 
 function askConfirmation({ title, message, confirmLabel }) {
+  if (state.role === "patient") return Promise.resolve(false);
   const dialog = elements["confirmation-dialog"];
   if (dialog.open || typeof dialog.showModal !== "function") return Promise.resolve(false);
   elements["confirmation-title"].textContent = title;
@@ -184,29 +186,13 @@ function hasNextDelivery() {
 }
 
 function formatDate(value, compact = false) {
-  if (!value) return "";
-  const raw = textValue(value);
-  if (/^\d{4}$/.test(raw)) return raw;
-  if (/^\d{4}-\d{2}$/.test(raw)) {
-    return new Intl.DateTimeFormat("en-GB", { month: "short", year: "numeric", timeZone: "UTC" }).format(new Date(`${raw}-01T00:00:00Z`));
-  }
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return raw;
-  const dateOnly = /^\d{4}-\d{2}-\d{2}$/.test(raw);
-  const options = { day: "numeric", month: "short", ...(compact ? {} : { year: "numeric" }), timeZone: "Europe/Helsinki" };
-  if (!dateOnly) { options.hour = "2-digit"; options.minute = "2-digit"; }
-  return new Intl.DateTimeFormat("en-GB", options).format(date);
+  return window.PathwayFormat.formatDate(textValue(value), compact);
 }
 
 function timeParts(value) {
   if (!value) return ["Time not", "recorded"];
-  const raw = textValue(value);
-  if (/^\d{4}(?:-\d{2})?$/.test(raw)) return [formatDate(raw), ""];
-  const date = new Date(raw);
-  if (Number.isNaN(date.getTime())) return [raw, ""];
-  const day = new Intl.DateTimeFormat("en-GB", { day: "2-digit", month: "short", timeZone: "Europe/Helsinki" }).format(date);
-  const time = /^\d{4}-\d{2}-\d{2}$/.test(raw) ? "" : new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", timeZone: "Europe/Helsinki" }).format(date);
-  return [day, time];
+  const parts = window.PathwayFormat.patientTimeParts(textValue(value), true);
+  return [parts.date, parts.clock];
 }
 
 async function api(path, options = {}) {
@@ -244,19 +230,20 @@ function applyRoleChrome() {
   document.querySelector(".app-shell")?.classList.toggle("clinician-mode", clinician);
   document.querySelector(".app-shell")?.classList.toggle("patient-mode", patient);
   document.querySelector(".app-shell")?.classList.toggle("legacy-mode", state.role === "legacy");
+  const brand = document.querySelector(".brand");
+  if (brand) brand.href = state.role === "legacy" ? "/" : clinician ? "/clinician"
+    : state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
+  if (state.role === "patient") return;
   elements["demo-controls"].hidden = !clinician;
-  elements["demo-controls"].open = clinician;
   elements["service-footer"].hidden = !clinician;
   elements["patient-view-button"].hidden = state.role === "patient";
   elements["review-view-button"].hidden = state.role !== "legacy";
   elements["other-view-link"].hidden = !clinician || state.role === "legacy";
-  elements["knowledge-admin-link"].hidden = !clinician || state.role === "legacy";
+  elements["knowledge-admin-link"].hidden = true;
   elements["other-view-link"].textContent = clinician ? "Open patient view" : "Clinician workspace";
   elements["other-view-link"].href = clinician
     ? (state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient")
     : "/clinician";
-  const brand = document.querySelector(".brand");
-  if (brand) brand.href = state.role === "legacy" ? "/" : clinician ? "/clinician" : `/patient/${encodeURIComponent(state.patientId || "")}`;
   if (clinician) {
     document.querySelector(".inspection-controls")?.setAttribute("hidden", "");
     elements["case-select"].closest(".case-controls")?.classList.add("clinician-controls");
@@ -272,6 +259,14 @@ function applyRoleChrome() {
 }
 
 function updateControls() {
+  if (state.role === "patient") {
+    elements["refresh-button"].disabled = !state.patientId || state.busy || Boolean(state.refreshingPatient);
+    return;
+  }
+  updateClinicianControls();
+}
+
+function updateClinicianControls() {
   const hasCase = Boolean(state.selectedCase);
   const available = hasCase && !state.busy;
   const pendingReview = Boolean(reviewProposal() || state.view?.review_pending);
@@ -330,6 +325,7 @@ function updateControls() {
 }
 
 function updateMeter() {
+  if (state.role === "patient") return;
   elements["demo-run-summary"].hidden = !usesDemoState();
   if (usesDemoState()) { renderDemoMeter(); return; }
   const total = Number(state.selectedCase?.delivery_count || 0);
@@ -647,7 +643,7 @@ function renderCaseControls() {
   const selected = state.selectedCase;
   elements["case-select"].value = selected?.id || "";
   elements["case-description"].textContent = textValue(selected?.description, "Choose a care story to explore the clinical record.");
-  elements["page-title"].textContent = state.role === "clinician" ? "Care team workspace" : textValue(selected?.name, "A clearer view of care.");
+  elements["page-title"].textContent = state.role === "clinician" ? "Pathway review" : textValue(selected?.name, "A clearer view of care.");
   renderScenarioOptions();
   renderPatientSelect();
   updateMeter();
@@ -1118,12 +1114,14 @@ function renderUpdateSummary() {
 function renderPathway() {
   const patientMode = state.role === "patient" || (state.role === "legacy" && state.mode === "patient");
   applyRoleChrome();
-  elements["patient-view-button"].classList.toggle("active", patientMode);
-  elements["patient-view-button"].setAttribute("aria-pressed", String(patientMode));
-  elements["review-view-button"].classList.toggle("active", !patientMode);
-  elements["review-view-button"].setAttribute("aria-pressed", String(!patientMode));
-  elements["review-view-button"].replaceChildren(document.createTextNode("Clinician review"));
-  if (reviewProposal() && (state.role === "clinician" || state.role === "legacy")) elements["review-view-button"].append(node("span", "view-badge", "1"));
+  if (state.role !== "patient") {
+    elements["patient-view-button"].classList.toggle("active", patientMode);
+    elements["patient-view-button"].setAttribute("aria-pressed", String(patientMode));
+    elements["review-view-button"].classList.toggle("active", !patientMode);
+    elements["review-view-button"].setAttribute("aria-pressed", String(!patientMode));
+    elements["review-view-button"].replaceChildren(document.createTextNode("Clinician review"));
+    if (reviewProposal()) elements["review-view-button"].append(node("span", "view-badge", "1"));
+  }
   if (state.role === "clinician" || (state.role === "legacy" && state.mode === "review")) {
     renderReview();
     if (typeof PatientUI !== "undefined") PatientUI.clinicianContacts();
@@ -1144,7 +1142,7 @@ function renderPatientPathway() {
   if (state.view?.as_of) meta.push(`Updated ${formatDate(state.view.as_of)}`);
   elements["page-meta"].textContent = meta.filter(Boolean).join(" · ");
   elements["record-version"].textContent = state.view?.as_of ? "All times shown in Finnish local time" : "Evidence attached to every activity";
-  elements["source-count"].textContent = String(state.sources.length);
+  if (state.role !== "patient") elements["source-count"].textContent = String(state.sources.length);
   updateMeter();
   const updateSummary = renderUpdateSummary();
   if (!hasActivities) {
@@ -1488,7 +1486,7 @@ function renderReview() {
   const content = elements["pathway-content"];
   content.replaceChildren();
   content.setAttribute("aria-busy", "false");
-  elements["page-title"].textContent = "Care team workspace";
+  elements["page-title"].textContent = "Pathway review";
   elements["page-meta"].textContent = [state.selectedCase?.name || "Care record", state.patientId].filter(Boolean).join(" · ");
   elements["record-version"].textContent = "Patient pathway changes only after confirmation";
   if (state.reviewError) {
@@ -1849,7 +1847,9 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     }
     if (results[0].status === "rejected") throw results[0].reason;
     state.view = results[0].value;
-    if (state.selectedCase?._record_kind && state.view?.patient_name) {
+    if (state.role === "patient" && state.view?.patient_name) {
+      state.selectedCase.name = state.view.patient_name;
+    } else if (state.selectedCase?._record_kind && state.view?.patient_name) {
       state.selectedCase.name = state.view.patient_name;
       renderStoryOptions();
     }
@@ -1891,6 +1891,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
 }
 
 function selectCase(id) {
+  if (state.role === "patient") return;
   state.mode = state.role === "clinician" ? "review" : "patient";
   state.selectedCase = careStories().find((item) => item.id === id) || null;
   if (!state.selectedCase) return;
@@ -2179,6 +2180,32 @@ async function resetPatient() {
 }
 
 async function initialize() {
+  applyRoleChrome();
+  if (state.role === "patient") await initializePatient();
+  else await initializeClinician();
+}
+
+async function initializePatient() {
+  elements["page-title"].textContent = "Your care pathway";
+  elements["page-meta"].textContent = "Your care information";
+  elements["record-version"].textContent = "All times are local to Finland.";
+  if (!routePatientId) {
+    state.patientId = null;
+    state.selectedCase = null;
+    elements["pathway-content"].setAttribute("aria-busy", "false");
+    elements["pathway-content"].replaceChildren(emptyState("Open your personal care link",
+      "This page needs the patient link provided by your care team. It cannot select a patient for you. If you do not have your link, contact the service caring for you."));
+    updateControls();
+    return;
+  }
+  state.patientId = routePatientId;
+  state.selectedCase = { id: routePatientId, patient_id: routePatientId, name: "Your care pathway" };
+  renderLoading();
+  await refreshPatient({ quiet: true });
+  startPatientPolling();
+}
+
+async function initializeClinician() {
   const results = await Promise.allSettled([api("/api/cases"), api("/api/patients"), api("/api/health"), api("/api/record-trials"), api("/api/record-imports")]);
   if (results[2].status === "fulfilled") {
     const health = results[2].value;
@@ -2206,23 +2233,10 @@ async function initialize() {
     elements["pathway-content"].replaceChildren(emptyState("No care stories are available.", "Add a case to the generator server to inspect its pathway here."));
     return;
   }
-  const routeCase = state.role === "patient" && routePatientId
-    ? careStories().find((item) => (item.patient_id || item.patientId) === routePatientId)
-    : null;
-  if (state.role === "patient" && routePatientId && !routeCase) {
-    state.patientId = routePatientId;
-    const patient = state.patients.find((item) => patientId(item) === routePatientId);
-    state.selectedCase = { id: routePatientId, patient_id: routePatientId, name: patient?.name || "Your care pathway", _record_kind: "external" };
-    renderCaseControls();
-    applyRoleChrome();
-    renderLoading();
-    await refreshPatient({ quiet: true });
-  } else {
-    let remembered;
-    try { remembered = sessionStorage.getItem(`pathway-${state.role}-story`); } catch { /* Optional browser preference. */ }
-    const previous = state.role !== "patient" && careStories().find((item) => item.id === remembered);
-    selectCase((routeCase || previous || careStories()[0]).id);
-  }
+  let remembered;
+  try { remembered = sessionStorage.getItem(`pathway-${state.role}-story`); } catch { /* Optional browser preference. */ }
+  const previous = careStories().find((item) => item.id === remembered);
+  selectCase((previous || careStories()[0]).id);
   startPatientPolling();
 }
 
@@ -2284,56 +2298,66 @@ async function pollDemoState() {
   } finally { state.demoPollInProgress = false; }
 }
 
-elements["case-select"].addEventListener("change", (event) => selectCase(event.target.value));
-elements["patient-select"].addEventListener("change", (event) => {
-  state.patientId = event.target.value;
-  clearDemoState();
-  const matchingCase = careStories().find((item) => (item.patient_id || item.patientId) === state.patientId);
-  if (matchingCase && matchingCase.id !== state.selectedCase?.id) {
-    state.selectedCase = matchingCase;
-    elements["case-select"].value = matchingCase.id;
-    rememberStorySelection();
-    renderCaseControls();
-  }
-  state.view = null;
-  state.sources = [];
-  state.activeTrack = null;
-  renderLoading();
-  notice("");
-  refreshPatient({ quiet: true });
-});
-elements["scenario-select"].addEventListener("change", () => {
-  if (usesDemoState()) {
-    state.demoChoices[state.selectedCase.id] = elements["scenario-select"].value;
-    state.demoChoiceError = null;
-  }
-  updateControls();
-});
-$("record-trial-select").addEventListener("change", renderRecordTrialChoice);
-$("record-trial-button").addEventListener("click", () => {
-  if (!state.busy) selectCase($("record-trial-select").value);
-});
-$("record-import-target").addEventListener("change", () => { recordImportError(""); updateRecordImportControls(); });
-$("record-import-file").addEventListener("change", readImportFile);
-$("record-import-form").addEventListener("submit", submitRecordImport);
-elements["advance-button"].addEventListener("click", () => startJob("advance"));
-elements["play-button"].addEventListener("click", playSequence);
-elements["import-button"].addEventListener("click", () => startJob("import"));
-elements["scenario-button"].addEventListener("click", () => startJob("scenario"));
-elements["reset-button"].addEventListener("click", resetPatient);
-elements["refresh-button"].addEventListener("click", () => { notice(""); refreshPatient(); });
-elements["patient-view-button"].addEventListener("click", () => { state.mode = "patient"; renderPathway(); });
-elements["review-view-button"].addEventListener("click", () => { state.mode = "review"; renderPathway(); });
-elements["sources-button"].addEventListener("click", (event) => openSources(event.currentTarget));
-elements["dismiss-notice"].addEventListener("click", () => notice(""));
-elements["close-drawer"].addEventListener("click", () => elements["detail-dialog"].close());
-elements["detail-dialog"].addEventListener("click", (event) => { if (event.target === elements["detail-dialog"] && event.clientX < elements["detail-dialog"].getBoundingClientRect().left) elements["detail-dialog"].close(); });
-elements["detail-dialog"].addEventListener("close", () => {
-  if (typeof PatientUI !== "undefined") PatientUI.closeDetails();
-  document.body.style.overflow = "";
-  if (state.returnFocus?.isConnected) state.returnFocus.focus();
-  else elements["page-title"].focus({preventScroll:true});
-});
-elements["confirmation-cancel"].addEventListener("click", () => elements["confirmation-dialog"].close("cancel"));
-elements["confirmation-confirm"].addEventListener("click", () => elements["confirmation-dialog"].close("confirm"));
+function bindClinicianEvents() {
+  elements["case-select"].addEventListener("change", (event) => selectCase(event.target.value));
+  elements["patient-select"].addEventListener("change", (event) => {
+    state.patientId = event.target.value;
+    clearDemoState();
+    const matchingCase = careStories().find((item) => (item.patient_id || item.patientId) === state.patientId);
+    if (matchingCase && matchingCase.id !== state.selectedCase?.id) {
+      state.selectedCase = matchingCase;
+      elements["case-select"].value = matchingCase.id;
+      rememberStorySelection();
+      renderCaseControls();
+    }
+    state.view = null;
+    state.sources = [];
+    state.activeTrack = null;
+    renderLoading();
+    notice("");
+    refreshPatient({ quiet: true });
+  });
+  elements["scenario-select"].addEventListener("change", () => {
+    if (usesDemoState()) {
+      state.demoChoices[state.selectedCase.id] = elements["scenario-select"].value;
+      state.demoChoiceError = null;
+    }
+    updateControls();
+  });
+  $("record-trial-select").addEventListener("change", renderRecordTrialChoice);
+  $("record-trial-button").addEventListener("click", () => {
+    if (!state.busy) selectCase($("record-trial-select").value);
+  });
+  $("record-import-target").addEventListener("change", () => { recordImportError(""); updateRecordImportControls(); });
+  $("record-import-file").addEventListener("change", readImportFile);
+  $("record-import-form").addEventListener("submit", submitRecordImport);
+  elements["advance-button"].addEventListener("click", () => startJob("advance"));
+  elements["play-button"].addEventListener("click", playSequence);
+  elements["import-button"].addEventListener("click", () => startJob("import"));
+  elements["scenario-button"].addEventListener("click", () => startJob("scenario"));
+  elements["reset-button"].addEventListener("click", resetPatient);
+  elements["patient-view-button"].addEventListener("click", () => { state.mode = "patient"; renderPathway(); });
+  elements["review-view-button"].addEventListener("click", () => { state.mode = "review"; renderPathway(); });
+  elements["sources-button"].addEventListener("click", (event) => openSources(event.currentTarget));
+  elements["confirmation-cancel"].addEventListener("click", () => elements["confirmation-dialog"].close("cancel"));
+  elements["confirmation-confirm"].addEventListener("click", () => elements["confirmation-dialog"].close("confirm"));
+}
+
+function bindSharedEvents() {
+  elements["refresh-button"].addEventListener("click", () => { notice(""); refreshPatient(); });
+  elements["dismiss-notice"].addEventListener("click", () => notice(""));
+  elements["close-drawer"].addEventListener("click", () => elements["detail-dialog"].close());
+  elements["detail-dialog"].addEventListener("click", (event) => {
+    if (event.target === elements["detail-dialog"] && event.clientX < elements["detail-dialog"].getBoundingClientRect().left) elements["detail-dialog"].close();
+  });
+  elements["detail-dialog"].addEventListener("close", () => {
+    if (typeof PatientUI !== "undefined") PatientUI.closeDetails();
+    document.body.style.overflow = "";
+    if (state.returnFocus?.isConnected) state.returnFocus.focus();
+    else elements["page-title"].focus({preventScroll:true});
+  });
+}
+
+bindSharedEvents();
+if (state.role !== "patient") bindClinicianEvents();
 initialize();

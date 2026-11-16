@@ -12,6 +12,7 @@ const { JSDOM } = require("jsdom");
 
 const web = path.join(__dirname, "..", "pathway_generator", "web");
 const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const formatSource = fs.readFileSync(path.join(web, "ui", "format.js"), "utf8");
 const originalApp = fs.readFileSync(path.join(web, "app.js"), "utf8");
 assert.match(originalApp, /\binitialize\(\);\s*$/);
 const app = originalApp.replace(/\binitialize\(\);\s*$/, "");
@@ -61,8 +62,8 @@ function activity(id, title, sourceKey, text = title) {
     patient_explanation: text };
 }
 
-function runtime({ currentDemo = demo(), currentView = view(), review = null, sources = [], onPost = null } = {}) {
-  const dom = new JSDOM(html, { url: "http://localhost/clinician", runScripts: "outside-only", pretendToBeVisual: true });
+function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], onPost = null } = {}) {
+  const dom = new JSDOM(html, { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
   const context = dom.getInternalVMContext();
   const requests = [];
@@ -96,6 +97,7 @@ function runtime({ currentDemo = demo(), currentView = view(), review = null, so
     else throw new Error(`Unexpected mocked request: ${endpoint}`);
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
+  vm.runInContext(formatSource, context, { filename: "ui/format.js" });
   vm.runInContext(app, context, { filename: "app.js" });
   window.__initial = clone({
     cases: [{ id: "demo-case", patient_id: "demo-patient", name: "Demo patient", delivery_count: 28,
@@ -125,6 +127,31 @@ function runtime({ currentDemo = demo(), currentView = view(), review = null, so
     close: () => window.close(),
   };
 }
+
+test("医护演示默认折叠，刷新和状态轮询保留使用者的开合选择", async (t) => {
+  const r = runtime(); t.after(r.close);
+  const controls = r.$("demo-controls");
+  assert.equal(controls.open, false, "the secondary demo panel starts closed");
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(controls.open, false);
+  controls.open = true;
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(controls.open, true, "refresh must not close an intentionally open panel");
+  controls.open = false;
+  await r.run("pollDemoState()");
+  assert.equal(controls.open, false, "polling must not reopen a closed panel");
+  assert.equal(r.$("delivery-count").textContent, "5 / 28");
+  assert.equal(r.$("advance-button").disabled, false, "the receive action remains available inside the panel");
+});
+
+test("根入口使用医护角色，不再启动实际医患同页切换", (t) => {
+  const r = runtime({route:"/"}); t.after(r.close);
+  assert.equal(r.window.document.body.dataset.role, "clinician");
+  assert.equal(r.window.document.body.dataset.presentation, "clinician");
+  assert.equal(r.$("review-view-button").hidden, true);
+  assert.equal(r.$("other-view-link").getAttribute("href"), "/patient/demo-patient");
+  assert.match(r.$("page-title").textContent, /Pathway review/);
+});
 
 test("source-record progress and the receive action use the saved run without silently resetting", async (t) => {
   const r = runtime({ onPost: async (request, server) => {

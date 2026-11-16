@@ -1,0 +1,66 @@
+/* 三端共用品牌、导航和页面外壳；业务内容由各端布局负责。 */
+.product-brand { display: flex; align-items: center; gap: .75rem; width: fit-content; color: var(--color-ink); text-decoration: none; font: 700 1.125rem/1.25 var(--font-heading); letter-spacing: -.03em; }
+.product-brand img { width: 2.5rem; height: 2.5rem; flex: none; }
+.product-brand span span { display: block; color: var(--color-brand-ink); font-size: .875rem; font-weight: 600; letter-spacing: .01em; margin-top: .125rem; }
+.professional-shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100dvh; }
+.professional-sidebar { position: sticky; top: 0; height: 100dvh; padding: 2rem 1rem 1.5rem; background: var(--color-ink); color: var(--color-on-dark); display: flex; flex-direction: column; gap: 2rem; overflow-y: auto; }
+.professional-sidebar .product-brand { color: var(--color-on-dark); margin: 0 .5rem; }
+.professional-sidebar .product-brand span span { color: var(--color-on-dark-muted); }
+.professional-nav { display: grid; gap: .5rem; }
+.professional-nav a { display: flex; align-items: center; min-height: 3rem; padding: .75rem; border-radius: var(--radius-control); color: var(--color-on-dark-muted); font-size: 1rem; text-decoration: none; line-height: 1.4; }
+.professional-nav a:hover { background: #ffffff0f; color: var(--color-on-dark); }
+.professional-nav a[aria-current="page"] { background: #ffffff17; color: var(--color-on-dark); font-weight: 650; box-shadow: inset 3px 0 var(--color-brand); }
+.professional-nav a:focus-visible, .professional-sidebar summary:focus-visible { outline-color: var(--color-on-dark); }
+.professional-content { min-width: 0; }
+.main-content { width: 100%; padding: 2rem clamp(1.5rem, 3vw, 3rem); }
+.page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
+.page-header h1 { margin: 0 0 .5rem; }
+.eyebrow { font-size: .875rem; font-weight: 650; letter-spacing: .06em; color: var(--color-brand-ink); margin: 0 0 .5rem; }
+.page-meta { color: var(--color-muted); font-size: .875rem; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
+.header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
+.page-footer { padding: 2rem 0 0; color: var(--color-muted); font-size: .875rem; }
+.sidebar-footer { margin-top: auto; display: flex; align-items: flex-start; gap: .5rem; color: var(--color-on-dark-muted); font-size: .875rem; line-height: 1.5; }
+.professional-sidebar-note { margin-top: auto; color: var(--color-on-dark-muted); font-size: .875rem; }
+.service-indicator { width: .5rem; height: .5rem; margin-top: .375rem; border-radius: 50%; background: var(--color-warning-surface); flex: none; }
+.service-indicator.ready { background: #88c6aa; }
+.service-indicator.unavailable { background: var(--color-warning-surface); }
+.professional-sidebar .button { width: 100%; }
+.professional-sidebar .text-button { color: var(--color-on-dark-muted); }
+.workspace-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .625rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); color: var(--color-action); background: var(--color-surface); font-size: 1rem; line-height: 1.4; text-decoration: none; }
+.workspace-link:hover { border-color: var(--color-action); background: var(--color-info-surface); }
+.patient-shell { min-height: 100dvh; }
+.patient-brand-bar { background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.patient-brand-inner { max-width: 78rem; margin: auto; padding: 1.25rem 1.5rem; }
+.patient-shell .main-content { max-width: 78rem; margin: auto; padding: 1.5rem; }
+.patient-shell .page-header { align-items: center; margin-bottom: 1rem; }
+.patient-shell .page-header h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+.patient-shell .page-meta { font-size: .875rem; }
+.patient-page-nav { display: flex; flex-wrap: wrap; gap: 0 2rem; border-bottom: 1px solid var(--color-line); margin-bottom: 1.5rem; }
+.patient-page-nav a { display: flex; align-items: center; min-height: 3rem; padding: .5rem 0 .75rem; border-bottom: 3px solid transparent; color: var(--color-action); font-size: 1rem; font-weight: 600; text-decoration: none; }
+.patient-page-nav a[aria-current="location"] { color: var(--color-ink); border-color: var(--color-action); }
+.patient-page-nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
+@media (max-width: 64rem) {
+  .professional-shell { grid-template-columns: 12rem minmax(0, 1fr); }
+  .professional-sidebar { padding-inline: .75rem; }
+  .main-content { padding: 1.5rem; }
+  .page-header { flex-wrap: wrap; }
+}
+@media (max-width: 48rem) {
+  .professional-shell { display: block; }
+  .professional-sidebar { position: static; height: auto; padding: 1rem; gap: 1rem; overflow: visible; }
+  .professional-sidebar .product-brand { margin: 0; }
+  .professional-nav { display: flex; flex-wrap: wrap; gap: .5rem; }
+  .professional-nav a { min-height: 2.75rem; padding: .625rem .75rem; }
+  .professional-sidebar .sidebar-footer { display: none; }
+  .professional-sidebar-note { display: none; }
+  .main-content { padding: 1.5rem 1rem; }
+  .page-header { margin-bottom: 1.5rem; gap: 1rem; }
+  .header-actions { width: 100%; }
+  .patient-brand-inner { padding: .875rem 1rem; }
+  .patient-shell .main-content { padding: 1.25rem 1rem; }
+  .patient-shell .page-header { flex-wrap: nowrap; gap: .75rem; }
+  .patient-shell .header-actions { width: auto; flex: none; }
+  .patient-shell .page-header h1 { font-size: 1.25rem; }
+  .patient-page-nav { justify-content: space-between; gap: 0 .75rem; margin-bottom: 1rem; }
+  .patient-page-nav a { min-height: 2.75rem; font-size: .875rem; padding-bottom: .5rem; }
+}
