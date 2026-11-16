@@ -92,12 +92,13 @@ function sourcesFor(view) {
 
 async function runtime(initial = makeView(), { role = "patient", boot = false, patientPath = "/patient/demo-patient", pathwayError = null,
   review = null, sources = null, contactRequests = [], callbackError = null, callbackNetworkError = false,
-  contactRoutes = [{ route_id: "health-centre-nurse", label: "Ask a nurse to call", hours: "Weekdays" }] } = {}) {
+  holdContacts = false, contactRoutes = [{ route_id: "health-centre-nurse", label: "Ask a nurse to call", hours: "Weekdays" }] } = {}) {
   let serverView = clone(initial);
   let serverSources = clone(sources || sourcesFor(initial));
   let pollCallback = null;
   let callbackResolver = null;
   let callbackMode = "success";
+  let contactsResolver = null;
   const posts = [];
   const requests = [];
   const errors = [];
@@ -114,7 +115,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
   window.HTMLDialogElement.prototype.showModal = function () { this.open = true; this.setAttribute("open", ""); };
   window.HTMLDialogElement.prototype.close = function () { this.open = false; this.removeAttribute("open"); this.dispatchEvent(new window.Event("close")); };
   const dialog = window.document.getElementById("detail-dialog");
-  Object.defineProperties(dialog, { scrollHeight: { value: 4000, configurable: true }, clientHeight: { value: 700, configurable: true } });
+  Object.defineProperties(window.document.getElementById("drawer-body"), { scrollHeight: { value: 4000, configurable: true }, clientHeight: { value: 700, configurable: true } });
   window.addEventListener("error", (event) => errors.push(event.error || event.message));
   window.fetch = async (url, options = {}) => {
     requests.push(String(url));
@@ -125,7 +126,10 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
       if (callbackNetworkError) throw new TypeError("Network request failed");
       if (callbackError) return { ok: false, status: 409, json: async () => ({detail:callbackError}) };
       payload = { request_id: "request-1", status: "received" };
-    } else if (String(url).includes("/contacts")) payload = { routes: contactRoutes, requests: contactRequests, urgent_contacts: [] };
+    } else if (String(url).includes("/contacts")) {
+      if (holdContacts) await new Promise((resolve) => {contactsResolver = resolve;});
+      payload = { routes: contactRoutes, requests: contactRequests, urgent_contacts: [] };
+    }
     else if (String(url).includes("patient-explanations")) payload = { entries: [], sources: [], snapshotId: "empty-knowledge" };
     else if (String(url).endsWith("/published-sources") || String(url).endsWith("/sources")) payload = { sources: serverSources };
     else if (String(url).endsWith("/review")) payload = review;
@@ -179,6 +183,8 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     },
     holdCallbacks: () => { callbackMode = "hold"; },
     releaseCallback: () => { callbackResolver?.(); },
+    releaseContacts: () => {holdContacts = false; contactsResolver?.();},
+    changeContacts: async (routes) => {contactRoutes = clone(routes); await vm.runInContext('PatientUI.loadContacts(true)',context); await settle();},
     close: () => window.close(),
   };
 }
@@ -225,6 +231,12 @@ async function openStoryDetails(r, title) {
   assert.ok(action && isAvailableOutsideClosedDetails(action), "患者展开以后才能使用真实可见的详情入口");
   action.click(); await r.settle();
   assert.equal(r.dialog.open, true);
+}
+
+function backFromDetails(r) {
+  const back = r.window.document.getElementById("drawer-back");
+  assert.ok(back && !back.hidden, "内部返回使用真实可见的固定工具栏入口");
+  back.click();
 }
 
 test("患者使用纯患者模板真实启动，只请求本人资料，刷新及详情不依赖医护控件", async (t) => {
@@ -376,12 +388,12 @@ test("单条历史仍可查看原医嘱和完成依据，返回后保留历史�
   r.click("Past instructions that have ended (1)"); r.click("Read earlier instructions");
   r.click("Equipment plan", r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent, fixture.original);
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /These instructions have ended/);
   assert.ok(!r.body().textContent.includes(fixture.current));
   r.click("Device completion note", r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent, "The sensor was removed before entering the MRI room.");
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /Earlier care instructions/);
   assert.ok(r.body().textContent.includes(fixture.earlier));
   assert.ok(!r.body().textContent.includes(fixture.current));
@@ -468,7 +480,7 @@ test("后续才开始的用药说明直接可见，保留起止条件且不当�
   assert.ok(r.body().textContent.includes(text));
   r.click("Replacement medicine instruction",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.newRecord);
-  r.click("Back to care details",r.body());
+  backFromDetails(r);
   assert.ok(r.body().textContent.includes(text));
   assert.match(r.body().textContent,/Starts later/);
 });
@@ -508,7 +520,7 @@ for (const scope of ["upcoming", "conditional"]) {
     assert.ok(r.body().textContent.includes(initial.later));
     assert.doesNotMatch(r.body().textContent,/This information has changed|cannot be shown|Starts later/);
     r.click("Replacement medicine instruction",r.body());
-    r.click("Back to care details",r.body());
+    backFromDetails(r);
     assert.match(r.body().textContent,/These instructions have ended/);
     assert.ok(r.body().textContent.includes(initial.later));
   });
@@ -522,7 +534,7 @@ test("查看原来源期间说明结束，返回后仍定位同一条已结束�
   const ended = stagedMedicineInstructionSnapshot("ended",{version:2});
   await r.publish(ended.view,{sources:ended.sources});
   assert.equal(r.body().querySelector(".patient-original-note").textContent,initial.newRecord);
-  r.click("Back to care details",r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent,/These instructions have ended/);
   assert.ok(r.body().textContent.includes(initial.later));
   assert.doesNotMatch(r.body().textContent,/This information has changed|cannot be shown/);
@@ -581,7 +593,7 @@ test("按需用药从一个入口读完整用法、安全和询问条件，来�
   assert.ok(r.body().textContent.includes(help));
   assert.ok(!r.body().textContent.includes(fixture.rest),"无关护理不应混入同一条用药说明");
   r.click("Replacement medicine instruction",r.body());
-  r.click("Back to care details",r.body());
+  backFromDetails(r);
   assert.ok(r.body().textContent.includes(fixture.later));
   assert.ok(r.body().textContent.includes(safety));
   assert.ok(r.body().textContent.includes(help));
@@ -614,12 +626,12 @@ test("被替代说明可查新旧来源，来源返回保持同一条历史并�
   r.click("Past instructions that have ended (1)"); r.click("Read earlier instructions");
   r.click("Original medicine note",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.original);
-  r.click("Back to care details",r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent,/Replaced by a later instruction/);
   assert.ok(!r.body().textContent.includes(fixture.rest));
   r.click("Replacement medicine instruction",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.newRecord);
-  r.click("Back to care details",r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*09:00/);
   r.click("Read the later instruction",r.body());
   assert.ok(r.body().textContent.includes(fixture.later));
@@ -738,7 +750,7 @@ test("报告中已打开的旧电话详情在完成关系未确认时仍显示�
   await r.publish(unconfirmedCallSnapshot());
   assert.match(r.body().textContent, /Completion not confirmed/);
   assert.doesNotMatch(r.body().textContent, /cannot be shown|no longer available/);
-  r.click("Back to test report", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /telephone assessment is recorded/);
 });
 
@@ -1164,7 +1176,7 @@ test("related call return cannot resurrect the old report object", async (t) => 
   r.click("View test result"); r.click("View call details", r.body());
   await r.publish(makeView({ version: 2, completed: true }));
   assert.doesNotMatch(r.body().textContent, /Keep your phone nearby/);
-  r.click(/^(?:Back to test report|View the current test report)$/, r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|Wait for your results call/);
 });
@@ -1176,7 +1188,7 @@ test("an open result message and its back action use the published message", asy
   await r.publish(makeView({ version: 2, completed: true }));
   assert.match(r.body().textContent, /Your call has taken place/);
   assert.doesNotMatch(r.body().textContent, /Your call is still planned/);
-  r.click("Back to test result", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
 });
 
@@ -1190,7 +1202,7 @@ test("an original record remains fixed while returning resolves the corrected re
   await r.publish(corrected, { sources: sourcesFor(corrected).filter((source) => source.key !== "report-original") });
   assert.match(r.body().textContent, /ORIGINAL SIGNED LAB RECORD: influenza A detected/);
   assert.doesNotMatch(r.body().textContent, /CORRECTED SIGNED LAB RECORD/);
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /The corrected result did not find influenza A/);
   assert.doesNotMatch(r.body().textContent, /The test found influenza A/);
 });
@@ -1215,7 +1227,7 @@ test("报告引用打开完整原文，返回时读取最新发布报告而非�
   assert.doesNotMatch(r.body().textContent, /SINGLE DIAGNOSIS FACT ONLY/);
   await r.publish(makeView({ version: 2, completed: true }));
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
   assert.match(r.body().textContent, /This episode of care is complete/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|Wait for your results call|SINGLE DIAGNOSIS FACT ONLY/);
@@ -1310,13 +1322,205 @@ test("repainting an open report preserves reading position, expansion and equiva
   r.click("View test result");
   const originalDetails = [...r.body().querySelectorAll("details")].find((item) => item.querySelector("summary")?.textContent === "Original report and record details");
   assert.ok(originalDetails); originalDetails.open = true; originalDetails.dispatchEvent(new r.window.Event("toggle"));
-  originalDetails.querySelector("summary").focus(); r.dialog.scrollTop = 430;
+  originalDetails.querySelector("summary").focus(); r.body().scrollTop = 430;
   await r.publish(makeView({ version: 2, completed: true }));
   assert.match(r.body().textContent, /The results call took place/);
-  assert.equal(r.dialog.scrollTop, 430);
+  assert.equal(r.body().scrollTop, 430);
   const updatedDetails = [...r.body().querySelectorAll("details")].find((item) => item.querySelector("summary")?.textContent === "Original report and record details");
   assert.ok(updatedDetails?.open);
   assert.equal(r.window.document.activeElement?.textContent, "Original report and record details");
+});
+
+test("顶部返回逐层恢复报告和消息的阅读位置，来源固定原文而父层读取最新事实", async (t) => {
+  const initial = makeView();
+  const r = await runtime(initial); t.after(r.close);
+  const document = r.window.document, back = document.getElementById("drawer-back");
+  r.click("View test result");
+  assert.equal(back.hidden, true);
+  assert.equal(document.activeElement.id, "drawer-title", "进入详情后聚焦标题，不能把焦点留在被遮住的页面");
+  r.click("Messages and notes about this result", r.body()); await r.settle();
+  r.body().scrollTop = 420;
+  const messageButton = [...r.body().querySelectorAll("button")].find((item) => item.textContent === "Read this message");
+  messageButton.focus(); messageButton.click(); await r.settle();
+  assert.equal(back.hidden, false);
+  assert.equal(r.body().scrollTop, 0, "前进从新层开头阅读");
+  r.click("Where this information comes from", r.body()); await r.settle();
+  r.body().scrollTop = 190;
+  r.click("Patient message", r.body()); await r.settle();
+  assert.match(r.body().textContent, /Recorded patient message/);
+  const next = makeView({version:2, completed:true, corrected:true});
+  next.patient_summary.results[0].related_messages[0].patient_text = "The doctor has now explained this corrected result.";
+  next.source_documents["message-source"] = {source_revision:"message-revision-2"};
+  const sources = sourcesFor(next);
+  sources.find((item) => item.key === "message-source").sourcePayload.content = "NEW SOURCE REVISION, not the originally opened document.";
+  await r.publish(next,{sources});
+  assert.match(r.body().textContent, /Recorded patient message/);
+  assert.doesNotMatch(r.body().textContent, /NEW SOURCE REVISION/);
+  back.click(); await r.settle();
+  assert.match(r.body().textContent, /has now explained this corrected result/);
+  assert.equal(r.body().scrollTop, 190);
+  assert.equal(document.activeElement.textContent, "Patient message", "返回到打开原文的准确入口");
+  assert.ok([...r.body().querySelectorAll("details")].some((item) => item.open && item.querySelector("summary")?.textContent === "Where this information comes from"));
+  back.click(); await r.settle();
+  assert.match(r.body().textContent, /corrected result did not find influenza A/);
+  assert.equal(r.body().scrollTop, 420);
+  assert.equal(document.activeElement.textContent, "Read this message");
+  assert.equal(back.hidden, true, "自动发布和重绘不能增加返回层");
+});
+
+test("消息中的查看当前结果使用已有父报告，不能循环追加返回层", async (t) => {
+  const initial = makeView({corrected:true});
+  initial.patient_summary.results[0].related_messages[0].related_to_earlier_revision = true;
+  const r = await runtime(initial); t.after(r.close);
+  const back = r.window.document.getElementById("drawer-back");
+  r.click("View test result");
+  r.click("Messages and notes about this result", r.body());
+  r.click("Read this message", r.body());
+  assert.equal(back.hidden, false);
+  assert.ok(![...r.body().querySelectorAll("button")].some((item) => /^Back to test result$/.test(item.textContent)), "固定返回与正文不重复");
+  r.click("View the current result", r.body()); await r.settle();
+  assert.equal(back.hidden, true);
+  assert.match(r.body().textContent, /corrected result did not find influenza A/);
+  await r.publish(makeView({version:2,corrected:true}));
+  assert.equal(back.hidden, true);
+});
+
+test("来源打开期间父消息被移除，返回明确说明变化且仍可回当前报告", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  const back = r.window.document.getElementById("drawer-back");
+  r.click("View test result"); r.click("Messages and notes about this result", r.body());
+  r.click("Read this message", r.body()); r.click("Where this information comes from", r.body());
+  r.click("Patient message", r.body());
+  const next = makeView({version:2, corrected:true}); next.patient_summary.results[0].related_messages = [];
+  await r.publish(next);
+  assert.match(r.body().textContent, /Recorded patient message/);
+  back.click(); await r.settle();
+  assert.match(r.body().textContent, /These details are no longer available/);
+  assert.doesNotMatch(r.body().textContent, /Your call is still planned/);
+  assert.equal(back.hidden, false);
+  back.click(); await r.settle();
+  assert.match(r.body().textContent, /corrected result did not find influenza A/);
+  assert.equal(back.hidden, true);
+});
+
+test("关闭详情时按准确报告身份找回重绘后的首页入口，不靠旧节点或标题文字", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  const document = r.window.document;
+  const old = [...document.querySelectorAll("button")].find((item) => item.textContent === "View test result");
+  old.click();
+  const next = makeView({version:2});
+  next.patient_summary.results[0].patient_title = "Updated report heading";
+  next.patient_summary.home.headline = "Updated health situation";
+  await r.publish(next);
+  assert.equal(old.isConnected, false);
+  document.getElementById("close-drawer").click(); await r.settle();
+  const active = document.activeElement;
+  assert.notEqual(active, old);
+  assert.equal(active.dataset.patientDetailAddress, old.dataset.patientDetailAddress);
+  assert.equal(active.closest("#patient-overview")?.id, "patient-overview");
+  assert.equal(document.body.style.overflow, "");
+});
+
+test("稍后加载的联系入口安静补齐详情，保留阅读状态且真实发布仍显示更新提示", async (t) => {
+  const r = await runtime(makeView(),{holdContacts:true}); t.after(r.close);
+  r.click("View appointment details");
+  assert.doesNotMatch(r.body().textContent,/Contact your care team about this step/);
+  const sourceSummary = [...r.body().querySelectorAll("summary")].find((item) => item.textContent === "Where this information comes from");
+  sourceSummary.click(); sourceSummary.focus(); r.body().scrollTop = 280;
+  r.releaseContacts(); await r.settle();
+  assert.match(r.body().textContent,/Contact your care team about this step/);
+  assert.equal(r.body().querySelector(".patient-detail-update"),null,"加载联系按钮不声称医疗内容发生更新");
+  assert.equal(r.body().scrollTop,280);
+  assert.equal(r.window.document.activeElement.textContent,"Where this information comes from");
+  assert.equal(r.window.document.activeElement.parentElement.open,true);
+  await r.publish(makeView({version:2,completed:true}));
+  assert.match(r.body().textContent,/The results call took place/);
+  assert.equal(r.body().querySelectorAll(".patient-detail-update").length,1,"真实发布仍有更新提示");
+  await r.changeContacts([{route_id:"health-centre-nurse",label:"Ask your nurse to call",hours:"Updated service hours"}]);
+  assert.equal(r.body().querySelectorAll(".patient-detail-update").length,1,"联系服务刷新不能抹掉正在阅读的真实更新提示");
+  assert.equal(r.body().scrollTop,280);
+});
+
+test("从报告询问返回再进入时保留联系草稿、选区和阅读位置，不自动提交", async (t) => {
+  const r = await runtime(reportFollowUpSnapshot()); t.after(r.close);
+  const back = r.window.document.getElementById("drawer-back");
+  r.click("View test result"); r.click("Ask about this result", r.body());
+  let input = r.window.document.getElementById("callback-reason");
+  input.value = "Please explain which result this call discussed.";
+  input.focus(); input.setSelectionRange(8,20); r.body().scrollTop = 260;
+  back.click(); await r.settle();
+  assert.match(r.body().textContent, /The test found influenza A/);
+  assert.equal(r.posts.length,0);
+  r.click("Ask about this result", r.body()); await r.settle();
+  input = r.window.document.getElementById("callback-reason");
+  assert.equal(input.value,"Please explain which result this call discussed.");
+  assert.equal(input.selectionStart,8); assert.equal(input.selectionEnd,20);
+  assert.equal(r.window.document.activeElement,input);
+  assert.equal(r.body().scrollTop,260);
+  assert.equal(r.posts.length,0);
+});
+
+test("联系请求在返回报告后完成，不覆盖报告，重新进入显示回执且不重复发送", async (t) => {
+  const r = await runtime(reportFollowUpSnapshot()); t.after(r.close);
+  r.holdCallbacks();
+  r.click("View test result"); r.click("Ask about this result", r.body());
+  const input = r.window.document.getElementById("callback-reason");
+  input.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.releaseCallback(); await r.settle();
+  assert.match(r.body().textContent,/The test found influenza A/);
+  assert.doesNotMatch(r.body().textContent,/Your request has been received/);
+  r.click("Ask about this result",r.body()); await r.settle();
+  assert.match(r.body().textContent,/Your request has been received/);
+  assert.equal(r.window.document.getElementById("callback-reason"),null);
+  assert.equal(r.posts.length,1);
+});
+
+test("在途请求返回表单后仍只发送一次，异步成功能更新当前会话", async (t) => {
+  const r = await runtime(reportFollowUpSnapshot()); t.after(r.close);
+  r.holdCallbacks(); r.click("View test result"); r.click("Ask about this result",r.body());
+  const original = r.window.document.getElementById("callback-reason");
+  original.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.click("Ask about this result",r.body()); await r.settle();
+  const form = r.window.document.getElementById("callback-reason").closest("form");
+  assert.match(form.textContent,/Sending your request/);
+  assert.equal(form.querySelector("button[type='submit']").disabled,true);
+  form.dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  assert.equal(r.posts.length,1);
+  r.releaseCallback(); await r.settle();
+  assert.match(r.body().textContent,/Your request has been received/);
+  assert.equal(r.posts.length,1);
+});
+
+test("返回后的联系表单显示属于自己的异步失败，保留问题并解除发送锁", async (t) => {
+  const r = await runtime(reportFollowUpSnapshot(),{callbackNetworkError:true}); t.after(r.close);
+  r.holdCallbacks(); r.click("View test result"); r.click("Ask about this result",r.body());
+  let input = r.window.document.getElementById("callback-reason"); input.value = "Please explain my result in ordinary words.";
+  input.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.click("Ask about this result",r.body()); await r.settle();
+  r.releaseCallback(); await r.settle();
+  input = r.window.document.getElementById("callback-reason");
+  assert.equal(input.value,"Please explain my result in ordinary words.");
+  assert.match(input.closest("form").querySelector(".patient-form-feedback").textContent,/could not be sent.*try again/);
+  assert.equal(input.closest("form").querySelector("button[type='submit']").disabled,false);
+  assert.equal(r.posts.length,1);
+});
+
+test("关闭联系层后旧请求的响应不能接管重新打开的同类新会话", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  r.holdCallbacks(); r.click("Ask a nurse to call");
+  let input = r.window.document.getElementById("callback-reason"); input.value = "An earlier question.";
+  input.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  r.window.document.getElementById("close-drawer").click();
+  r.click("Ask a nurse to call");
+  input = r.window.document.getElementById("callback-reason"); input.value = "A different unsent question.";
+  r.releaseCallback(); await r.settle();
+  assert.equal(r.window.document.getElementById("callback-reason"),input);
+  assert.equal(input.value,"A different unsent question.");
+  assert.doesNotMatch(r.body().textContent,/Your request has been received/);
+  assert.equal(r.posts.length,1);
 });
 
 test("a generic appointment detail updates after a published reschedule", async (t) => {
@@ -1354,7 +1558,7 @@ test("a generic care instruction and its source-return chain follow a published 
   r.click("Telephone note", r.body());
   await r.publish(withCare(3, "LATEST CARE: follow the newly shared instructions."));
   assert.match(r.body().textContent, /The team documented a results call/);
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /LATEST CARE/); assert.doesNotMatch(r.body().textContent, /OLD CARE|NEW CARE/);
 });
 
@@ -1411,7 +1615,7 @@ test("已打开的团队通知计划随发布转为当时计划，不声称通�
   assert.match(r.body().textContent,/will tell you when the scan appointment is available/);
   assert.doesNotMatch(r.body().textContent,/Implementation recorded|Recorded implementation|nurse has told|nurse told you/);
   r.click("Telephone note", r.body());
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent,/Earlier care-team plan/);
 });
 
@@ -1448,7 +1652,7 @@ test("等待说明在检查执行后显示同一结束原因，来源返回仍�
   assert.match(r.body().textContent,/investigation is now recorded as performed/);
   assert.match(r.body().textContent,/While waiting in hospital for this scan/);
   assert.doesNotMatch(r.body().textContent,/nurse has been asked|nurse told you|cannot be shown/);
-  r.click("Telephone note",r.body()); r.click("Back to care details",r.body());
+  r.click("Telephone note",r.body()); backFromDetails(r);
   assert.match(r.body().textContent,/investigation is now recorded as performed/);
 });
 
@@ -1576,14 +1780,14 @@ test("correcting a report retains its expanded result section and summary focus 
   const before = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Full result details");
   assert.ok(before); before.open = true; before.dispatchEvent(new r.window.Event("toggle")); before.querySelector("summary").focus();
   const originalKey = before.dataset.patientSection;
-  r.dialog.scrollTop = 520;
+  r.body().scrollTop = 520;
   const corrected = makeView({ version: 2, corrected: true }); corrected.patient_summary.results[0].patient_detail_lines = ["CORRECTED DETAILED FINDING."];
   await r.publish(corrected);
   const after = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Full result details");
   assert.ok(after); assert.notEqual(after.dataset.patientSection, originalKey, "The test must cross an actual report-revision section key change");
   assert.equal(after.open, true); assert.match(after.textContent, /CORRECTED DETAILED FINDING/);
   assert.equal(r.window.document.activeElement, after.querySelector("summary"));
-  assert.equal(r.dialog.scrollTop, 520);
+  assert.equal(r.body().scrollTop, 520);
 });
 
 test("a title duplicated in the previous detail is not used to infer expansion across revision keys", async (t) => {
@@ -1735,7 +1939,7 @@ test("原始护理记录保留机器时间原文，患者预约详情仍显示�
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, original);
   assert.equal(r.window.document.getElementById("drawer-eyebrow").textContent, "Original care record");
   assert.match(r.body().textContent, /original record, kept as written/);
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.equal(visibleTime(r.body(), "Start time"), "Wednesday 11 February 2026 at 10:00");
 });
 
@@ -1770,7 +1974,7 @@ test("完成通知分别标明原预约背景和实际完成日期，返回保�
   assert.equal(visibleTime(r.body(), "Completion evidence dated"), "Wednesday 18 June 2025 at 14:00");
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, original,
     "两种日期的标签不能改写原通知或其中的时间原文");
-  r.click("Back to care details", r.body());
+  backFromDetails(r);
   assert.equal(r.window.document.getElementById("drawer-title").textContent, "Nurse review");
   assert.match(r.body().textContent, /Wednesday 18 June 2025 at 14:00/);
   assert.match(r.body().textContent, /pump and blood sugar monitor reports/);
@@ -2074,7 +2278,7 @@ test("报告专属电话保留完整时段及超时办法，并且只显示一�
   assert.match(r.body().textContent, /The results call took place/);
   assert.match(r.body().textContent, /Completed[\s\S]*Recorded planned time/);
   assert.doesNotMatch(r.body().textContent, /Keep your phone nearby|How it happens|How to prepare/);
-  r.click("Back to test report", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /Whether it was explained to you is not recorded/);
   assert.match(r.body().textContent, /No further contact about this report/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|If no one calls by 14:00/);
@@ -2111,7 +2315,7 @@ for (const [name, error] of [
   await r.settle();
   const feedback = r.body().querySelector(".patient-form-feedback");
   assert.match(feedback.textContent, /This contact option has changed\. Your request was not sent/);
-  assert.match(feedback.textContent, /Back to test report.*current contact options/);
+  assert.match(feedback.textContent, /back to the test report.*current contact options/);
   assert.doesNotMatch(feedback.textContent, /Please try again/);
   assert.equal(r.window.document.getElementById("callback-reason"), input);
   assert.equal(input.value, "Please explain the result and who I should contact.");
@@ -2120,7 +2324,7 @@ for (const [name, error] of [
   assert.equal(r.posts[0].route_id, "health-centre-nurse");
   assert.equal(r.posts[0].report_revision, "revision-1");
   assert.doesNotMatch(r.body().textContent, /Your request has been received/);
-  r.click("Back to test report", r.body());
+  backFromDetails(r);
   assert.match(r.body().textContent, /The corrected result did not find influenza A/);
 });
 

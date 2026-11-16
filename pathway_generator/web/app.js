@@ -10,7 +10,7 @@ const routePatientId = (() => {
 const state = { cases: [], recordTrials: [], recordImports: [], patients: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, mode: role === "clinician" ? "review" : "patient", role, review: null, reviewError: null, busy: false, playing: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 const $ = (id) => document.getElementById(id);
-const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "close-drawer"];
+const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
 const clinicianElementIds = ["demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "play-button", "sequence-progress", "import-button", "patient-select", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "patient-view-button", "review-view-button", "other-view-link", "knowledge-admin-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
 const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
@@ -1652,12 +1652,14 @@ function showDrawer(title, eyebrow, trigger) {
   elements["drawer-title"].textContent = title;
   elements["drawer-eyebrow"].textContent = eyebrow;
   elements["drawer-body"].replaceChildren();
+  if (state.role === "patient" && elements["drawer-heading"]) elements["drawer-body"].append(elements["drawer-heading"]);
   if (!elements["detail-dialog"].open) {
     state.returnFocus = trigger || document.activeElement;
     elements["detail-dialog"].showModal();
     document.body.style.overflow = "hidden";
   }
   elements["detail-dialog"].scrollTop = 0;
+  elements["drawer-body"].scrollTop = 0;
 }
 
 function drawerSection(title) {
@@ -2347,13 +2349,17 @@ function bindSharedEvents() {
   elements["refresh-button"].addEventListener("click", () => { notice(""); refreshPatient(); });
   elements["dismiss-notice"].addEventListener("click", () => notice(""));
   elements["close-drawer"].addEventListener("click", () => elements["detail-dialog"].close());
+  elements["drawer-back"]?.addEventListener("click", () => PatientUI.backDetails());
   elements["detail-dialog"].addEventListener("click", (event) => {
-    if (event.target === elements["detail-dialog"] && event.clientX < elements["detail-dialog"].getBoundingClientRect().left) elements["detail-dialog"].close();
+    const bounds = elements["detail-dialog"].getBoundingClientRect();
+    if (event.target === elements["detail-dialog"] && (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom)) elements["detail-dialog"].close();
   });
   elements["detail-dialog"].addEventListener("close", () => {
+    const restored = typeof PatientUI !== "undefined" && PatientUI.restoreDetailsOrigin?.();
     if (typeof PatientUI !== "undefined") PatientUI.closeDetails();
     document.body.style.overflow = "";
-    if (state.returnFocus?.isConnected) state.returnFocus.focus();
+    if (restored) return;
+    if (state.returnFocus?.isConnected) state.returnFocus.focus({preventScroll:true});
     else elements["page-title"].focus({preventScroll:true});
   });
 }
