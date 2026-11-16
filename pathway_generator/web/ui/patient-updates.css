@@ -1,0 +1,27 @@
+/* 已发布变化与消息：新的有效信息先读，保留有身份的旧记录。 */
+.patient-updates { margin: 0; padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.patient-updates > h3 { font: 600 1.125rem/1.4 var(--font-heading); margin: 0 0 1rem; }
+.patient-update-line { display: flex; align-items: flex-start; gap: .75rem; min-width: 0; }
+.patient-update-line > svg { color: var(--color-brand-ink); flex: none; margin-top: .25rem; }
+.patient-update-line > div { min-width: 0; }
+.patient-update-line strong { font-size: 1.125rem; line-height: 1.5; font-weight: 600; overflow-wrap: anywhere; }
+.patient-update-line p { font-size: 1.125rem; line-height: 1.6; margin: .375rem 0 0; overflow-wrap: anywhere; }
+.patient-update-line + .patient-update-line { border-top: 1px solid var(--color-line); margin-top: 1rem; padding-top: 1rem; }
+.patient-updates-more { margin: 1rem 0 0; }
+.patient-changed-times { display: grid; gap: .625rem; padding: 1rem; margin: .875rem 0; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-brand-surface); }
+.patient-current-time { color: var(--color-brand-ink); }
+.patient-old-time { color: var(--color-muted); font-size: 1rem; line-height: 1.5; }
+.patient-change-comparison { display: grid; gap: .75rem; }
+.patient-change-comparison > p { border-left: 3px solid var(--color-line); padding: .75rem 1rem; }
+.patient-change-comparison > .patient-change-current { border-color: var(--color-brand); background: var(--color-brand-surface); }
+.patient-change-previous { color: var(--color-muted); }
+.patient-message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin: -.5rem 0 1.5rem; }
+.patient-message-meta .patient-completed-date { margin: 0; }
+.patient-message-kind { border-radius: 2rem; padding: .25rem .625rem; background: var(--color-info-surface); color: var(--color-action); font-size: .875rem; font-weight: 600; line-height: 1.5; }
+.patient-message-content { padding: 1.25rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-brand-surface); }
+.patient-message-content h3 { font-size: 1rem; line-height: 1.5; color: var(--color-brand-ink); margin: 0 0 .75rem; }
+.patient-message-content .patient-body { margin: 0; white-space: pre-line; }
+@media (max-width: 40rem) {
+  .patient-updates, .patient-message-content { padding: 1rem; }
+  .patient-changed-times { padding: .875rem; }
+}

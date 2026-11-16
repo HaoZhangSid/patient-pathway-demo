@@ -10,7 +10,7 @@ body[data-presentation="patient"] .empty-state p{font-size:18px;color:var(--colo
 .patient-pending{font-size:16px;padding:13px 16px;border-left:4px solid var(--color-brand);background:var(--color-info-surface);margin-bottom:18px;border-radius:0 var(--radius-control) var(--radius-control) 0}
 .patient-follow-up-action{margin:14px 0 0;padding:12px 14px;border-left:3px solid var(--color-brand);background:var(--color-info-surface);color:var(--color-muted);font-size:16px;line-height:1.5}
 .patient-section{padding:24px 26px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card);min-width:0}
-.patient-section h3,.patient-arrangement h3,.patient-updates h3{font-size:20px;line-height:1.35;margin:0 0 15px}
+.patient-section h3,.patient-arrangement h3{font-size:20px;line-height:1.35;margin:0 0 15px}
 .patient-section-title{display:flex;align-items:center;gap:10px;color:var(--color-action);margin-bottom:14px}
 .patient-section-title :is(h2,h3){margin:0;font-size:20px;line-height:1.35}
 .patient-section-title svg{flex-shrink:0}
@@ -26,22 +26,6 @@ body[data-presentation="patient"] .empty-state p{font-size:18px;color:var(--colo
 .patient-instruction-nav>span{color:var(--color-muted);flex-basis:100%}
 .patient-instruction-nav a{display:flex;align-items:center;min-height:44px;color:var(--color-action);text-underline-offset:3px}
 .patient-task[id]{scroll-margin-top:20px}
-.patient-knowledge-slot:empty{display:none}
-.patient-knowledge{border-left:3px solid var(--color-brand);background:var(--color-info-surface);padding:16px 18px;margin:20px 0;color:var(--color-ink)}
-.patient-knowledge-label{color:var(--color-muted);font-size:14px;line-height:1.5;margin:0 0 8px}
-.patient-knowledge-entry+.patient-knowledge-entry{border-top:1px solid var(--color-line);padding-top:15px;margin-top:15px}
-.patient-knowledge-entry :is(h3,h4){font-size:18px;line-height:1.4;margin:0 0 7px}
-.patient-knowledge-entry>p{font-size:17px;line-height:1.55;margin:0}
-.patient-knowledge-source{display:block;width:fit-content;color:var(--color-action);font-size:15px;line-height:1.5;padding:10px 0 3px;text-underline-offset:3px;min-height:44px;overflow-wrap:anywhere}
-.patient-knowledge-media{margin:14px 0 4px}.patient-knowledge-media img{display:block;max-width:100%;height:auto;border-radius:var(--radius-control);border:1px solid var(--color-line)}.patient-knowledge-media figcaption,.patient-knowledge-media-text{font-size:15px;line-height:1.5;color:var(--color-muted);margin:8px 0 0}.patient-knowledge-video{display:block;width:100%;max-width:720px;aspect-ratio:16/9;border:0;border-radius:var(--radius-control);background:var(--color-ink);margin:14px 0 4px}
-.patient-knowledge-compact{margin:15px 0 0;padding:14px 16px}
-.patient-knowledge-compact .patient-knowledge-entry :is(h3,h4){font-size:17px}
-.patient-knowledge-compact .patient-knowledge-entry>p{font-size:16px}
-.patient-audience-help{margin:12px 0 0;border-color:var(--color-line);background:var(--color-surface)}
-.patient-audience-help>summary{min-height:48px;padding:12px 14px;font-size:16px;line-height:1.5}
-.patient-audience-help>.patient-knowledge{margin:0 14px 14px;border-left:0;padding:14px;background:var(--color-info-surface)}
-.patient-audience-help[open]>summary{margin-bottom:12px}
-.patient-knowledge-for-carers .patient-knowledge-entry>p{font-size:17px;line-height:1.6}
 .patient-record-details{margin:20px 0}
 .patient-record-details>.drawer-section{margin:0 18px 18px;padding:0;border:0}
 .patient-record-details .drawer-section>h3{display:none}
@@ -58,16 +42,6 @@ body[data-presentation="patient"] .empty-state p{font-size:18px;color:var(--colo
 .patient-bullets{padding-left:22px;margin:10px 0 0;font-size:17px;line-height:1.6}
 .patient-bullets li+li{margin-top:9px}
 .patient-bullets li{overflow-wrap:anywhere}
-.patient-updates{margin:0 0 22px;padding:18px 22px;background:var(--color-surface);border:1px solid var(--color-line);border-radius:var(--radius-card)}
-.patient-updates h3{font-size:18px;margin-bottom:10px}
-.patient-update-line{display:flex;gap:12px;align-items:flex-start}
-.patient-update-line svg{color:var(--color-action);flex-shrink:0;margin-top:3px}
-.patient-update-line p{font-size:16px;line-height:1.5;margin:4px 0 0}
-.patient-update-line+.patient-update-line{margin-top:14px}
-.patient-updates-more{margin:12px 0 0}
-.patient-change-comparison p{overflow-wrap:anywhere}
-.patient-changed-times{display:grid;gap:4px;font-size:16px;margin-top:10px}
-.patient-old-time{color:var(--color-muted);text-decoration:line-through}
 .patient-correction{display:flex;gap:12px;background:var(--color-warning-surface);border:1px solid var(--color-warning);border-radius:var(--radius-control);padding:15px;margin-top:18px;font-size:17px}
 .patient-correction svg{flex-shrink:0;color:var(--color-warning)}
 .patient-correction p{margin:5px 0 0}
@@ -174,7 +148,6 @@ body[data-presentation="patient"] .knowledge-link span{font-size:14px;line-heigh
   .patient-body{font-size:17px}
   .patient-task .patient-body{font-size:16px}
   .patient-completed{margin-bottom:18px}
-  .patient-updates{padding:17px 18px;margin-bottom:17px}
   .patient-journey{margin-top:26px;padding-top:24px}
   .patient-journey h2,.patient-contact h2{font-size:23px}
   .patient-section-intro{font-size:16px}

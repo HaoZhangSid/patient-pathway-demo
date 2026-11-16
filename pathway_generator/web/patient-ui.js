@@ -1262,20 +1262,20 @@ const PatientUI = (() => {
     const important = (item) => ["rescheduled", "cancelled", "corrected", "updated"].includes(item.kind);
     const ordered = [...updates.filter(important), ...updates.filter((item) => !important(item))];
     const changeLine = (item, index) => {
-      const line = node("div", "patient-update-line"); line.append(icon("info", 20));
+      const line = node("article", "patient-update-line"); line.append(icon("info", 20));
       const copy = node("div");
       if (item.patient_title || item.title) copy.append(node("strong", "", item.patient_title || item.title));
       if (item.patient_text || item.message || item.text || item.description) copy.append(node("p", "", item.patient_text || item.message || item.text || item.description));
       if (item.previous_start && item.scheduled_start && (item.previous_start !== item.scheduled_start || item.previous_end !== item.scheduled_end)) {
         const times = node("div", "patient-changed-times");
-        times.append(node("span", "patient-old-time", `Previous: ${timeLabel({scheduled_start:item.previous_start,scheduled_end:item.previous_end})}`), node("strong", "", `Now: ${timeLabel(item)}`)); copy.append(times);
+        times.append(node("strong", "patient-current-time", `Now: ${timeLabel(item)}`), node("span", "patient-old-time", `Previous — no longer the booked time: ${timeLabel({scheduled_start:item.previous_start,scheduled_end:item.previous_end})}`)); copy.append(times);
       }
       if (item.arrival_time && item.previous_arrival_time && item.arrival_time !== item.previous_arrival_time) {
         copy.append(node("p", "patient-new-arrival", `Please arrive: ${formatDate(item.arrival_time)} (previously ${formatDate(item.previous_arrival_time)}).`));
       }
       if (item.previous_text && item.current_text && item.previous_text !== item.current_text) {
         const comparison = node("div", "patient-change-comparison");
-        comparison.append(node("p", "", `Earlier record: ${item.previous_text}`), node("p", "", `Current record: ${item.current_text}`));
+        comparison.append(node("p", "patient-change-current", `Current record: ${item.current_text}`), node("p", "patient-change-previous", `Earlier record: ${item.previous_text}`));
         copy.append(rememberedDetails(`change-comparison-${entityKey(item)}-${item.previous_start || item.previous_source_key || ""}`, "Read the earlier and current information", comparison));
       }
       const activity = findActivity(item.activity_id);
@@ -2152,13 +2152,23 @@ const PatientUI = (() => {
     const isMessage = message.source_kind === "patient_message";
     showDrawer(message.patient_title || (isMessage ? "Care-team message" : "Care note"), isMessage ? "Message about your result" : "Care note about your result", trigger);
     const body = elements["drawer-body"];
-    if (message.sent_at) body.append(row("clock", isMessage ? "Sent" : "Recorded", formatDate(message.sent_at)));
+    const meta = node("div", "patient-message-meta");
+    meta.append(node("span", "patient-message-kind", isMessage ? "Care-team message" : "Care note"));
+    if (message.sent_at) meta.append(node("p", "patient-completed-date", `${isMessage ? "Sent" : "Recorded"}: ${formatDate(message.sent_at)}`));
+    body.append(meta);
     if (message.related_to_earlier_revision) {
       body.append(node("p", "patient-change-note", "The result mentioned here is from before the report was corrected. The current result is in the test report."));
       body.append(button("View the current result", () => openReport(result)));
     }
-    if (message.patient_text || message.text) body.append(node("p", "patient-body", message.patient_text || message.text));
+    if (message.patient_text || message.text) {
+      const content = node("section", "patient-message-content");
+      content.append(node("h3", "", isMessage ? "In this message" : "What was recorded"), node("p", "patient-body", message.patient_text || message.text));
+      body.append(content);
+    }
     const words = languageHelp(message); if (words) body.append(words);
+    const related = drawerSection("Related test report");
+    related.append(node("p", "patient-body", "For the current result and any explanation from your care team, open the report."), navigationButton("View the test report", reportRoute(result)));
+    body.append(related);
     const activity = findActivity(message.activity_id);
     if (activity) body.append(button(isMessage ? "View the full message record" : "View the full care note", (b) => openActivity(activity, b)));
     body.append(sourceDisclosure(message.source_keys, () => openReportMessage(message, result)));
