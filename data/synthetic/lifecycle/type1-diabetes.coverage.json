@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "44d6e7321db673db1ccf69e55861426ca21d2240fc86fead59aa0db13a3a669c",
+  "inputsSha256": "442903e0ef8875843e3da188c478e50cd6c896bfd2856e61c532ee505c69bcfc",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -10318,6 +10318,141 @@
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
           "factId": "t1d-community-care-closed-fact-016"
+        }
+      ]
+    },
+    {
+      "recordKey": "t1d-mri-scheduling-responsibility",
+      "basis": "inline_source",
+      "facts": [
+        {
+          "evidence": {
+            "pointer": "/recordType",
+            "value": "ClinicalDocument"
+          },
+          "disposition": "identity_or_audit",
+          "pathwayTargets": [],
+          "factId": "t1d-mri-scheduling-responsibility-fact-001"
+        },
+        {
+          "evidence": {
+            "pointer": "/documentType",
+            "value": "MRI scheduling responsibility note"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-002"
+        },
+        {
+          "evidence": {
+            "pointer": "/encounterId",
+            "value": "enc-emergency-2025-10-05"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-003"
+        },
+        {
+          "evidence": {
+            "pointer": "/conditionEpisodeId",
+            "value": "episode-foot-infection-001"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-004"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 0,
+            "end": 35,
+            "quote": "MRI scheduling responsibility note\n"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-005"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 35,
+            "end": 62,
+            "quote": "Scheduling responsibility:\n"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-006"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 62,
+            "end": 124,
+            "quote": "The date and time for the requested foot MRI are not yet set. "
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-007"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 124,
+            "end": 279,
+            "quote": "The hospital radiology scheduling team will arrange this foot MRI appointment, and the ward nurse will tell the patient when the appointment is available. "
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-008"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 279,
+            "end": 328,
+            "quote": "The patient does not need to book this foot MRI. "
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-009"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 328,
+            "end": 439,
+            "quote": "While waiting in hospital for this foot MRI, the patient can ask the ward nurse directly about the arrangement."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ],
+          "factId": "t1d-mri-scheduling-responsibility-fact-010"
+        },
+        {
+          "evidence": {
+            "pointer": "/authoringOrigin",
+            "value": "new_fictional_scheduling_responsibility_note_not_recovered_hospital_information"
+          },
+          "disposition": "identity_or_audit",
+          "pathwayTargets": [],
+          "factId": "t1d-mri-scheduling-responsibility-fact-011"
         }
       ]
     },

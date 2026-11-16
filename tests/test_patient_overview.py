@@ -20,6 +20,35 @@ def view_for(*activities, stage="investigation", track_id="case"):
 
 
 class PatientOverviewTests(unittest.TestCase):
+    def test_general_clarification_keeps_the_assessment_of_its_unique_recorded_episode(self):
+        diagnosis = activity("assessment", "diagnosis", "diagnosis", "confirmed", phase="treatment",
+            fact={"episode_id": "episode-a", "text": "The recorded illness is confirmed."})
+        clarification = activity("clarification", "instruction", "medication", "active", phase="treatment",
+            fact={"clinical_time": "2026-11-01T11:00:00+02:00", "episode_id": "episode-a",
+                  "text": "Use the recorded medicine only if needed.", "patient_action": True})
+        view = view_for(diagnosis, track_id="acute", stage="treatment")
+        view["tracks"].append({"id": "general", "status": "active", "current_stage": "treatment",
+                               "activities": [clarification]})
+        summary = {"today": [{"activity_id": "clarification", "track_id": "general", "status": "active",
+                              "fact_ids": ["fact-clarification"], "patient_text": clarification["facts"][0]["text"]}]}
+        before = deepcopy((view, summary))
+        found = build_overview(view, summary)
+        self.assertEqual(found["track_id"], "acute")
+        self.assertEqual(found["description"], diagnosis["facts"][0]["text"])
+        self.assertEqual((view, summary), before)
+        for episode in ("episode-b", None):
+            with self.subTest(episode=episode):
+                clarification["facts"][0]["episode_id"] = episode
+                found = build_overview(view, summary)
+                self.assertEqual(found["track_id"], "general")
+                self.assertNotEqual(found["description"], diagnosis["facts"][0]["text"])
+        clarification["facts"][0]["episode_id"] = "episode-a"
+        view["tracks"].append({"id": "other", "status": "active", "current_stage": "treatment",
+                               "activities": [deepcopy(diagnosis)]})
+        view["tracks"][-1]["activities"][0]["id"] = "other-assessment"
+        self.assertEqual(build_overview(view, summary)["track_id"], "general",
+                         "同病程出现在多个护理分组时不能自行选择")
+
     def test_one_preparation_card_shows_both_food_and_water_deadlines(self):
         fasting = "For your procedure tomorrow, do not eat solid food from midnight."
         water = "Clear water is allowed until 07:30 on 2 November 2026."
@@ -325,6 +354,34 @@ class PatientOverviewTests(unittest.TestCase):
         result = build_overview(view_for(activity("new", "appointment", "contact", "booked")), {
             "next_arrangement": old, "sections": {"scheduled": [old, new]}})
         self.assertEqual(result["next_arrangement"]["activity_id"], "new")
+
+    def test_unconfirmed_completion_cannot_return_from_a_stale_primary_booking(self):
+        old = activity("results-call", "appointment", "contact", "planned", arrangement_context={
+            "state": "completion_unconfirmed", "is_current_arrangement": False,
+            "notice": "A telephone assessment is recorded. Completion of the earlier results call is unconfirmed."})
+        future = activity("nurse-call", "appointment", "contact", "booked")
+        old_card = {"activity_id": old["id"], "track_id": "case", "activity_type": "contact",
+                    "status": "planned", "bucket": "scheduled", "scheduled_start": "2026-11-01T12:00+02:00",
+                    "contact": {"mode": "phone", "who_contacts_whom": "The doctor will call you."}}
+        future_card = {**old_card, "activity_id": future["id"], "status": "booked",
+                       "scheduled_start": "2026-11-09T10:00+02:00"}
+        view = view_for(old, future)
+        summary = {"primary_next_action": old_card, "next_arrangement": old_card,
+                   "arrangements": [old_card], "sections": {"scheduled": [old_card, future_card]}}
+        before = deepcopy((view, summary))
+        found = build_overview(view, summary)
+        self.assertEqual(found["next_arrangement"]["activity_id"], future["id"])
+        self.assertEqual([a["activity_id"] for a in found["arrangements"]], [future["id"]])
+        self.assertEqual((view, summary), before)
+
+    def test_unconfirmed_legacy_card_does_not_become_an_arrangement(self):
+        old = activity("results-call", "appointment", "contact", "planned")
+        card = {"activity_id": old["id"], "track_id": "case", "activity_type": "contact",
+                "status": "planned", "bucket": "scheduled", "scheduled_start": "2026-11-01T12:00+02:00",
+                "arrangement_context": {"state": "completion_unconfirmed", "is_current_arrangement": False}}
+        found = build_overview(view_for(old), {"next_arrangement": card, "primary_next_action": card})
+        self.assertIsNone(found["next_arrangement"])
+        self.assertEqual(found["arrangements"], [])
 
     def test_does_not_mutate_inputs(self):
         view, summary = view_for(activity("test")), {"today": [], "results": []}

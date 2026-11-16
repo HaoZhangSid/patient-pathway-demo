@@ -18,9 +18,10 @@ from pydantic import Field
 from .config import Settings
 from .extraction import canonical, evidence_text, source_material, validated_patient_wording
 from .models import Extraction, Fact, SourceEnvelope, StrictModel
+from .plain_language import LANGUAGE_VERSION, language_issues, plain_terms, term_explanations
 
 
-WORDING_VERSION = "patient-wording-1.0"
+WORDING_VERSION = "patient-wording-2.0.2"
 PROMPT_VERSION = WORDING_VERSION
 FIELDS = {"patient_title", "patient_text", "responsible_party", "responsibility_text"}
 SYSTEM_PROMPT = """Rewrite the supplied clinical facts into short, plain English
@@ -31,9 +32,29 @@ create medical education, recommend treatment or calculate a dose.
 Return one item per supplied fact_index, using only fact_index, patient_title,
 patient_text, responsible_party and responsibility_text. Retain the fact index.
 patient_title is a concrete, short label for this recorded fact. patient_text is
-a short restatement of this fact, not a summary of the whole document. Retain ALL
+a short restatement of THIS fact.text only, not a summary of the whole document.
+The source may establish responsibility but must not add findings or qualifiers
+from a neighbouring fact. For example, do not add 'after surgery' merely because
+the surrounding source mentions surgery. Vocabulary explanations come from the
+maintained glossary shown beside the text; do not add medical education yourself.
+Retain ALL
 numbers in their original order, units, dates, times, negation, uncertainty,
 conditions, historical qualifiers and whether care happened or is only planned.
+Keep the same body part and left/right side. Prefer everyday words over clinical
+terms, using a direct equivalent. If no safe equivalent is available, retain the
+term for a glossary explanation rather than writing your own general definition.
+Each item also includes existing_patient_wording and wording_issues. These are
+editing context, not extra clinical facts. Address the flagged field and issue:
+do not copy its difficult wording back or just swap one clinical synonym for
+another. An issue such as clinical_phrase names a family of clinical phrasing;
+restructure it into an everyday sentence while preserving the exact strength
+of the finding. Keep a test's lack of diagnostic findings distinct from proof
+that a condition is absent. Terms already explained by the maintained glossary
+may stay, but their surrounding sentence must still be straightforward.
+Split long sentences into short sentences. Do not merely copy technical prose,
+even when the existing patient wording is non-empty. A wound closing is not the
+same as a person recovering from all illnesses; stable circulation is not proof
+of normal blood pressure or pulse. "Could not exclude" must stay uncertain.
 If a medication regimen contains doses, timings or conditions, copy text exactly
 as patient_text rather than simplifying or calculating it. Return null when a
 safe rewrite is not possible. Never make an uncertain diagnosis sound confirmed.
@@ -69,6 +90,7 @@ _CARER = r"(?:caregiver|carer|family\s+member|relative|spouse|partner|daughter|s
 _ACTORS = {"care_team": _TEAM, "patient": _PATIENT, "caregiver": _CARER}
 _IMPERATIVE = re.compile(r"^(?:please\s+)?(?:take|attend|call|contact|start|stop|use|inject|bring|collect|change|check|monitor|remove|arrange|book|review|give|administer|continue|do\s+not)\b", re.I)
 _PREDICATE = r"(?:will|shall|must|should|may|can|does|do|to|calls?|contacts?|arranges?|books?|reviews?|checks?|changes?|takes?|brings?|collects?|monitors?|removes?|gives?|administers?|continues?|is\s+responsible|are\s+responsible)\b"
+_SIDED_SITE = re.compile(r"\b(left|right|bilateral|both)[\s-]+(?:foot|feet|toe|toes|leg|legs|arm|arms|hand|hands|eye|eyes|ear|ears|knee|knees|ankle|ankles|hip|hips|side|sides|heel|heels|wound|wounds|lung|lungs)\b", re.I)
 
 
 def _actor(quote: str) -> str:
@@ -100,6 +122,12 @@ def _responsibility(fact: Fact, source: SourceEnvelope, party: str, quote: str |
 def _wording(fact: Fact, item: WordingItem) -> dict[str, str | None]:
     candidates = validated_patient_wording(dict(fact.model_dump(),
         patient_title=item.patient_title, patient_text=item.patient_text))
+    sides = {match.casefold() for match in _SIDED_SITE.findall(fact.text)}
+    for field, value in candidates.items():
+        if value:
+            rewritten_sides = {match.casefold() for match in _SIDED_SITE.findall(value)}
+            if rewritten_sides - sides or (field == "patient_text" and sides != rewritten_sides):
+                candidates[field] = None
     # The common validator protects numbers/status/conditions. Also catch the
     # particularly harmful rewrite of a named clinician task as a patient task.
     actors = {_actor(quote) for quote in fact.evidence_quotes} - {"unknown"}
@@ -112,12 +140,67 @@ def _wording(fact: Fact, item: WordingItem) -> dict[str, str | None]:
     return candidates
 
 
-def _missing(fact: Fact, source: SourceEnvelope) -> bool:
+def _complex_medicine(fact: Fact) -> bool:
+    return fact.activity_type == "medication" and bool(re.search(
+        r"\d|dose|bolus|basal|ratio|correction|units?|times|daily|before|after|only|unless", fact.text, re.I))
+
+
+def _field_issues(fact: Fact, field: str, value: str | None) -> list[str]:
+    if not value:
+        return ["missing_or_unsafe"]
+    # A full regimen is deliberately verbatim. Its explanation belongs beside
+    # it, never in a rewrite that could erase a dose or a conditional instruction.
+    if field == "patient_text" and _complex_medicine(fact):
+        return []
+    explained = {entry["term_id"] for entry in term_explanations(value)
+                 if entry.get("mode") == "explain" and entry.get("source_url") and entry.get("explanation")}
+    return [issue for issue in language_issues(value)
+            if not (issue.startswith("unexplained_term:") and issue.split(":", 1)[1] in explained)]
+
+
+def wording_issues(fact: Fact, source: SourceEnvelope) -> dict[str, list[str]]:
+    """Describe display work without treating a non-empty field as sufficient."""
     current = WordingItem(fact_index=0, patient_title=fact.patient_title, patient_text=fact.patient_text)
     wording = _wording(fact, current)
+    issues = {field: found for field, value in wording.items()
+              if (found := _field_issues(fact, field, value))}
     party, _ = _responsibility(fact, source, fact.responsible_party, fact.responsibility_text)
     explicit_actor = any(_actor(quote) != "unknown" for quote in fact.evidence_quotes)
-    return not all(wording.values()) or (party == "unknown" and explicit_actor)
+    if party == "unknown" and explicit_actor:
+        issues["responsibility_text"] = ["missing_grounded_responsibility"]
+    return issues
+
+
+def _plain_current(fact: Fact) -> dict[str, str | None]:
+    fields = {}
+    for field in ("patient_title", "patient_text"):
+        value = getattr(fact, field)
+        fields[field] = value if not value or (field == "patient_text" and _complex_medicine(fact)) else plain_terms(value)
+    return _wording(fact, WordingItem(fact_index=0, **fields))
+
+
+def needs_wording(fact: Fact, source: SourceEnvelope) -> bool:
+    """Used by explicit review proposals, never to publish during a patient GET."""
+    return bool(wording_issues(fact, source)) or any(
+        value is not None and value != getattr(fact, field)
+        for field, value in _plain_current(fact).items())
+
+
+def _missing(fact: Fact, source: SourceEnvelope) -> bool:
+    return bool(wording_issues(fact, source))
+
+
+def _candidate_wording(fact: Fact, item: WordingItem) -> dict[str, str | None]:
+    fields = {field: (value if not value or (field == "patient_text" and _complex_medicine(fact)) else plain_terms(value))
+              for field, value in {"patient_title": item.patient_title, "patient_text": item.patient_text}.items()}
+    safe = _wording(fact, item.model_copy(update=fields))
+    return {field: value if not _field_issues(fact, field, value) else None for field, value in safe.items()}
+
+
+def _editing_context(fact: Fact, source: SourceEnvelope) -> dict:
+    return {"existing_patient_wording": {field: getattr(fact, field)
+                                         for field in ("patient_title", "patient_text")},
+            "wording_issues": wording_issues(fact, source)}
 
 
 class PatientWording:
@@ -132,11 +215,13 @@ class PatientWording:
     def cache_key(self, extraction: Extraction, source: SourceEnvelope, indices: list[int] | None = None) -> str:
         # Source identity and the application's patient ID are deliberately not
         # included: replaying the same source for another demo session reuses it.
-        material = {"prompt": PROMPT_VERSION, "model": self.settings.model,
+        indices = indices if indices is not None else [i for i, f in enumerate(extraction.facts) if _missing(f, source)]
+        material = {"prompt": PROMPT_VERSION, "language": LANGUAGE_VERSION, "model": self.settings.model,
             "provider": self.settings.api_base_url, "source": source_material(source),
             "revision": source.revisionId,
-            "facts": [fact.model_dump(exclude=FIELDS) for fact in extraction.facts],
-            "indices": indices if indices is not None else [i for i, f in enumerate(extraction.facts) if _missing(f, source)]}
+            "facts": [fact.model_dump(exclude=FIELDS | {"report_events", "report_events_verified"}) for fact in extraction.facts],
+            "indices": indices,
+            "editing_context": [dict(fact_index=i, **_editing_context(extraction.facts[i], source)) for i in indices]}
         return "patient-wording:" + hashlib.sha256(canonical(material).encode("utf-8")).hexdigest()
 
     def _accepted(self, extraction: Extraction, source: SourceEnvelope, batch: WordingBatch, indices: list[int]) -> WordingBatch:
@@ -146,7 +231,7 @@ class PatientWording:
             if item.fact_index not in indices or counts[item.fact_index] != 1:
                 continue
             fact = extraction.facts[item.fact_index]
-            wording = _wording(fact, item)
+            wording = _candidate_wording(fact, item)
             party, quote = _responsibility(fact, source, item.responsible_party, item.responsibility_text)
             if any(wording.values()) or party != "unknown":
                 accepted.append(WordingItem(fact_index=item.fact_index, **wording,
@@ -163,9 +248,9 @@ class PatientWording:
             fact = enriched.facts[item.fact_index]
             current = _wording(fact, WordingItem(fact_index=item.fact_index,
                 patient_title=fact.patient_title, patient_text=fact.patient_text))
-            candidates = _wording(fact, item)
+            candidates = _candidate_wording(fact, item)
             for field, value in candidates.items():
-                if not current[field] and value is not None:
+                if _field_issues(fact, field, current[field]) and value is not None and value != getattr(fact, field):
                     setattr(fact, field, value)
                     changed += 1
             party, _ = _responsibility(fact, source, fact.responsible_party, fact.responsibility_text)
@@ -182,13 +267,24 @@ class PatientWording:
         return enriched, changed
 
     async def enrich(self, extraction: Extraction, source: SourceEnvelope, patient_id: str | None = None) -> tuple[Extraction, dict]:
+        # Fixed, equivalent wording needs no model call. It changes only display
+        # fields in the returned proposal; source facts and the caller stay intact.
+        local_fields = 0
+        normalized = extraction.model_copy(deep=True)
+        for fact in normalized.facts:
+            for field, value in _plain_current(fact).items():
+                if value is not None and value != getattr(fact, field):
+                    setattr(fact, field, value)
+                    local_fields += 1
+        extraction = normalized if local_fields else extraction
         indices = [i for i, fact in enumerate(extraction.facts) if _missing(fact, source)]
         metrics = {"mode": "patient_wording", "model": self.settings.model,
-            "prompt_version": PROMPT_VERSION, "cache_hit": False,
+            "prompt_version": PROMPT_VERSION, "language_version": LANGUAGE_VERSION, "cache_hit": False,
             "model_calls": 0, "prompt_tokens": 0, "completion_tokens": 0,
-            "requested_fact_count": len(indices), "supplemented_fields": 0}
+            "requested_fact_count": len(indices), "supplemented_fields": local_fields,
+            "local_fields": local_fields, "remaining_fact_count": len(indices)}
         if not indices:
-            return extraction, dict(metrics, status="already_present")
+            return extraction, dict(metrics, status="completed" if local_fields else "already_present")
         key = self.cache_key(extraction, source, indices)
         metrics["cache_key"] = key
         cached = self.cache.get_cached(key)
@@ -196,7 +292,9 @@ class PatientWording:
             try:
                 batch = self._accepted(extraction, source, WordingBatch.model_validate(cached["extraction"]), indices)
                 enriched, changed = self._apply(extraction, source, batch)
-                return enriched, dict(metrics, cache_hit=True, status="completed", supplemented_fields=changed)
+                remaining = sum(_missing(fact, source) for fact in enriched.facts)
+                return enriched, dict(metrics, cache_hit=True, status="partial" if remaining else "completed",
+                    supplemented_fields=local_fields + changed, remaining_fact_count=remaining)
             except (ValueError, KeyError, TypeError):
                 # A damaged optional cache must not discard a valid source.
                 return extraction, dict(metrics, cache_hit=True, status="invalid_cache")
@@ -209,7 +307,12 @@ class PatientWording:
         try:
             batch, call_metrics = await asyncio.shield(task)
             enriched, changed = self._apply(extraction, source, batch)
-            return enriched, dict(call_metrics, supplemented_fields=changed,
+            remaining = sum(_missing(fact, source) for fact in enriched.facts)
+            status = call_metrics["status"]
+            if status == "completed" and remaining:
+                status = "partial"
+            return enriched, dict(call_metrics, status=status, supplemented_fields=local_fields + changed,
+                local_fields=local_fields, remaining_fact_count=remaining,
                 model_calls=0 if shared else call_metrics["model_calls"], shared_inflight=shared)
         finally:
             if task.done():
@@ -217,14 +320,16 @@ class PatientWording:
 
     async def _uncached(self, extraction, source, indices, key, patient_id):
         metrics = {"mode": "patient_wording", "model": self.settings.model,
-            "prompt_version": PROMPT_VERSION, "cache_hit": False, "cache_key": key,
+            "prompt_version": PROMPT_VERSION, "language_version": LANGUAGE_VERSION, "cache_hit": False, "cache_key": key,
             "model_calls": 1, "prompt_tokens": 0, "completion_tokens": 0,
             "source_key": source.key, "requested_fact_count": len(indices)}
         async with self.semaphore:
             started = time.perf_counter()
             try:
                 material = {"source": source_material(source), "facts": [
-                    dict(fact_index=i, **extraction.facts[i].model_dump(exclude=FIELDS)) for i in indices]}
+                    dict(fact_index=i,
+                         **extraction.facts[i].model_dump(exclude=FIELDS | {"report_events", "report_events_verified"}),
+                         **_editing_context(extraction.facts[i], source)) for i in indices]}
                 response = await self.client.chat.completions.parse(model=self.settings.model,
                     messages=[{"role": "system", "content": SYSTEM_PROMPT},
                         {"role": "user", "content": canonical(material)}],
@@ -235,9 +340,16 @@ class PatientWording:
                 if parsed is None:
                     raise ValueError("No parsed patient wording returned")
                 batch = self._accepted(extraction, source, WordingBatch.model_validate(parsed), indices)
-                metrics.update(status="completed", accepted_fact_count=len(batch.items),
+                enriched, _ = self._apply(extraction, source, batch)
+                remaining = sum(_missing(fact, source) for fact in enriched.facts)
+                metrics.update(status="partial" if remaining else "completed", accepted_fact_count=len(batch.items),
+                    remaining_fact_count=remaining,
                     seconds=round(time.perf_counter() - started, 4))
                 self.cache.add_call(patient_id=patient_id, metrics=metrics)
+                # A checked partial result is reusable too. Keep its unresolved
+                # count explicit, so each later record does not pay to retry the
+                # same difficult prose. Source or language-version changes
+                # invalidate it; provider failures never reach this cache write.
                 self.cache.put_cached(key, batch.model_dump(), metrics)
                 return batch, metrics
             except asyncio.CancelledError:

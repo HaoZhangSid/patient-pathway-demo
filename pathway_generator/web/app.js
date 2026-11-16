@@ -8,9 +8,11 @@ const role = pathname === "/clinician" || pathname.startsWith("/clinician/")
     : "patient";
 const routePatientId = role === "patient" && pathname.startsWith("/patient/") ? decodeURIComponent(pathname.slice("/patient/".length).split("/")[0]) : null;
 const state = { cases: [], recordTrials: [], recordImports: [], patients: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, mode: role === "clinician" ? "review" : "patient", role, review: null, reviewError: null, busy: false, playing: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false };
+Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 const $ = (id) => document.getElementById(id);
 const elements = Object.fromEntries(["demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "play-button", "sequence-progress", "import-button", "patient-select", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "page-title", "page-meta", "patient-view-button", "review-view-button", "other-view-link", "knowledge-admin-link", "sources-button", "source-count", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "close-drawer", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm"].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
+for (const id of ["demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"]) elements[id] = $(id);
 
 function node(tag, className, text) {
   const element = document.createElement(tag);
@@ -57,12 +59,78 @@ function canonicalPatient() { return textValue(state.selectedCase?.patient_id ||
 function careStories() { return [...state.cases, ...state.recordTrials, ...state.recordImports]; }
 function isImportedStory() { return state.selectedCase?._record_kind === "import"; }
 function isRecordTrial() { return state.selectedCase?._record_kind === "trial"; }
+function usesDemoState() { return state.role !== "patient" && state.cases.some((item) => item.id === state.selectedCase?.id); }
+function receivesSourceRecords(demo = state.demo) { return demo?.queue_unit === "source_record"; }
+function demoRecordWord(demo = state.demo) { return receivesSourceRecords(demo) ? "Record" : "Update"; }
+function demoEndpoint() { return `/api/cases/${encodeURIComponent(state.selectedCase.id)}/demo-state?patient_id=${encodeURIComponent(state.patientId)}`; }
+function clearDemoState() { state.demo = null; state.demoReady = false; state.demoError = null; state.demoChoiceError = null; elements["job-panel"].hidden = true; }
+function confirmedScenarioCatalog(demo = state.demo) {
+  const catalog = demo?.scenario_catalog;
+  if (!catalog || catalog.version !== "demo-scenario-catalog-1" || catalog.case_id !== demo.case_id
+      || typeof catalog.signature !== "string" || !catalog.signature || catalog.queue_unit !== "source_record"
+      || typeof catalog.queue_version !== "string" || !catalog.queue_version || !Array.isArray(catalog.options)
+      || !catalog.options.length) return null;
+  const ids = new Set();
+  for (const option of catalog.options) {
+    if (!option.id || typeof option.title !== "string" || !option.title || ids.has(option.id)
+        || !Number.isInteger(option.baseline_prefix) || option.baseline_prefix < 0
+        || !Number.isInteger(option.total) || option.total < option.baseline_prefix
+        || option.queue_unit !== catalog.queue_unit || option.queue_version !== catalog.queue_version
+        || (option.change_step !== null && option.change_step !== option.baseline_prefix + 1)
+        || (option.change_step !== null && option.change_step > option.total)
+        || typeof option.can_continue !== "boolean" || typeof option.requires_reset !== "boolean") return null;
+    ids.add(option.id);
+  }
+  return catalog;
+}
+function caseScenarios() {
+  return usesDemoState() ? list(confirmedScenarioCatalog()?.options) : list(state.selectedCase?.scenarios);
+}
+function acceptDemoState(demo, caseId = state.selectedCase?.id, patient = state.patientId) {
+  if (demo?.case_id !== caseId || demo?.patient_id !== patient || !confirmedScenarioCatalog(demo)) {
+    throw new Error("The current demo options could not be confirmed. Refresh before starting or changing this demo.");
+  }
+  state.demo = demo;
+  state.demoReady = true;
+  state.demoError = null;
+  renderScenarioOptions();
+}
+function demoName(demo = state.demo) {
+  if (demo?.mode === "historical_import") return "Complete baseline history import";
+  if (demo?.mode === "baseline") return "Full care journey";
+  if (demo?.scenario_id) return human(list(confirmedScenarioCatalog(demo)?.options).find((item) => item.id === demo.scenario_id)?.title || demo.scenario_id);
+  return demo?.status === "unknown" ? "Earlier demo — identity not confirmed" : "Not started";
+}
+function sameDemoChoice(scenario = selectedScenario()) {
+  return Boolean(scenario && state.demo?.run_id && (state.demo.scenario_id === scenario.id || (state.demo.mode === "baseline" && scenario.id.endsWith("-sequential"))));
+}
+function syncDemoChoice() {
+  if (!usesDemoState()) return;
+  const scenarios = caseScenarios();
+  if (!confirmedScenarioCatalog()) { elements["scenario-select"].value = ""; return; }
+  const draft = state.demoChoices[state.selectedCase.id];
+  if (Object.prototype.hasOwnProperty.call(state.demoChoices, state.selectedCase.id) && draft === "") {
+    state.demoChoiceError = null;
+    elements["scenario-select"].value = "";
+    return;
+  }
+  if (Object.prototype.hasOwnProperty.call(state.demoChoices, state.selectedCase.id)
+      && !scenarios.some((item) => item.id === draft)) {
+    state.demoChoiceError = "The previously selected demo is no longer available. Choose a demo from the current options.";
+    elements["scenario-select"].value = "";
+    return;
+  }
+  state.demoChoiceError = null;
+  const current = state.demo?.scenario_id || (state.demo?.mode === "baseline" ? scenarios.find((item) => item.id.endsWith("-sequential"))?.id : null);
+  const choice = scenarios.find((item) => item.id === draft) || scenarios.find((item) => item.id === current) || scenarios.find((item) => item.id.endsWith("-sequential"));
+  elements["scenario-select"].value = choice?.id || "";
+}
 function activeActivities() { return list(state.view?.tracks).flatMap((track) => list(track.activities)); }
 function findActivity(id) { return activeActivities().find((activity) => activity.id === id); }
 
 function selectedScenario() {
   const id = elements["scenario-select"]?.value;
-  return list(state.selectedCase?.scenarios).find((scenario) => scenario.id === id) || null;
+  return caseScenarios().find((scenario) => scenario.id === id) || null;
 }
 
 function scenarioPrefix(scenario = selectedScenario()) {
@@ -74,10 +142,35 @@ function scenarioOptionLabel(scenario) {
   const title = human(scenario.title || scenario.id);
   const prefix = scenarioPrefix(scenario);
   if (!prefix || scenario.id?.endsWith("-sequential")) return title;
-  return `${title} · change after ${prefix} earlier updates`;
+  return `${title} · change after ${prefix} earlier records`;
+}
+
+function renderScenarioOptions() {
+  const catalog = usesDemoState() ? confirmedScenarioCatalog() : null;
+  const signature = usesDemoState() ? `${state.selectedCase.id}:${catalog?.signature || "unconfirmed"}`
+    : JSON.stringify(caseScenarios());
+  if (elements["scenario-select"].dataset.catalogSignature === signature) {
+    if (usesDemoState()) syncDemoChoice();
+    return;
+  }
+  elements["scenario-select"].dataset.catalogSignature = signature;
+  elements["scenario-select"].replaceChildren();
+  const placeholder = node("option", "", usesDemoState() && !confirmedScenarioCatalog()
+    ? "Checking current demo options…" : "Select a story sequence…");
+  placeholder.value = "";
+  elements["scenario-select"].append(placeholder);
+  caseScenarios().forEach((scenario) => {
+    const option = node("option", "", scenarioOptionLabel(scenario));
+    option.value = scenario.id;
+    elements["scenario-select"].append(option);
+  });
+  const defaultSequence = caseScenarios().find((scenario) => scenario.id?.endsWith("-sequential"));
+  if (usesDemoState()) syncDemoChoice();
+  else if (defaultSequence) elements["scenario-select"].value = defaultSequence.id;
 }
 
 function hasNextDelivery() {
+  if (usesDemoState()) return state.demoReady && Boolean(state.demo?.actions?.advance);
   if (state.view?.status === "partial") return true;
   if (isImportedStory()) return true;
   if (isRecordTrial()) {
@@ -167,7 +260,7 @@ function applyRoleChrome() {
   if (clinician) {
     document.querySelector(".inspection-controls")?.setAttribute("hidden", "");
     elements["case-select"].closest(".case-controls")?.classList.add("clinician-controls");
-    elements["advance-button"].textContent = "Enter next record →";
+    elements["advance-button"].textContent = "Receive next update →";
     elements["play-button"].hidden = true;
     elements["reset-button"].textContent = "Reset this case";
     elements["sequence-progress"].textContent = "Enter one record at a time. Publish only after checking the change.";
@@ -190,15 +283,19 @@ function updateControls() {
   elements["import-button"].disabled = !available || pendingReview || isImportedStory();
   elements["import-button"].hidden = isImportedStory();
   elements["patient-select"].disabled = !available;
-  elements["scenario-select"].disabled = !available || pendingReview || !list(state.selectedCase?.scenarios).length;
+  elements["scenario-select"].disabled = !available || pendingReview || !caseScenarios().length;
   elements["scenario-button"].disabled = !available || pendingReview || !elements["scenario-select"].value;
   const extraRecord = isImportedStory() || isRecordTrial();
   elements["scenario-select"].hidden = extraRecord;
   elements["scenario-button"].hidden = extraRecord;
   elements["scenario-select"].previousElementSibling.hidden = extraRecord;
+  elements["scenario-help"].hidden = extraRecord;
   const scenarioControls = elements["scenario-select"].closest("details");
   scenarioControls.hidden = isImportedStory();
   scenarioControls.querySelector("summary").textContent = isRecordTrial() ? "Import all source records" : "Other demo options";
+  elements["history-import-help"].textContent = isRecordTrial() ? "Import all source records in this example for review."
+    : "Or import the complete baseline history in one go. This does not use the selected change demo.";
+  elements["import-button"].textContent = isRecordTrial() ? "Import all source records" : "Import baseline history";
   elements["reset-button"].disabled = !available || !state.patientId;
   elements["refresh-button"].disabled = !available;
   elements["sources-button"].disabled = !state.patientId || state.busy;
@@ -206,11 +303,35 @@ function updateControls() {
   elements["review-view-button"].disabled = !state.patientId || state.busy;
   const emptyStart = document.getElementById("empty-start-button");
   if (emptyStart) emptyStart.disabled = !available;
+  if (usesDemoState()) {
+    const demo = state.demo;
+    const confirmed = available && state.demoReady && !state.refreshingPatient;
+    const generating = demo?.status === "generating";
+    const reviewLocked = pendingReview || Boolean(state.reviewError);
+    elements["advance-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.advance;
+    elements["advance-button"].textContent = demo?.requires_restart ? "Restart to receive records individually"
+      : ["failed", "interrupted"].includes(demo?.status) ? receivesSourceRecords(demo) ? "Retry this record →" : "Retry this update →"
+        : demo?.status === "empty" ? "Start full care journey →" : demo?.status === "complete" ? "This demo is complete"
+          : receivesSourceRecords(demo) ? "Receive next record →" : "Receive next update →";
+    elements["scenario-select"].disabled = !confirmed || reviewLocked || !demo?.actions?.start;
+    const same = sameDemoChoice();
+    elements["scenario-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.start || !selectedScenario() || (same && demo.status !== "complete" && !demo.requires_restart);
+    elements["scenario-button"].textContent = same ? demo.requires_restart ? "Restart with one record at a time" : demo.status === "complete" ? "Replay this demo" : "This demo is running" : "Start selected demo";
+    elements["import-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.import;
+    elements["reset-button"].disabled = !confirmed || !demo?.actions?.reset;
+    elements["case-select"].disabled = state.busy || !careStories().length;
+    elements["play-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.advance;
+    elements["refresh-button"].disabled = !available || Boolean(state.refreshingPatient);
+    if (emptyStart) emptyStart.disabled = elements["advance-button"].disabled;
+    if (generating && demo.active_job && !state.busy) displayJob(demo.active_job);
+  }
   updateMeter();
   updateRecordImportControls();
 }
 
 function updateMeter() {
+  elements["demo-run-summary"].hidden = !usesDemoState();
+  if (usesDemoState()) { renderDemoMeter(); return; }
   const total = Number(state.selectedCase?.delivery_count || 0);
   const progress = isRecordTrial() ? state.selectedCase.progress || state.view?.record_context || {}
     : state.view?.scenario_progress || state.view?.delivery_progress || state.view?.ingestion_progress || {};
@@ -259,6 +380,72 @@ function updateMeter() {
           ? `Next record: ${state.selectedCase.next_record_title}. Use Enter next record to read it.`
           : "Enter one source record at a time, then review and publish the update.";
   }
+}
+
+function renderDemoMeter() {
+  const demo = state.demo;
+  const progress = demo?.progress || {};
+  const received = Number(progress.received || 0);
+  const total = Number(progress.total || 0);
+  const recordWord = demoRecordWord(demo);
+  const records = receivesSourceRecords(demo);
+  const historyImport = demo?.mode === "historical_import";
+  const receipt = demo?.last_receipt;
+  const unconfirmed = !state.demoReady;
+  const processing = state.demoSubmitting || demo?.status === "generating";
+  elements["demo-run-name"].textContent = demoName();
+  elements["demo-run-summary"].classList.toggle("demo-state-warning", unconfirmed || demo?.requires_restart || ["failed", "interrupted", "unknown"].includes(demo?.status));
+  elements["delivery-label"].textContent = historyImport ? "Baseline records in this import" : records ? "Source records received" : "Earlier update batches received";
+  elements["delivery-count"].textContent = demo?.status === "unknown" ? "Not confirmed"
+    : historyImport && Number.isInteger(progress.source_count) ? String(progress.source_count)
+      : demo ? `${received} / ${total}` : "—";
+  elements["delivery-fill"].style.width = demo && total > 0 ? `${Math.min(100, received / total * 100)}%` : "0%";
+  let status;
+  if (unconfirmed) status = state.demoError ? "Current progress could not be confirmed. Refresh before continuing. Last known information is kept here." : "Checking the current demo and progress…";
+  else if (state.demoSubmitting && demo.status !== "generating") status = "Receiving the record. Please wait; the position below is the last confirmed progress.";
+  else if (demo.status === "empty") status = "No records received. Start the full care journey, or choose another demo below.";
+  else if (demo.status === "unknown") status = "Earlier records are kept, but their demo cannot be identified. Reset this case explicitly to start a new demo.";
+  else if (demo.status === "generating") status = historyImport ? "Reading the baseline history. You can refresh this page; this import will be kept."
+    : `Processing ${recordWord.toLowerCase()} ${progress.inflight_step || received + 1} of ${total}. You can refresh this page; your position will be kept.`;
+  else if (demo.status === "awaiting_review") status = demo.review?.kind === "wording" || (state.review?.proposed?.wording_review && state.review.proposed.wording_review.id !== state.view?.wording_review?.id)
+    ? "Clearer patient wording is ready for review. No new record was received and the demo progress has not changed."
+    : historyImport ? "The baseline history is ready for review. It has not been shared with the patient."
+    : `${recordWord} ${demo.review?.step || received} of ${total} is ready for review. The patient has not seen these changes. Review them before continuing.`;
+  else if (demo.requires_restart) status = "This earlier demo is kept. Restart it explicitly below to receive one source record at a time. The patient page stays available until you restart.";
+  else if (["failed", "interrupted"].includes(demo.status)) status = `${recordWord} ${progress.inflight_step || received + 1} of ${total} ${demo.status === "interrupted" ? "was interrupted" : "could not be completed"}. These changes have not been published. Retry the same ${recordWord.toLowerCase()}.`;
+  else if (receipt?.outcome === "duplicate" && receipt.step === received) status = `${recordWord} ${received} was already received. No new review or publication was needed. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
+  else if (demo.review?.status === "rejected") status = `${recordWord} ${demo.review.step || received} was not published. The patient keeps the earlier pathway. ${demo.status === "complete" ? "All records in this demo have been received." : "Continue with the next record."}`;
+  else if (receipt?.outcome === "no_visible_change") status = `${recordWord} ${received} was received without a new review proposal or publication. The patient pathway is unchanged. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
+  else if (demo.status === "complete") status = historyImport ? "The baseline history has been received. No review is waiting. The patient sees only what you published."
+    : `All ${total} records have been received. No review is waiting. The patient sees only what you published.`;
+  else status = `${recordWord} ${demo.review?.step || received} of ${total} has been published. Receive the next ${recordWord.toLowerCase()} to continue.`;
+  elements["demo-run-status"].textContent = status;
+  const changeStep = progress.change_step;
+  const changeSteps = list(progress.change_steps).filter((item) => Number.isInteger(item.step));
+  const changesNote = changeSteps.length > 1 ? `Change records: ${changeSteps.map((item) => `${item.step}${item.label ? ` — ${item.label}` : ""}`).join("; ")}.` : "";
+  elements["sequence-progress"].textContent = unconfirmed ? "Progress must be confirmed before any demo can be changed."
+    : processing ? "Wait for the current update. The demo and position are saved on the server."
+    : demo?.requires_restart ? "Earlier progress is counted in batches. Starting again switches this demo to individual records; it clears this case's current demo after confirmation."
+      : changeStep ? changesNote || (received < changeStep ? `The first change record arrives at ${recordWord.toLowerCase()} ${changeStep}. Receive the earlier records first.`
+        : `The change sequence starts at ${recordWord.toLowerCase()} ${changeStep}. Check each record before sharing its changes.`)
+        : historyImport ? "Full-history import is separate from the step-by-step demo."
+          : demo?.status === "complete" ? "Every source record in this journey has arrived."
+            : "Receive one source record, review its changes, then continue. Some records only confirm information already shown.";
+  const selected = selectedScenario();
+  const option = selected;
+  const currentHelp = unconfirmed ? "Refresh to confirm this demo's current position first."
+    : processing ? "This update is being received. Wait for it to finish before continuing."
+    : demo?.requires_restart ? "This is the earlier demo. Restart explicitly to clear it and receive individual source records from the beginning."
+      : demo?.status === "complete" ? "Replaying clears this case and starts the same demo from its first record."
+      : demo?.status === "awaiting_review" ? "This is the current demo. Review the pending update before continuing."
+        : demo?.status === "generating" ? "This is the current demo. Wait for this update to finish; refreshing keeps your position."
+          : ["failed", "interrupted"].includes(demo?.status) ? `This is the current demo. Retry the same ${recordWord.toLowerCase()} above to continue at the saved position.`
+            : "This is the current demo. Receive the next record above to continue.";
+  elements["scenario-help"].textContent = unconfirmed ? "Current demo options are not confirmed. Refresh before starting or changing this demo."
+    : state.demoChoiceError || (!selected ? "Choosing an option does not change the current demo."
+    : sameDemoChoice() ? currentHelp
+      : option?.can_continue ? "This demo can continue from the current point. Existing published care is kept until the new update is reviewed."
+        : `Choosing this option does not start it.${selected.change_step ? ` It uses individual source records. Its first change record is ${selected.change_step}; first receive the ${scenarioPrefix(selected)} earlier records.` : ""}${option?.requires_reset ? " Starting it clears this case and replays from the beginning." : ""}`);
 }
 
 function renderPatientSelect() {
@@ -460,27 +647,8 @@ function renderCaseControls() {
   const selected = state.selectedCase;
   elements["case-select"].value = selected?.id || "";
   elements["case-description"].textContent = textValue(selected?.description, "Choose a care story to explore the clinical record.");
-  elements["page-title"].textContent = textValue(selected?.name, "A clearer view of care.");
-  elements["scenario-select"].replaceChildren();
-  const placeholder = node("option", "", "Select a story sequence…");
-  placeholder.value = "";
-  elements["scenario-select"].append(placeholder);
-  list(selected?.scenarios).forEach((scenario) => {
-    const option = node("option", "", scenarioOptionLabel(scenario));
-    option.value = scenario.id;
-    elements["scenario-select"].append(option);
-  });
-  // Keep the selector aligned with the scenario that is actually being played.
-  // Falling back to the full sequence is useful only before a scenario starts;
-  // after a refresh it otherwise makes a correction/reschedule demo look as if
-  // it silently changed back to the ordinary story.
-  const activeScenarioId = state.view?.demo_context?.kind === "scenario"
-    ? state.view.demo_context.scenario_id
-    : null;
-  const activeScenario = list(selected?.scenarios).find((scenario) => scenario.id === activeScenarioId);
-  const defaultSequence = list(selected?.scenarios).find((scenario) => scenario.id?.endsWith("-sequential"));
-  if (activeScenario) elements["scenario-select"].value = activeScenario.id;
-  else if (defaultSequence) elements["scenario-select"].value = defaultSequence.id;
+  elements["page-title"].textContent = state.role === "clinician" ? "Care team workspace" : textValue(selected?.name, "A clearer view of care.");
+  renderScenarioOptions();
   renderPatientSelect();
   updateMeter();
   updateControls();
@@ -993,7 +1161,7 @@ function renderPatientPathway() {
   }
   if (state.view?.review_pending || state.view?.update_status === "under_review" || state.review?.status === "pending") {
     const reviewNote = node("aside", "pathway-pending-note");
-    reviewNote.append(node("strong", "", "New information is being checked."), node("span", "", "This page shows the last confirmed care plan. Your care team will update it after review."));
+    reviewNote.append(node("strong", "", state.view?.review_kind === "wording" ? "Clearer explanations are being checked." : "New information is being checked."), node("span", "", "This page shows the last confirmed care plan. Your care team will update it after review."));
     content.append(reviewNote);
   }
   content.append(renderOverview(tracks));
@@ -1075,17 +1243,65 @@ function activityReviewSignature(activity) {
     performed_end: activity.performed_end || "",
     facts: list(activity.facts).map((fact) => ({ text: fact.text || "", details: list(fact.details).map((detail) => [detail.name, detail.value]) })),
     patient_explanation: activity.patient_explanation || activity.patientExplanation || "",
+    patient_wording: list(activity.facts).map((fact) => [fact.fact_id, fact.patient_title, fact.patient_text, fact.responsible_party, fact.responsibility_text]),
+    patient_display: [activity.patient_display?.patient_title, activity.patient_display?.patient_text, activity.patient_display?.fact_copy],
   });
 }
 
-function reviewDiff(currentView, proposedView) {
+function wordingReviewFields(activity) {
+  // Compare the words a patient can actually read, never display-cache
+  // versions, issue codes or the insertion order of a fact-copy object.
+  const fields = new Map();
+  const display = activity.patient_display || {};
+  const put = (key, label, value) => {
+    const copy = textValue(value).replace(/\s+/g, " ").trim();
+    if (copy) fields.set(key, { label, text: copy });
+  };
+  put("title", "Patient title", display.patient_title || activity.title);
+  put("text", "Patient explanation", display.patient_text || activity.patient_explanation || activity.patientExplanation);
+  put("contact", "Who contacts whom", display.contact?.who_contacts_whom);
+  const definitions = new Map();
+  const addDefinitions = (entry) => list(entry?.language_explanations).forEach((term) => {
+    const key = term.term_id || term.term;
+    if (key) definitions.set(key, term);
+  });
+  addDefinitions(display);
+  list(activity.facts).forEach((fact) => {
+    const key = fact.fact_id;
+    if (!key) return;
+    put(`fact-title:${key}`, "Patient information title", fact.patient_title);
+    put(`fact:${key}`, "Recorded patient information", display.fact_copy?.[key] || fact.patient_text || fact.text);
+    put(`responsibility:${key}`, "Recorded responsibility", fact.responsibility_text || (fact.responsible_party && fact.responsible_party !== "unknown" ? human(fact.responsible_party) : ""));
+    addDefinitions(display.fact_language?.[key]);
+  });
+  definitions.forEach((term, key) => {
+    put(`term:${key}`, `Word explanation: ${term.term || key}`, term.explanation);
+    put(`term-source:${key}`, `Explanation source: ${term.term || key}`, [term.source_title || term.publisher, term.source_url].filter(Boolean).join(" · "));
+  });
+  return fields;
+}
+
+function wordingReviewChanges(previous, activity) {
+  const before = wordingReviewFields(previous);
+  const proposed = wordingReviewFields(activity);
+  return [...new Set([...before.keys(), ...proposed.keys()])].sort().flatMap((key) => {
+    const old = before.get(key), next = proposed.get(key);
+    return old?.text === next?.text && old?.label === next?.label ? [] : [{
+      label: next?.label || old?.label,
+      before: old?.text || "Not previously shown",
+      proposed: next?.text || "No longer shown",
+    }];
+  });
+}
+
+function reviewDiff(currentView, proposedView, { wordingOnly = false } = {}) {
   const current = new Map(pathwayActivities(currentView).map((activity) => [activity.id, activity]));
   const proposed = new Map(pathwayActivities(proposedView).map((activity) => [activity.id, activity]));
   const changes = { added: [], updated: [], removed: [], unchanged: [] };
   proposed.forEach((activity, id) => {
     const previous = current.get(id);
     if (!previous) changes.added.push(activity);
-    else if (activityReviewSignature(previous) !== activityReviewSignature(activity)) changes.updated.push({ ...activity, previous });
+    else if (wordingOnly ? wordingReviewChanges(previous, activity).length : activityReviewSignature(previous) !== activityReviewSignature(activity)) changes.updated.push({ ...activity, previous });
     else changes.unchanged.push(activity);
   });
   current.forEach((activity, id) => { if (!proposed.has(id)) changes.removed.push(activity); });
@@ -1134,7 +1350,7 @@ function reviewEvidence(activity) {
   return wrapper;
 }
 
-function reviewChangeItem(activity, kind) {
+function reviewChangeItem(activity, kind, { wordingOnly = false } = {}) {
   const article = node("article", `review-change review-${kind}`);
   const heading = node("div", "review-change-heading");
   heading.append(node("div", "", ""));
@@ -1144,9 +1360,35 @@ function reviewChangeItem(activity, kind) {
   if (kind === "updated" && activity.previous) {
     const beforeAfter = node("div", "review-before-after");
     beforeAfter.append(node("div", "", ""));
-    beforeAfter.firstChild.append(node("span", "review-label", "Before"), node("p", "", `${activity.previous.title || "Care activity"} · ${statusLabel(activity.previous.status)}`));
+    beforeAfter.firstChild.append(node("span", "review-label", "Before"));
     beforeAfter.append(node("div", "", ""));
-    beforeAfter.lastChild.append(node("span", "review-label", "Proposed"), node("p", "", `${activity.title || "Care activity"} · ${statusLabel(activity.status)}`));
+    beforeAfter.lastChild.append(node("span", "review-label", "Proposed"));
+    if (wordingOnly) {
+      wordingReviewChanges(activity.previous, activity).forEach((change) => {
+        beforeAfter.firstChild.append(node("span", "review-label", change.label), node("p", "", change.before));
+        beforeAfter.lastChild.append(node("span", "review-label", change.label), node("p", "", change.proposed));
+      });
+    } else {
+      beforeAfter.firstChild.append(node("p", "", `${activity.previous.title || "Care activity"} · ${statusLabel(activity.previous.status)}`));
+      beforeAfter.lastChild.append(node("p", "", `${activity.title || "Care activity"} · ${statusLabel(activity.status)}`));
+      const before = new Map(list(activity.previous.facts).map((fact) => [fact.fact_id, fact]));
+      list(activity.facts).forEach((fact) => {
+        const old = before.get(fact.fact_id);
+        if (!old) return;
+        const responsibilityChanged = old.responsible_party !== fact.responsible_party || old.responsibility_text !== fact.responsibility_text;
+        if (old.patient_text === fact.patient_text && old.patient_title === fact.patient_title && !responsibilityChanged) return;
+        if (old.patient_title !== fact.patient_title) {
+          beforeAfter.firstChild.append(node("p", "review-patient-title", `Patient title: ${old.patient_title || old.activity_name || "Care step"}`));
+          beforeAfter.lastChild.append(node("p", "review-patient-title", `Patient title: ${fact.patient_title || fact.activity_name || "Care step"}`));
+        }
+        beforeAfter.firstChild.append(node("p", "", old.patient_text || old.text));
+        beforeAfter.lastChild.append(node("p", "", fact.patient_text || fact.text));
+        if (responsibilityChanged) {
+          beforeAfter.firstChild.append(node("p", "review-extra", `Recorded responsibility: ${old.responsibility_text || human(old.responsible_party || "unknown")}`));
+          beforeAfter.lastChild.append(node("p", "review-extra", `Recorded responsibility: ${fact.responsibility_text || human(fact.responsible_party || "unknown")}`));
+        }
+      });
+    }
     article.append(beforeAfter);
   }
   const explanation = textValue(activity.patient_explanation || activity.patientExplanation);
@@ -1155,6 +1397,7 @@ function reviewChangeItem(activity, kind) {
     wording.append(node("span", "review-label", "Patient-facing explanation"), node("p", "", explanation));
     article.append(wording);
   }
+  if (activity.patient_display?.language_status?.status === "needs_review") article.append(node("p", "review-extra", "Some wording in this step is still taken from the care record. Check whether its plain-language explanation is clear enough."));
   list(state.review?.edits).filter((edit) => edit.activity_id === activity.id).forEach((edit) => {
     const record = node("p", "review-edit-record", `Wording changed by ${human(edit.editor)} · ${formatDate(edit.edited_at)}${edit.note ? ` · Reason: ${edit.note}` : ""}`);
     article.append(record);
@@ -1231,13 +1474,13 @@ async function editReview(activity, field, value, note) {
   }
 }
 
-function reviewGroup(title, kind, activities) {
+function reviewGroup(title, kind, activities, options = {}) {
   if (!activities.length) return null;
   const section = node("section", `review-group review-group-${kind}`);
   const heading = node("div", "section-heading");
   heading.append(node("h2", "", title), node("span", "count", `${activities.length} ${activities.length === 1 ? "step" : "steps"}`));
   section.append(heading);
-  activities.forEach((activity) => section.append(reviewChangeItem(activity, kind)));
+  activities.forEach((activity) => section.append(reviewChangeItem(activity, kind, options)));
   return section;
 }
 
@@ -1254,47 +1497,85 @@ function renderReview() {
   }
   const proposal = reviewProposal();
   if (!proposal) {
-    const complete = Boolean(state.view?.version) && !hasNextDelivery();
-    const empty = emptyState(complete ? "All records in this story are published." : "Ready for the next record.",
-      complete ? "Open the patient view to follow the complete care story. Reset this case when you want to start again."
-        : isImportedStory() ? "Add another original record when new care information arrives. Review its changes here before publishing."
-          : "Enter one record at a time. Any pathway change will appear here before it is published to the patient.");
+    const complete = usesDemoState() ? state.demoReady && state.demo?.status === "complete" : Boolean(state.view?.version) && !hasNextDelivery();
+    let title = complete ? "All records in this story have arrived." : "Ready for the next record.";
+    let message = complete ? "No review is waiting. The patient page shows only what you published. Reset this case when you want to start again."
+      : isImportedStory() ? "Add another original record when new care information arrives. Review its changes here before publishing."
+        : "Enter one record at a time. Any pathway change will appear here before it is published to the patient.";
+    if (usesDemoState()) {
+      title = complete ? "This demo has been reviewed." : "Ready for the next update.";
+      message = complete ? "All updates have been reviewed. The patient page shows only the updates you published. Choose another demo or explicitly replay this one."
+        : "Receive the next update above. Review its changes here before publishing to the patient.";
+      if (!state.demoReady) { title = "Confirm the current demo first."; message = "Use Refresh to retrieve the current position before continuing or changing this demo."; }
+      else if (state.demoSubmitting || state.demo.status === "generating") { title = "The current update is being prepared."; message = "You can refresh this page. The current demo and position are saved; a proposal will appear here when it is ready."; }
+      else if (["failed", "interrupted"].includes(state.demo.status) && !state.demo.requires_restart) { title = "Retry the unfinished record."; message = "Retry the same record above to continue at the saved position. These changes have not been published."; }
+      else if (state.demo.status === "unknown") { title = "The earlier demo could not be identified."; message = "Existing patient information is kept. Reset this case explicitly when you are ready to start a new demo."; }
+      else if (state.demo.status === "awaiting_review") { title = "The review is being retrieved."; message = "Refresh to open the pending proposal. Receive and switch stay unavailable until this update is reviewed."; }
+      else if (state.demo.requires_restart) { title = "Your earlier demo is kept."; message = "Open Other demo options and restart the selected demo when you are ready. This starts individual source records from the beginning; it does not clear anything until you confirm."; }
+      else if (state.demo.last_receipt?.outcome === "duplicate") { title = "This record was already received."; message = "No new review or publication is needed. The patient pathway is unchanged. Continue with the next record when available."; }
+      else if (state.demo.last_receipt?.outcome === "no_visible_change") { title = "Record received without a new proposal."; message = "No new review or publication was created. The patient pathway is unchanged. Continue with the next record when available."; }
+      else if (receivesSourceRecords()) { title = complete ? "Every record has arrived." : "Ready for the next record."; message = complete ? "No review is waiting. The patient page shows only what you published. Choose another demo or explicitly replay this one."
+        : "Receive one source record above. Review what it changes before publishing to the patient."; }
+    }
+    const empty = emptyState(title, message);
     content.append(empty);
     if (state.view?.version) {
       const current = node("p", "clinician-current-note", "The patient page is showing the latest published pathway.");
       if (state.view.as_of) current.append(node("span", "", ` Last published ${formatDate(state.view.as_of)}.`));
       content.append(current);
+      const wording = node("section", "review-wording-option");
+      wording.append(node("h2", "review-section-title", "Make existing patient wording clearer"),
+        node("p", "quiet-copy", "Automatically simplify the wording already in this pathway. Care facts and your saved edits stay in place. Review the proposed wording before the patient sees it."));
+      const prepare = node("button", "button button-secondary", "Prepare clearer wording");
+      prepare.type = "button"; prepare.disabled = state.busy;
+      prepare.addEventListener("click", () => submitPathwayJob(`/api/patients/${encodeURIComponent(state.patientId)}/wording-review`, {}, {wordingOnly:true, message:"Making existing patient wording easier to read."}));
+      wording.append(prepare); content.append(wording);
     }
     return;
   }
 
   const proposedView = proposal.view || proposal.pathway || proposal.proposed_view || proposal.proposed_pathway || state.review?.proposed || state.review?.proposed_view || state.review?.proposed_pathway;
   const currentView = state.review?.current || state.review?.current_view || state.review?.published_view || state.view;
-  const diff = reviewDiff(currentView, proposedView);
-  const reported = state.review?.changes || {};
+  const wordingOnly = Boolean(proposedView?.wording_review && proposedView.wording_review.id !== currentView?.wording_review?.id);
+  const diff = reviewDiff(currentView, proposedView, { wordingOnly });
+  const lastUpdate = proposedView?.last_update || {};
+  const publication = lastUpdate.patient_delta;
+  const reported = publication?.changes || state.review?.changes || {};
   const editedIds = new Set(list(state.review?.edits).map((edit) => edit.activity_id));
   const idsFor = (key) => new Set(list(reported[key]).map((item) => typeof item === "string" ? item : textValue(item.id || item.activity_id)));
-  if (Array.isArray(reported.added)) diff.added = diff.added.filter((activity) => idsFor("added").has(activity.id));
-  if (Array.isArray(reported.updated)) diff.updated = diff.updated.filter((activity) => idsFor("updated").has(activity.id) || editedIds.has(activity.id));
-  if (Array.isArray(reported.removed)) diff.removed = diff.removed.filter((activity) => idsFor("removed").has(activity.id));
-  const lastUpdate = proposedView?.last_update || {};
+  if (!wordingOnly && Array.isArray(reported.added)) diff.added = diff.added.filter((activity) => idsFor("added").has(activity.id));
+  if (!wordingOnly && Array.isArray(reported.updated)) diff.updated = diff.updated.filter((activity) => idsFor("updated").has(activity.id) || editedIds.has(activity.id));
+  if (!wordingOnly && Array.isArray(reported.removed)) diff.removed = diff.removed.filter((activity) => idsFor("removed").has(activity.id));
   const documentKeys = new Set([...
     list(lastUpdate.source_keys),
     ...list(lastUpdate.documents).map((document) => document.key),
     ...list(proposal.source_keys),
   ].filter(Boolean));
   const sources = list(state.review?.source_records).length ? list(state.review.source_records) : list(state.review?.sources).length ? list(state.review.sources) : state.sources.filter((source) => documentKeys.has(source.key));
+  const publicationKeys = new Set(list(state.review?.publication_source_keys || publication?.source_keys));
+  const knownSources = new Map([...state.sources, ...list(state.review?.publication_source_records), ...sources].map((source) => [source.key, source]));
+  const earlierSources = [...publicationKeys].filter((key) => !documentKeys.has(key)).map((key) => knownSources.get(key)).filter(Boolean);
+  // 变化证据包含被替代的旧记录；刚收到几份以同页的实际收件清单为准。
+  const recordCount = sources.length;
   const intro = node("section", "review-intro");
   const introCopy = node("div");
-  introCopy.append(node("p", "eyebrow", "Pathway update"), node("h2", "", `${lastUpdate.documents?.length || sources.length || 1} new ${sources.length === 1 ? "record" : "records"} to review`));
-  introCopy.append(node("p", "", "Check what changed. The patient will see it after you publish."));
-  intro.append(introCopy, node("span", "review-revision", `Received ${formatDate(lastUpdate.received_at || proposal.created_at)}`));
+  introCopy.append(node("p", "eyebrow", wordingOnly ? "Patient wording" : "Pathway update"), node("h2", "", wordingOnly ? "Clearer wording ready to review" : recordCount ? `${recordCount} ${recordCount === 1 ? "record received" : "records received"}` : "Previously received information ready for review"));
+  introCopy.append(node("p", "", wordingOnly ? "Only patient wording is being updated. No new clinical records, appointments or treatment changes were added. Check the before-and-after wording below before publishing." : "Check all proposed changes below. The patient will see them only after you publish."));
+  if (wordingOnly && (proposedView.wording_review.remaining_fact_count || proposedView.wording_review.failed_sources)) introCopy.append(node("p", "review-extra", "Some wording could not be safely simplified and has been retained. Check the flagged terms in the proposed patient view."));
+  if (!wordingOnly && [...publicationKeys].some((key) => !documentKeys.has(key))) introCopy.append(node("p", "", "This proposal also includes earlier records that have not been published. Publishing shares the full proposal, including those earlier changes."));
+  intro.append(introCopy, node("span", "review-revision", wordingOnly ? `Prepared ${formatDate(proposal.created_at)}` : `Received ${formatDate(lastUpdate.received_at || proposal.created_at)}`));
   content.append(intro);
 
   const body = node("div", "review-layout");
   const changes = node("div", "review-changes");
-  changes.append(node("h2", "review-section-title", "Proposed changes"));
-  [reviewGroup("Added to the pathway", "added", diff.added), reviewGroup("Changed", "updated", diff.updated), reviewGroup("Removed from the plan", "removed", diff.removed)]
+  changes.append(node("h2", "review-section-title", "What publishing will change for the patient"));
+  list(proposedView?.wording_edit_conflicts).forEach((conflict) => {
+    const saved = node("aside", "review-extra");
+    saved.append(node("strong", "", "Earlier clinician wording needs checking"), node("p", "", conflict.message));
+    Object.entries(conflict.saved_wording || {}).forEach(([field,value]) => saved.append(node("p", "", `${human(field)}: ${value}`)));
+    changes.append(saved);
+  });
+  [reviewGroup("Added to the pathway", "added", diff.added, { wordingOnly }), reviewGroup("Changed", "updated", diff.updated, { wordingOnly }), reviewGroup("Removed from the plan", "removed", diff.removed, { wordingOnly })]
     .filter(Boolean).forEach((section) => changes.append(section));
   if (!diff.added.length && !diff.updated.length && !diff.removed.length) {
     changes.append(node("p", "quiet-copy", "The proposed pathway has no visible differences from the confirmed pathway. Existing steps remain unchanged."));
@@ -1310,9 +1591,16 @@ function renderReview() {
   body.append(changes);
 
   const evidence = node("aside", "review-sources");
-  evidence.append(node("h2", "review-section-title", "New clinical records"));
-  if (!sources.length) evidence.append(node("p", "quiet-copy", "The record list for this update could not be matched. Open a changed step to see its linked evidence."));
+  evidence.append(node("h2", "review-section-title", wordingOnly ? "Original evidence is preserved" : sources.length === 1 ? "Record received this time" : "Records received this time"));
+  if (wordingOnly) evidence.append(node("p", "quiet-copy", "Open a changed step's evidence to compare the patient wording with the original record. No records were received during this wording review."));
+  else if (!sources.length) evidence.append(node("p", "quiet-copy", "The record list for this update could not be matched. Open a changed step to see its linked evidence."));
   else sources.forEach((source) => evidence.append(reviewSourceItem(source)));
+  if (!wordingOnly && earlierSources.length) {
+    const earlier = node("details", "review-unchanged");
+    earlier.append(node("summary", "", `${earlierSources.length} earlier ${earlierSources.length === 1 ? "record" : "records"} also included`));
+    earlierSources.forEach((source) => earlier.append(reviewSourceItem(source)));
+    evidence.append(earlier);
+  }
   body.append(evidence);
   content.append(body);
 
@@ -1362,6 +1650,7 @@ async function decideReview(decision, note = "") {
 }
 
 function showDrawer(title, eyebrow, trigger) {
+  if (typeof PatientUI !== "undefined") PatientUI.releaseDetails();
   elements["drawer-title"].textContent = title;
   elements["drawer-eyebrow"].textContent = eyebrow;
   elements["drawer-body"].replaceChildren();
@@ -1534,17 +1823,30 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
   if (!state.patientId) return;
   if (automatic && state.refreshingPatient === state.patientId) return;
   const refreshingId = state.patientId;
+  const refreshingCaseId = state.selectedCase?.id;
+  const withDemo = usesDemoState();
   state.refreshingPatient = refreshingId;
   const token = ++state.loadToken;
   const previousVersion = state.view?.version || state.lastPublishedVersion;
   const id = encodeURIComponent(state.patientId);
   elements["pathway-content"].setAttribute("aria-busy", "true");
+  updateControls();
   try {
     const sourceEndpoint = state.role === "patient" ? "published-sources" : "sources";
     const requests = [api(`/api/patients/${id}/pathway${state.role === "patient" ? "?audience=patient" : ""}`), api(`/api/patients/${id}/${sourceEndpoint}`)];
     if (state.role !== "patient") requests.push(api(`/api/patients/${id}/review`));
+    if (withDemo) requests.push(api(demoEndpoint()));
     const results = await Promise.allSettled(requests);
-    if (token !== state.loadToken) return;
+    if (token !== state.loadToken || refreshingId !== state.patientId || refreshingCaseId !== state.selectedCase?.id) return;
+    if (withDemo) {
+      if (results[3]?.status === "fulfilled") {
+        try { acceptDemoState(results[3].value, refreshingCaseId, refreshingId); }
+        catch (error) { state.demoReady = false; state.demoError = error; }
+      } else {
+        state.demoReady = false;
+        state.demoError = results[3]?.reason || new Error("Demo progress is unavailable.");
+      }
+    }
     if (results[0].status === "rejected") throw results[0].reason;
     state.view = results[0].value;
     if (state.selectedCase?._record_kind && state.view?.patient_name) {
@@ -1555,13 +1857,14 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     state.review = state.role !== "patient" && results[2]?.status === "fulfilled" ? results[2].value : null;
     state.reviewError = state.role !== "patient" && results[2]?.status === "rejected" ? results[2].reason : null;
     state.lastPublishedVersion = state.view?.version || state.lastPublishedVersion;
-    const renderSignature = JSON.stringify([state.view?.version, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, state.mode, state.patientId]);
+    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, state.mode, state.patientId, state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
     if (!automatic || state.renderSignature !== renderSignature) {
       renderPathway();
       state.renderSignature = renderSignature;
     } else {
       elements["pathway-content"].setAttribute("aria-busy", "false");
     }
+    if (document.body.dataset.presentation === "patient" && typeof PatientUI !== "undefined") PatientUI.refreshDetails();
     updateControls();
     if (automatic && state.lastPublishedVersion && previousVersion !== state.lastPublishedVersion) {
       if (state.role === "patient") elements["page-meta"].append(node("strong", "patient-new-information", " · New update"));
@@ -1574,12 +1877,16 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     return true;
   } catch (error) {
     if (token !== state.loadToken) return;
+    if (withDemo) { state.demoReady = false; state.demoError = error; }
     elements["pathway-content"].setAttribute("aria-busy", "false");
     if (!state.view) elements["pathway-content"].replaceChildren(emptyState("The record could not be opened.", "Use Refresh to reconnect to the care record."));
     notice(error.message, true);
     return false;
   } finally {
-    if (state.refreshingPatient === refreshingId) state.refreshingPatient = null;
+    if (token === state.loadToken && state.refreshingPatient === refreshingId && state.selectedCase?.id === refreshingCaseId) {
+      state.refreshingPatient = null;
+      updateControls();
+    }
   }
 }
 
@@ -1595,6 +1902,7 @@ function selectCase(id) {
   state.review = null;
   state.reviewError = null;
   state.lastPublishedVersion = null;
+  clearDemoState();
   renderCaseControls();
   applyRoleChrome();
   renderLoading();
@@ -1634,6 +1942,41 @@ function displayJob(job) {
 async function startJob(action) {
   if (state.busy || !state.selectedCase) return null;
   if (isImportedStory()) { openRecordImport(); return null; }
+  if (usesDemoState()) {
+    const demo = state.demo;
+    if (!state.demoReady || state.refreshingPatient) { notice("Refresh to confirm the current demo before continuing.", true); return null; }
+    const permission = action === "scenario" ? "start" : action;
+    if (!demo?.actions?.[permission] || reviewProposal() || state.view?.review_pending || state.reviewError) return null;
+    const selected = selectedScenario();
+    const caseId = state.selectedCase.id;
+    const patient = state.patientId;
+    const runId = demo.run_id;
+    const catalogSignature = confirmedScenarioCatalog(demo)?.signature;
+    if (!catalogSignature) { notice("Refresh to confirm the current demo options before continuing.", true); return null; }
+    let reset = false;
+    if (action === "scenario") {
+      if (!selected || (sameDemoChoice(selected) && demo.status !== "complete" && !demo.requires_restart)) return null;
+      const option = selected;
+      if (!option) return null;
+      reset = Boolean(option.requires_reset);
+      if (reset && !await askConfirmation({
+        title: demo.requires_restart && sameDemoChoice(selected) ? "Restart with individual records?" : sameDemoChoice(selected) ? "Replay this demo?" : "Switch to another demo?",
+        message: `Start “${human(selected.title || selected.id)}”? This clears this case's current demo, its published pathway and saved versions. You will receive one source record at a time from the beginning${selected.change_step ? `; the first change record arrives at record ${selected.change_step}, after ${scenarioPrefix(selected)} earlier source records` : ""}. This demo contains ${selected.total} source records.`,
+        confirmLabel: "Clear and start demo",
+      })) return null;
+    } else if (action === "import" && demo.import_requires_reset) {
+      reset = true;
+      if (!await askConfirmation({ title: "Import the complete baseline history?", message: "This clears this case's current demo and saved versions, then prepares the complete baseline history for review. It does not import the change selected below.", confirmLabel: "Clear and import history" })) return null;
+    }
+    if (caseId !== state.selectedCase?.id || patient !== state.patientId || runId !== state.demo?.run_id
+        || catalogSignature !== confirmedScenarioCatalog()?.signature
+        || (action === "scenario" && selectedScenario()?.id !== selected?.id)
+        || !state.demoReady || state.refreshingPatient || !state.demo?.actions?.[permission]
+        || reviewProposal() || state.view?.review_pending || state.reviewError) { notice("The current demo changed or its status is not confirmed. Refresh before continuing.", true); return null; }
+    const body = { patient_id: patient, run_id: runId, catalog_signature: catalogSignature, reset };
+    if (action === "scenario") body.scenario_id = selected.id;
+    return submitPathwayJob(`/api/cases/${encodeURIComponent(caseId)}/${action}`, body, { message: action === "import" ? "Reading the complete baseline history." : "Receiving one source record in this demo." });
+  }
   let explicitReset = false;
   if (action === "scenario" && state.view && activeActivities().length) {
     const selected = selectedScenario();
@@ -1670,17 +2013,34 @@ async function startJob(action) {
   });
 }
 
-async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway update.", importedName = null } = {}) {
+async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway update.", importedName = null, wordingOnly = false } = {}) {
   if (state.busy) return null;
+  const demoOperation = usesDemoState() && endpoint.startsWith("/api/cases/");
+  const demoCaseId = demoOperation ? state.selectedCase.id : null;
+  const demoPatientId = demoOperation ? state.patientId : null;
+  state.demoSubmitting = demoOperation;
   state.busy = true;
   notice("");
   updateControls();
   displayJob({ status: "queued", progress: { message } });
+  if (demoOperation && state.mode === "review" && !reviewProposal()) renderReview();
   announce("Preparing a pathway update. The patient view changes after confirmation.");
   try {
     const created = await api(endpoint, { method: "POST", body: JSON.stringify(body) });
     if (!created.job_id) throw new Error("The server did not return a processing job. Refresh the patient record before trying again.");
+    if (demoOperation && (demoCaseId !== state.selectedCase?.id || demoPatientId !== state.patientId)) {
+      throw new Error("The selected care story changed. Refresh its current demo before continuing.");
+    }
     state.job = created.job_id;
+    if (demoOperation) {
+      try {
+        const demo = await api(`/api/cases/${encodeURIComponent(demoCaseId)}/demo-state?patient_id=${encodeURIComponent(demoPatientId)}`);
+        if (demoCaseId !== state.selectedCase?.id || demoPatientId !== state.patientId) throw new Error("The selected care story changed. Refresh its current demo before continuing.");
+        acceptDemoState(demo, demoCaseId, demoPatientId);
+      } catch (error) { state.demoReady = false; state.demoError = error; }
+      updateControls();
+      if (state.mode === "review" && !reviewProposal()) renderReview();
+    }
     let job;
     do {
       await new Promise((resolve) => window.setTimeout(resolve, 850));
@@ -1693,6 +2053,10 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
     }
     const result = job.result || {};
     const resultPatientId = result.patient_id || result.pathway?.patient_id || created.patient_id;
+    if (demoOperation && (demoCaseId !== state.selectedCase?.id || demoPatientId !== state.patientId
+        || (resultPatientId && resultPatientId !== demoPatientId))) {
+      throw new Error("The selected care story changed. The completed update has not been attached to this story; refresh its current demo.");
+    }
     await refreshRecordCatalogs();
     if (importedName && resultPatientId) {
       if (state.patientId !== resultPatientId) {
@@ -1714,11 +2078,13 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
     if (resultPatientId) state.patientId = resultPatientId;
     rememberStorySelection();
     try { state.patients = list((await api("/api/patients")).patients); } catch { /* The current patient remains available if the index is temporarily unavailable. */ }
-    renderCaseControls();
     const refreshed = await refreshPatient({ quiet: true });
-    const message = reviewProposal()
+    renderCaseControls();
+    const message = wordingOnly ? result.message || "Patient wording has been checked."
+      : reviewProposal()
       ? "New information has arrived. A pathway update is ready for clinician review; the patient view has not changed."
-      : result.message || "The clinical record has been received. The proposed pathway is ready for review.";
+      : state.demo?.last_receipt?.outcome === "duplicate" ? "This record was already received. No new review or publication was needed. The patient pathway is unchanged."
+        : result.message || "The clinical record has been received.";
     if (refreshed) {
       const partial = state.view?.status === "partial";
       const outcome = partial ? "Some received records could not be read. Select Receive next update to retry; the available evidence is shown below." : message;
@@ -1733,9 +2099,11 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
     return null;
   } finally {
     state.busy = false;
+    state.demoSubmitting = false;
     state.job = null;
     elements["job-panel"].hidden = true;
     updateControls();
+    if (usesDemoState() && state.mode === "review" && !reviewProposal()) renderReview();
   }
 }
 
@@ -1754,6 +2122,7 @@ async function playSequence() {
     while (state.playing && hasNextDelivery()) {
       const result = await startJob("advance");
       if (!result) break;
+      if (reviewProposal() || state.view?.review_pending) break;
       if (state.playing && hasNextDelivery()) await new Promise((resolve) => window.setTimeout(resolve, 950));
     }
   } finally {
@@ -1765,11 +2134,16 @@ async function playSequence() {
 
 async function resetPatient() {
   if (state.busy || !state.patientId) return;
+  if (usesDemoState() && (!state.demoReady || !state.demo?.actions?.reset || state.refreshingPatient)) return;
+  const resetPatientId = state.patientId;
+  const resetRunId = state.demo?.run_id;
+  const resetCatalogSignature = confirmedScenarioCatalog()?.signature;
   if (!await askConfirmation({
     title: "Reset this case?",
     message: "This clears the current demo story and its saved versions so the care journey can begin again.",
     confirmLabel: "Reset this case",
   })) return;
+  if (resetPatientId !== state.patientId || (usesDemoState() && (resetRunId !== state.demo?.run_id || resetCatalogSignature !== confirmedScenarioCatalog()?.signature || !state.demoReady || state.refreshingPatient || !state.demo?.actions?.reset))) { notice("The current demo changed or its status is not confirmed. Refresh before resetting.", true); return; }
   state.playing = false;
   state.busy = true;
   const imported = isImportedStory();
@@ -1778,11 +2152,12 @@ async function resetPatient() {
     const endpoint = isRecordTrial() ? `/api/record-trials/${encodeURIComponent(state.selectedCase.id)}/reset`
       : isImportedStory() ? `/api/record-imports/${encodeURIComponent(state.patientId)}/reset`
       : `/api/patients/${encodeURIComponent(state.patientId)}/reset`;
-    await api(endpoint, { method: "POST", body: JSON.stringify({}) });
+    await api(endpoint, { method: "POST", body: JSON.stringify(usesDemoState() ? { run_id: resetRunId, catalog_signature: resetCatalogSignature } : {}) });
     state.view = null;
     state.sources = [];
     state.review = null;
     state.reviewError = null;
+    clearDemoState();
     if (imported) {
       state.selectedCase = null;
       state.patientId = null;
@@ -1852,10 +2227,11 @@ async function initialize() {
 }
 
 function startPatientPolling() {
-  if (state.role === "clinician") {
+  if (state.role === "clinician" || state.role === "legacy") {
     if (state.pollTimer) window.clearInterval(state.pollTimer);
     state.pollTimer = window.setInterval(() => {
       if (!state.busy && document.visibilityState !== "hidden" && typeof PatientUI !== "undefined") PatientUI.clinicianContacts();
+      if (!state.busy && document.visibilityState !== "hidden") pollDemoState();
     }, 4000);
     return;
   }
@@ -1873,8 +2249,8 @@ function startPatientPolling() {
         const knowledgeChanged = state.lastKnowledgeVersion !== knowledgeVersion;
         state.lastKnowledgeVersion = knowledgeVersion;
         if (typeof PatientUI !== "undefined") PatientUI.refreshExplanations(knowledgeVersion);
-        const signature = JSON.stringify([status.version, status.review_pending, status.update_status, status.presentation_version, knowledgeVersion]);
-        const current = JSON.stringify([state.view?.version, state.view?.review_pending, state.view?.update_status, state.view?.summary?.presentation_version, state.lastKnowledgeVersion]);
+        const signature = JSON.stringify([status.version, status.publication_id, status.review_pending, status.update_status, status.presentation_version, knowledgeVersion]);
+        const current = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.review_pending, state.view?.update_status, state.view?.summary?.presentation_version, state.lastKnowledgeVersion]);
         if (!state.view || signature !== current || knowledgeChanged) await refreshPatient({ quiet: true, automatic: true });
       } catch { /* Keep the confirmed care information visible during a temporary connection gap. */ }
       finally { state.pollInProgress = false; }
@@ -1883,9 +2259,35 @@ function startPatientPolling() {
   }, 3000);
 }
 
+async function pollDemoState() {
+  if (!usesDemoState() || !state.patientId || state.demoPollInProgress || state.refreshingPatient || state.busy) return;
+  state.demoPollInProgress = true;
+  const patient = state.patientId;
+  const caseId = state.selectedCase.id;
+  const loadToken = state.loadToken;
+  try {
+    const demo = await api(demoEndpoint());
+    if (patient !== state.patientId || caseId !== state.selectedCase?.id || loadToken !== state.loadToken || state.busy || state.refreshingPatient) return;
+    const changed = JSON.stringify([demo.run_id, demo.status, demo.progress, demo.review, demo.scenario_catalog]) !== JSON.stringify([state.demo?.run_id, state.demo?.status, state.demo?.progress, state.demo?.review, state.demo?.scenario_catalog]);
+    const wasUnconfirmed = !state.demoReady;
+    acceptDemoState(demo, caseId, patient);
+    if (demo.active_job) displayJob(demo.active_job);
+    else if (!state.job) elements["job-panel"].hidden = true;
+    if (changed || wasUnconfirmed) await refreshPatient({ quiet: true, automatic: true });
+    else updateControls();
+  } catch (error) {
+    if (patient === state.patientId && caseId === state.selectedCase?.id && loadToken === state.loadToken) {
+      state.demoReady = false;
+      state.demoError = error;
+      updateControls();
+    }
+  } finally { state.demoPollInProgress = false; }
+}
+
 elements["case-select"].addEventListener("change", (event) => selectCase(event.target.value));
 elements["patient-select"].addEventListener("change", (event) => {
   state.patientId = event.target.value;
+  clearDemoState();
   const matchingCase = careStories().find((item) => (item.patient_id || item.patientId) === state.patientId);
   if (matchingCase && matchingCase.id !== state.selectedCase?.id) {
     state.selectedCase = matchingCase;
@@ -1900,7 +2302,13 @@ elements["patient-select"].addEventListener("change", (event) => {
   notice("");
   refreshPatient({ quiet: true });
 });
-elements["scenario-select"].addEventListener("change", updateControls);
+elements["scenario-select"].addEventListener("change", () => {
+  if (usesDemoState()) {
+    state.demoChoices[state.selectedCase.id] = elements["scenario-select"].value;
+    state.demoChoiceError = null;
+  }
+  updateControls();
+});
 $("record-trial-select").addEventListener("change", renderRecordTrialChoice);
 $("record-trial-button").addEventListener("click", () => {
   if (!state.busy) selectCase($("record-trial-select").value);
@@ -1920,7 +2328,12 @@ elements["sources-button"].addEventListener("click", (event) => openSources(even
 elements["dismiss-notice"].addEventListener("click", () => notice(""));
 elements["close-drawer"].addEventListener("click", () => elements["detail-dialog"].close());
 elements["detail-dialog"].addEventListener("click", (event) => { if (event.target === elements["detail-dialog"] && event.clientX < elements["detail-dialog"].getBoundingClientRect().left) elements["detail-dialog"].close(); });
-elements["detail-dialog"].addEventListener("close", () => { document.body.style.overflow = ""; state.returnFocus?.focus(); });
+elements["detail-dialog"].addEventListener("close", () => {
+  if (typeof PatientUI !== "undefined") PatientUI.closeDetails();
+  document.body.style.overflow = "";
+  if (state.returnFocus?.isConnected) state.returnFocus.focus();
+  else elements["page-title"].focus({preventScroll:true});
+});
 elements["confirmation-cancel"].addEventListener("click", () => elements["confirmation-dialog"].close("cancel"));
 elements["confirmation-confirm"].addEventListener("click", () => elements["confirmation-dialog"].close("confirm"));
 initialize();

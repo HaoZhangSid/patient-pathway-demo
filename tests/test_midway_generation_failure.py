@@ -1,0 +1,151 @@
+"""核对逐来源中途失败的发布边界；不替代患者网页验收。"""
+from __future__ import annotations
+
+from copy import deepcopy
+import unittest
+
+import test_demo_run_api as demo_api
+from test_generator_runtime import FakeExtractor
+
+from pathway_generator.extraction import structured_extraction
+from pathway_generator.models import Extraction, Fact
+
+
+class _QueueExtractor(FakeExtractor):
+    """沿用离线失败控制，并保留来源中明确的预约字段。"""
+
+    async def extract(self, source, patient_id=None):
+        _, usage = await super().extract(source, patient_id)
+        structured = structured_extraction(source)
+        if structured:
+            return structured, usage
+        # 普通文书只保留其原文；本检查不模拟诊断或声称离线文字等同真实提取。
+        content = source.sourcePayload["content"]
+        title = source.sourcePayload.get("title", source.identity.recordId)
+        return Extraction(document_kind="Care note", title=title, facts=[Fact(
+            fact_type="context", activity_type="background", activity_name=title,
+            care_track="general", phase="other", status="reported", text=content,
+            evidence_quotes=[content],
+        )]), usage
+
+
+def _facts(view):
+    return {
+        fact["fact_id"]: fact
+        for track in view.get("tracks", [])
+        for activity in track.get("activities", [])
+        for fact in activity.get("facts", [])
+    }
+
+
+class MidwayGenerationFailureTests(unittest.TestCase):
+    def setUp(self):
+        # 只借用临时环境和正常接口 helper，不继承并重复运行其整套检查。
+        self.demo = demo_api.DemoRunApiTests()
+        self.demo.setUp()
+        self.addCleanup(self.demo.tearDown)
+        self.demo.close_client()
+        self.demo.open_client(_QueueExtractor())
+
+    def test_third_source_failure_preserves_published_care_and_recovers_only_that_source(self):
+        demo = self.demo
+        case = demo.cases["influenza"]
+        queue = case.source_deliveries(case.baseline)
+        first_two = {item["recordKeys"][0] for item in queue[:2]}
+        third_key = queue[2]["recordKeys"][0]
+        fourth_key = queue[3]["recordKeys"][0]
+
+        demo.start("influenza-sequential")
+        demo.decide()
+        demo.advance()
+        demo.decide()
+        before = deepcopy(demo.published())
+        before_saved = deepcopy(demo.service.store.published_view(case.patient_id))
+        before_facts = deepcopy(_facts(before))
+        run_id = demo.state()["run_id"]
+        self.assertEqual(demo.source_keys(), first_two)
+        self.assertEqual({fact["source_key"] for fact in before_facts.values()}, first_two)
+        self.assertTrue(any(fact.get("scheduled_start") for fact in before_facts.values()),
+                        "失败前必须已有真实预约字段，不能只比较空页面")
+
+        def patient_keeps_published_care():
+            visible = demo.published()
+            for field in ("version", "as_of", "tracks", "next_actions", "patient_summary", "source_state"):
+                self.assertEqual(visible.get(field), before.get(field), field)
+            self.assertEqual(demo.service.store.published_view(case.patient_id), before_saved)
+            response = demo.client.get(f"/api/patients/{case.patient_id}/published-sources")
+            self.assertEqual(response.status_code, 200, response.text)
+            self.assertEqual({source["key"] for source in response.json()["sources"]}, first_two)
+
+        demo.extractor.fail.add(third_key)
+        demo.await_job(demo.client.post("/api/cases/influenza/advance", json={"run_id": run_id}), expected="failed")
+        pending = demo.state()
+        self.assertEqual(pending["status"], "failed")
+        self.assertEqual(pending["run_id"], run_id)
+        self.assertEqual(pending["progress"]["received"], 2)
+        self.assertEqual(pending["progress"]["inflight_step"], 3)
+        review = demo.client.get(f"/api/patients/{case.patient_id}/review").json()
+        self.assertEqual(review["status"], "none")
+        self.assertIsNone(demo.service.store.pending_proposal(case.patient_id), "第3份失败不能生成空的待审更新")
+        attempt = demo.service.store.processing_attempt(case.patient_id, pending["last_receipt"]["attempt_id"])
+        self.assertEqual({row["source_ref"]["source_key"] for row in attempt["read_results"]
+                          if row["outcome"] == "failed"}, {third_key})
+        patient_keeps_published_care()
+
+        demo.await_job(demo.client.post("/api/cases/influenza/advance", json={"run_id": run_id}), expected="failed")
+        self.assertNotEqual(demo.state()["last_receipt"]["attempt_id"], pending["last_receipt"]["attempt_id"])
+        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertNotIn(fourth_key, demo.extractor.calls)
+        self.assertEqual(demo.state()["progress"], pending["progress"], "刷新不能推进位置")
+        patient_keeps_published_care()
+
+        failed = demo.state()
+        self.assertEqual(failed["status"], "failed")
+        self.assertEqual(failed["progress"]["inflight_step"], 3)
+        self.assertEqual(failed["progress"]["received"], 2)
+        patient_keeps_published_care()
+        demo.close_client()
+        demo.open_client(_QueueExtractor())
+        recovered = demo.state()
+        self.assertEqual(recovered["run_id"], run_id)
+        self.assertEqual(recovered["status"], "failed")
+        self.assertEqual(recovered["progress"], failed["progress"])
+        self.assertEqual(demo.extractor.calls, [], "恢复状态不能自行重新提取或接收后面的来源")
+        patient_keeps_published_care()
+
+        demo.advance(run_id=run_id)
+        retried = demo.state()
+        self.assertEqual(retried["status"], "awaiting_review")
+        self.assertEqual(retried["run_id"], run_id)
+        self.assertEqual(retried["progress"]["received"], 3)
+        self.assertIsNone(retried["progress"]["inflight_step"])
+        self.assertEqual(retried["last_receipt"]["record_keys"], [third_key])
+        review = demo.client.get(f"/api/patients/{case.patient_id}/review").json()
+        self.assertEqual(review["proposed"]["last_update"]["delivery_id"], queue[2]["deliveryId"])
+        self.assertEqual(review["publication_source_keys"], [third_key])
+        self.assertFalse(any(issue["code"] == "extraction_failed" for issue in review["proposed"]["issues"]))
+        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertNotIn(fourth_key, demo.extractor.calls)
+        patient_keeps_published_care()
+
+        demo.decide()
+        after = demo.published()
+        after_facts = _facts(after)
+        self.assertEqual({fact["source_key"] for fact in after_facts.values()}, first_two | {third_key})
+        self.assertTrue(set(before_facts).issubset(after_facts))
+        for fact_id, original in before_facts.items():
+            self.assertEqual(after_facts[fact_id], original, "第3份成功不能改写前两份来源事实")
+        self.assertEqual(set(after["source_state"]["received_keys"]), first_two | {third_key})
+        self.assertEqual(after["last_update"]["patient_delta"]["source_keys"], [third_key])
+        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertNotIn(fourth_key, demo.extractor.calls)
+        self.assertNotIn(fourth_key, {fact["source_key"] for fact in after_facts.values()})
+        finished = demo.state()
+        self.assertEqual(finished["run_id"], run_id)
+        self.assertEqual(finished["status"], "ready")
+        self.assertEqual(finished["progress"]["received"], 3)
+        self.assertIsNone(finished["progress"]["inflight_step"])
+
+
+if __name__ == "__main__":
+    unittest.main()

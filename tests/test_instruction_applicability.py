@@ -593,7 +593,7 @@ class InstructionApplicabilityTests(unittest.TestCase):
         self.assertEqual(ongoing["status"], "active")
         self.assertEqual(conditional["status"], "conditional")
 
-    def test_old_ongoing_and_time_window_plans_do_not_reopen_their_closed_care_track(self):
+    def test_explicit_current_plans_are_not_retired_by_their_display_track(self):
         plan = "Continue your acute-care exercises each day until 2026-05-25."
         closure = "The acute observation episode episode-1 is resolved."
         plan_source = source("acute-plan", plan)
@@ -608,16 +608,16 @@ class InstructionApplicabilityTests(unittest.TestCase):
                     instruction_scope=metadata)
                 view = project([old, ended], [plan_source, end_source])
                 self.assertEqual(next(track for track in view["tracks"]
-                                      if track["id"] == "unfamiliar-care")["status"], "completed")
-                self.assertEqual(view["next_actions"], [])
-                self.assertFalse(any("old-plan" in item.get("fact_ids", [])
-                                     for item in view["patient_summary"]["home"]["actions"]))
+                                      if track["id"] == "unfamiliar-care")["status"], "active")
+                self.assertEqual({item["fact_id"] for item in view["next_actions"]}, {"old-plan"})
+                self.assertTrue(any("old-plan" in item.get("fact_ids", [])
+                                    for item in view["patient_summary"]["sections"]["ongoing"]))
                 recorded = next(fact for fact in by_fact(view, "old-plan")["facts"]
                                 if fact["fact_id"] == "old-plan")
                 self.assertEqual(recorded["instruction_scope"], old["instruction_scope"])
                 self.assertEqual(recorded["status"], "active")
 
-    def test_old_scoped_plan_stays_closed_when_its_track_has_a_new_independent_episode(self):
+    def test_two_source_scoped_plans_do_not_borrow_a_display_track_closure(self):
         plan = "Continue the previous acute-care exercises each day until 2026-05-25."
         closure = "The acute observation episode episode-1 is resolved."
         newer = "Continue the newly recorded home plan for episode-2."
@@ -641,9 +641,9 @@ class InstructionApplicabilityTests(unittest.TestCase):
                 view = project([old, ended, new], [plan_source, end_source, new_source])
                 self.assertEqual(next(track for track in view["tracks"]
                                       if track["id"] == "unfamiliar-care")["status"], "active")
-                self.assertEqual({item["fact_id"] for item in view["next_actions"]}, {"new-plan"})
-                self.assertFalse(any("old-plan" in item.get("fact_ids", [])
-                                     for item in view["patient_summary"]["home"]["actions"]))
+                self.assertEqual({item["fact_id"] for item in view["next_actions"]}, {"old-plan", "new-plan"})
+                self.assertTrue(any("old-plan" in item.get("fact_ids", [])
+                                    for item in view["patient_summary"]["sections"]["ongoing"]))
                 self.assertEqual(next(fact for fact in by_fact(view, "old-plan")["facts"]
                                       if fact["fact_id"] == "old-plan")["status"], "active")
 

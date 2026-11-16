@@ -16,13 +16,16 @@ import re
 from typing import Any
 
 from .models import BoundFact, SourceEnvelope
+from .arrangement_resolution import confirmed_contact_completion, is_actual_contact
 from .report_association import retained_report_versions
 from .knowledge_matching import match_legacy_knowledge
 from .instruction_applicability import annotate_applicability, fact_is_current_patient_task, fact_is_conditional_patient_task
-from .temporal_instructions import temporal_fact_lines
+from .episode_state import annotate_episode_state, explicit_closure_fact, track_state
+from .temporal_instructions import temporal_fact_lines, unique_instant, local_day, FINNISH, MONTHS
 
 
-PROJECTION_VERSION = "2.1.5"
+PROJECTION_VERSION = "2.1.15"
+SOURCE_DOCUMENT_METADATA_VERSION = "source-document-metadata-4"
 
 _TRACK_TITLES = {
     "general": "Recorded care",
@@ -187,10 +190,292 @@ def _issue(code: str, message: str, keys: list[str], **extra) -> dict:
     return {"code": code, "message": message, "source_keys": sorted(set(keys)), **extra}
 
 
+def _actual_contact(fact: BoundFact) -> bool:
+    return is_actual_contact(fact.model_dump())
+
+
+def _verified_source(fact: BoundFact, source_map: dict[str, SourceEnvelope]):
+    source = source_map.get(fact.source_key)
+    if (not source or source.identity.token() != fact.source_identity
+            or source.revisionId != fact.source_revision or source.operation == "retract"
+            or fact.is_historical or fact.is_negated):
+        return None
+    return source
+
+
+def _source_text(source: SourceEnvelope) -> str:
+    return "\n".join(str(source.sourcePayload.get(key) or "") for key in ("content", "preparation", "originQuote"))
+
+
+def _appointment_signature(fact: BoundFact, extra="") -> tuple[set, set, set]:
+    # 作者不等于预约执行人；只读这条预约自身的名称和正文。
+    text = " ".join((fact.activity_name, fact.text, str(extra))).casefold()
+    roles = set()
+    for role, pattern in (("nurse", r"\bnurses?\b"), ("doctor", r"\bdoctor\b|\bphysician\b|general practitioner"),
+                          ("therapist", r"\btherapist\b|\bphysiotherapist\b")):
+        if re.search(pattern, text):
+            roles.add(role)
+    modes = set()
+    for mode, pattern in (("phone", r"\bcall\b|\btelephone\b|\bphone\b"),
+                          ("video", r"\bvideo\b"), ("in-person", r"\bin.person\b|\battend\b|\bat reception\b")):
+        if re.search(pattern, text):
+            modes.add(mode)
+    name = re.sub(r"follow[ -]?up", "followup", fact.activity_name.casefold())
+    generic = {"nurse", "doctor", "physician", "general", "practitioner", "therapist", "physiotherapist",
+               "telephone", "phone", "call", "contact", "appointment", "booking", "booked", "planned",
+               "the", "a", "an", "with", "for", "of", "your", "patient"}
+    purpose = set(re.findall(r"[a-z]+", name)) - generic
+    return roles, purpose, modes
+
+
+def _quote_binds_fact(fact: BoundFact, quote: str, source: SourceEnvelope) -> bool:
+    if not quote or quote not in _source_text(source):
+        return False
+    if not any(value and (quote in value or value in quote) for value in [fact.text, *fact.evidence_quotes]):
+        return False
+    # 整份共享引文不能给另一日期或另一对象的事实借用此关系。
+    own = set(re.findall(r"[a-z0-9]+", fact.text.casefold()))
+    stated = set(re.findall(r"[a-z0-9]+", quote.casefold()))
+    noise = {"the", "a", "an", "is", "are", "was", "were", "for", "on", "at", "to", "of", "your", "you",
+             "has", "have", "been", "will", "be", "it", "that", "between", "from", "and", "in"}
+    return bool(own - noise) and (own - noise).issubset(stated) and _quote_schedule_agrees(fact, quote)
+
+
+def _quote_schedule_agrees(fact: BoundFact, quote: str) -> bool:
+    """原句明写的日期、时钟不能与模型结构字段冲突；缺少的精度不补造。"""
+    start, end = unique_instant(fact.scheduled_start), unique_instant(fact.scheduled_end)
+    if not start:
+        return False
+    local = [stamp.astimezone(FINNISH) for stamp in (start, end) if stamp]
+    clocks = {f"{int(hour):02d}:{minute}" for hour, minute in re.findall(r"\b(\d{1,2}):(\d{2})\b", quote)}
+    if clocks and not {stamp.strftime("%H:%M") for stamp in local}.issubset(clocks):
+        return False
+    dates = set(re.findall(r"\b\d{4}-\d{2}-\d{2}\b", quote))
+    pattern = r"\b(\d{1,2})\s+(" + "|".join(MONTHS) + r")(?:\s+(\d{4}))?\b"
+    for day, month, year in re.findall(pattern, quote, re.I):
+        dates.add(f"{year or local[0].year}-{MONTHS[month.casefold()]:02d}-{int(day):02d}")
+    return not dates or {stamp.date().isoformat() for stamp in local}.issubset(dates)
+
+
+def _appointment_recap_evidence(fact, source, facts):
+    if re.search(r"\b(?:separate|additional|another|new)\b", fact.text, re.I):
+        return False
+    recap = re.compile(r"\b(?:unchanged|remains?|confirm(?:s|ed)?|existing|already)\b", re.I)
+    roles, purpose, _mode = _appointment_signature(fact)
+    for quote in fact.evidence_quotes:
+        if not quote or quote not in _source_text(source):
+            continue
+        # 复述词和预约对象必须在同一句；不能从共享全文的休息／补水句借词。
+        for sentence in re.split(r"(?<=[.!?])\s+|\n", quote):
+            tokens = set(re.findall(r"[a-z]+", re.sub(r"follow[ -]?up", "followup", sentence.casefold())))
+            actors, _aim, _method = _appointment_signature(fact.model_copy(update={"activity_name": "", "text": sentence}))
+            scheduling = re.search(r"\b(?:arrangements?|appointments?|bookings?|booked|scheduled|arranged)\b", sentence, re.I)
+            if (not recap.search(sentence) or not scheduling or not roles or actors != roles or not purpose.issubset(tokens)
+                    or not _quote_schedule_agrees(fact, sentence)):
+                continue
+            same_source = [row for row in facts if row.source_key == fact.source_key and row.fact_type == "appointment"]
+            if len(same_source) == 1:
+                return True
+            matching = [row for row in same_source if _quote_binds_fact(row, sentence, source)]
+            if len(matching) == 1 and matching[0].fact_id == fact.fact_id:
+                return True
+    return False
+
+
+def _corroboration_scope(fact, target, link, facts, source_map, groups) -> bool:
+    """文档关系须限制到准确对象；提供了范围就逐项执行。"""
+    owner = _verified_source(fact, source_map)
+    destination = _verified_source(target, source_map)
+    if not owner or not destination:
+        return False
+    if link.get("revisionId") and link["revisionId"] != target.source_revision:
+        return False
+    for field, value in zip(("targetSystemId", "targetSourcePatientId", "targetRecordId"), target.source_identity):
+        if link.get(field) and link[field] != value:
+            return False
+    scoped = any(name in link for name in ("ownQuote", "targetText"))
+    if scoped:
+        if not link.get("revisionId") or fact.fact_type != "appointment" or target.fact_type != "appointment":
+            return False
+        for row, document, quote in ((fact, owner, link.get("ownQuote", "")),
+                                      (target, destination, link.get("targetText", ""))):
+            matching = [candidate for candidate in facts if candidate.source_key == row.source_key
+                        and candidate.fact_type == "appointment" and _quote_binds_fact(candidate, quote, document)]
+            if len(matching) != 1 or matching[0].fact_id != row.fact_id:
+                return False
+        return True
+    if fact.fact_type == target.fact_type == "appointment":
+        # 旧无分句关系只在两端各有唯一预约时沿用。多个预约不能借整份文档链接相连。
+        for key in (fact.source_key, target.source_key):
+            roots = {groups.root(i) for i, row in enumerate(facts)
+                     if row.source_key == key and row.fact_type == "appointment"}
+            if len(roots) != 1:
+                return False
+    return True
+
+
+def _formal_appointment_identity(fact, source_map):
+    source = _verified_source(fact, source_map)
+    payload = source.sourcePayload if source else {}
+    return (fact.fact_type == "appointment" and _family(fact) == "contact"
+            and payload.get("recordType") == "HospitalArrangement"
+            and bool(fact.explicit_id) and payload.get("arrangementId") == fact.explicit_id
+            and all(unique_instant(payload.get(name)) == unique_instant(getattr(fact, field))
+                    for name, field in (("scheduledStart", "scheduled_start"), ("scheduledEnd", "scheduled_end"))))
+
+
+def _formal_appointment_anchor(fact, source_map):
+    return (_formal_appointment_identity(fact, source_map)
+            and bool(unique_instant(fact.scheduled_start)) and bool(unique_instant(fact.scheduled_end))
+            and unique_instant(fact.scheduled_end) > unique_instant(fact.scheduled_start))
+
+
+def _historical_appointment_versions(evidence, as_of, version):
+    """只接调用方从准确已发布事实裁剪的证据；不读previous卡片或收到的原文。"""
+    versions, conflicts = {}, set()
+    for snapshot in evidence:
+        prior = snapshot.get("view") or {}
+        revision = snapshot.get("revision", prior.get("version"))
+        if (not isinstance(revision, int) or revision >= version
+                or _timestamp(prior.get("as_of")) > _timestamp(as_of)):
+            continue
+        source_rows = {row.get("key"): row for row in snapshot.get("appointment_sources", [])}
+        for track in prior.get("tracks", []):
+            for activity in track.get("activities", []):
+                for raw in activity.get("facts", []):
+                    if raw.get("fact_type") != "appointment":
+                        continue
+                    try:
+                        fact = BoundFact.model_validate(raw)
+                        row = source_rows[fact.source_key]
+                        source = SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                        if (not _formal_appointment_identity(fact, {source.key: source})
+                                or any(_timestamp(value) > _timestamp(as_of) for value in
+                                       (source.authoredAt, row.get("received_at"), source.revisionEffectiveAt, fact.received_at))):
+                            continue
+                    except (KeyError, TypeError, ValueError):
+                        continue
+                    token = (fact.source_identity, fact.source_revision, fact.fact_id)
+                    item = (fact, source)
+                    if token in versions and versions[token] != item:
+                        conflicts.add(token)
+                    versions[token] = item
+    return [value for token, value in versions.items() if token not in conflicts]
+
+
+def _recorded_appointment_anchors(facts, source_map, groups, *, historical_versions=(), lineage=()):
+    anchors = {}
+    for i, fact in enumerate(facts):
+        if not _formal_appointment_identity(fact, source_map):
+            continue
+        source = source_map[fact.source_key]
+        # 当前根身份不依赖仍有完整旧时段；更正可能只给新的准确开始时刻。
+        versions = [(fact, source)]
+        aliases = _structural_alias_keys(source, lineage) if lineage else {source.key}
+        for old, old_source in historical_versions:
+            if (old.source_key in aliases and old.source_identity == fact.source_identity
+                    and old.source_revision != fact.source_revision and old.explicit_id == fact.explicit_id):
+                versions.append((old, old_source))
+        anchors.setdefault(groups.root(i), []).append((i, versions))
+    return anchors
+
+
+def _bind_recorded_appointment_notifications(facts, source_map, groups, *, historical_versions=(), lineage=()):
+    """围绕可核验的正式预约识别复述；新增佐证不改变既有身份。"""
+    anchors = _recorded_appointment_anchors(facts, source_map, groups,
+        historical_versions=historical_versions, lineage=lineage)
+    protected = set()
+    matches = []
+    for i, fact in enumerate(facts):
+        source = _verified_source(fact, source_map)
+        if (not source or fact.fact_type != "appointment" or _family(fact) != "contact"
+                or fact.explicit_id or not fact.episode_id):
+            continue
+        relevant = {root: rows for root, rows in anchors.items()
+                    if any(facts[j].source_identity[:2] == fact.source_identity[:2] for j, _versions in rows)
+                    and groups.episodes[root] == {fact.episode_id}}
+        if not relevant:
+            continue
+        # 有真实正式预约时，不能退回只看同刻同名的弱归并。
+        protected.add(i)
+        scoped_links = [link for link in _links(fact, source_map)
+                        if link.get("relation") == "corroborates-same-arrangement"
+                        and any(name in link for name in ("ownQuote", "targetText", "revisionId",
+                                                          "targetSystemId", "targetSourcePatientId", "targetRecordId"))]
+        if scoped_links and not any(
+                _link_target(link) == target.source_key
+                and groups.root(j) in relevant
+                and _corroboration_scope(fact, target, link, facts, source_map, groups)
+                for link in scoped_links for j, target in enumerate(facts)
+                if target.fact_type == "appointment"):
+            continue
+        if fact.status not in _PENDING | {"completed", "performed", "final"}:
+            continue
+        if not _appointment_recap_evidence(fact, source, facts):
+            continue
+        roles, purpose, modes = _appointment_signature(fact)
+        if not roles or not purpose:
+            continue
+        start, end = unique_instant(fact.scheduled_start), unique_instant(fact.scheduled_end)
+        if not start or not end or end <= start:
+            continue
+        candidates = []
+        for root, rows in relevant.items():
+            for j, versions in rows:
+                for anchor, anchor_source in versions:
+                    if (not _formal_appointment_anchor(anchor, {anchor_source.key: anchor_source})
+                            or anchor.organization_id != fact.organization_id
+                            or anchor_source.unitId and source.unitId and anchor_source.unitId != source.unitId):
+                        continue
+                    if start != unique_instant(anchor.scheduled_start) or end != unique_instant(anchor.scheduled_end):
+                        continue
+                    # 只认通知当时已经存在的版本；更正后的通知不能凭旧钟点
+                    # 重新建立身份，后来另一个预约也不能借这个旧窗口。
+                    if (_timestamp(anchor.authored_at) > _timestamp(fact.authored_at)
+                            or _timestamp(anchor.received_at) > _timestamp(fact.received_at)):
+                        continue
+                    if any(other.source_revision != anchor.source_revision
+                           and anchor_source.key in _structural_alias_keys(other_source, lineage)
+                           and _timestamp(other_source.revisionEffectiveAt or other.authored_at) <= _timestamp(fact.authored_at)
+                           for other, other_source in versions):
+                        continue
+                    anchor_episode = anchor.episode_id or anchor_source.sourcePayload.get("conditionEpisodeId") or anchor_source.sourcePayload.get("episodeId")
+                    if anchor_episode and anchor_episode != fact.episode_id:
+                        continue
+                    actor, aim, method = _appointment_signature(anchor, anchor_source.sourcePayload.get("location", ""))
+                    if roles != actor or purpose != aim or modes and method and modes != method:
+                        continue
+                    if anchor.status in {"cancelled", "stopped"} and _sort_fact(fact) > _sort_fact(anchor):
+                        continue
+                    candidates.append((root, j))
+        if len({root for root, _j in candidates}) == 1:
+            matches.append((i, candidates[0][1]))
+    # 先确认每个预约的身份，再允许完成证据在同一身份内共享。
+    for i, j in matches:
+        groups.confirm_appointment_identity(i, j)
+    for i, j in matches:
+        groups.join(i, j)
+    return protected
+
+
 class _Groups:
-    def __init__(self, size: int, facts: list[BoundFact] | None = None):
+    def __init__(self, size: int, facts: list[BoundFact] | None = None,
+                 contact_completion_pairs: set[tuple[int, int]] | None = None):
         self.parent = list(range(size))
+        self.facts = facts or []
         self.episodes = [{fact.episode_id} if fact.episode_id else set() for fact in facts] if facts is not None else [set() for _ in range(size)]
+        self.contact_completion_pairs = contact_completion_pairs
+        # Appointment identity is separate from the other facts in a document.
+        # A shared preparation paragraph may be related to two appointments,
+        # but it must never make those appointments one activity.
+        self.appointment_identity_members = [{i} if fact.fact_type == "appointment" else set()
+                                             for i, fact in enumerate(facts or [])]
+        self.appointment_members = [{i} if fact.fact_type == "appointment" else set()
+                                    for i, fact in enumerate(facts or [])]
+        self.contact_bookings = [{i} if fact.fact_type == "appointment" and _family(fact) == "contact" else set()
+                                 for i, fact in enumerate(facts or [])]
+        self.actual_contacts = [{i} if _actual_contact(fact) else set()
+                                for i, fact in enumerate(facts or [])]
 
     def root(self, i: int) -> int:
         while self.parent[i] != i:
@@ -198,18 +483,91 @@ class _Groups:
             i = self.parent[i]
         return i
 
+    def confirm_appointment_identity(self, i: int, j: int) -> bool:
+        """确认同一预约的不同记录可以共享身份；弱匹配不能。"""
+        a, b = self.root(i), self.root(j)
+        if self.episodes[a] and self.episodes[b] and self.episodes[a] != self.episodes[b]:
+            return False
+        left_appointments = self.appointment_members[a] or ({i} if self.facts[i].fact_type == "appointment" else set())
+        right_appointments = self.appointment_members[b] or ({j} if self.facts[j].fact_type == "appointment" else set())
+        left = set().union(*(self.appointment_identity_members[index] for index in left_appointments)) if left_appointments else set()
+        right = set().union(*(self.appointment_identity_members[index] for index in right_appointments)) if right_appointments else set()
+        left_ids = {self.facts[index].explicit_id for index in left if self.facts[index].explicit_id}
+        right_ids = {self.facts[index].explicit_id for index in right if self.facts[index].explicit_id}
+        # Two different explicit appointment IDs are a hard identity boundary.
+        # A singleton with no ID is only an unconfirmed identity, not evidence
+        # that a strong same-appointment link is invalid.
+        if left_ids and right_ids and left_ids.isdisjoint(right_ids):
+            return False
+        members = left | right
+        for index in members:
+            self.appointment_identity_members[index] = members
+        return True
+
     def join(self, i: int, j: int) -> None:
         a, b = sorted((self.root(i), self.root(j)))
         # An unidentified linking fact cannot bridge two explicitly different
         # episodes, even when an order ID or a reused action name looks alike.
         if self.episodes[a] and self.episodes[b] and self.episodes[a] != self.episodes[b]:
             return
+        if self.appointment_members[a] and self.appointment_members[b]:
+            # A preparation or generic source link can join a fact to an
+            # appointment, but cannot bridge two appointments whose identity
+            # has not been explicitly established.
+            if any(left not in self.appointment_identity_members[right]
+                   for left in self.appointment_members[a]
+                   for right in self.appointment_members[b]):
+                return
+        # 所有归并入口共用这一证据门槛。准备说明或其它中间事项也不能
+        # 把未经确认的预约和实际电话间接连在一起。
+        if self.contact_completion_pairs is not None and any(
+            not any((actual, alias) in self.contact_completion_pairs
+                    for alias in self.appointment_identity_members[booking])
+            for actuals, bookings in ((self.actual_contacts[a], self.contact_bookings[b]),
+                                      (self.actual_contacts[b], self.contact_bookings[a]))
+            for actual in actuals for booking in bookings
+        ):
+            return
         self.parent[b] = a
         self.episodes[a] |= self.episodes[b]
+        self.appointment_members[a] |= self.appointment_members[b]
+        if self.contact_completion_pairs is not None:
+            self.contact_bookings[a] |= self.contact_bookings[b]
+            self.actual_contacts[a] |= self.actual_contacts[b]
 
 
-def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], issues: list[dict]) -> list[list[BoundFact]]:
-    groups = _Groups(len(facts), facts)
+def _structural_alias_keys(source: SourceEnvelope, lineage) -> set[str]:
+    """当前版本只沿准确前驱取得旧键；失败后继不能反向借用旧发布事实。"""
+    keys = {source.key}
+    versions = {}
+    for item in lineage:
+        ref = item["source_ref"]
+        if tuple(ref["source_identity"]) == source.identity.token():
+            versions.setdefault(ref["source_revision"], []).append(item)
+    revision, visited = source.predecessorRevisionId, set()
+    while revision and revision not in visited:
+        visited.add(revision)
+        matches = versions.get(revision, [])
+        if len(matches) != 1:
+            break
+        keys.add(matches[0]["source_ref"]["source_key"])
+        revision = matches[0].get("predecessor_revision")
+    return keys
+
+
+def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], issues: list[dict], *,
+                 lineage=(), alias_sources=(), historical_versions=()) -> list[list[BoundFact]]:
+    documents = source_document_metadata(list(source_map.values()), set(source_map), lineage=lineage, alias_sources=alias_sources)
+    contact_facts = [fact.model_dump() for fact in facts if _family(fact) == "contact"]
+    contact_completion_pairs = {
+        (i, j) for i, actual in enumerate(facts)
+        if _actual_contact(actual)
+        for j, booking in enumerate(facts) if booking.fact_type == "appointment" and _family(booking) == "contact"
+        if _same_explicit(actual, booking)
+        or confirmed_contact_completion(actual.model_dump(), booking.model_dump(), documents, contact_facts)
+    }
+    groups = _Groups(len(facts), facts, contact_completion_pairs)
+    formal_patients = {fact.source_identity[:2] for fact in facts if _formal_appointment_identity(fact, source_map)}
     by_key: dict[str, list[int]] = {}
     # Current revisions may be referenced by an older key. SourceEnvelope entries
     # for that record provide aliases without making the old revision current.
@@ -217,7 +575,9 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
     for source in source_map.values():
         identity_keys.setdefault(source.identity.token(), set()).add(source.key)
     for i, fact in enumerate(facts):
-        for key in identity_keys.get(fact.source_identity, {fact.source_key}):
+        aliases = (_structural_alias_keys(source_map[fact.source_key], lineage)
+                   if lineage and fact.source_key in source_map else identity_keys.get(fact.source_identity, {fact.source_key}))
+        for key in aliases:
             by_key.setdefault(key, []).append(i)
 
     event_options: dict[tuple, set[str]] = {}
@@ -229,9 +589,23 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
         for j in range(i):
             b = facts[j]
             if _same_explicit(a, b):
+                if a.fact_type == b.fact_type == "appointment":
+                    groups.confirm_appointment_identity(i, j)
                 groups.join(i, j)
                 continue
+            # 同一名称、时刻或就诊编号不能把预约当作实际电话的完成证据。
+            # 有明确完成关系的电话在后面的专用归并中处理。
+            if _family(a) == _family(b) == "contact" and (
+                a.fact_type == "appointment" and _actual_contact(b)
+                or b.fact_type == "appointment" and _actual_contact(a)
+            ):
+                continue
             if a.explicit_id or b.explicit_id or _family(a) != _family(b) or a.care_track != b.care_track:
+                continue
+            if (a.fact_type == b.fact_type == "appointment" and _family(a) == "contact"
+                    and a.source_identity[:2] in formal_patients):
+                # 正式预约存在时，后面按来源、完整时段和复述证据核对，
+                # 不先靠同名同刻把未知身份连起来。
                 continue
             if _normal_name(a.activity_name) != _normal_name(b.activity_name):
                 continue
@@ -243,8 +617,12 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
             anchored = exact_event and bool(a.encounter_id and a.encounter_id == b.encounter_id and a.source_identity[:2] == b.source_identity[:2])
             unique_record_event = len(event_options.get((a.source_identity, _family(a), _normal_name(a.activity_name)), set())) <= 1
             if same_record and (exact_event or not _event_time(a) and not _event_time(b) or unique_record_event and (not _event_time(a) or not _event_time(b))):
+                if a.fact_type == b.fact_type == "appointment":
+                    groups.confirm_appointment_identity(i, j)
                 groups.join(i, j)
             elif anchored and ("T" in event or a.activity_type == "procedure"):
+                if a.fact_type == b.fact_type == "appointment":
+                    groups.confirm_appointment_identity(i, j)
                 groups.join(i, j)
             elif exact_event and a.source_key != b.source_key and a.activity_type in {"test", "procedure", "contact"}:
                 issues.append(_issue("ambiguous_activity_match", "Similar recorded actions lack enough identity evidence to combine safely.", [a.source_key, b.source_key]))
@@ -279,12 +657,17 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
             candidate = facts[j]
             if any(len(exact := " ".join(q.split())) >= 12 and (exact in anchor or anchor in exact) for q in candidate.evidence_quotes):
                 matched.append(j)
-        arrangements = {groups.root(j): j for j in matched if facts[j].fact_type in {"appointment", "order"} and (_family(facts[j]) == _family(fact) or fact.fact_type == facts[j].fact_type == "appointment")}
+        arrangements = {groups.root(j): j for j in matched if facts[j].fact_type in {"appointment", "order"} and (
+            _family(facts[j]) == _family(fact) or fact.fact_type == facts[j].fact_type == "appointment")}
         preferred = {root: j for root, j in arrangements.items() if fact.fact_type == facts[j].fact_type}
         arrangements = preferred or arrangements
         ranked_origins = sorted(arrangements.values(), key=lambda j: (-_origin_score(fact, facts[j]), j))
         chosen = ranked_origins[0] if ranked_origins and (len(ranked_origins) == 1 or _origin_score(fact, facts[ranked_origins[0]]) > _origin_score(fact, facts[ranked_origins[1]])) else None
         if chosen is not None:
+            if fact.fact_type == facts[chosen].fact_type == "appointment":
+                if not groups.confirm_appointment_identity(i, chosen):
+                    issues.append(_issue("ambiguous_arrangement_origin", "The linked records point to more than one appointment; their identities remain separate.", [fact.source_key, facts[chosen].source_key]))
+                    continue
             groups.join(i, chosen)
             # Only exact clauses inside that one arrangement's origin paragraph
             # supply its preparation/callback instructions. Other acts in the
@@ -318,6 +701,16 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
                 continue
             linked = [(j, _semantic_score(fact, facts[j]), relation, target) for j in by_key.get(target, []) if groups.root(j) != groups.root(i)]
             linked = [(j, score, rel, key) for j, score, rel, key in linked if score >= 0]
+            if relation == "corroborates-same-arrangement":
+                linked = [(j, score, rel, key) for j, score, rel, key in linked
+                          if _corroboration_scope(fact, facts[j], link, facts, source_map, groups)]
+            linked = [(j, score, rel, key) for j, score, rel, key in linked if not (
+                _family(fact) == _family(facts[j]) == "contact"
+                and (fact.fact_type == "appointment" and _actual_contact(facts[j])
+                     or facts[j].fact_type == "appointment" and _actual_contact(fact))
+            ) or confirmed_contact_completion(
+                (facts[j] if fact.fact_type == "appointment" else fact).model_dump(),
+                (fact if fact.fact_type == "appointment" else facts[j]).model_dump(), documents, contact_facts)]
             if relation in {"administrations-of", "stops-order", "based-on-order", "fulfills-order", "fulfills-monitoring-order"}:
                 orders = [candidate for candidate in linked if facts[candidate[0]].fact_type == "order"]
                 linked = orders or linked
@@ -348,49 +741,62 @@ def _group_facts(facts: list[BoundFact], source_map: dict[str, SourceEnvelope], 
             or relation == "fulfills-order" and fact.fact_type in {"order", "result", "procedure"}
         )
         if (strong or unique_typed) and (len(ranked) == 1 or best[1] > ranked[1][1]):
+            if relation == "corroborates-same-arrangement" and fact.fact_type == facts[best[0]].fact_type == "appointment":
+                if not groups.confirm_appointment_identity(i, best[0]):
+                    issues.append(_issue("ambiguous_activity_link", "The link points to more than one appointment; their identities remain separate.", [fact.source_key, facts[best[0]].source_key], relation=relation))
+                    continue
             groups.join(i, best[0])
             # Distinct typed links can identify the booking and the order it
             # fulfills. A second target under the same relation remains ambiguous.
             for other_relation in {item[2] for item in ranked} - {relation}:
                 related = [item for item in ranked if item[2] == other_relation and _name_score(fact, facts[item[0]]) > 0]
                 if len(related) == 1 and other_relation in {"fulfills-order", "based-on-order", "report-of", "corroborates-same-arrangement"}:
+                    if other_relation == "corroborates-same-arrangement" and fact.fact_type == facts[related[0][0]].fact_type == "appointment":
+                        if not groups.confirm_appointment_identity(i, related[0][0]):
+                            continue
                     groups.join(i, related[0][0])
         elif names_support and fact.fact_type in {"order", "appointment", "procedure", "result", "administration", "diagnosis"}:
             issues.append(_issue("ambiguous_activity_link", "The source links identify several possible actions or lack matching action details; the actions remain separate.", [fact.source_key, *target_keys], relation=relation, fact_id=fact.fact_id, activity_name=fact.activity_name))
 
-    # Exact appointment times plus a matching recorded purpose can corroborate
-    # a notification of the same appointment. Tests without contact semantics,
-    # date-only resemblance, and two explicit appointment IDs are excluded.
+    protected_notifications = _bind_recorded_appointment_notifications(facts, source_map, groups,
+        historical_versions=historical_versions, lineage=lineage)
+
+    # 预约身份已经核验后，再按完成证据处理实际电话。
     for i, fact in enumerate(facts):
-        if fact.explicit_id or fact.fact_type != "appointment" or _family(fact) != "contact" or not fact.scheduled_start or "T" not in fact.scheduled_start:
+        if not _actual_contact(fact):
             continue
         candidates = {}
         for j, other in enumerate(facts):
             if groups.root(i) == groups.root(j) or _family(other) != "contact" or other.source_identity[:2] != fact.source_identity[:2]:
+                continue
+            if confirmed_contact_completion(fact.model_dump(), other.model_dump(), documents, contact_facts):
+                candidates[groups.root(j)] = j
+        if len(candidates) == 1:
+            groups.join(i, next(iter(candidates.values())))
+
+    # 时间和目的只帮助核对仍在计划中的预约通知，不能传递实际电话的完成状态。
+    actual_contact_groups = {groups.root(i) for i, fact in enumerate(facts) if _actual_contact(fact)}
+    for i, fact in enumerate(facts):
+        if (i in protected_notifications or fact.source_identity[:2] in formal_patients
+                or fact.explicit_id or fact.fact_type != "appointment" or _family(fact) != "contact"
+                or fact.status not in _PENDING or not fact.scheduled_start or "T" not in fact.scheduled_start
+                or groups.root(i) in actual_contact_groups):
+            continue
+        candidates = {}
+        for j, other in enumerate(facts):
+            if (j in protected_notifications or other.source_identity[:2] in formal_patients
+                    or groups.root(i) == groups.root(j) or other.fact_type != "appointment"
+                    or other.status not in _PENDING or _family(other) != "contact"
+                    or other.source_identity[:2] != fact.source_identity[:2] or groups.root(j) in actual_contact_groups):
                 continue
             if other.scheduled_start == fact.scheduled_start and _name_score(fact, other) > 0:
                 candidates[groups.root(j)] = j
         if len(candidates) == 1:
-            groups.join(i, next(iter(candidates.values())))
+            candidate = next(iter(candidates.values()))
+            if groups.confirm_appointment_identity(i, candidate):
+                groups.join(i, candidate)
         elif len(candidates) > 1:
             issues.append(_issue("ambiguous_activity_match", "Several appointments share this time and purpose; the notification remains separate.", [fact.source_key, *(facts[j].source_key for j in candidates.values())]))
-
-    # A completed named call can be corroborated by its explicitly bounded
-    # appointment window. Source context is completion evidence, never a newly
-    # invented performed_start/end timestamp.
-    for i, fact in enumerate(facts):
-        if fact.status not in _ACTUAL or _family(fact) != "contact":
-            continue
-        candidates = {}
-        for j, other in enumerate(facts):
-            if groups.root(i) == groups.root(j) or _family(other) != "contact" or other.source_identity[:2] != fact.source_identity[:2]:
-                continue
-            if not other.scheduled_start or not other.scheduled_end or "T" not in other.scheduled_start or _name_score(fact, other) <= 0:
-                continue
-            if _timestamp(other.scheduled_start) <= _timestamp(fact.clinical_time) <= _timestamp(other.scheduled_end):
-                candidates[groups.root(j)] = j
-        if len(candidates) == 1:
-            groups.join(i, next(iter(candidates.values())))
 
     operative_acts = [i for i, f in enumerate(facts) if f.source_key in operative_sources and f.fact_type == "procedure" and f.status in _ACTUAL and not f.is_negated]
     for i, fact in enumerate(facts):
@@ -507,15 +913,23 @@ def _activity_id(patient_id: str, group: list[BoundFact], previous_activities: l
     # overwritten by patient-facing ID lookups.
     if precise or any(not alias.startswith("record|") for alias in aliases):
         matches = precise
+    # 完成来源到达后，预约和实际联系可由明确证据收敛。优先保留预约的
+    # 稳定身份，让此前已经打开的预约继续指向这件事，而不是消失。
+    appointment_keys = {"explicit|" + "|".join(f.source_identity[:2]) + "|" + _family(f) + "|" + f.explicit_id
+                        for f in group if f.fact_type == "appointment" and f.explicit_id}
+    appointment_aliases = [alias for alias in aliases if alias.split("|episode-scope|", 1)[0] in appointment_keys]
+    booking_matches = [activity for activity in matches if any(matches_alias(alias, activity) for alias in appointment_aliases)]
+    if len(booking_matches) == 1:
+        return booking_matches[0]["id"], aliases
     # One unambiguous prior card is safe to retain through a correction. Multiple
     # prior cards being consolidated receive the deterministic canonical ID.
     if len(matches) == 1:
         return matches[0]["id"], aliases
-    anchor = next((alias for alias in aliases if alias.startswith("explicit|")), next((alias for alias in aliases if alias.startswith("encounter|")), next((alias for alias in aliases if alias.startswith("event|")), aliases[0])))
+    anchor = appointment_aliases[0] if len(appointment_aliases) == 1 else next((alias for alias in aliases if alias.startswith("explicit|")), next((alias for alias in aliases if alias.startswith("encounter|")), next((alias for alias in aliases if alias.startswith("event|")), aliases[0])))
     return "act-" + sha256((patient_id + "|" + anchor).encode()).hexdigest()[:20], aliases
 
 
-def _status(group: list[BoundFact]) -> tuple[str, BoundFact]:
+def _status(group: list[BoundFact], documents: dict | None = None) -> tuple[str, BoundFact]:
     candidates = [fact for fact in group if not fact.is_historical]
     candidates = candidates or group
     # A witnessed dose and a pharmacy supply do not change the status of the
@@ -536,6 +950,11 @@ def _status(group: list[BoundFact]) -> tuple[str, BoundFact]:
     # note and must not turn a booked appointment into a reported activity.
     appointments = [f for f in candidates if f.fact_type == "appointment"]
     if appointments:
+        confirmed_calls = [f for f in candidates if any(
+            confirmed_contact_completion(f.model_dump(), appointment.model_dump(), documents or {}, [candidate.model_dump() for candidate in candidates])
+            for appointment in appointments)]
+        if confirmed_calls and not any(f.status in _ACTUAL | {"cancelled", "stopped"} for f in appointments):
+            return max(confirmed_calls, key=_sort_fact).status, max(confirmed_calls, key=_sort_fact)
         latest_appointment = max(appointments, key=_sort_fact)
         actual_appointments = [f for f in appointments if f.status in _ACTUAL and not f.is_negated]
         if latest_appointment.status in {"booked", "planned", "ordered", "reported", "unknown"} and actual_appointments:
@@ -593,24 +1012,65 @@ def _load_catalog(path: Path | None, *, snapshot: dict | None = None) -> tuple[d
     return entries, version
 
 
-def source_document_metadata(sources: list[SourceEnvelope], source_keys: set[str]) -> dict:
+def source_document_metadata(sources: list[SourceEnvelope], source_keys: set[str], *, lineage=(), alias_sources=(), coverage=None) -> dict:
     """Copy only source metadata for facts visible in a particular snapshot."""
+    if coverage is not None:
+        if not coverage.complete:
+            raise ValueError("The exact published source coverage could not be recovered")
+        sources = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                   for row in coverage.current_sources]
+        lineage = coverage.lineage
+        alias_sources = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                         for row in coverage.historical_sources]
     source_map = {source.key: source for source in sources}
+    structural = {}
+    for item in lineage:
+        ref = item["source_ref"]
+        structural.setdefault((tuple(ref["source_identity"]), ref["source_revision"]), []).append(item)
+    verified_alias_sources = {source.key: source for source in [*sources, *alias_sources]}
+    def record_aliases(source):
+        # 只沿已接收的明确前驱版本找身份；不复制旧版本的护理内容。
+        identifier = source.sourcePayload.get("arrangementId")
+        aliases, revision, visited = [], source.predecessorRevisionId, set()
+        while identifier and revision and revision not in visited:
+            visited.add(revision)
+            matches = [old for old in verified_alias_sources.values() if old.identity == source.identity
+                       and old.revisionId == revision and _timestamp(old.authoredAt) <= _timestamp(source.authoredAt)]
+            structures = structural.get((source.identity.token(), revision), [])
+            if len(matches) > 1 or len(structures) > 1:
+                break
+            if matches:
+                old = matches[0]
+                # 纯版本链不能证明旧预约编号；只消费准确成功旧版本中的编号。
+                if old.sourcePayload.get("arrangementId") != identifier:
+                    break
+                aliases.append({"key": old.key, "source_identity": list(old.identity.token()),
+                                "source_revision": old.revisionId, "arrangementId": identifier})
+                revision = old.predecessorRevisionId
+            elif structures:
+                revision = structures[0].get("predecessor_revision")
+            else:
+                break
+        return aliases
     return {
         key: {
+            "metadata_version": SOURCE_DOCUMENT_METADATA_VERSION,
             "key": key, "source_identity": list(source_map[key].identity.token()),
             "source_revision": source_map[key].revisionId,
+            "predecessor_revision": source_map[key].predecessorRevisionId,
             "operation": source_map[key].operation,
             "author_role": source_map[key].authorRole,
             "authored_at": source_map[key].authoredAt,
             "clinical_time": source_map[key].clinicalTime,
             "clinical_time_meaning": source_map[key].clinicalTimeMeaning,
             "links": deepcopy(source_map[key].links),
+            "record_aliases": record_aliases(source_map[key]),
             **{field: deepcopy(source_map[key].sourcePayload[field]) for field in (
                 "documentType", "recordType", "encounterId", "conditionEpisodeId", "episodeId",
                 "content", "reportId", "reportIdentifier", "specimenId", "orderId",
+                "correctionReason", "changeReason", "amendmentReason",
                 "preparation", "scheduledStart", "scheduledEnd", "arrangementId",
-                "status", "completionSourceId", "completionQuote", "completionEvidenceClinicalTime", "completionTimeMeaning",
+                "status", "completionSourceId", "completionSourceRevision", "completionRevisionId", "completionQuote", "completionEvidenceClinicalTime", "completionTimeMeaning",
                 "kind", "criteriaConfirmed", "implementationEvidenceSourceId", "implementationQuote",
             ) if field in source_map[key].sourcePayload},
         }
@@ -623,7 +1083,7 @@ def _snapshot(activity: dict) -> dict:
     # with a fresh clinical activity would mark every untouched card changed.
     return {key: deepcopy(value) for key, value in activity.items()
             if key not in {"history", "patient_display", "patient_item",
-                           "explanation_ids", "explanation_ids_by_audience"}}
+                           "arrangement_context", "explanation_ids", "explanation_ids_by_audience", "episode_care"}}
 
 
 def _safe_history(items: list[dict], withdrawn: set[tuple], cutoff: float) -> list[dict]:
@@ -656,32 +1116,11 @@ def _planned_future(activity: dict, as_of: str) -> bool:
 
 
 def _track_state(track: str, activities: list[dict], as_of: str) -> tuple[str, str]:
-    live = [a for a in activities if a["status"] not in _TERMINAL and any(not f["is_historical"] for f in a["facts"])]
-    outcomes = [a for a in activities if _explicit_closure(a)]
-    latest_outcome = max(outcomes, key=lambda a: (_timestamp(a["clinical_time"]), a["id"]), default=None)
-    # Chronic-care activity survives the closure of an acute foot episode. A
-    # symptom, elapsed date, or completed appointment never closes a whole track.
-    later_actions = bool(latest_outcome and any(a["status"] in _PENDING - {"conditional"} and any(f["fact_type"] not in {"instruction", "symptom", "context"} for f in a["facts"]) and _timestamp(a["clinical_time"]) > _timestamp(latest_outcome["clinical_time"]) for a in live))
-    closed_episodes = {episode for a in outcomes for episode in a.get("episode_ids", [])}
-    open_episode = bool(closed_episodes and any(
-        set(a.get("episode_ids", [])) - closed_episodes
-        and a["status"] in _PENDING and not all(f["is_historical"] for f in a["facts"])
-        for a in live))
-    complete = bool(latest_outcome and not later_actions and not open_episode)
-    context_only = all(a["display_kind"] == "context" or all(f["fact_type"] in {"symptom", "context"} for f in a["facts"]) for a in activities)
-    status = "reported" if context_only else "completed" if complete else "active"
-    # A future recall must not make an ongoing chronic-care track look as if a
-    # new assessment is happening now. Same-day bookings remain in focus so a
-    # patient sees today's collection or visit as the current stage.
-    immediate = [a for a in live if a["status"] in _PENDING and not _planned_future(a, as_of)]
-    current = [a for a in live if not (a["status"] in _PENDING and _planned_future(a, as_of))]
-    focus = immediate or current or live or activities
-    latest = max(focus, key=lambda a: (_timestamp(a["clinical_time"]), a["clinical_time"] or "", a["id"]))
-    return status, "recovery" if status == "completed" else latest["phase"]
+    return track_state(activities, as_of)
 
 
 def _explicit_closure(activity: dict) -> bool:
-    return any(f["fact_type"] in {"outcome", "care_transition"} and f["status"] in {"confirmed", "completed", "stopped", "final"} and not f["is_historical"] and not f["is_negated"] and not re.search(r"\b(?:not|never|no)\b.{0,20}(?:healed|resolved|closed|ended|completed)", f["text"], re.I) and re.search(r"(?:episode|illness).{0,50}(?:resolved|closed|ended|completed|is over)|(?:wound).{0,50}(?:healed|epitheliali[sz]ed)|(?:dressing|nursing service).{0,50}(?:ended|closed|completed)", f["text"], re.I) for f in activity["facts"])
+    return any(explicit_closure_fact(f) for f in activity["facts"])
 
 
 def _mark_current_assessments(diagnoses: list[dict], source_map: dict[str, SourceEnvelope]) -> None:
@@ -714,16 +1153,103 @@ def _mark_current_assessments(diagnoses: list[dict], source_map: dict[str, Sourc
             activity["assessment_currency"] = "current"
 
 
-def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceEnvelope], *, as_of: str, version: int, previous: dict | None = None, issues: list[dict] | None = None, catalog_path: Path | None = None, knowledge_snapshot: dict | None = None) -> dict:
+def _build_next_actions(tracks):
+    """新投影和旧发布重整使用同一事实筛选，不按分类猜医嘱终点。"""
+    activities = [a for track in tracks for a in track.get("activities", [])]
+    next_actions = []
+    legacy_closed_tracks = {t["id"]: max((_timestamp(value["time"])
+                            for a in t["activities"] for value in a.get("episode_care", {}).get("legacy_closures", [])), default=float("-inf"))
+                            for t in tracks if t["status"] == "completed" and not t.get("episode_ids")}
+    for activity in activities:
+        actionable = [f for f in activity["facts"] if fact_is_current_patient_task(
+            f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))
+            or (f.get("status") == "conditional"
+                or activity.get("instruction_applicability", {}).get(f.get("fact_id"), {}).get("state") == "conditional")
+            and fact_is_conditional_patient_task(
+                f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))]
+        if activity["status"] in _PENDING and actionable:
+            for fact in actionable:
+                if _covered_preparation_instruction(fact, activity, activities):
+                    continue
+                if fact["status"] in _TERMINAL or fact["status"] in _ACTUAL:
+                    continue
+                scoped_state = activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state")
+                scope = fact.get("instruction_scope") or {}
+                own_scope_applies = (scoped_state == "conditional" and bool(scope)
+                                     or scoped_state == "current" and scope.get("kind") in {"ongoing", "time_window"}
+                                     and not scope.get("condition"))
+                care = activity.get("episode_care", {}).get("facts", {}).get(fact.get("fact_id"), {})
+                if care.get("state") == "completed" and not own_scope_applies:
+                    # 同次结束记录里的再次联系条件仍可查；旧的、没有
+                    # 独立适用范围的行动不借分类不同继续冒充当前护理。
+                    same_or_later_condition = (fact.get("status") == "conditional"
+                        and _timestamp(fact.get("authored_at")) >= _timestamp(care.get("closed_at")))
+                    if not same_or_later_condition:
+                        continue
+                if (not own_scope_applies and activity["track_id"] in legacy_closed_tracks
+                        and _timestamp(fact["authored_at"]) < legacy_closed_tracks[activity["track_id"]]):
+                    continue
+                if activity.get("planning_fact_id"):
+                    if fact["fact_type"] in {"appointment", "order"} and fact["fact_id"] != activity["planning_fact_id"]:
+                        continue
+                    if fact["fact_type"] == "instruction" and fact["source_key"] != activity.get("planning_source_key"):
+                        continue
+                derived = temporal_fact_lines(activity, fact, ("current", "conditional"))
+                action_text = " ".join(derived) if derived is not None else fact["text"]
+                if not action_text:
+                    continue
+                next_actions.append({"activity_id": activity["id"], "track_id": activity["track_id"], "text": action_text, "scheduled_start": activity["planned_start"], "scheduled_end": activity["planned_end"], "arrival_time": activity["arrival_time"], "status": fact["status"] if activity["display_kind"] == "instructions" else activity["status"], "conditional": fact["status"] == "conditional" or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "conditional", "source_keys": [fact["source_key"]], "fact_id": fact["fact_id"]})
+    unique_actions = {}
+    for action in next_actions:
+        key = (action["activity_id"], action["text"], action["scheduled_start"], action["arrival_time"], action["conditional"])
+        if key in unique_actions:
+            retained = unique_actions[key]
+            retained["source_keys"] = sorted(set(retained["source_keys"] + action["source_keys"]))
+            retained["fact_ids"] = sorted(set(retained.get("fact_ids", [retained["fact_id"]]) + [action["fact_id"]]))
+        else:
+            unique_actions[key] = action
+    return sorted(unique_actions.values(), key=lambda a: (a["scheduled_start"] or "~", a["track_id"], a["activity_id"], a["fact_id"]))
+
+
+def refresh_next_actions(view):
+    """只重建派生行动；原事实和医护改写保留在各自的容器中。"""
+    view["next_actions"] = _build_next_actions(view.get("tracks", []))
+    return view
+
+
+def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceEnvelope], *, as_of: str, version: int, previous: dict | None = None, issues: list[dict] | None = None, catalog_path: Path | None = None, knowledge_snapshot: dict | None = None, coverage=None, historical_evidence=(), build_audit: bool = True) -> dict:
     """Build a deterministic view from current facts, with optional prior history.
 
     ``facts`` must contain only the source store's accepted current revisions.
     ``sources`` may additionally contain superseded revisions for key aliases.
     An as-of view also excludes facts not yet authored or received at that point;
     future scheduled appointments remain visible once their source is known.
+
+    ``build_audit=False``仅供只读身份重整使用：调用方保留原发布审计，
+    因而不另外生成马上会丢弃的卡片历史、变化对照及旧报告副本。
+    正常医疗生成和发布保持默认完整审计。
     """
     result_issues = deepcopy(issues or [])
+    lineage, alias_sources, covered_identity_versions = (), (), []
+    if coverage is not None:
+        if not coverage.complete:
+            raise ValueError("The exact published source coverage could not be recovered; the patient pathway is unchanged")
+        selected = {fact.fact_id: fact.model_dump(mode="json") for fact in coverage.facts}
+        supplied = {fact.fact_id: fact.model_dump(mode="json") for fact in facts}
+        if selected != supplied or len(supplied) != len(facts):
+            raise ValueError("Projection facts do not match the selected successful source coverage")
+        sources = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                   for row in coverage.current_sources]
+        # 准确旧成功版本仅可核对预约别名；不放进正文、关系或责任source_map。
+        alias_sources = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                         for row in coverage.historical_sources]
+        identity_source_map = {source.key: source for source in alias_sources}
+        for fact in coverage.historical_appointment_facts:
+            if _formal_appointment_identity(fact, identity_source_map):
+                covered_identity_versions.append((fact, identity_source_map[fact.source_key]))
+        lineage = coverage.lineage
     source_map = {source.key: source for source in sources}
+    original_facts = {fact.fact_id: fact for fact in facts}
     cutoff = _timestamp(as_of)
     if cutoff == float("-inf"):
         raise ValueError("as_of must be an ISO date or timestamp")
@@ -737,7 +1263,18 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
         effective = source.revisionEffectiveAt if source else None
         if any(_timestamp(value) > cutoff for value in (fact.received_at, fact.authored_at, effective)):
             continue
-        if fact.status in _ACTUAL and _timestamp(fact.performed_start or fact.occurred_at) > cutoff:
+        actual_time = fact.performed_start or fact.occurred_at
+        future_actual = fact.status in _ACTUAL and _timestamp(actual_time) > cutoff
+        if not actual_time and _actual_contact(fact):
+            # 实际电话缺少独立发生时间时，临床时间仍不能来自未来。
+            # 日期记录按芬兰自然日比较，不能补成UTC午夜而误挡当天记录。
+            clinical_stamp, view_stamp = unique_instant(fact.clinical_time), unique_instant(as_of)
+            if clinical_stamp and view_stamp:
+                future_actual = clinical_stamp > view_stamp
+            else:
+                clinical_day, view_day = local_day(fact.clinical_time), local_day(as_of)
+                future_actual = bool(clinical_day and view_day and clinical_day > view_day)
+        if future_actual:
             result_issues.append(_issue("future_actual_event", "A source describes future performance as actual; that claim is withheld at this view time.", [fact.source_key]))
             continue
         visible.append(fact)
@@ -747,8 +1284,12 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     entries, catalog_version = _load_catalog(catalog_path, snapshot=knowledge_snapshot)
     prior_activities = [a for track in (previous or {}).get("tracks", []) for a in track.get("activities", [])]
     prior_by_id = {a["id"]: a for a in prior_activities}
+    source_documents = source_document_metadata(sources, set(source_map), lineage=lineage, alias_sources=alias_sources)
     activities, used = [], set()
-    for group, presentation_kind in _compact_presentations(_group_facts(visible, source_map, result_issues), source_map):
+    for group, presentation_kind in _compact_presentations(_group_facts(visible, source_map, result_issues,
+            lineage=lineage, alias_sources=alias_sources,
+            historical_versions=[*covered_identity_versions,
+                                 *_historical_appointment_versions(historical_evidence, as_of, version)]), source_map):
         identifier, aliases = _activity_id(patient_id, group, prior_activities, used, source_map)
         if presentation_kind:
             presentation_alias = "presentation|" + _identity(group[0]) + "|" + group[0].care_track + "|" + group[0].phase + "|" + presentation_kind
@@ -769,7 +1310,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
                 candidate = "act-" + sha256((seed + "|" + str(counter)).encode()).hexdigest()[:20]
             identifier = candidate
         used.add(identifier)
-        status, controlling = _status(group)
+        status, controlling = _status(group, source_documents)
         if presentation_kind == "context":
             status = "reported"
         elif presentation_kind == "instructions" and any(f.status == "active" and not f.is_historical for f in group):
@@ -803,7 +1344,8 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
             "planning_source_key": plan.source_key if plan else None,
             "performed_start": _latest_field(group, "performed_start"),
             "performed_end": _latest_field(group, "performed_end"),
-            "facts": [fact.model_dump(mode="json") for fact in group],
+            # 来源明确病程可用于内部归组，但不能改写耐久保存的医疗事实。
+            "facts": [original_facts[fact.fact_id].model_dump(mode="json") for fact in group],
             "source_keys": sorted({fact.source_key for fact in group}),
             "source_operations": {
                 key: source_map[key].operation
@@ -820,9 +1362,18 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     source_identities = {s.key: s.identity.token() for s in sources}
     current_identities = {f.source_identity for f in visible}
     withdrawn_identities = {s.identity.token() for s in sources if s.operation == "retract" and s.identity.token() not in current_identities}
+    if coverage is not None:
+        withdrawn_identities.update(tuple(ref["source_identity"]) for ref in coverage.withdrawn_refs
+                                    if tuple(ref["source_identity"]) not in current_identities)
     for activity in activities:
         identities = {tuple(f["source_identity"]) for f in activity["facts"]}
-        keys = set(activity["source_keys"]) | {key for key, identity in source_identities.items() if identity in identities}
+        if coverage is not None:
+            keys = set(activity["source_keys"])
+            for fact in activity["facts"]:
+                if source := source_map.get(fact["source_key"]):
+                    keys.update(_structural_alias_keys(source, lineage))
+        else:
+            keys = set(activity["source_keys"]) | {key for key, identity in source_identities.items() if identity in identities}
         for key in keys:
             by_source.setdefault(key, []).append(activity)
     for activity in activities:
@@ -866,16 +1417,30 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     known_diabetes = any(a["status"] in {"confirmed", "active"} for a in diabetic_diagnoses)
     if not diabetic_diagnoses:
         known_diabetes = any(f.fact_type == "context" and not f.is_negated and f.status in {"confirmed", "active", "reported"} and names_diabetes(f.activity_name + " " + f.text) for f in visible)
-    annotate_applicability(activities, as_of, source_document_metadata(sources, {f.source_key for f in visible}))
+    current_documents = source_document_metadata(sources, {f.source_key for f in visible},
+                                                  lineage=lineage, alias_sources=alias_sources)
+    # 专用引用只来自前一份成功整理的事实及已保留的准确引用，不从失败原文补事实。
+    previous_facts = [f for track in (previous or {}).get("tracks", [])
+                      for activity in track.get("activities", []) for f in activity.get("facts", [])]
+    prior_documents = {key: document for key, document in (previous or {}).get("source_documents", {}).items()
+                       if any(f.get("source_key") == key and f.get("source_identity") == document.get("source_identity")
+                              and f.get("source_revision") == document.get("source_revision") for f in previous_facts)
+                       and not any(f.get("source_key") == key and (f.get("source_identity") != document.get("source_identity")
+                                   or f.get("source_revision") != document.get("source_revision")) for f in previous_facts)}
+    from .scheduling_responsibility import retain_scheduling_references
+    retain_scheduling_references(current_documents, prior_documents, as_of)
+    annotate_applicability(activities, as_of, current_documents)
+    annotate_episode_state(activities, as_of, current_documents)
     for activity in activities:
         activity["knowledge"] = [deepcopy(entries[key]) for key in match_legacy_knowledge(
             activity, entries, {"current_flu": current_flu, "known_diabetes": known_diabetes}) if key in entries]
-        old = prior_by_id.get(activity["id"])
-        if old:
-            activity["history"] = deepcopy(old.get("history", []))
-            if _snapshot(old) != _snapshot(activity):
-                activity["history"].append({"version": (previous or {}).get("version"), "as_of": (previous or {}).get("as_of"), "activity": _snapshot(old)})
-        activity["history"] = _safe_history(activity["history"], withdrawn_identities, cutoff)
+        if build_audit:
+            old = prior_by_id.get(activity["id"])
+            if old:
+                activity["history"] = deepcopy(old.get("history", []))
+                if _snapshot(old) != _snapshot(activity):
+                    activity["history"].append({"version": (previous or {}).get("version"), "as_of": (previous or {}).get("as_of"), "activity": _snapshot(old)})
+            activity["history"] = _safe_history(activity["history"], withdrawn_identities, cutoff)
     tracks = []
     actual_tracks = {activity["track_id"] for activity in activities}
     ordered_tracks = [track for track in _TRACK_TITLES if track in actual_tracks] + sorted(actual_tracks - set(_TRACK_TITLES))
@@ -889,75 +1454,17 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
             title = titled[-1]["care_track_title"] if titled else _TRACK_TITLES.get(track, track.replace("-", " ").replace("_", " ").capitalize())
             tracks.append({"id": track, "title": title, "status": status, "current_stage": phase, "activities": members,
                            "episode_ids": sorted({episode for activity in members for episode in activity.get("episode_ids", [])})})
-    next_actions = []
-    closed_tracks = {t["id"]: max((_timestamp(f["authored_at"]) for a in t["activities"] if _explicit_closure(a) for f in a["facts"]), default=float("-inf")) for t in tracks if t["status"] == "completed"}
-    closed_episodes: dict[str, float] = {}
-    closed_episode_tracks: dict[str, set[str]] = {}
-    for activity in activities:
-        if not _explicit_closure(activity):
-            continue
-        for f in activity["facts"]:
-            src = source_map.get(f["source_key"])
-            episode = f.get("episode_id") or (src.sourcePayload.get("conditionEpisodeId") or src.sourcePayload.get("episodeId") if src else None)
-            if episode:
-                closed_episodes[episode] = max(closed_episodes.get(episode, float("-inf")), _timestamp(f["authored_at"]))
-                closed_episode_tracks.setdefault(episode, set()).add(activity["track_id"])
-    for activity in activities:
-        actionable = [f for f in activity["facts"] if fact_is_current_patient_task(
-            f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))
-            or (f.get("status") == "conditional"
-                or activity.get("instruction_applicability", {}).get(f.get("fact_id"), {}).get("state") == "conditional")
-            and fact_is_conditional_patient_task(
-                f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))]
-        if activity["status"] in _PENDING and actionable:
-            for fact in actionable:
-                if _covered_preparation_instruction(fact, activity, activities):
-                    continue
-                if fact["status"] in _TERMINAL or fact["status"] in _ACTUAL:
-                    continue
-                # An explicit continuing/conditional plan has its own scope.
-                # A source written during an acute episode may also contain
-                # long-term care; the parent's closure cannot override that
-                # source-backed applicability result.
-                scoped_state = activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state")
-                own_scope_applies = bool(fact.get("instruction_scope")) and scoped_state in {"current", "conditional"}
-                if activity["track_id"] in closed_tracks and _timestamp(fact["authored_at"]) < closed_tracks[activity["track_id"]]:
-                    continue
-                src = source_map.get(fact["source_key"])
-                episode = fact.get("episode_id") or (src.sourcePayload.get("conditionEpisodeId") or src.sourcePayload.get("episodeId") if src else None)
-                independently_continuing = own_scope_applies and activity["track_id"] not in closed_episode_tracks.get(episode, set())
-                if not independently_continuing and episode in closed_episodes and _timestamp(fact["authored_at"]) < closed_episodes[episode]:
-                    continue
-                if activity["planning_fact_id"]:
-                    if fact["fact_type"] in {"appointment", "order"} and fact["fact_id"] != activity["planning_fact_id"]:
-                        continue
-                    if fact["fact_type"] == "instruction" and fact["source_key"] != activity["planning_source_key"]:
-                        continue
-                derived = temporal_fact_lines(activity, fact, ("current", "conditional"))
-                action_text = " ".join(derived) if derived is not None else fact["text"]
-                if not action_text:
-                    continue
-                next_actions.append({"activity_id": activity["id"], "track_id": activity["track_id"], "text": action_text, "scheduled_start": activity["planned_start"], "scheduled_end": activity["planned_end"], "arrival_time": activity["arrival_time"], "status": fact["status"] if activity["display_kind"] == "instructions" else activity["status"], "conditional": fact["status"] == "conditional" or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "conditional", "source_keys": [fact["source_key"]], "fact_id": fact["fact_id"]})
-    unique_actions = {}
-    for action in next_actions:
-        key = (action["activity_id"], action["text"], action["scheduled_start"], action["arrival_time"], action["conditional"])
-        if key in unique_actions:
-            retained = unique_actions[key]
-            retained["source_keys"] = sorted(set(retained["source_keys"] + action["source_keys"]))
-            retained["fact_ids"] = sorted(set(retained.get("fact_ids", [retained["fact_id"]]) + [action["fact_id"]]))
-        else:
-            unique_actions[key] = action
-    next_actions = sorted(unique_actions.values(), key=lambda a: (a["scheduled_start"] or "~", a["track_id"], a["activity_id"], a["fact_id"]))
+    next_actions = _build_next_actions(tracks)
     current_by_id = {a["id"]: a for a in activities}
     changes = {
-        "added": sorted(set(current_by_id) - set(prior_by_id)),
-        "updated": sorted(identifier for identifier in set(current_by_id) & set(prior_by_id) if _snapshot(current_by_id[identifier]) != _snapshot(prior_by_id[identifier])),
-        "removed": sorted(set(prior_by_id) - set(current_by_id)),
+        "added": sorted(set(current_by_id) - set(prior_by_id)) if build_audit else [],
+        "updated": sorted(identifier for identifier in set(current_by_id) & set(prior_by_id) if _snapshot(current_by_id[identifier]) != _snapshot(prior_by_id[identifier])) if build_audit else [],
+        "removed": sorted(set(prior_by_id) - set(current_by_id)) if build_audit else [],
     }
     # Stable ordering and de-duplication make identical source states reviewable
     # regardless of delivery or caller list ordering.
     unique_issues = {json.dumps(issue, sort_keys=True, ensure_ascii=False): issue for issue in result_issues}
-    report_history = retained_report_versions({}, previous)
+    report_history = retained_report_versions({}, previous) if build_audit else []
     for entry in report_history:
         for key in entry.get("source_keys", []):
             source = source_map.get(key)
@@ -973,7 +1480,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
         # Source-only context for report identity and evidence-bound review.
         # Patient facts retain their existing identity; no authored expectations
         # or evaluation metadata enter this map.
-        "source_documents": source_document_metadata(sources, {fact.source_key for fact in visible}),
+        "source_documents": current_documents,
         "report_history": report_history,
         "issues": [unique_issues[key] for key in sorted(unique_issues)],
         "summary": {

@@ -33,15 +33,29 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 新的来源记录先经过提取、医护审核和发布，才会显示在患者页。医疗解释来自维护中的知识目录。
 
+## 医护端怎样推进演示
+
+- “Current demo”显示真正运行的演示及已接收位置。刷新网页、切换病例或重启服务后，继续使用保存的位置。
+- 主按钮只继续当前演示，每次真正接收一份来源；一份医生或护理记录可以包含多项事实。相同接收时间的资料也按原有顺序分别进入审核，不编造新的时间。
+- 进度按来源份数计算；基础故事为流感 17 份、糖尿病 79 份。变化演示按实际来源位置推进，不能沿用原来的 7／36 包计数。糖尿病新增的MRI排期责任说明独立到达，当前基础包为37批；这与79份来源是不同的计数。处方分支里的错误抄录与之后的更正是两份不同来源。
+- 有待审提案时，先发布或选择保留患者当前内容，再接收下一次更新。拒绝发布不会倒退接收位置，也不删除原始来源。
+- “Other demo options”只用于准备另一个演示。选择本身不会切换；点击开始才执行。需要重新开始时，会明确确认清空和重播；符合前置资料条件时可以接续。
+- 处理失败或中断后，用“Retry this record”重试原份资料。重复收到已经处理的资料时，明确显示无需新的审核或发布。暂时取不到状态时先刷新，不猜进度或重复启动。
+- 审核页分开列出本次新收到的资料和此前尚未发布、但本次提案也包含的资料。发布会确认完整提案，不只是新收到的一份。
+- 旧版按包推进的演示会保留已发布内容及待审提案，并明确提示重新开始。先完成当前处理或审核，再在“Other demo options”明确重开，才启用逐份推进；不能直接把旧游标当作新份数，也不会自动清空患者页面。
+- 整份导入只导入基础历史，与下拉选择的变化演示分开。
+
 ## 当前规则
 
-先阅读 [AGENTS.md](AGENTS.md)。产品目标和验收门槛在 [产品演示目标](docs/product-demo-plan.md)，当前状态和下一项工作只看 [患者体验进度表](docs/patient-consistency-progress.md)。
+先阅读 [AGENTS.md](AGENTS.md)。产品目标和验收门槛在 [产品演示目标](docs/product-demo-plan.md)，当前状态和下一项工作只看 [患者体验进度表](docs/patient-consistency-progress.md)。团队 Figma 的研究和三端统一的视觉、组件、布局及语言约定见[三端界面与语言规范](docs/interface-design-system.md)；目前是研究草案，尚未完成界面迁移。
 
 当前两个病例都必须按 [病例完整性标准](docs/case-fidelity-standard.md) 检查。不能用 JSON 行数、回放成功或导出成功证明病例完整，也不能把 AI 检查说成临床人员审核。
 
 ## 检查
 
 代码检查在进程内运行，不启动第二个服务器：
+
+运行测试的进程应在导入应用前，将 `PATHWAY_DATABASE` 和 `PATHWAY_KNOWLEDGE_ADMIN_DATABASE` 指向操作系统临时目录。应用导入时会初始化数据库，不能让测试使用 `.env.local` 中的活动数据库。测试结束后删除临时目录。
 
 ```powershell
 python -m unittest discover -s tests -v
@@ -51,5 +65,29 @@ python scripts/validate_lifecycle_fixtures.py
 python scripts/export_fhir_fixtures.py
 python scripts/validate_knowledge_catalog.py
 ```
+
+前端检查包括 `tests/test_patient_detail_updates.cjs` 和 `tests/test_demo_controls.cjs`。它们用 Node.js 和 jsdom（在内存中模拟网页的工具）执行实际的 `app.js`、`patient-ui.js`，点击真实前端按钮，检查详情更新、返回、联系表单、逐份推进和医护审核范围。不启动服务或浏览器，也不接触活动数据库。Python 的 `unittest` 不会自动发现它们，需要单独运行。
+
+在项目根目录执行以下 PowerShell 命令。jsdom 只安装到操作系统临时目录，通过 `NODE_PATH` 告诉 Node.js 去哪里找；结束后恢复原配置并删除临时依赖，不把依赖加入仓库：
+
+```powershell
+$detailCheckTempDir = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ("pathway-detail-check-" + [guid]::NewGuid().ToString("N"))))
+$detailCheckPreviousNodePath = $env:NODE_PATH
+try {
+    npm install --prefix $detailCheckTempDir --no-save --package-lock=false jsdom@26
+    if ($LASTEXITCODE -ne 0) { throw "安装临时前端检查依赖失败。" }
+    $env:NODE_PATH = Join-Path $detailCheckTempDir "node_modules"
+    node --test tests/test_patient_detail_updates.cjs tests/test_demo_controls.cjs
+    if ($LASTEXITCODE -ne 0) { throw "患者详情前端检查未通过。" }
+}
+finally {
+    $env:NODE_PATH = $detailCheckPreviousNodePath
+    if ((Test-Path -LiteralPath $detailCheckTempDir) -and ((Resolve-Path -LiteralPath $detailCheckTempDir).Path -eq $detailCheckTempDir)) {
+        Remove-Item -LiteralPath $detailCheckTempDir -Recurse -Force
+    }
+}
+```
+
+这项检查能防止详情更新行为退步，但不能判断患者是否读得懂，也不能代替真实手机上的布局、阅读和操作验收。
 
 检查通过只说明程序检查通过，不代表患者一定看得懂。仍需按产品演示目标中的患者页面和买家演示门槛走查。

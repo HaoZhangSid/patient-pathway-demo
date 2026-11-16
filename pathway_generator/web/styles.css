@@ -206,6 +206,16 @@
 .clinician-mode .inspection-controls[hidden]{display:none}
 .clinician-mode .case-controls .button-primary{font-size:12px;min-height:42px}
 .clinician-mode .job-panel{margin-top:18px}
+.demo-run-summary{margin:0 0 18px;padding:14px 12px;border:1px solid #77958b;border-radius:5px;background:#254f45;color:#f5faf7;overflow-wrap:anywhere}
+.demo-run-summary[hidden]{display:none}
+.demo-run-label{display:block;margin-bottom:6px;font-size:11px;color:#d0e2d9}
+.demo-run-summary strong{display:block;font-size:14px;line-height:1.5;font-weight:600}
+.demo-run-summary p{margin:8px 0 0;font-size:12px;line-height:1.6;color:#e0ebe5}
+.demo-run-summary.demo-state-warning{border-color:#d3b581}
+.clinician-controls>.control-note{margin:10px 0 14px;font-size:12px;line-height:1.6}
+.scenario-controls .control-note{font-size:12px;line-height:1.6;margin:10px 0}
+.history-import-option{margin-top:20px;padding-top:12px;border-top:1px solid #67847d}
+.scenario-controls .button{white-space:normal;min-height:42px}
 .clinician-current{margin-top:24px;padding-top:22px;border-top:1px solid var(--line)}
 .clinician-current .pathway-heading{margin-bottom:17px}
 .clinician-current .overview{margin-bottom:0}

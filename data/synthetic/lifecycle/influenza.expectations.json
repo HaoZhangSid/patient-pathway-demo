@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "64c1d58f52bed63d620497d4200cf37b8e290904ca1044b0dccfba3969ae40c4",
+  "inputsSha256": "34220754fbc07bb88d28cf575dc076d0018d05f33bc7ac147ae2165915b1cb49",
   "reviewType": "authored_evaluation_expectations_not_generator_output",
   "scenarios": [
     {
@@ -16,7 +16,8 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
@@ -33,7 +34,9 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "doc-flu-007-follow-up",
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedIssueCodes": [],
       "patientViewChecks": [
@@ -54,8 +57,10 @@
             "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
+            "flu-medication-clarification",
             "doc-flu-007-follow-up",
-            "arr-flu-follow-up-fulfilled"
+            "arr-flu-follow-up-fulfilled",
+            "flu-follow-up-report-clarification"
           ],
           "expected": "At every delivery show only then-available facts. Compare the original per-event patient-view expectations for the original clinical records; supplementary source records must not add duplicate care actions.",
           "preserveKeys": []
@@ -75,7 +80,8 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
@@ -92,7 +98,9 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "doc-flu-007-follow-up",
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedIssueCodes": [],
       "patientViewChecks": [
@@ -113,8 +121,10 @@
             "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
+            "flu-medication-clarification",
             "doc-flu-007-follow-up",
-            "arr-flu-follow-up-fulfilled"
+            "arr-flu-follow-up-fulfilled",
+            "flu-follow-up-report-clarification"
           ],
           "expected": "Use only these delivered source revisions; missing later records remain unavailable.",
           "preserveKeys": []
@@ -134,7 +144,8 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
@@ -147,7 +158,8 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "doc-flu-007-follow-up"
+        "flu-follow-up-report-clarification",
+        "flu-medication-clarification"
       ],
       "expectedIssueCodes": [
         "missing_predecessor"
@@ -167,7 +179,8 @@
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
             "doc-flu-006-patient-message",
-            "doc-flu-007-follow-up"
+            "flu-follow-up-report-clarification",
+            "flu-medication-clarification"
           ],
           "expected": "Show documented care dates. A missing predecessor in a latest-only import is unavailable revision history, not proof the appointment never existed.",
           "preserveKeys": []

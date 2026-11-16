@@ -1,28 +1,40 @@
 """Presentation groups preserve every medical activity's independent identity."""
 from collections import defaultdict
+from functools import lru_cache
 from copy import deepcopy
 from hashlib import sha256
 from datetime import datetime, timezone
 import re
 from zoneinfo import ZoneInfo
-from .patient_copy import patient_title as _copy_title, patient_text as _copy_text, source_responsibility
-from .extraction import validated_patient_wording
+from .patient_copy import (
+    patient_title as _copy_title, patient_text as _copy_text,
+    source_responsibility,
+    reuse_patient_text,
+)
+from .extraction import validated_patient_wording, reuse_wording_validation
+from .plain_language import LANGUAGE_VERSION, language_issues, term_explanations
 from .patient_explanations import load_patient_explanations
 from .knowledge_matching import EXPLANATION_AUDIENCES, match_explanations, match_explanations_by_audience, activity_concepts
 from .overview import build_overview
-from .report_association import associate_reports, retained_report_versions
+from .report_association import associate_reports, retained_report_versions, unresolved_report_events
 from .report_context import add_report_care_context
+from .result_availability import ResultAvailability
+from .arrangement_resolution import unconfirmed_contact_contexts
 from .temporal_instructions import temporal_fact_lines, temporal_context
+from .instruction_context import build_instruction_contexts
+from .episode_state import refresh_episode_state
+from .projection import refresh_next_actions
 from .patient_organization import information_groups, current_gaps, unresolved_medication_gaps, fact_order, arrangement_key, preparation_binding, explicit_plan_parent
 from .instruction_applicability import (
     annotate_applicability, current_patient_item, context_item,
     item_applicability, item_has_current_patient_task, recorded_patient_item, uncertain_patient_item, patient_information_item,
+    conditional_patient_item,
 )
 
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.7.10"
+PRESENTATION_VERSION = "generic-patient-overview-2.16.15"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -33,6 +45,8 @@ def recorded_date(value: str | None) -> str:
     return value
 
 
+@reuse_patient_text
+@reuse_wording_validation
 def add_care_steps(view: dict, knowledge_snapshot: dict | None = None) -> dict:
     # Saved views may contain an earlier display contract. Recompute derived
     # cards from facts before the summary reuses them; clinical fields stay.
@@ -53,6 +67,9 @@ def add_care_steps(view: dict, knowledge_snapshot: dict | None = None) -> dict:
             view.setdefault("summary", {})["knowledge_snapshot_id"] = knowledge_snapshot["snapshot_id"]
         return view
     annotate_applicability(activities, view.get("as_of"), view.get("source_documents"))
+    refresh_episode_state(view)
+    if view.get("source_documents"):
+        refresh_next_actions(view)
     for track in view["tracks"]:
         for activity in track["activities"]:
             activity.pop("patient_display", None)
@@ -82,24 +99,71 @@ def add_care_steps(view: dict, knowledge_snapshot: dict | None = None) -> dict:
         track["steps"] = sorted(steps, key=lambda s: (s["clinical_date"] or "", s["clinical_time"] or "", s["latest_clinical_time"] or "", s["id"]))
     view["summary"]["care_step_count"] = sum(len(t["steps"]) for t in view["tracks"])
     view["summary"]["presentation_version"] = PRESENTATION_VERSION
-    view["patient_summary"] = build_patient_summary(view)
+    display_context = {}
+    view["patient_summary"] = build_patient_summary(view, _display_context=display_context)
     for track in view["tracks"]:
         track["journey"] = _journey_cards(track, view)
     _apply_patient_copy(view, knowledge_snapshot)
     # Select from the readable, source-backed cards. The browser receives one
     # choice of current situation and responsibility, rather than guessing it.
-    _attach_overview(view, view["patient_summary"])
+    _attach_overview(view, view["patient_summary"], result_availability=display_context["result_availability"])
     add_report_care_context(view, view["patient_summary"])
+    # 报告护理说明在首页之后才生成；这些是明确的显示副本，使用同一
+    # 表达规则，不递归触及报告事件、来源或证据。
+    activities = _activity_map(view)
+    for report in view["patient_summary"].get("results", []):
+        context = report.get("care_context") or {}
+        _copy_patient_item(context, activities)
+        for action in context.get("actions", []):
+            _copy_patient_item(action, activities)
+        for action in (report.get("report_follow_up") or {}).get("arrangements", []):
+            _copy_patient_item(action, activities)
+    _attach_instruction_contexts(view, activities)
     return view
 
 
-def _attach_overview(view: dict, summary: dict) -> dict:
-    overview = build_overview(view, summary)
+def _attach_instruction_contexts(view: dict, activities: dict) -> None:
+    """把有准确依据的安全和询问说明带到同一入口，不借给它任务状态。"""
+    contexts = build_instruction_contexts(list(activities.values()), view.get("source_documents") or {}, view.get("as_of"))
+    facts = {fact.get("fact_id"): fact for activity in activities.values() for fact in activity.get("facts", [])}
+
+    def attach(item):
+        if not isinstance(item, dict):
+            return
+        selected = [contexts[identifier] for identifier in item.get("fact_ids", []) if identifier in contexts]
+        if len(selected) != 1:
+            item.pop("instruction_context", None)
+            return
+        context = deepcopy(selected[0])
+        for row in context["context_items"]:
+            row["patient_text"] = _fact_patient_text(facts[row["fact_id"]])
+        item["instruction_context"] = context
+
+    for activity in activities.values():
+        attach(activity.get("patient_display"))
+    summary = view["patient_summary"]
+    for name in ("today", "upcoming_instructions", "ended_instructions", "follow_up_information"):
+        for item in summary.get(name, []):
+            attach(item)
+    for items in summary.get("sections", {}).values():
+        for item in items:
+            attach(item)
+    for result in summary.get("results", []):
+        for item in result.get("care_context", {}).get("actions", []):
+            attach(item)
+
+
+def _attach_overview(view: dict, summary: dict, *, result_availability=None) -> dict:
+    overview = build_overview(view, summary, result_availability=result_availability)
+    overview["arrangement_notes"] = deepcopy(summary.get("arrangement_notes", []))
     activities = _activity_map(view)
+    _copy_patient_item(overview, activities)
     _attach_explanation_ids(overview, activities)
     for key in ("action", "waiting", "next_arrangement", "recent_change"):
+        _copy_patient_item(overview.get(key), activities)
         _attach_explanation_ids(overview.get(key), activities)
     for item in overview.get("actions", []):
+        _copy_patient_item(item, activities)
         _attach_explanation_ids(item, activities)
     summary["overview"] = overview
     summary["home"] = overview
@@ -135,8 +199,31 @@ def _fact_patient_text(fact: dict) -> str:
     return _copy_text(candidate) if candidate else _copy_text(_patient_text(fact.get("text", "")))
 
 
+def _source_excerpt_patient_text(text: str, pairs: list[tuple[dict, dict]]) -> str:
+    """完整引文唯一对应某项事实时，复用该事实已核对的患者表达。"""
+    def normal(value):
+        # 来源中的栏目名不是医疗断言。只移除开头独立的栏目标签，
+        # 不做子串或模糊匹配，以免把长引文误当成其中一条事实。
+        value = re.sub(r"^[A-Za-z][A-Za-z -]{1,40}:\s*", "", value.strip())
+        return " ".join(value.split())
+
+    wanted = normal(text)
+    matches = {}
+    for _, fact in pairs:
+        if normal(fact.get("text", "")) != wanted:
+            continue
+        matches[fact.get("fact_id") or id(fact)] = fact
+    if len(matches) == 1:
+        candidate = validated_patient_wording(next(iter(matches.values()))).get("patient_text")
+        if candidate:
+            return _copy_text(candidate)
+    return _copy_text(_patient_text(text))
+
+
 def _current_fact_lines(activity: dict, fact: dict) -> list[str]:
-    derived = temporal_fact_lines(activity, fact)
+    # 按需说明在有效期内保持可读，但不会因此变成无条件的患者任务。
+    # 任务归类仍依据原始条件和适用状态；未来与结束文字仍留在各自入口。
+    derived = temporal_fact_lines(activity, fact, ("current", "conditional"))
     if derived is not None:
         return [_copy_text(line) for line in derived]
     relative = activity.get("relative_fact_copy", {}).get(fact.get("fact_id"))
@@ -253,6 +340,13 @@ def _appointment_subjects(activity: dict) -> set[str]:
 
 
 def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
+    if activity.get("recorded_assessment_references"):
+        diagnoses = [fact for fact in activity.get("facts", []) if fact.get("fact_type") == "diagnosis"]
+        if diagnoses and all(fact.get("fact_id") in activity["recorded_assessment_references"] for fact in diagnoses):
+            return "Earlier assessment withdrawn by your doctor"
+    approved = activity.get("patient_wording_overrides") or {}
+    if approved.get("title"):
+        return approved["title"]
     title = activity.get("title") or "Care information"
     patient_title = _activity_patient_title(activity)
     # A rescheduling fact can carry a generic patient title such as
@@ -344,10 +438,19 @@ def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
 
 
 def _patient_status_label(activity: dict) -> str | None:
+    arrangement = activity.get("arrangement_context") or {}
+    if arrangement.get("state") in {"past_unconfirmed", "completion_unconfirmed"}:
+        return arrangement["status_label"]
     status = activity.get("status")
+    diagnoses = [fact for fact in activity.get("facts", []) if fact.get("fact_type") == "diagnosis"]
+    if diagnoses and (activity.get("assessment_currency") in {"historical", "earlier"}
+                      or all(fact.get("is_historical") for fact in diagnoses)):
+        return "Earlier clinician assessment"
     if status == "confirmed":
-        diagnoses = [fact for fact in activity.get("facts", []) if fact.get("fact_type") == "diagnosis" and not fact.get("is_negated")]
-        if activity.get("activity_type") == "diagnosis" and diagnoses:
+        current_diagnoses = [fact for fact in diagnoses if not fact.get("is_negated")]
+        if activity.get("activity_type") == "diagnosis" and current_diagnoses:
+            if any(re.search(r"\bassessment\b", fact.get("activity_name", ""), re.I) for fact in current_diagnoses):
+                return "Clinician's assessment"
             return "Confirmed diagnosis"
         return "Recorded by your care team"
     if status == "suspected":
@@ -427,9 +530,12 @@ def _practical_preparation(rows: list[str], activity: dict, location: str | None
                         "Tell reception you have fever and cough when you arrive.",
                     ])
                     continue
-                patient_action = re.search(r"\b(?:bring|wear|leave|keep|avoid|do not|don't|no|not|unless|if|before|after|until|fasting|fast|food|water|drink|eat|take|dose|medicine|insulin|metal|implant|wheelchair|check in|arrive|tell|reception|use the|call)\b", clause, re.I)
+                patient_action = re.search(r"\b(?:bring|wear|leave|keep|avoid|do not|don't|no|not|unless|if|before|after|until|fasting|fast|food|water|drink|eat|take|dose|medicine|insulin|metal|implant|wheelchair|check in|arrive|tell|use the|call)\b", clause, re.I)
                 booking_logistics = re.search(r"\b(?:booked|booking|accepted the referral|appointment is at|visit is at)\b", clause, re.I)
                 if booking_logistics and (activity.get("planned_start") or location) and not patient_action:
+                    continue
+                if (activity.get("activity_type") in {"contact", "care", "communication"}
+                        and re.search(r"\bno fasting\b.{0,50}\b(?:these|ordered) tests\b", clause, re.I)):
                     continue
                 if re.fullmatch(r"the nurse will call (?:the confirmed contact|you) before arrival\.?", clause, re.I):
                     continue
@@ -541,6 +647,21 @@ def _finnish_display_time(value: str | None, local_clock: str | None) -> str | N
     return next(iter(candidates.values())).isoformat() if len(candidates) == 1 else value
 
 
+def _arrangement_display_times(activity: dict, local_times: dict) -> tuple[str | None, str | None]:
+    start = _finnish_display_time(activity.get("planned_start"), local_times.get("local_start_time"))
+    end = _finnish_display_time(activity.get("planned_end"), local_times.get("local_end_time"))
+    # Some sources retain their date in scheduled_start and both exact clocks
+    # in evidenced details. The recorded end of that same-day window must be
+    # considered before calling its start an earlier arrangement.
+    date = activity.get("planned_start") or ""
+    local_end = local_times.get("local_end_time")
+    if not end and re.fullmatch(r"\d{4}-\d{2}-\d{2}", date) and local_end:
+        local_start = local_times.get("local_start_time")
+        if not local_start or local_end >= local_start:
+            end = _finnish_display_time(date, local_end)
+    return start, end
+
+
 def patient_display(activity: dict, activities: list[dict] | None = None) -> dict:
     """Source-bound display fields shared by home cards and step details.
 
@@ -586,6 +707,8 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
     preparation = []
     preparation_items = []
     future_preparation_items = []
+    preparation_scope_checked = False
+    has_booking = any(fact.get("fact_type") == "appointment" for fact in facts)
     candidates = [activity]
     for candidate in activities:
         if candidate.get("id") == activity.get("id"):
@@ -597,7 +720,15 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
         if candidate.get("display_kind") == "instructions" or _preparation_targets(candidate, activities) == [activity.get("id")]:
             candidates.append(candidate)
     for candidate in candidates:
+        named_booking_preparation = (candidate.get("id") != activity.get("id")
+                                     and _preparation_targets(candidate, activities) == [activity.get("id")])
         for fact in candidate.get("facts", []):
+            if candidate.get("recorded_arrangement_summaries", {}).get(fact.get("fact_id"), {}).get("verified"):
+                # 混合安排摘要不是出行准备或一条当前任务，日时待定也
+                # 不能因为存进了preparation字段就成为“如何准备”。
+                preparation_scope_checked = True
+                source_facts.append(fact)
+                continue
             instruction = fact.get("text", "")
             if fact.get("fact_type") == "instruction" and re.search(r"fasting|fast\b|no solid food|clear water|bring|identification|reception|arriv|travel|prepare|preparation|metal|implant|transfer|walk on|wear|clothing", instruction, re.I):
                 # Conditional contact instructions are a different component,
@@ -605,6 +736,16 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                 if not re.search(r"if no call|if .*call.*(?:miss|arriv)|callback", instruction, re.I):
                     derived = temporal_fact_lines(candidate, fact)
                     applicability = candidate.get("instruction_applicability", {}).get(fact.get("fact_id"), {})
+                    if (has_booking and applicability.get("state") == "unknown"
+                            and not named_booking_preparation):
+                        # 个别准备未能核对时留在其记录旁说明，不能借预约
+                        # Booked状态把它升级为当前准备，也不能再由details复活。
+                        preparation_scope_checked = True
+                        source_facts.append(fact)
+                        continue
+                    # A separate preparation card may be shown with its single
+                    # explicitly named booking; it does not change the fact's
+                    # underlying unknown applicability or task status.
                     if derived is not None:
                         preparation.extend(derived)
                         preparation_items.extend(deepcopy(item) for item in candidate["temporal_instructions"][fact["fact_id"]]["items"] if item["state"] == "current")
@@ -619,7 +760,7 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                     elif applicability.get("state") not in {"ended", "upcoming"}:
                         preparation.append(_patient_text(instruction))
                     source_facts.append(fact)
-    preparation_resolved = any(candidate.get("temporal_instructions") for candidate in candidates)
+    preparation_resolved = preparation_scope_checked or any(candidate.get("temporal_instructions") for candidate in candidates)
     if not preparation and details.get("preparation") and not preparation_resolved:
         raw = _patient_text(details["preparation"])
         # A preparation paragraph may also contain an unsupported callback
@@ -667,6 +808,20 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
     patient_lines = _current_fact_lines(activity, selected_fact) if selected_fact else []
     patient_text = " ".join(patient_lines) if selected_fact else _patient_text(activity.get("text", ""))
     local_times = _recorded_local_appointment_times(activity)
+    scheduled_start, scheduled_end = _arrangement_display_times(activity, local_times)
+    arrangement = deepcopy(activity.get("arrangement_context"))
+    historical_preparation = []
+    historical_contact_text = None
+    if arrangement and not arrangement["is_current_arrangement"]:
+        # A passed start/window does not prove the appointment happened. Its
+        # old logistics remain readable as history, never as fresh directions.
+        historical_preparation, preparation = preparation, []
+        preparation_resolved = True
+        preparation_items, future_preparation_items = [], []
+        if arrangement["state"] in {"past_unconfirmed", "completion_unconfirmed", "cancelled", "stopped"}:
+            historical_contact_text, who = who, None
+        if arrangement["state"] in {"past_unconfirmed", "completion_unconfirmed"}:
+            patient_text = arrangement["notice"]
     return {
         **_source_ref(activity, source_facts),
         "item_type": _medical_item_type(activity),
@@ -677,10 +832,14 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
         "concept_keys": list(activity.get("concept_keys", [])),
         "episode_ids": list(activity.get("episode_ids", [])),
         "patient_title": _plain_title(activity, activities),
-        "patient_text": patient_text,
+        "patient_text": (activity.get("patient_wording_overrides") or {}).get("patient_explanation") or patient_text,
+        "patient_wording_overrides": deepcopy(activity.get("patient_wording_overrides") or {}),
         "status_label": _patient_status_label(activity),
+        "arrangement_context": arrangement,
         "location": location,
         "preparation": preparation,
+        "historical_preparation": historical_preparation,
+        "historical_contact_text": historical_contact_text,
         "preparation_resolved": preparation_resolved,
         "preparation_items": preparation_items,
         "future_preparation_items": future_preparation_items,
@@ -688,8 +847,8 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
         "contact": {"mode": "home_visit" if home_visit else "phone" if is_phone else None if modality_unknown else "in_person" if location else None,
                     "who_contacts_whom": who, "period_label": period_label,
                     "modality_note": "How this review takes place is not yet recorded." if modality_unknown else None},
-        "scheduled_start": _finnish_display_time(activity.get("planned_start"), local_times.get("local_start_time")),
-        "scheduled_end": _finnish_display_time(activity.get("planned_end"), local_times.get("local_end_time")),
+        "scheduled_start": scheduled_start,
+        "scheduled_end": scheduled_end,
         "arrival_time": _finnish_display_time(activity.get("arrival_time"), local_times.get("local_arrival_time")),
         **local_times,
         "clinical_time": activity.get("clinical_time"),
@@ -722,10 +881,15 @@ def _summary_action(action: dict, activity: dict | None, bucket: str, related: l
     if activity:
         display = activity.get("patient_display") or patient_display(activity)
         item.update({key: value for key, value in display.items() if key not in {"fact_ids", "source_keys", "facts_text"}})
-        item["fact_ids"] = sorted(set(item["fact_ids"]) | set(display.get("fact_ids", [])))
-        item["source_keys"] = sorted(set(item["source_keys"]) | set(display.get("source_keys", [])))
+        if bucket != "conditional":
+            item["fact_ids"] = sorted(set(item["fact_ids"]) | set(display.get("fact_ids", [])))
+            item["source_keys"] = sorted(set(item["source_keys"]) | set(display.get("source_keys", [])))
         item["patient_text"] = _patient_text(action.get("text", ""))
         item["clinical_time"] = activity.get("clinical_time")
+        if bucket == "conditional":
+            scoped = conditional_patient_item(item, {activity["id"]: activity})
+            if scoped:
+                item = scoped
         if bucket == "information":
             item["patient_title"] = "Symptom relief"
             item["patient_text"] = "This record does not name a medicine or dose. If you do not remember what the clinician told you, ask a nurse before using a medicine."
@@ -746,8 +910,10 @@ def _summary_action(action: dict, activity: dict | None, bucket: str, related: l
         # rather than an information item. It still must not look like a
         # prescription when the source has no product or dose.
         combined = " ".join([item.get("title", ""), item.get("patient_text", ""), *item.get("texts", [])])
-        source_text = " ".join([combined, activity.get("text", ""),
-                                 *(fact.get("text", "") for fact in activity.get("facts", []))])
+        selected_facts = [fact for fact in activity.get("facts", [])
+                          if bucket != "conditional" or fact.get("fact_id") in item["fact_ids"]]
+        source_text = " ".join([combined, activity.get("text", "") if bucket != "conditional" else "",
+                                 *(fact.get("text", "") for fact in selected_facts)])
         # A source may say only “use symptom relief as discussed” without
         # containing the explicit phrase “no medicine or dose”. Treat that as
         # an incomplete medication reference only when the activity itself has
@@ -764,6 +930,11 @@ def _summary_action(action: dict, activity: dict | None, bucket: str, related: l
             item["needs_medication_confirmation"] = True
             item["responsibility_label"] = None
             item["responsibility_text"] = None
+    if (item.get("arrangement_context") or {}).get("state") in {"past_unconfirmed", "completion_unconfirmed"}:
+        item["patient_text"] = item["text"] = item["arrangement_context"]["notice"]
+        item["texts"] = [item["patient_text"]]
+        item.pop("patient_missed_call_text", None)
+        item.update(patient_action=False, responsibility_label=None, responsibility_text=None)
     return item
 
 
@@ -824,15 +995,19 @@ def _ended_patient_instruction_items(activities: list[dict]) -> list[dict]:
         for fact in activity.get("facts", []):
             identifier = fact.get("fact_id")
             applicability = activity.get("instruction_applicability", {}).get(identifier, {})
+            replaced = applicability.get("reason") == "recorded_instruction_replaced"
             role = activity.get("record_roles", {}).get(identifier, {})
-            if (fact.get("fact_type") != "instruction" or not identifier
+            if (fact.get("fact_type") not in ({"instruction", "order"} if replaced else {"instruction"}) or not identifier
                     or fact.get("is_historical") or fact.get("is_negated")
                     or applicability.get("state") != "ended"
                     or applicability.get("reason") not in {
-                        "recorded_scope_end", "recorded_context_ended", "recorded_instruction_ended"
+                        "recorded_scope_end", "recorded_context_ended", "recorded_instruction_ended",
+                        "recorded_instruction_completion", "recorded_instruction_replaced",
+                        "recorded_contact_arrangement_completed", "recorded_scheduling_stage_ended",
+                        "recorded_waiting_event_ended"
                     }
                     or role.get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
-                    or not (fact.get("patient_action") or role.get("responsible_party") == "patient"
+                    or not (replaced or fact.get("patient_action") or role.get("responsible_party") == "patient"
                             or fact.get("responsible_party") == "patient")):
                 continue
             wording = _fact_patient_text(fact)
@@ -844,13 +1019,57 @@ def _ended_patient_instruction_items(activities: list[dict]) -> list[dict]:
                 "patient_text": wording, "text": fact.get("text"), "texts": [wording],
                 "facts_text": [wording], "instruction_lines": [wording],
                 "fact_id": identifier, "fact_ids": [identifier],
-                "source_keys": [fact["source_key"]] if fact.get("source_key") else [],
+                "source_keys": list(dict.fromkeys([fact["source_key"], *applicability.get("source_keys", [])])),
                 "applicability": deepcopy(applicability), "bucket": "information",
+                "history_only": True, "display_kind": "instructions",
                 "status": fact.get("status"), "phase": activity.get("phase"),
                 "clinical_time": fact.get("clinical_time"),
                 "recorded_at": fact.get("authored_at") or fact.get("clinical_time"),
             })
     return items
+
+
+def _upcoming_patient_instruction_items(activities: list[dict]) -> list[dict]:
+    """未来说明单独可见，不能借整卡内容变成现在必须做的任务。"""
+    items = []
+    for activity in activities:
+        for fact in activity.get("facts", []):
+            identifier = fact.get("fact_id")
+            applicability = activity.get("instruction_applicability", {}).get(identifier, {})
+            role = activity.get("record_roles", {}).get(identifier, {})
+            if (not identifier or fact.get("fact_type") not in {"instruction", "order"}
+                    or fact.get("is_historical") or fact.get("is_negated")
+                    or fact.get("status") in _TERMINAL_STATUSES
+                    or applicability.get("state") != "upcoming"
+                    or role.get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
+                    or not (fact.get("patient_action") or fact.get("responsible_party") == "patient")):
+                continue
+            lines = temporal_fact_lines(activity, fact, ("upcoming",))
+            if lines is None:
+                lines = [_fact_patient_text(fact)]
+            lines = list(dict.fromkeys(line for line in lines if line))
+            if not lines:
+                continue
+            single = {**activity, "facts": [fact], "patient_display": None}
+            item = _summary_activity(single, bucket="upcoming")
+            scope = fact.get("instruction_scope") or {}
+            item.update(
+                activity_ids=[activity["id"]], fact_id=identifier, fact_ids=[identifier],
+                source_keys=[fact["source_key"]],
+                patient_title=fact.get("patient_title") or _plain_title(single),
+                patient_text=lines[0], text=lines[0], texts=lines,
+                facts_text=lines, instruction_lines=lines,
+                applicability=deepcopy(applicability),
+                starts_at=scope.get("starts_at"), ends_at=scope.get("ends_at"),
+                status_label="Starts later", display_kind="instructions",
+                future_instruction=True, hide_activity_time=True,
+                patient_action=False, responsibility_label=None, responsibility_text=None,
+                preparation=[], contact={}, location=None,
+                scheduled_start=None, scheduled_end=None, arrival_time=None,
+                local_start_time=None, local_end_time=None, local_arrival_time=None,
+            )
+            items.append(item)
+    return sorted(items, key=lambda item: (item.get("starts_at") or "", item.get("fact_id") or ""))
 
 
 def _is_repeated_monitoring_plan(activity: dict) -> bool:
@@ -887,6 +1106,19 @@ def _is_waiting_activity(activity: dict, activities: list[dict]) -> bool:
     if activity.get("status") not in {"ordered", "unknown", "in-progress", "waiting"}:
         return False
     if _is_repeated_monitoring_plan(activity):
+        return False
+    current = [fact for fact in facts if not fact.get("is_historical") and not fact.get("is_negated")]
+    # 住院某阶段的护理监测已结束适用，不能继续成为“正在等待”的任务。
+    # 复用已核对来源的适用性，不据此声称监测已执行或诊断报告已经到达；
+    # 正式检查的结果等待仍由检查→报告关系独立判断。
+    if current and all(
+            fact.get("fact_type") in {"order", "instruction", "work_plan"}
+            and ((fact.get("phase") or activity.get("phase")) in {"treatment", "recovery"}
+                 or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("reason")
+                    == "recorded_instruction_completion")
+            and (fact.get("instruction_scope") or {}).get("kind") in {"event", "encounter", "time_window"}
+            and activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "ended"
+            for fact in current):
         return False
     # Waiting is useful to a patient for a test/report or a care contact. An
     # internal medication order, pump setting, or ward instruction belongs in
@@ -929,42 +1161,7 @@ def _activity_instant(value: str | None) -> datetime | None:
     return instant.astimezone(timezone.utc) if instant.tzinfo else instant
 
 
-def _has_later_result(activity: dict, activities: list[dict]) -> bool:
-    concept = _test_concept(activity)
-    if not concept:
-        return False
-    order_instant = _activity_instant(activity.get("clinical_time"))
-    order_day = recorded_date(activity.get("clinical_time"))
-    for candidate in activities:
-        if candidate.get("id") == activity.get("id") or candidate.get("track_id") != activity.get("track_id"):
-            continue
-        if _test_concept(candidate) != concept:
-            continue
-        if concept == "glucose-monitoring":
-            order_encounters = {fact.get("encounter_id") for fact in activity.get("facts", []) if fact.get("encounter_id")}
-            result_encounters = {fact.get("encounter_id") for fact in candidate.get("facts", []) if fact.get("encounter_id")}
-            if not order_encounters.intersection(result_encounters):
-                continue
-        actual = any(
-            fact.get("fact_type") in {"result", "measurement"}
-            and fact.get("status") in _ACTUAL_STATUSES
-            for fact in candidate.get("facts", [])
-        )
-        if not actual:
-            continue
-        result_time = candidate.get("performed_start") or candidate.get("clinical_time")
-        result_instant = _activity_instant(result_time)
-        if order_instant and result_instant:
-            if result_instant >= order_instant:
-                return True
-            continue
-        result_day = recorded_date(result_time)
-        if result_day and order_day and result_day > order_day:
-            return True
-    return False
-
-
-def _corrected_report_alert(view: dict, activities: list[dict]) -> list[dict]:
+def _corrected_report_alert(view: dict, activities: list[dict], reports: list[dict] | None = None) -> list[dict]:
     """Explain a corrected result while an older clinician assessment remains current.
 
     A negative laboratory value is still a real result, so it can clear an order's
@@ -980,23 +1177,26 @@ def _corrected_report_alert(view: dict, activities: list[dict]) -> list[dict]:
         for diagnosis in diagnoses
     ):
         return []
-    corrected = []
-    for activity in activities:
-        operations = set((activity.get("source_operations") or {}).values())
-        if activity.get("track_id") != "respiratory" or not operations.intersection({"correct", "amend"}):
-            continue
-        if not any(
-            fact.get("fact_type") == "result"
-            and fact.get("status") in _ACTUAL_STATUSES
-            and re.search(r"not detected|negative", fact.get("text", ""), re.I)
-            for fact in activity.get("facts", [])
-        ):
-            continue
-        corrected.append(activity)
+    # Report identity and revision are resolved once by the report model. A
+    # result repeated in an amended telephone note is not a corrected report.
+    # Do not infer a second, broader correction from mixed activity operations.
+    if reports is None:
+        reports = _result_cards(activities, (view.get("last_update") or {}).get("change_details", []),
+                                view.get("source_documents"), view.get("report_history"))
+    corrected_reports = [report for report in reports
+                         if report.get("source_kind") == "formal_report" and report.get("corrected")
+                         and report.get("track_id") == "respiratory"]
+    report_fact_ids = {identifier for report in corrected_reports for identifier in report.get("report_fact_ids", [])}
+    corrected = [activity for activity in activities if any(
+        fact.get("fact_id") in report_fact_ids and fact.get("fact_type") == "result"
+        and fact.get("status") in _ACTUAL_STATUSES
+        and re.search(r"not detected|negative", fact.get("text", ""), re.I)
+        for fact in activity.get("facts", []))]
     if not corrected:
         return []
     corrected_time = max(
-        (_activity_instant(fact.get("authored_at")) for activity in corrected for fact in activity.get("facts", []) if fact.get("authored_at")),
+        (_activity_instant(fact.get("authored_at")) for activity in corrected for fact in activity.get("facts", [])
+         if fact.get("fact_id") in report_fact_ids and fact.get("authored_at")),
         default=None,
     )
     current_influenza_ids = {
@@ -1014,10 +1214,12 @@ def _corrected_report_alert(view: dict, activities: list[dict]) -> list[dict]:
                 assessment_time = _activity_instant(fact.get("authored_at"))
                 if assessment_time and assessment_time > corrected_time:
                     return []
-    source_keys = sorted({key for activity in corrected for key in activity.get("source_keys", [])})
-    fact_ids = sorted({fact.get("fact_id") for activity in corrected for fact in activity.get("facts", []) if fact.get("fact_type") == "result" and fact.get("fact_id")})
+    fact_ids = sorted({fact.get("fact_id") for activity in corrected for fact in activity.get("facts", [])
+                       if fact.get("fact_id") in report_fact_ids})
+    matching_reports = [report for report in corrected_reports if set(report.get("report_fact_ids", [])) & set(fact_ids)]
+    source_keys = sorted({key for report in matching_reports for key in report.get("report_source_keys", [])})
     activity_ids = sorted({activity.get("id") for activity in corrected if activity.get("id")})
-    report = next((r for r in _result_cards(activities, (view.get("last_update") or {}).get("change_details", []), view.get("source_documents"), view.get("report_history")) if r.get("corrected")), {})
+    report = max(matching_reports, key=lambda row: row.get("corrected_at") or row.get("clinical_time") or "")
     return [{
         "kind": "corrected_report_pending_clinician_assessment",
         "title": "The test report was corrected",
@@ -1270,6 +1472,7 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
                   source_documents: dict | None = None, retained_versions: list[dict] | None = None) -> list[dict]:
     """Format the centralized report contract without merging related records."""
     cards = []
+    by_id = {activity["id"]: activity for activity in activities}
     for report in associate_reports(activities, source_documents, retained_versions):
         rows = report["rows"]
         rows.sort(key=lambda pair: (bool(pair[1].get("is_negated")), pair[0].get("title", ""), pair[1].get("fact_id", "")))
@@ -1277,6 +1480,8 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
         corrected = report["corrected"]
         title = "Respiratory virus test results" if all(_test_concept(row[0]) == "respiratory-pcr" for row in rows) else _plain_title(activity)
         source_title = report["meta"].get("documentType") or report["meta"].get("recordType")
+        if report["meta"].get("recordType") == "ClinicalDiagnosisReview":
+            source_title = "doctor's updated assessment"
         subject_title = title
         if report["kind"] != "formal_report":
             title = ("Result mentioned in your message" if report["kind"] == "patient_message" else
@@ -1323,6 +1528,11 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
         scope_note = any(re.search(r"does not (?:itself )?(?:amend|change).{0,60}(?:diagnosis|medicine|planned care|appointment)",
                                    f.get("text", ""), re.I)
                          for a in activities for f in a.get("facts", []) if f.get("source_key") in sources)
+        discussion = report["patient_discussion"]
+        discussion_context = by_id.get(discussion.get("activity_id"), {}).get("arrangement_context") or {}
+        review_text = report["review_summary_text"]
+        # 已发生的查看、联系和解释统一由报告事件摘要表达。未来联系及
+        # 旧安排的适用性在报告后续背景中处理，不能在这里重新承诺来电。
         cards.append({
             **_source_ref(activity, [f for _, f in rows]),
             "report_id": report["report_id"], "report_revision": report["revision"], "revision": report["revision"],
@@ -1339,8 +1549,12 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
             "status": fact.get("status"), "status_label": "Report available" if report["kind"] == "formal_report" else "Result recorded",
             "source_kind": report["kind"], "source_label": report["label"], "source_labels": [report["label"]],
             "clinical_review": report["clinical_review"], "patient_discussion": report["patient_discussion"],
-            "result_contact": report["result_contact"], "partial_discussions": report["partial_discussions"], "partial_reviews": report["partial_reviews"],
-            "review_summary_text": report["review_summary_text"],
+            "result_contact": report["result_contact"], "result_contacts": report.get("result_contacts", []),
+            "partial_discussions": report["partial_discussions"], "partial_reviews": report["partial_reviews"],
+            "references": report.get("references", []), "report_events": report.get("report_events", []),
+            "earlier_report_events": report.get("earlier_report_events", []),
+            "review_summary_text": review_text,
+            "discussion_arrangement_context": deepcopy(discussion_context) or None,
             "review_status": report["review_status"], "review_activity_id": report["patient_discussion"].get("activity_id")
                 or report["clinical_review"].get("activity_id"), "related_messages": report["related_messages"],
             "has_message_copy": any(m["source_kind"] == "patient_message" for m in report["related_messages"]),
@@ -1565,7 +1779,9 @@ def _ordinary_update(pairs: list[tuple[dict, dict]], document: dict) -> tuple[tu
         if instruction:
             text += " The message includes this instruction: " + _fact_patient_text(instruction)
         return sent, "message", "A message from your care team", text
-    supplied = next((p for p in pairs if re.search(r"\b(?:dispens(?:ed|ing)|supplied|handed over)\b", p[1].get("text", ""), re.I)
+    supplied = next((p for p in pairs if p[1].get("fact_type") == "dispensing"
+                     and p[1].get("status") in _ACTUAL_STATUSES
+                     and not p[1].get("is_negated") and not p[1].get("is_historical")
                      and p[0].get("activity_type") == "medication"), None)
     if supplied:
         sentences = re.split(r"(?<=[.!?])\s+(?=[A-Z])", _fact_patient_text(supplied[1]))
@@ -1589,13 +1805,13 @@ def _ordinary_update(pairs: list[tuple[dict, dict]], document: dict) -> tuple[tu
             # completed fact can supply the wording. Never reprint its plan.
             text = next((_fact_patient_text(f) for _, f in pairs
                          if f.get("status") in _ACTUAL_STATUSES and not re.search(r"Implementation reported|Completion record:", f.get("text", ""))), "The nursing record reports that the recorded care was provided.")
-        return implemented, "recorded", "Your nursing care", _copy_text(_patient_text(text))
+        return implemented, "recorded", "Your nursing care", _source_excerpt_patient_text(text, pairs)
     if fulfilled:
         quote = document.get("completion_quote") or _detail_values({"facts": [fulfilled[1]]}).get("completionquote")
         if not quote and "Completion record:" in fulfilled[1].get("text", ""):
             quote = fulfilled[1]["text"].split("Completion record:", 1)[1].strip()
         if quote:
-            return fulfilled, "completed", _plain_title(fulfilled[0]), _copy_text(_patient_text(quote))
+            return fulfilled, "completed", _plain_title(fulfilled[0]), _source_excerpt_patient_text(quote, pairs)
         return fulfilled, "completed", _plain_title(fulfilled[0]), "This care step was completed."
     primary = implemented or fulfilled or min(pairs, key=lambda p: (
         0 if p[1].get("fact_type") == "communication" and p[1].get("status") in _ACTUAL_STATUSES else
@@ -1605,6 +1821,79 @@ def _ordinary_update(pairs: list[tuple[dict, dict]], document: dict) -> tuple[tu
         4 if p[1].get("fact_type") == "diagnosis" else 5,
         p[0].get("id", ""), p[1].get("fact_id", "")))
     return primary, "recorded", _plain_title(primary[0]), _fact_patient_text(primary[1])
+
+
+def _replacement_instruction_update(pairs: list[tuple[dict, dict]], activities: dict):
+    """只使用已核验的逐事实替代关系，不把到达新文档当作改医嘱。"""
+    verified = set()
+    for activity in activities.values():
+        for value in activity.get("instruction_applicability", {}).values():
+            if value.get("state") == "ended" and value.get("reason") == "recorded_instruction_replaced":
+                verified.update(value.get("replacement_fact_ids", []))
+    replacements = [(activity, fact) for activity, fact in pairs
+                    if fact.get("fact_id") in verified
+                    and fact.get("fact_type") in {"instruction", "order"}
+                    and not fact.get("is_historical") and not fact.get("is_negated")
+                    and fact.get("status") not in _TERMINAL_STATUSES]
+    if not replacements:
+        return None
+    replacements.sort(key=lambda pair: fact_order(pair[1]))
+    medicine = all(activity.get("activity_type") == "medication" for activity, _ in replacements)
+    title = "Your medicine instructions were clarified" if medicine else "Your care instructions were updated"
+    text = "Earlier instructions were replaced by these recorded instructions. " + " ".join(dict.fromkeys(
+        _fact_patient_text(fact) for _, fact in replacements))
+    return replacements, "updated", title, text
+
+
+def _assessment_update(pairs: list[tuple[dict, dict]], activities: dict, view: dict):
+    """准确医生撤回关系优先于同份记录中的泛化告知，不从阴性报告推断。"""
+    possible = [(activity, fact) for activity, fact in pairs
+                if fact.get("fact_type") == "diagnosis" and fact.get("status") == "refuted"
+                and not fact.get("is_historical")]
+    verified = set()
+    for activity in {owner["id"]: owner for owner, _ in possible}.values():
+        references = _journey_assessment_references(activity, activity.get("facts", []), view)
+        verified.update(identifier for reference in references.values()
+                        for identifier in reference.get("current_fact_ids", []))
+    withdrawn = [(activity, fact) for activity, fact in possible if fact.get("fact_id") in verified]
+    sources = {fact.get("source_key") for _, fact in withdrawn}
+    if len(sources) != 1:
+        return None
+    source_key = next(iter(sources))
+    document = (view.get("source_documents") or {}).get(source_key, {})
+    tracks = {activity.get("track_id") for activity, _ in withdrawn}
+    episodes = {fact.get("episode_id") for activity, _ in withdrawn
+                for fact in activity.get("facts", []) if fact.get("episode_id")}
+    current_ids = {item.get("activity_id") for item in view.get("summary", {}).get("current_diagnoses", [])}
+    cutoff = _activity_instant(view.get("as_of"))
+
+    def same_review(pair):
+        activity, fact = pair
+        when = _activity_instant(fact.get("authored_at"))
+        return (fact.get("source_key") == source_key and activity.get("track_id") in tracks
+                and not fact.get("is_historical") and not fact.get("is_negated")
+                and len(fact.get("source_identity") or []) == 3 and fact.get("source_revision")
+                and list(fact["source_identity"]) == document.get("source_identity")
+                and fact["source_revision"] == document.get("source_revision")
+                and (not fact.get("episode_id") or not episodes or fact["episode_id"] in episodes)
+                and when and (not cutoff or when <= cutoff)
+                and re.search(r"physician|practitioner|doctor|surgeon|consultant|endocrinologist|medical officer",
+                              fact.get("author_role", ""), re.I)
+                and any(quote and quote in document.get("content", "") for quote in fact.get("evidence_quotes", [])))
+
+    current = [(activity, fact) for activity, fact in pairs
+               if activity.get("id") in current_ids and fact.get("fact_type") == "diagnosis"
+               and fact.get("status") in {"confirmed", "suspected", "active"}
+               and same_review((activity, fact))]
+    informed = [(activity, fact) for activity, fact in pairs
+                if fact.get("fact_type") == "communication" and fact.get("status") in _ACTUAL_STATUSES
+                and same_review((activity, fact))]
+    withdrawn.sort(key=lambda pair: fact_order(pair[1]))
+    current.sort(key=lambda pair: fact_order(pair[1]))
+    informed.sort(key=lambda pair: fact_order(pair[1]))
+    # 正文先说判断变化，再保留当前评估中的未知；同源告知只作补充。
+    text = " ".join(dict.fromkeys(_fact_patient_text(fact) for _, fact in [*withdrawn, *current, *informed]))
+    return (current or withdrawn)[0], "updated", "Your doctor's assessment changed", text
 
 
 def _patient_updates(view: dict, activities: dict) -> list[dict]:
@@ -1662,7 +1951,16 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
                                                        if (a.get("source_operations") or {}).get(key)), None)
         relevant = [row for row in rows if row.get("id") in {a["id"] for a, _ in pairs}]
         changed = [row for row in relevant if _patient_changed_fields(row)]
-        primary, kind, title, text = _ordinary_update(pairs, document)
+        instruction_update = _replacement_instruction_update(pairs, activities)
+        assessment_update = _assessment_update(pairs, activities, view)
+        update_pairs = pairs
+        if instruction_update:
+            update_pairs, kind, title, text = instruction_update
+            primary = update_pairs[0]
+        elif assessment_update:
+            primary, kind, title, text = assessment_update
+        else:
+            primary, kind, title, text = _ordinary_update(pairs, document)
         progressed = any((row.get("previous") or {}).get("status")
                          and row["previous"]["status"] not in _ACTUAL_STATUSES
                          and (row.get("current") or {}).get("status") in _ACTUAL_STATUSES
@@ -1670,9 +1968,11 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
         has_implementation = any(
             _detail_values({"facts": [fact]}).get("implementationevidencesourceid") for _, fact in pairs)
         implementation = kind == "completed" or progressed or has_implementation
-        if progressed and not has_implementation:
+        if progressed and not has_implementation and not instruction_update and not assessment_update:
             kind = "completed"
-        reason = document.get("change_reason") or next((_detail_values({"facts": [f]}).get("correctionreason")
+        source_document = (view.get("source_documents") or {}).get(key, {})
+        reason = (document.get("change_reason") or source_document.get("correctionReason")
+                  or source_document.get("changeReason") or source_document.get("amendmentReason")) or next((_detail_values({"facts": [f]}).get("correctionreason")
                                                        or _detail_values({"facts": [f]}).get("changereason") for _, f in pairs
                                                        if _detail_values({"facts": [f]}).get("correctionreason")
                                                        or _detail_values({"facts": [f]}).get("changereason")), None)
@@ -1695,7 +1995,7 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
             kind, title, text = "rescheduled", "Appointment moved", "The earlier appointment time is no longer active. Use the new time shown below."
         elif operation in {"correct", "amend"} and (not implementation or explicit_error_reason) and (reason or changed):
             kind = "corrected" if operation == "correct" or explicit_error_reason else "updated"
-            title = "Care record corrected" if kind == "corrected" else "Care plan updated"
+            title = "Care record corrected" if kind == "corrected" else "Your care information was updated"
             # A source's explicit correction reason limits the claim. The same
             # document may restate an entire unchanged prescription.
             if reason:
@@ -1725,7 +2025,8 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
             # Other repeated prescription/care wording stays out of this pair.
             selected = appointment_corrections[0]
             primary = next((pair for pair in pairs if pair[0]["id"] == selected["id"]), primary)
-        elif kind in {"rescheduled", "cancelled", "corrected", "updated"} and candidates and not scoped_reason:
+        elif (kind in {"rescheduled", "cancelled", "corrected", "updated"} and candidates and not scoped_reason
+              and not instruction_update and not (assessment_update and kind == "updated" and title == assessment_update[2])):
             selected = next((r for r in candidates if activities[r["id"]].get("activity_type") == "contact"
                              and any(f.get("fact_type") == "appointment" for f in activities[r["id"]].get("facts", []))), candidates[0])
             primary = next((p for p in pairs if p[0]["id"] == selected["id"]), primary)
@@ -1737,7 +2038,7 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
             selected_changes = [field for field in selected_changes if field["field"] in {
                 "planned_start", "planned_end", "scheduled_start", "scheduled_end", "arrival_time"}]
         text_change = next((field for field in selected_changes if field["field"] == "text"), None)
-        changes.append({**_update_refs(pairs, primary), "kind": kind,
+        changes.append({**_update_refs(update_pairs, primary), "kind": kind,
             "patient_title": title, "patient_text": text,
             "previous_text": _copy_text(_patient_text(text_change["previous"])) if text_change else None,
             "current_text": _copy_text(_patient_text(text_change["current"])) if text_change else None,
@@ -1825,15 +2126,57 @@ def _is_earlier_plan(start: str | None, end: str | None, view: dict) -> bool:
     """Passing a recorded plan makes it historical, never proof of completion."""
     as_of = view.get("as_of")
     planned = end or start
-    if not planned or not as_of or len(recorded_date(planned)) != 10:
+    if not planned or not as_of:
         return False
     day, current_day = recorded_date(planned), recorded_date(as_of)
+    # A month/year becomes earlier only after that entire recorded period.
+    # Comparing the shared precision does not invent a day or midnight.
+    if re.fullmatch(r"\d{4}(?:-\d{2})?", day):
+        return day < current_day[:len(day)]
+    if len(day) != 10 or len(current_day) < 10:
+        return False
     if day != current_day:
         return day < current_day
     if "T" in planned and "T" in as_of:
         instant, current = _activity_instant(planned), _activity_instant(as_of)
         return bool(instant and current and instant < current)
     return False
+
+
+def _arrangement_context(activity: dict, view: dict) -> dict | None:
+    """One display decision for an arrangement's home, history and details.
+
+    The source status stays unchanged. In particular, a passed start/window is
+    not completion, cancellation, or evidence that no further action is needed.
+    Other performed care cannot close this arrangement without an established
+    identity link in the clinical projection.
+    """
+    if not _is_arrangement({}, activity) or activity.get("schedule_role") == "care_note_date":
+        return None
+    status = activity.get("status")
+    if status in _ACTUAL_STATUSES:
+        state, label, historical = "completed", "Completed", True
+        notice = "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record."
+    elif status in {"cancelled", "stopped"}:
+        state, label, historical = status, "Cancelled" if status == "cancelled" else "Earlier plan ended", True
+        notice = ("This arrangement was cancelled. The earlier time and preparation instructions are kept only as a record."
+                  if status == "cancelled" else
+                  "This arrangement is recorded as ended. The earlier time and preparation instructions are kept only as a record.")
+    else:
+        local_times = _recorded_local_appointment_times(activity)
+        start, end = _arrangement_display_times(activity, local_times)
+        # The start of expressly ongoing/conditional care is not its end.
+        # Those source states and their applicability remain independent.
+        historical = status not in {"active", "conditional"} and _is_earlier_plan(start, end, view)
+        if historical:
+            state, label = "past_unconfirmed", "Earlier plan"
+            notice = ("This was an earlier arrangement. This record does not confirm whether it took place. "
+                      "Ask your care team if you are unsure whether it still needs to happen.")
+        else:
+            state = "scheduled" if start or end else "unknown"
+            label, notice = _patient_status_label(activity), None
+    return {"state": state, "status_label": label, "notice": notice,
+            "historical": historical, "is_current_arrangement": not historical}
 
 
 def _merge_repeated_instructions(items: list[dict]) -> list[dict]:
@@ -2199,8 +2542,11 @@ def _separate_procedure_responsibilities(buckets: dict, activities: dict) -> Non
             item.update({**_source_ref(activity, patient_facts), "patient_title": "Wait on the ward", "patient_text": texts[0], "texts": texts, "instruction_lines": texts})
 
 
-def _journey_source_labels(activities: list[dict]) -> dict:
+def _journey_source_labels(activities: list[dict], source_documents: dict | None = None) -> dict:
     labels = defaultdict(list)
+    for key, document in (source_documents or {}).items():
+        if document.get("recordType") == "ClinicalDiagnosisReview":
+            labels[key].append("ClinicalDiagnosisReview")
     for activity in activities:
         for fact in activity.get("facts", []):
             for detail in fact.get("details", []):
@@ -2212,6 +2558,7 @@ def _journey_source_labels(activities: list[dict]) -> dict:
 def _journey_source_kind(label: str) -> tuple[str, str | None]:
     """Patient names for explicitly described source documents, not inferred care."""
     names = [
+        (r"\bClinicalDiagnosisReview\b", "assessment_update", "Doctor's updated assessment"),
         (r"telephone triage", "triage", "Nurse phone assessment"),
         (r"patient portal message", "message", "Message from your care team"),
         (r"result review and telephone", "result_call", "Doctor's results call"),
@@ -2266,6 +2613,132 @@ def _journey_identity(facts: list[dict], source: str) -> tuple | str:
     return next(iter(identities)) if len(identities) == 1 else source
 
 
+def _journey_arrangement_references(activity: dict, facts: list[dict], view: dict) -> dict:
+    """旧联系保留当时事实，同时说明同一预约后来发生的准确变化。
+
+    只使用已经归入同一预约、且有准确正式来源支持的当前预约；不会根据
+    同名、同时间寻找另一张卡，也不会把消息本身改成取消或完成。
+    """
+    documents = view.get("source_documents") or {}
+    formal = []
+    for candidate in activity.get("facts", []):
+        document = documents.get(candidate.get("source_key")) or {}
+        if (candidate.get("fact_type") == "appointment" and candidate.get("explicit_id")
+                and not candidate.get("is_historical") and not candidate.get("is_negated")
+                and document.get("recordType") == "HospitalArrangement"
+                and document.get("arrangementId") == candidate["explicit_id"]
+                and document.get("source_revision") == candidate.get("source_revision")
+                and document.get("source_identity") == list(candidate.get("source_identity") or [])):
+            formal.append((candidate, document))
+    if len(formal) != 1:
+        return {}
+    current, document = formal[0]
+    episodes = {candidate["episode_id"] for candidate in activity.get("facts", []) if candidate.get("episode_id")}
+    if len(episodes) > 1:
+        return {}
+    current_time = _activity_instant(current.get("authored_at"))
+    result = {}
+    for fact in facts:
+        prior_time = _activity_instant(fact.get("authored_at"))
+        if (fact.get("fact_type") != "appointment" or fact.get("fact_id") == current.get("fact_id")
+                or fact.get("is_negated") or fact.get("is_historical")
+                or fact.get("explicit_id") and fact["explicit_id"] != current["explicit_id"]
+                or tuple(fact.get("source_identity", []))[:2] != tuple(current.get("source_identity", []))[:2]
+                or fact.get("episode_id") and episodes and fact["episode_id"] not in episodes
+                or not current_time or not prior_time or current_time <= prior_time):
+            continue
+        state = current.get("status")
+        if state == "cancelled":
+            notice = "This contact recorded an earlier appointment. That appointment has since been cancelled. The earlier time is no longer active."
+            label = "Earlier arrangement — now cancelled"
+        elif state in {"completed", "performed", "final"}:
+            notice = "This contact recorded an earlier appointment. That appointment is now recorded as completed. You do not need to wait for it again."
+            label = "Earlier arrangement — now completed"
+        elif state == "stopped":
+            notice = "This contact recorded an earlier arrangement. That arrangement is now recorded as ended."
+            label = "Earlier arrangement — now ended"
+        elif (document.get("operation") in {"correct", "reschedule"}
+              and (fact.get("scheduled_start"), fact.get("scheduled_end"))
+                  != (current.get("scheduled_start"), current.get("scheduled_end"))):
+            notice = ("The appointment details recorded at this contact were later corrected. Use the current appointment details."
+                      if document["operation"] == "correct" else
+                      "The appointment recorded at this contact was later moved. The earlier time is no longer active. Use the current appointment details.")
+            label = "Earlier arrangement — details corrected" if document["operation"] == "correct" else "Earlier arrangement — replaced"
+            state = "corrected" if document["operation"] == "correct" else "rescheduled"
+        else:
+            continue
+        result[fact["fact_id"]] = {"state": state, "status_label": label, "notice": notice,
+            "activity_id": activity["id"], "current_fact_ids": [current["fact_id"]],
+            "current_source_keys": [current["source_key"]]}
+    return result
+
+
+def _journey_assessment_references(activity: dict, facts: list[dict], view: dict) -> dict:
+    """只有同一诊断的明确医生更新才能把旧判断标为后来撤回。
+
+    阴性检验、同名诊断或新收到的待审来源均不能自行撤回医生判断。
+    这里不改旧事实的confirmed状态，只说明它与当前已发布医生更新的关系。
+    """
+    if activity.get("status") != "refuted":
+        return {}
+    documents = view.get("source_documents") or {}
+    cutoff = _activity_instant(view.get("as_of"))
+    episodes = {fact["episode_id"] for fact in activity.get("facts", []) if fact.get("episode_id")}
+    if len(episodes) > 1:
+        return {}
+    result = {}
+    for prior in facts:
+        prior_document = documents.get(prior.get("source_key")) or {}
+        prior_time = _activity_instant(prior.get("authored_at"))
+        if (prior.get("fact_type") != "diagnosis" or prior.get("is_historical") or prior.get("is_negated")
+                or prior.get("status") not in {"confirmed", "suspected", "active"}
+                or not prior_time or not prior_document
+                or len(prior.get("source_identity") or []) != 3 or not prior.get("source_revision")
+                or prior_document.get("source_identity") != list(prior.get("source_identity") or [])
+                or prior_document.get("source_revision") != prior.get("source_revision")
+                or not any(quote and quote in prior_document.get("content", "") for quote in prior.get("evidence_quotes", []))):
+            continue
+        candidates = []
+        for current in activity.get("facts", []):
+            document = documents.get(current.get("source_key")) or {}
+            current_time = _activity_instant(current.get("authored_at"))
+            if (current.get("fact_type") != "diagnosis" or current.get("status") != "refuted"
+                    or current.get("is_historical") or current.get("fact_id") == prior.get("fact_id")
+                    or not re.search(r"physician|practitioner|doctor|surgeon|consultant|endocrinologist|medical officer",
+                                     current.get("author_role", ""), re.I)
+                    or not re.search(r"physician|practitioner|doctor|surgeon|consultant|endocrinologist|medical officer",
+                                     document.get("author_role", ""), re.I)
+                    or len(current.get("source_identity") or []) != 3 or not current.get("source_revision")
+                    or tuple(current.get("source_identity", []))[:2] != tuple(prior.get("source_identity", []))[:2]
+                    or current.get("episode_id") and episodes and current["episode_id"] not in episodes
+                    or prior.get("episode_id") and episodes and prior["episode_id"] not in episodes
+                    or not current_time or current_time <= prior_time or cutoff and current_time > cutoff
+                    or document.get("operation") in {"retract", "cancel", "stop"}
+                    or document.get("source_identity") != list(current.get("source_identity") or [])
+                    or document.get("source_revision") != current.get("source_revision")
+                    or not any(quote and quote in document.get("content", "") for quote in current.get("evidence_quotes", []))):
+                continue
+            # 准确当前来源的关系优先；旧fact副本不能绕过来源已撤掉的链接。
+            links = document.get("links", [])
+            if not any(link.get("relation") == "updates-current-diagnosis"
+                       and link.get("recordKey") == prior.get("source_key")
+                       and (not link.get("revisionId") or link["revisionId"] == prior.get("source_revision"))
+                       for link in links):
+                continue
+            candidates.append(current)
+        if len(candidates) != 1:
+            continue
+        current = candidates[0]
+        result[prior["fact_id"]] = {
+            "state": "withdrawn", "status_label": "Earlier assessment — later withdrawn",
+            "notice": ("At this earlier contact, your doctor recorded: " + _patient_text(prior.get("text", ""))
+                       + " Your doctor later withdrew this assessment. It is kept here as history."),
+            "activity_id": activity["id"], "current_fact_ids": [current["fact_id"]],
+            "current_source_keys": [current["source_key"]], "clinical_time": current.get("clinical_time"),
+        }
+    return result
+
+
 def _journey_activity(activity: dict, facts: list[dict]) -> dict:
     """A display-only activity slice; another contact cannot supply its state.
 
@@ -2277,6 +2750,12 @@ def _journey_activity(activity: dict, facts: list[dict]) -> dict:
     scoped = {**activity, "facts": facts}
     scoped.pop("patient_display", None)
     scoped.pop("patient_item", None)
+    scoped["recorded_arrangement_references"] = {
+        fact["fact_id"]: deepcopy(activity["recorded_arrangement_references"][fact["fact_id"]])
+        for fact in facts if fact.get("fact_id") in activity.get("recorded_arrangement_references", {})}
+    scoped["recorded_assessment_references"] = {
+        fact["fact_id"]: deepcopy(activity["recorded_assessment_references"][fact["fact_id"]])
+        for fact in facts if fact.get("fact_id") in activity.get("recorded_assessment_references", {})}
     scoped["source_keys"] = sorted({fact["source_key"] for fact in facts if fact.get("source_key")})
     scoped["source_operations"] = {key: value for key, value in (activity.get("source_operations") or {}).items()
                                    if key in scoped["source_keys"]}
@@ -2328,6 +2807,15 @@ def _journey_fact_sort_key(fact: dict) -> tuple:
 
 def _journey_status_label(activity: dict) -> str | None:
     facts = activity.get("facts", [])
+    summaries = activity.get("recorded_arrangement_summaries", {})
+    if facts and all(summaries.get(fact.get("fact_id"), {}).get("verified") for fact in facts):
+        return "Recorded arrangement summary"
+    references = activity.get("recorded_arrangement_references", {})
+    if facts and all(fact.get("fact_id") in references for fact in facts):
+        labels = {references[fact["fact_id"]]["status_label"] for fact in facts}
+        return next(iter(labels)) if len(labels) == 1 else "Earlier arrangement"
+    if activity.get("recorded_assessment_references"):
+        return "Earlier assessment — later withdrawn"
     instruction_facts = [fact for fact in facts if fact.get("instruction_scope")
                          or fact.get("fact_type") in {"instruction", "order", "work_plan"}]
     if instruction_facts and len(instruction_facts) == len(facts):
@@ -2344,6 +2832,14 @@ def _journey_status_label(activity: dict) -> str | None:
 
 
 def _journey_fact_status_label(activity: dict, fact: dict) -> str | None:
+    if activity.get("recorded_arrangement_summaries", {}).get(fact.get("fact_id"), {}).get("verified"):
+        return "Recorded arrangement summary"
+    reference = activity.get("recorded_arrangement_references", {}).get(fact.get("fact_id"))
+    if reference:
+        return reference["status_label"]
+    assessment = activity.get("recorded_assessment_references", {}).get(fact.get("fact_id"))
+    if assessment:
+        return assessment["status_label"]
     if fact.get("instruction_scope") or fact.get("fact_type") in {"instruction", "order", "work_plan"}:
         state = activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state")
         if state == "ended":
@@ -2422,6 +2918,10 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
         display_limit = 3 if distinct_instruction_states else 2 if activity.get("display_kind") == "context" else 1
         for fact in selected[:display_limit]:
             text = _patient_text(fact.get("text", ""))
+            reference = (activity.get("recorded_arrangement_references", {}).get(fact.get("fact_id"))
+                         or activity.get("recorded_assessment_references", {}).get(fact.get("fact_id")))
+            if reference:
+                text = reference["notice"]
             if booking_change_sources and kind in {"planned", "earlier_plan"}:
                 is_correction = any((activity.get("source_operations") or {}).get(key) == "correct"
                                     for key in booking_change_sources)
@@ -2458,6 +2958,10 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
                 priority = -1 if not fact.get("is_negated") else 0
             elif kind == "report":
                 priority = 3
+            if kind == "assessment_update":
+                priority = (-3 if fact.get("fact_type") == "diagnosis" and fact.get("status") == "refuted" and not fact.get("is_historical")
+                            else -2 if fact.get("fact_type") == "diagnosis" and not fact.get("is_historical") and not fact.get("is_negated")
+                            else 4 if fact.get("is_historical") else 3 if fact.get("fact_type") == "result" else priority)
             if kind == "follow_up" and fact.get("fact_type") == "diagnosis":
                 priority = 0
             if kind == "assessment" and fact.get("fact_type") == "order" and activity.get("activity_type") == "test":
@@ -2591,7 +3095,7 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
     """A source-bound visit story; original steps, activities and facts are untouched."""
     activities = list(track.get("activities", []))
     all_activities = list(_activity_map(view).values())
-    labels = _journey_source_labels(all_activities)
+    labels = _journey_source_labels(all_activities, view.get("source_documents"))
     context_ids = {item.get("activity_id") for item in view.get("patient_summary", {}).get("follow_up_information", [])
                    if item.get("kind") != "earlier_plan"}
     onset_sources = {(fact.get("source_key"), recorded_date(fact.get("occurred_at")))
@@ -2601,7 +3105,10 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
     groups = defaultdict(list)
 
     def add_row(key, activity, facts, when, encounter, title, kind):
-        groups[key].append({"activity": _journey_activity(activity, facts), "facts": facts,
+        scoped = _journey_activity(activity, facts)
+        scoped["recorded_arrangement_references"] = _journey_arrangement_references(activity, facts, view)
+        scoped["recorded_assessment_references"] = _journey_assessment_references(activity, facts, view)
+        groups[key].append({"activity": scoped, "facts": facts,
                             "time": when, "encounter": encounter, "title": title, "event_kind": kind})
 
     for activity in activities:
@@ -2612,7 +3119,7 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
                        and _is_arrangement({}, activity) and activity.get("id") not in context_ids)
         if planned:
             display = activity.get("patient_display") or patient_display(activity, all_activities)
-            plan_kind = "earlier_plan" if _is_earlier_plan(display.get("scheduled_start"), display.get("scheduled_end"), view) else "planned"
+            plan_kind = "earlier_plan" if (display.get("arrangement_context") or {}).get("is_current_arrangement") is False else "planned"
             key = (plan_kind, activity["id"], recorded_date(activity["planned_start"]))
             add_row(key, activity, facts, activity["planned_start"], None, _plain_title(activity, all_activities), plan_kind)
             continue
@@ -2773,7 +3280,10 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
                 highlight["status_label"] = "Earlier plan"
         encounters = {row["encounter"] for row in rows if row["encounter"]}
         facts = event_facts
-        card = {"id": "journey-" + sha256(repr((track.get("id"), key)).encode()).hexdigest()[:20],
+        # Passing the recorded time changes applicability, not the identity of
+        # an arrangement. An already-open history drawer must resolve it again.
+        card_identity = ("arrangement", *key[1:]) if key[0] in {"planned", "earlier_plan"} else key
+        card = {"id": "journey-" + sha256(repr((track.get("id"), card_identity)).encode()).hexdigest()[:20],
                 "title": title, "clinical_date": recorded_date(first_time),
                 "clinical_time": first_time, "latest_clinical_time": last_time,
                 "timing_note": "Time of day is not specified for this entry." if first_time and len(first_time) == 10 else None,
@@ -2787,7 +3297,17 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
                 "fact_ids": sorted({fact["fact_id"] for fact in facts if fact.get("fact_id")}),
                 "source_keys": sorted({fact["source_key"] for fact in facts if fact.get("source_key")}),
                 "highlights": highlights}
-        assessment_note = _superseded_assessment_note(group_activities, all_activities)
+        withdrawn = {reference["current_fact_ids"][0]: reference for activity in group_activities
+                     for reference in activity.get("recorded_assessment_references", {}).values()}
+        if withdrawn:
+            card["status_label"] = "Earlier assessment"
+            card["status_note"] = "Your doctor later withdrew an assessment recorded at this contact. The earlier judgment is kept as history."
+            card["related_records"] = [{"activity_id": reference["activity_id"],
+                "patient_title": "Doctor's updated assessment", "clinical_time": reference["clinical_time"],
+                "status": "refuted", "status_label": "Assessment withdrawn",
+                "fact_ids": reference["current_fact_ids"], "source_keys": reference["current_source_keys"]}
+                for reference in withdrawn.values()]
+        assessment_note = None if withdrawn else _superseded_assessment_note(group_activities, all_activities)
         if assessment_note:
             card["status_note"] = assessment_note["text"]
             if event_kind == "assessment":
@@ -2833,7 +3353,12 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
             })
         if event_kind in {"planned", "earlier_plan"}:
             display = group_activities[0].get("patient_display") or patient_display(group_activities[0], all_activities)
-            card.update({key: display.get(key) for key in ("scheduled_start", "scheduled_end", "arrival_time", "contact", "location", "preparation", *LOCAL_TIME_FIELDS)})
+            card.update({key: display.get(key) for key in ("scheduled_start", "scheduled_end", "arrival_time", "contact", "location", "preparation", "arrangement_context", *LOCAL_TIME_FIELDS)})
+            if (display.get("arrangement_context") or {}).get("is_current_arrangement") is False:
+                card["status_note"] = display["arrangement_context"]["notice"]
+                # The exact old directions stay in the recorded facts drawer.
+                # Do not repeat an imperative as the history card's headline.
+                card["highlights"] = []
             if display.get("local_start_time"):
                 card["timing_note"] = None
         cards.append(card)
@@ -2889,6 +3414,77 @@ def _is_laboratory_report(activity: dict) -> bool:
     return bool(re.search(r"laboratory|\blabs?\b|microbiolog|culture|specimen|\bPCR\b|\bRNA\b|blood|serum|urine|HbA1c|creatinine|glomerular filtration", evidence, re.I))
 
 
+_PATIENT_COPY_FIELDS = (
+    "patient_text", "text", "detail", "description", "message", "current_result",
+    "previous_text", "current_text", "responsibility_text", "historical_contact_text",
+    "patient_missed_call_text", "review_summary_text", "scope_text", "headline",
+)
+_PATIENT_COPY_LISTS = (
+    "texts", "instruction_lines", "preparation", "result_lines", "patient_detail_lines", "facts_text",
+    "historical_preparation", "care_team_instruction_lines",
+)
+
+
+@lru_cache(maxsize=8192)
+def _language_details_for_text(text: str) -> tuple:
+    # 同一事实会在首页、历史和详情重复出现；只缓存词义分析，
+    # 不缓存患者状态、医疗判断或待审核内容。
+    return (tuple(language_issues(text)),
+            tuple(tuple(explanation.items()) for explanation in term_explanations(text)))
+
+
+def _patient_language_details(texts: list[str]) -> dict:
+    """仅标明机械检查与词语解释，不能当作患者理解或医疗审核通过。"""
+    issues = []
+    explanations = {}
+    for text in texts:
+        if not isinstance(text, str) or not text:
+            continue
+        text_issues, text_explanations = _language_details_for_text(text)
+        issues.extend(text_issues)
+        for encoded in text_explanations:
+            explanation = dict(encoded)
+            explanations.setdefault(explanation["term_id"], explanation)
+    issues = list(dict.fromkeys(issues))
+    return {
+        "language_status": {"version": LANGUAGE_VERSION,
+                            "status": "needs_review" if issues else "checked", "issues": issues},
+        "language_explanations": list(explanations.values()),
+    }
+
+
+def _linked_record_patient_text(record: dict, activities: dict) -> str | None:
+    """按事实身份及完整原文取关联记录的新表达，不借用主报告的事实。"""
+    wanted_ids = set(record.get("fact_ids") or [])
+    raw = record.get("text")
+    if not wanted_ids or not isinstance(raw, str) or not raw:
+        return None
+    owner_ids = set(record.get("activity_ids") or [record.get("activity_id")]) - {None}
+    source_keys = set(record.get("source_keys") or [])
+    pairs = {}
+    for identifier, activity in activities.items():
+        if owner_ids and identifier not in owner_ids:
+            continue
+        for fact in activity.get("facts", []):
+            fact_id = fact.get("fact_id")
+            if fact_id not in wanted_ids or source_keys and fact.get("source_key") not in source_keys:
+                continue
+            if fact_id in pairs and pairs[fact_id][1] != fact:
+                return None
+            pairs[fact_id] = (activity, fact)
+    if set(pairs) != wanted_ids:
+        return None
+    normal = lambda value: " ".join(re.sub(r"^[A-Za-z][A-Za-z -]{1,40}:\s*", "", value.strip()).split())
+    if len(pairs) == 1:
+        pair = next(iter(pairs.values()))
+        return _source_excerpt_patient_text(raw, [pair]) if normal(raw) == normal(pair[1].get("text", "")) else None
+    # 仅当完整引文正好覆盖这些完整事实，才按它们的已有顺序复用表达。
+    # 不能因为几个事实在同一消息内就把未显示的内容添进来。
+    if normal(raw) != normal(" ".join(fact.get("text", "") for _, fact in pairs.values())):
+        return None
+    return " ".join(dict.fromkeys(line for owner, fact in pairs.values() for line in _current_fact_lines(owner, fact)))
+
+
 def _copy_patient_item(item: dict, activities: dict) -> None:
     if not isinstance(item, dict):
         return
@@ -2902,23 +3498,69 @@ def _copy_patient_item(item: dict, activities: dict) -> None:
             owner = next((activities[identifier] for identifier in ids
                           if any(row.get("fact_id") == fact.get("fact_id") for row in activities.get(identifier, {}).get("facts", []))), {})
             derived = temporal_fact_lines(owner, fact)
-            copy = " ".join(_current_fact_lines(owner, fact))
+            historical_instruction = (item.get("history_only") is True
+                                      and item.get("applicability", {}).get("state") == "ended"
+                                      and owner.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "ended")
+            future_instruction = (item.get("future_instruction") is True
+                                  and item.get("applicability", {}).get("state") == "upcoming"
+                                  and owner.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "upcoming")
+            if future_instruction:
+                future_lines = temporal_fact_lines(owner, fact, ("upcoming",))
+                copy = " ".join(future_lines) if future_lines is not None else _fact_patient_text(fact)
+            else:
+                copy = _fact_patient_text(fact) if historical_instruction else " ".join(_current_fact_lines(owner, fact))
             wording[fact["text"]] = copy
             wording[_patient_text(fact["text"])] = copy
             # Earlier summary passes may already have applied the simple copy
             # rules. That must not bypass the same source-time restrictions.
             if derived is not None or fact.get("fact_id") in owner.get("relative_fact_copy", {}):
                 wording[_fact_patient_text(fact)] = copy
+    approved = item.get("patient_wording_overrides") or {}
+    approved_values = {str(value) for value in approved.values() if value}
+    for identifier in ids:
+        approved_values.update(str(value) for value in (activities.get(identifier, {}).get("patient_wording_overrides") or {}).values() if value)
     def readable(text):
+        if text in approved_values:
+            return text
         return wording[text] if text in wording else _copy_text(text)
-    if item.get("patient_title"):
-        item["patient_title"] = _copy_title(item["patient_title"])
-    for key in ("patient_text", "text", "detail", "description", "message", "current_result"):
+    for key in ("patient_title", "title"):
+        if item.get(key) and item[key] not in approved_values:
+            item[key] = _copy_title(item[key])
+    for key in _PATIENT_COPY_FIELDS:
         if item.get(key):
             item[key] = readable(item[key])
-    for key in ("texts", "instruction_lines", "preparation", "result_lines", "facts_text"):
+    for key in _PATIENT_COPY_LISTS:
         if item.get(key):
             item[key] = list(dict.fromkeys(value for text in item[key] if (value := readable(text))))
+    # 只处理报告关联记录中实际显示的文字。另建显示副本，避免同一对象
+    # 同时用作报告事件证据时，被显示转换改写；不遍历原始来源或证据。
+    for group, fields in (("related_messages", ("patient_title", "patient_text")),
+                          ("references", ("patient_text",))):
+        if not item.get(group):
+            continue
+        records = []
+        for original in item[group]:
+            record = dict(original)
+            linked_copy = _linked_record_patient_text(record, activities)
+            if linked_copy is not None:
+                record["patient_text"] = linked_copy
+            if group == "related_messages" and not record.get("patient_text") and record.get("text"):
+                record["patient_text"] = record["text"]
+            for key in fields:
+                if record.get(key):
+                    record[key] = _copy_title(record[key]) if key == "patient_title" else readable(record[key])
+            record.update(_patient_language_details([record.get(key, "") for key in fields]))
+            records.append(record)
+        item[group] = records
+    if item.get("applicability"):
+        item["applicability"] = dict(item["applicability"])
+        if item["applicability"].get("scope_text"):
+            item["applicability"]["scope_text"] = readable(item["applicability"]["scope_text"])
+    if item.get("contact"):
+        item["contact"] = dict(item["contact"])
+    for key in ("who_contacts_whom", "modality_note"):
+        if (item.get("contact") or {}).get(key):
+            item["contact"][key] = readable(item["contact"][key])
     # Summary builders may explicitly clear responsibility when a source only
     # contains a vague, unnamed instruction (for example symptom relief with
     # no product or dose). Do not infer a patient task again from the same
@@ -2946,10 +3588,17 @@ def _copy_patient_item(item: dict, activities: dict) -> None:
             item.update(preparation=[], scheduled_start=None, scheduled_end=None, arrival_time=None,
                         local_start_time=None, local_end_time=None, local_arrival_time=None)
             item["contact"] = {"mode": None, "period_label": None, "who_contacts_whom": None, "modality_note": None}
+    if "result_changes" in item:
+        item["result_changes"] = [dict(change) for change in item["result_changes"]]
     for change in item.get("result_changes", []):
         for key in ("previous_text", "current_text"):
             if change.get(key):
                 change[key] = _copy_text(change[key])
+    visible = [item.get("patient_title", ""), item.get("title", ""), *[item.get(key, "") for key in _PATIENT_COPY_FIELDS],
+               *[text for key in _PATIENT_COPY_LISTS for text in item.get(key, [])],
+               (item.get("applicability") or {}).get("scope_text", ""),
+               *[(item.get("contact") or {}).get(key, "") for key in ("who_contacts_whom", "modality_note")]]
+    item.update(_patient_language_details(visible))
 
 
 def _attach_explanation_ids(item: dict | None, activities: dict, entries: dict | None = None,
@@ -2982,6 +3631,37 @@ def _attach_explanation_ids(item: dict | None, activities: dict, entries: dict |
     item["explanation_ids"] = list(by_audience["patient"])
 
 
+def _copy_temporal_patient_fields(activity: dict, display: dict, approved: set[str]) -> None:
+    """转换派生条目的显示副本，原文、条款身份和适用性保持不动。"""
+    def readable(text):
+        return text if text in approved else _copy_text(text)
+
+    def copied_item(item):
+        copied = dict(item)
+        # 部分旧保存页只有引文；在副本中补显示文字，不能改引文本身。
+        text = copied.get("display_text") or copied.get("exact_quote")
+        if text:
+            copied["display_text"] = readable(text)
+        return copied
+
+    if activity.get("temporal_instructions"):
+        activity["temporal_instructions"] = {
+            identifier: {**bundle,
+                         "items": [copied_item(item) for item in bundle.get("items", [])],
+                         "context_items": [copied_item(item) for item in bundle.get("context_items", [])],
+                         "current_lines": [readable(text) for text in bundle.get("current_lines", [])]}
+            for identifier, bundle in activity["temporal_instructions"].items()
+        }
+    if activity.get("recorded_arrangement_summaries"):
+        activity["recorded_arrangement_summaries"] = {
+            identifier: {**summary, "parts": [copied_item(part) for part in summary.get("parts", [])]}
+            for identifier, summary in activity["recorded_arrangement_summaries"].items()
+        }
+    for name in ("preparation_items", "future_preparation_items", "temporal_context_items"):
+        if name in display:
+            display[name] = [copied_item(item) for item in display[name]]
+
+
 def _apply_patient_copy(view: dict, knowledge_snapshot: dict | None = None) -> None:
     """Change only display fields; every clinical source field stays intact."""
     activities = _activity_map(view)
@@ -3008,12 +3688,20 @@ def _apply_patient_copy(view: dict, knowledge_snapshot: dict | None = None) -> N
                        for audience in EXPLANATION_AUDIENCES}
         activity["explanation_ids_by_audience"] = by_audience
         activity["explanation_ids"] = list(by_audience["patient"])
+    approved_temporal_wording = {str(value) for activity in activities.values()
+                                for value in (activity.get("patient_wording_overrides") or {}).values() if value}
     for activity in activities.values():
         display = activity.get("patient_display") or {}
+        _copy_temporal_patient_fields(activity, display, approved_temporal_wording)
         _copy_patient_item(display, activities)
+        # Every recorded fact gets a patient-safe fallback. Without this map,
+        # detail and history views can fall back to raw source wording when a
+        # fact was split from the sentence that normally provides its copy.
         display["fact_copy"] = {fact["fact_id"]: " ".join(_current_fact_lines(activity, fact))
-                                for fact in activity.get("facts", []) if fact.get("fact_id") and fact.get("text")
-                                and (temporal_fact_lines(activity, fact) is not None or fact["fact_id"] in activity.get("relative_fact_copy", {}) or _fact_patient_text(fact) != fact["text"])}
+                                for fact in activity.get("facts", []) if fact.get("fact_id") and fact.get("text")}
+        display["fact_language"] = {identifier: _patient_language_details([text,
+                                        *(item.get("display_text", "") for item in activity.get("temporal_instructions", {}).get(identifier, {}).get("items", []))])
+                                    for identifier, text in display["fact_copy"].items()}
         _attach_explanation_ids(display, activities)
     for track in view.get("tracks", []):
         for step in track.get("steps", []):
@@ -3022,8 +3710,6 @@ def _apply_patient_copy(view: dict, knowledge_snapshot: dict | None = None) -> N
             card["title"] = _copy_title(card.get("title", ""))
             copied = []
             for highlight in card.get("highlights", []):
-                highlight["text"] = _copy_text(highlight.get("text", ""))
-                highlight["title"] = _copy_title(highlight.get("title", ""))
                 _copy_patient_item(highlight, activities)
                 _attach_explanation_ids(highlight, activities)
                 previous = next((old for old in copied if old["text"] == highlight["text"] and old.get("status_label") == highlight.get("status_label")), None)
@@ -3037,7 +3723,7 @@ def _apply_patient_copy(view: dict, knowledge_snapshot: dict | None = None) -> N
     if summary.get("home"):
         _copy_patient_item(summary["home"], activities)
         _attach_explanation_ids(summary["home"], activities)
-    for key in ("today", "results", "recent_completed", "updates", "follow_up_information", "assessment_alerts", "arrangements", "care_team_records", "ended_instructions"):
+    for key in ("today", "results", "recent_completed", "updates", "follow_up_information", "assessment_alerts", "arrangements", "care_team_records", "ended_instructions", "upcoming_instructions"):
         for item in summary.get(key, []):
             _copy_patient_item(item, activities)
             _attach_explanation_ids(item, activities)
@@ -3055,7 +3741,7 @@ def _apply_patient_copy(view: dict, knowledge_snapshot: dict | None = None) -> N
             _attach_explanation_ids(item, activities)
 
 
-def build_patient_summary(view: dict) -> dict:
+def build_patient_summary(view: dict, *, _display_context=None) -> dict:
     """Create a calm, small first-screen summary from the full projection.
 
     This is a presentation grouping only. It does not infer a diagnosis,
@@ -3063,8 +3749,21 @@ def build_patient_summary(view: dict) -> dict:
     """
     activities = _activity_map(view)
     all_activities = list(activities.values())
+    unconfirmed = unconfirmed_contact_contexts(all_activities, view.get("source_documents") or {})
     for activity in all_activities:
+        activity.pop("arrangement_context", None)
+        arrangement = unconfirmed.get(activity["id"]) or _arrangement_context(activity, view)
+        if arrangement is not None:
+            activity["arrangement_context"] = arrangement
         activity["patient_display"] = patient_display(activity, all_activities)
+    # 报告只建立一次；等待列表和首页使用同一个准确检查→结果索引。
+    # 此运行期对象不会写入患者快照或接口JSON。
+    view["report_history"] = retained_report_versions(view)
+    results = _result_cards(all_activities, source_documents=view.get("source_documents"), retained_versions=view["report_history"])
+    result_availability = ResultAvailability(results, all_activities, view.get("source_documents"),
+                                             as_of=view.get("as_of"), report_history=view["report_history"])
+    if _display_context is not None:
+        _display_context["result_availability"] = result_availability
     tracks = list(view.get("tracks", []))
     active = [track for track in tracks if track.get("status") == "active"]
     candidates = active or tracks
@@ -3135,8 +3834,13 @@ def build_patient_summary(view: dict) -> dict:
             if not any(item.get("activity_id") == activity.get("id") for item in buckets["ongoing"]):
                 buckets["ongoing"].append(_summary_activity(activity, bucket="ongoing"))
             continue
-        if _is_waiting_activity(activity, all_activities) and not _has_later_result(activity, all_activities):
-            waiting.append(_summary_activity(activity, completed_specimens=_completed_specimen_sources(activity, all_activities)))
+        pending = result_availability.pending_activity(activity)
+        if _is_waiting_activity(pending, all_activities) and not result_availability.has_result(activity):
+            item = _summary_activity(pending, completed_specimens=_completed_specimen_sources(activity, all_activities))
+            if pending.get("partial_results_available"):
+                item.update(patient_text=f"Some results for {pending['patient_title']} are available. The remaining results have not been recorded yet.",
+                            text=f"Some results for {pending['patient_title']} are available. The remaining results have not been recorded yet.")
+            waiting.append(item)
     # The waiting list is activity-based, so multiple source facts for one
     # order cannot become several patient-facing tasks.
     buckets["waiting"] = waiting
@@ -3159,8 +3863,9 @@ def build_patient_summary(view: dict) -> dict:
     for item in dated_instructions:
         activity = activities.get(item.get("activity_id"), {})
         if activity.get("activity_type") in {"test", "measurement"} and any(fact.get("fact_type") == "order" for fact in activity.get("facts", [])):
-            if not any(row.get("activity_id") == item.get("activity_id") for row in buckets["waiting"]) and not _has_later_result(activity, all_activities):
-                buckets["waiting"].append({**item, "bucket": "waiting"})
+            if not any(row.get("activity_id") == item.get("activity_id") for row in buckets["waiting"]) and not result_availability.has_result(activity):
+                pending = result_availability.pending_activity(activity)
+                buckets["waiting"].append(_summary_activity(pending, bucket="waiting"))
         else:
             buckets["now"].append({**item, "bucket": "now"})
     for bucket in ("now", "scheduled", "ongoing"):
@@ -3226,9 +3931,11 @@ def build_patient_summary(view: dict) -> dict:
                             for fact in activity.get("facts", []))
                     for activity in all_activities)
         )
-        if _is_earlier_plan(item.get("scheduled_start"), item.get("scheduled_end"), view) or same_day_review_completed:
+        if (item.get("arrangement_context") or {}).get("is_current_arrangement") is False or same_day_review_completed:
+            context = item.get("arrangement_context") or {}
             follow_up_information.append({**item, "bucket": "context", "kind": "earlier_plan",
-                                           "status_label": "Earlier plan", "context_only": True, "is_appointment": False})
+                                           "status_label": context.get("status_label") or "Earlier plan",
+                                           "context_only": True, "is_appointment": False})
             buckets["scheduled"].remove(item)
     for item in list(buckets["scheduled"]):
         activity = activities.get(item.get("activity_id"), {})
@@ -3356,8 +4063,7 @@ def build_patient_summary(view: dict) -> dict:
     # prescription display afterwards without promoting future facts to tasks.
     today = _group_medicine_instructions(today, activities)
     buckets["conditional"] = [item for raw in buckets["conditional"]
-                              if (context := context_item(raw, activities))
-                              and (item := patient_information_item(context, activities))]
+                              if (item := conditional_patient_item(raw, activities))]
     today.sort(key=lambda item: (
         0 if item.get("patient_title") == "Protect your wound" else
         1 if item.get("medicine_summary") else
@@ -3367,10 +4073,8 @@ def build_patient_summary(view: dict) -> dict:
     # The home card already contains the complete prescription and its linked
     # precautions. Keep a second copy out of the separate ongoing-care list.
     buckets["ongoing"] = [item for item in buckets["ongoing"] if item.get("activity_id") not in today_ids]
-    view["report_history"] = retained_report_versions(view)
-    results = _result_cards(all_activities, source_documents=view.get("source_documents"), retained_versions=view["report_history"])
     recent = _recent_completed(all_activities, results)
-    alerts = _corrected_report_alert(view, all_activities)
+    alerts = _corrected_report_alert(view, all_activities, results)
     primary = None
     if arranged:
         buckets["scheduled"].sort(key=arrangement_key)
@@ -3384,7 +4088,7 @@ def build_patient_summary(view: dict) -> dict:
     eligibility = {key for item in buckets["information"]
                    if (eligible := current_patient_item(item, activities)) for key in eligible.get("fact_ids", [])}
     gaps = current_gaps(buckets["information"], today, activities, eligibility, view.get("source_documents"))
-    unresolved_gaps = unresolved_medication_gaps(buckets["information"], activities)
+    unresolved_gaps = unresolved_medication_gaps(buckets["information"], activities, view.get("source_documents"))
     gap_ids = {key for gap in gaps for key in gap.get("fact_ids", [])}
     grouped_information = information_groups([item for item in buckets["information"] if not set(item.get("fact_ids", [])).issubset(gap_ids)], activities, view.get("source_documents"))
     care_team_records = []
@@ -3398,6 +4102,13 @@ def build_patient_summary(view: dict) -> dict:
                         record_role=role, source_keys=list(dict.fromkeys(f["source_key"] for f in staff)),
                         recorded_at=max(f.get("authored_at") or "" for f in staff) or None,
                         source_revision=staff[0].get("source_revision") if len({f.get("source_revision") for f in staff}) == 1 else None)
+            item["applicability"] = item_applicability(item, activities)
+            if item["applicability"].get("state") == "ended":
+                notes = [activity.get("instruction_applicability", {}).get(f["fact_id"], {}) for f in staff]
+                for field in ("history_label", "history_note", "scheduling_stage", "completion_claim"):
+                    values = [note[field] for note in notes if field in note]
+                    if values and all(value == values[0] for value in values):
+                        item["applicability"][field] = values[0]
             care_team_records.append(item)
     completed_count = sum(1 for activity in activities.values() if activity.get("status") in _ACTUAL_STATUSES)
     return _attach_overview(view, {
@@ -3410,16 +4121,30 @@ def build_patient_summary(view: dict) -> dict:
         "today": today,
         "next_arrangement": next_arrangement,
         "arrangements": list(buckets["scheduled"]),
+        "arrangement_notes": [{"activity_id": activity["id"], "notice": activity["arrangement_context"]["notice"],
+                               "related_activity_ids": activity["arrangement_context"].get("related_activity_ids", []),
+                               "fact_ids": activity["arrangement_context"].get("evidence_fact_ids", []),
+                               "source_keys": activity["arrangement_context"].get("source_keys", [])}
+                              for activity in all_activities
+                              if (activity.get("arrangement_context") or {}).get("state") == "completion_unconfirmed"],
         "care_note_dates": [item for item in buckets["scheduled"] if item.get("schedule_role") == "care_note_date"],
         "information_groups": grouped_information,
         "current_information_gaps": gaps,
         "unresolved_information_gaps": unresolved_gaps,
         "care_team_records": care_team_records,
+        # A conversation remains a fact even when the note does not identify
+        # its report. Do not certify a particular report to make it visible.
+        "result_conversations": sorted([event for event in unresolved_report_events(
+            all_activities, view.get("source_documents"), view.get("report_history"))
+            if event.get("action") == "discussion" and event.get("status") == "completed"
+            and event.get("recipient") in {"patient", "caregiver"}],
+            key=lambda event: _activity_instant(event.get("occurred_at")) or datetime.min.replace(tzinfo=timezone.utc), reverse=True),
         "follow_up_information": follow_up_information,
         "ended_instructions": _ended_patient_instruction_items(all_activities),
+        "upcoming_instructions": _upcoming_patient_instruction_items(all_activities),
         "results": results,
         "activity_report_ids": {key: sorted(r["report_id"] for r in results if key in r["activity_ids"])
                                 for key in sorted({key for r in results for key in r["activity_ids"]})},
         "recent_completed": recent,
         "updates": _patient_updates(view, activities),
-    })
+    }, result_availability=result_availability)

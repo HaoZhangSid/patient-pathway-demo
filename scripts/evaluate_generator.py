@@ -94,7 +94,7 @@ def clinical_fact_identity(fact):
     # a changed fact to the offline evaluator.
     enriched = {"care_track_title", "concept_keys", "patient_title", "patient_text",
                 "episode_id", "responsible_party", "responsibility_text",
-                "instruction_scope", "scope_transition"}
+                "instruction_scope", "scope_transition", "report_events", "report_events_verified"}
     return {key: value for key, value in fact.items() if key not in enriched}
 
 

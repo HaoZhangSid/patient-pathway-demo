@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import asyncio
+from contextvars import ContextVar
+from functools import wraps
 import hashlib
 import json
 import re
@@ -14,8 +16,8 @@ from pydantic import AliasChoices, Field
 from .config import Settings
 from .models import Extraction, Fact, Detail, InstructionScope, ScopeTransition, SourceEnvelope, StrictModel
 
-PROMPT_VERSION = "source-facts-2.5"
-SCHEMA_VERSION = "facts-2.1"
+PROMPT_VERSION = "source-facts-2.6"
+SCHEMA_VERSION = "facts-2.2"
 STRUCTURED_VERSION = "structured-1.3"
 PREPARATION_VERSION = "source-preservation-2.6"
 SYSTEM_PROMPT = """You extract facts from ONE clinical source document for a patient pathway.
@@ -26,6 +28,14 @@ reported symptoms/background, clinician assessment and uncertainty/negation,
 orders, performed care, results, medication identity/strength/dose/route/timing/
 quantity/start/stop, appointment place/time/arrival/preparation/contact routes,
 care responsibility, nursing frequency/conditional changes, follow-up and outcome.
+Set outcome=facts and no_relevant_facts=null whenever any such fact is present.
+Only a document containing solely non-patient administrative material or generic
+education may return outcome=no_relevant_facts, facts=[], and a no_relevant_facts
+declaration with reason_code, explanation and exact substantive evidence_quotes.
+Appointment logistics, contact routes, responsibility and patient preparation ARE
+patient-relevant facts, even when written in an administrative document. An empty
+answer is never a cancellation, retraction, stop order or instruction to delete
+previous care. Do not use no_relevant_facts for unreadable or ambiguous material.
 Long medication plans need multiple facts; do not replace their regimen by a vague
 summary. Never compute an insulin dose, infer a diagnosis from values, infer
 dispensing from a prescription, or infer execution from a plan. Patient-reported
@@ -73,6 +83,8 @@ and whether it happened or is planned. Use "you" only for this patient. Do not
 turn a care team's task into a patient task. For a complex medication/insulin
 regimen keep patient_text identical to text; never summarize or calculate doses.
 These fields do not contain general medical education, new causes or advice.
+Leave report_events empty: report-action metadata is supplemented separately
+against the unchanged source facts and must not alter clinical extraction.
 responsible_party identifies the actor explicitly given in this fact: patient,
 care_team (any healthcare role), caregiver, or unknown. responsibility_text must
 be an EXACT quoted clause from this source saying who does what; null if absent.
@@ -293,17 +305,67 @@ def _asserted_prohibition(fact: Fact) -> bool:
     return any(command.match(str(quote or "")) for quote in fact.evidence_quotes)
 
 
+_WORDING_VALIDATION_FIELDS = (
+    "text", "patient_title", "patient_text", "is_historical", "activity_type",
+    "status", "patient_action", "fact_type", "is_negated",
+)
+_WORDING_VALIDATION_SCOPE = ContextVar("wording_validation_scope", default=None)
+_WORDING_VALIDATION_MAX_ENTRIES = 4096
+_WORDING_VALIDATION_MAX_BYTES = 2 * 1024 * 1024
+_WORDING_VALIDATION_MAX_ITEM_BYTES = 16 * 1024
+
+
+def reuse_wording_validation(function):
+    """仅在一次患者展示构建内复用纯措辞校验，结束或异常时立即释放。"""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        if _WORDING_VALIDATION_SCOPE.get() is not None:
+            return function(*args, **kwargs)
+        token = _WORDING_VALIDATION_SCOPE.set({"values": {}, "bytes": 0})
+        try:
+            return function(*args, **kwargs)
+        finally:
+            _WORDING_VALIDATION_SCOPE.reset(token)
+    return wrapped
+
+
 def validated_patient_wording(fact: dict) -> dict[str, str | None]:
+    scope = _WORDING_VALIDATION_SCOPE.get()
+    if scope is None:
+        return _validated_patient_wording(fact)
+    values = tuple(fact.get(field) for field in _WORDING_VALIDATION_FIELDS)
+    # 原始异常输入仍交给原校验；不把可变对象或自定义比较行为当缓存身份。
+    if any(type(value) not in (str, bool, int, float, type(None)) for value in values):
+        return _validated_patient_wording(fact)
+    key = tuple((type(value), value) for value in values)
+    cached = scope["values"].get(key)
+    if cached is not None:
+        return dict(cached)
+    result = _validated_patient_wording(fact)
+    size = sum(len(str(value).encode("utf-8", errors="surrogatepass")) for value in values)
+    size += sum(len(value.encode("utf-8", errors="surrogatepass"))
+                for value in result.values() if isinstance(value, str))
+    if (size <= _WORDING_VALIDATION_MAX_ITEM_BYTES
+            and len(scope["values"]) < _WORDING_VALIDATION_MAX_ENTRIES
+            and scope["bytes"] + size <= _WORDING_VALIDATION_MAX_BYTES):
+        # 首次计算和命中均返回独立副本；部分调用方会把不适用字段置空。
+        scope["values"][key] = dict(result)
+        scope["bytes"] += size
+    return dict(result)
+
+
+def _validated_patient_wording(fact: dict) -> dict[str, str | None]:
     """Return conservative display candidates; clinical source text is untouched.
 
     These mechanical checks catch numeric/condition/polarity changes. They do
     not prove arbitrary paraphrases equivalent; review and source links remain.
     A rejected field is None so callers can keep the original display fallback.
     """
+    # 本函数读取字段须与_WORDING_VALIDATION_FIELDS同步，专项检查会核对。
     original = str(fact.get("text") or "")
     numbers = re.findall(r"\d+(?:[.,]\d+)*", original)
     safeguards = ("if", "unless", "only", "until", "before", "after", "without", "never")
-    uncertain = r"\b(?:suspect\w*|possible|possibly|uncertain|unclear|unconfirmed|pending|awaiting)\b|not yet confirmed|cannot (?:exclude|rule out)"
+    uncertain = r"\b(?:suspect\w*|possible|possibly|uncertain|unclear|unconfirmed|pending|awaiting)\b|not yet confirmed|(?:cannot|can't|could not|couldn't) (?:exclude|rule out)|not (?:excluded|ruled out)"
     historical = bool(fact.get("is_historical"))
     complex_medicine = fact.get("activity_type") == "medication" and bool(re.search(
         r"\d|dose|bolus|basal|ratio|correction|units?|times|daily|before|after|only|unless", original, re.I))
@@ -345,8 +407,14 @@ def validated_patient_wording(fact: dict) -> dict[str, str | None]:
                 continue
             if fact.get("is_negated") and _negative_count(candidate) == 0:
                 continue
-        if historical and not re.search(r"\b(?:earlier|previous\w*|histor\w*|past|was|were|had)\b", candidate, re.I):
-            continue
+        if historical:
+            past_marker = re.search(r"\b(?:earlier|previous\w*|histor\w*|past|was|were|had)\b", candidate, re.I)
+            # Established conditions may be recorded in the present perfect:
+            # 'has been recorded since 1999' is explicit history too. Keep a
+            # dated 'since' reference; a statement about today is insufficient.
+            dated_record = re.search(r"\b(?:has|have)\s+been\b[^.!?]{0,100}\bsince\s+\d{4}\b|\brecorded\s+since\s+\d{4}\b", candidate, re.I)
+            if not past_marker and not dated_record:
+                continue
         if re.search(r"\bconfirmed\b", candidate, re.I) and not re.search(r"\bconfirmed\b", original, re.I):
             continue
         result[field] = candidate
@@ -536,7 +604,23 @@ def _scope_enrichment_state(extraction: Extraction) -> str:
 def validate_extraction(extraction: Extraction, source: SourceEnvelope, *, enforce_time_provenance: bool = False,
                         scope_warnings: list[dict] | None = None) -> Extraction:
     text = evidence_text(source)
+    if extraction.outcome == "no_relevant_facts":
+        declaration = extraction.no_relevant_facts
+        if extraction.facts or declaration is None:
+            raise ValueError("A no-relevant-facts result requires an explicit declaration and no facts")
+        for index, quote in enumerate(declaration.evidence_quotes):
+            matched = _source_quote_match(quote, source, text)
+            if not matched or not matched.strip():
+                raise ValueError("No-relevant-facts evidence quote absent from source")
+            declaration.evidence_quotes[index] = matched
+        return extraction
+    if extraction.no_relevant_facts is not None:
+        raise ValueError("A facts result cannot contain a no-relevant-facts declaration")
     for index, fact in enumerate(extraction.facts):
+        # 主提取和旧医疗事实缓存不是报告关系的可信缓存。所有动作关系
+        # 统一在事实准备完成后，经过独立来源校验的补充层加入。
+        fact.report_events = []
+        fact.report_events_verified = False
         # A source-backed prohibition asserts an instruction; its negative
         # wording does not negate the instruction itself.
         if fact.is_negated and _asserted_prohibition(fact):
@@ -719,6 +803,8 @@ def prepare_extraction(value: Extraction, source: SourceEnvelope) -> Extraction:
     source-only rules also run on cache hits; they never use fixture answers.
     """
     value = value.model_copy(deep=True)
+    if value.outcome == "no_relevant_facts":
+        return validate_extraction(value, source)
     for fact in value.facts:
         evidence = " ".join(fact.evidence_quotes)
         # Missing scope is an explicit uncertainty, never an unlimited order.
@@ -766,6 +852,8 @@ class Extractor:
                                   timeout=settings.api_timeout, max_retries=0)
         self.semaphore = asyncio.Semaphore(settings.max_concurrency)
         self._inflight: dict[str, asyncio.Task] = {}
+        from .report_event_extraction import ReportEventEnricher
+        self.report_events = ReportEventEnricher(settings, cache_store, self.client, self.semaphore)
 
     def cache_key(self, source, *, prompt_version=None, schema_version=None):
         material = {"model": self.settings.model, "provider": self.settings.api_base_url, "prompt": prompt_version or PROMPT_VERSION, "schema": schema_version or SCHEMA_VERSION,
@@ -775,7 +863,7 @@ class Extractor:
         return hashlib.sha256(canonical(material).encode()).hexdigest()
 
     def _cached_entry(self, source):
-        versions = [(PROMPT_VERSION, SCHEMA_VERSION), ("source-facts-2.2", "facts-2.0"), ("source-facts-2.1", "facts-2.0"),
+        versions = [(PROMPT_VERSION, SCHEMA_VERSION), ("source-facts-2.5", "facts-2.1"), ("source-facts-2.2", "facts-2.0"), ("source-facts-2.1", "facts-2.0"),
                     ("source-facts-2.0", "facts-2.0"), ("source-facts-1.0", "facts-1.0")]
         for prompt_version, schema_version in dict.fromkeys(versions):
             key = self.cache_key(source, prompt_version=prompt_version, schema_version=schema_version)
@@ -793,12 +881,40 @@ class Extractor:
         return self._cached_entry(source)[1]
 
     async def extract(self, source: SourceEnvelope, patient_id: str | None = None):
+        result, metrics = await self._extract_facts(source, patient_id)
+        if result.outcome == "no_relevant_facts":
+            return result, dict(metrics, report_events={"status": "not_applicable", "event_count": 0,
+                                                       "model_calls": 0, "cache_hit": False})
+        # 新来源、当前医疗缓存和旧缓存升级共用同一个可选补充出口。
+        # 补充失败只能留下未知关系，不能丢失已成功提取的整份来源。
+        self.report_events.client = self.client
+        try:
+            result, event_metrics = await self.report_events.enrich(result, source, patient_id)
+        except asyncio.CancelledError:
+            raise
+        except Exception as exc:
+            result = result.model_copy(deep=True)
+            for fact in result.facts:
+                fact.report_events = []
+                fact.report_events_verified = False
+            from .report_event_extraction import REPORT_EVENT_VERSION
+            event_metrics = {"version": REPORT_EVENT_VERSION, "status": "failed", "model_calls": 0,
+                             "cache_hit": False, "event_count": 0, "error_type": type(exc).__name__}
+        return result, dict(metrics, report_events=event_metrics)
+
+    async def _extract_facts(self, source: SourceEnvelope, patient_id: str | None = None):
         key = self.cache_key(source)
         used_key, cached = self._cached_entry(source)
-        if cached and used_key == key:
+        # 零事实只扩展顶层结果，不改变2.5已有事实或scope。按完整旧key
+        # 精确命中的非空缓存直接复用，不能因此把整个演示重新交给模型。
+        compatible_key = self.cache_key(source, prompt_version="source-facts-2.5", schema_version="facts-2.1")
+        if cached and used_key in {key, compatible_key}:
             value = cached.get("extraction", cached)
             value = prepare_extraction(validate_extraction(Extraction.model_validate(value), source), source)
-            return value, {"cache_hit": True, "legacy_cache_hit": False, "cache_key": used_key, "model": self.settings.model,
+            if used_key != key:
+                self.cache.put_cached(key, value.model_dump(), {"compatible_cache_key": used_key, "model_calls": 0})
+            return value, {"cache_hit": True, "legacy_cache_hit": used_key != key, "cache_key": key, "model": self.settings.model,
+                           "primary_outcome": value.outcome,
                            "preparation_version": PREPARATION_VERSION, "scope_enriched": False, "scope_only": False,
                            "scope_enrichment_status": _scope_enrichment_state(value),
                            "scope_metadata_warnings": cached.get("metrics", {}).get("scope_metadata_warnings", [])}
@@ -817,9 +933,16 @@ class Extractor:
         if not self.settings.api_key:
             raise ExtractionError("Applicability metadata requires a versioned source-scope supplement; the model API is not configured. Legacy clinical facts remain unchanged.")
         value = Extraction.model_validate(cached.get("extraction", cached))
+        if value.outcome == "no_relevant_facts":
+            value = validate_extraction(value, source)
+            metrics = {"mode": "validated_empty_cache", "cache_hit": True, "cache_key": key,
+                       "legacy_cache_hit": True, "fact_count": 0,
+                       "primary_outcome": "no_relevant_facts", "scope_enrichment_status": "not_applicable"}
+            self.cache.put_cached(key, value.model_dump(), metrics)
+            return value, metrics
         if not value.facts:
             raise ExtractionError("Legacy source extraction has no facts to supplement.")
-        preserved = [fact.model_dump(exclude={"instruction_scope", "scope_transition"}) for fact in value.facts]
+        preserved = [fact.model_dump(exclude={"instruction_scope", "scope_transition", "report_events", "report_events_verified"}) for fact in value.facts]
         async with self.semaphore:
             error = None
             for attempt in range(3):
@@ -871,7 +994,7 @@ class Extractor:
                                         "It cannot close a related instruction."
                                     ),
                                 })
-                    if [fact.model_dump(exclude={"instruction_scope", "scope_transition"}) for fact in result.facts] != preserved:
+                    if [fact.model_dump(exclude={"instruction_scope", "scope_transition", "report_events", "report_events_verified"}) for fact in result.facts] != preserved:
                         raise ValueError("Scope supplementation changed existing clinical facts")
                     metrics.update(status="completed_with_warnings" if scope_metadata_warnings else "completed",
                         fact_count=len(result.facts), scope_enriched=any(
@@ -919,7 +1042,7 @@ class Extractor:
                     scope_warnings = []
                     result = validate_extraction(result, source, enforce_time_provenance=True,
                                                  scope_warnings=scope_warnings)
-                    metrics.update(status="completed", fact_count=len(result.facts),
+                    metrics.update(status="completed", fact_count=len(result.facts), primary_outcome=result.outcome,
                         scope_enrichment_status=_scope_enrichment_state(result),
                         scope_metadata_warnings=scope_warnings)
                     self.cache.add_call(patient_id=patient_id, metrics=metrics)
@@ -937,6 +1060,7 @@ class Extractor:
                         raise ExtractionError("Source extraction failed after two attempts: " + error) from None
 
     async def close(self):
+        await self.report_events.close()
         pending = list(self._inflight.values())
         for task in pending: task.cancel()
         if pending: await asyncio.gather(*pending, return_exceptions=True)

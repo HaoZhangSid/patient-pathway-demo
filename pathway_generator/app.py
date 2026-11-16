@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
 from pathlib import Path
@@ -11,20 +12,298 @@ from fastapi import FastAPI, HTTPException
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
-from .cases import load_cases, _check_boundary
+from .cases import SOURCE_QUEUE_VERSION, load_cases, _check_boundary
 from .config import Settings
-from .models import IngestRequest, SourceEnvelope
+from .models import BoundFact, IngestRequest, SourceEnvelope
 from .service import GeneratorService
-from .projection import build_pathway, source_document_metadata
+from .projection import PROJECTION_VERSION, build_pathway, source_document_metadata
 from .report_association import retained_report_versions
 from .presentation import add_care_steps, PRESENTATION_VERSION
-from .contacts import published_contact_routes, published_urgent_contacts, validate_contact_request
+from .contacts import published_contacts, validate_contact_request
 from .patient_explanations import load_patient_explanations, patient_explanations_version
 from .importing import RecordImport, IMPORT_ID, load_record_trials, prepare_import
 from .knowledge_admin import DraftStore, create_knowledge_admin_router
 from .knowledge_media import create_knowledge_media_router
 from .knowledge_publication import load_published_knowledge_snapshot
 from .knowledge_matching import legacy_knowledge_context, rematch_legacy_knowledge
+from .demo_state import build_demo_state, deliveries_for_run, new_run, resolve_run, switch_options
+from .wording_review import approved_overrides, retain_overrides
+from .source_coverage import recover_published_coverage, resolve_published_sources
+from .publication_display import PublishedDisplayCache, display_input_key
+
+
+def _activity_facts(view: dict) -> list[dict]:
+    """Return the exact fact rows already present in a published view."""
+    by_id: dict[str, dict] = {}
+    for track in view.get("tracks", []):
+        for activity in track.get("activities", []):
+            for fact in activity.get("facts", []):
+                fact_id = fact.get("fact_id")
+                if not fact_id:
+                    return []
+                previous = by_id.get(fact_id)
+                if previous is not None and previous != fact:
+                    return []
+                by_id[fact_id] = fact
+    return list(by_id.values())
+
+
+def _has_confirmed_activity_edit(view: dict, activity: dict, store, patient_id: str) -> bool:
+    """Whether splitting this published activity would orphan an approved edit."""
+    activity_id = activity.get("id")
+    field_values = {field: activity.get(field) for field in ("title", "patient_explanation")}
+    approved = {row["proposal_id"] for row in store.proposal_history(patient_id)
+                if row.get("status") == "approved"}
+    return any(row.get("proposal_id") in approved
+               and row.get("activity_id") == activity_id
+               and field_values.get(row.get("field") or "title") == row.get("new_title")
+               for row in store.proposal_edits(patient_id))
+
+
+def _reproject_published_view(patient_id: str, view: dict, store, knowledge_snapshot: dict,
+                              *, coverage=None, historical_evidence=None, approved_edits=None) -> dict | None:
+    """只读重整已发布的预约身份；其它事项及医疗发布历史保持原样。"""
+    if view.get("summary", {}).get("projection_version") == PROJECTION_VERSION:
+        return view
+    facts_data = _activity_facts(view)
+    if not facts_data:
+        return None
+    fact_keys = {fact.get("source_key") for fact in facts_data}
+    if coverage is None:
+        from .publication_reads import VerifiedPublicationReads
+        coverage, historical_evidence = VerifiedPublicationReads().read(view, store.source_history(patient_id),
+            history_loader=lambda: store.published_history(patient_id))
+    if not coverage.complete:
+        return None
+    # 已接收不等于已成功提取和发布。没有发布事实的来源（包括提取失败
+    # 的文档）不能在重整时作为新的完成证据或内容进入患者页面。
+    source_rows = coverage.current_sources
+    source_by_key = {row.get("key"): row for row in source_rows}
+    if len(source_by_key) != len(source_rows) or not fact_keys.issubset(source_by_key):
+        return None
+    bound_facts: list[BoundFact] = []
+    for raw in facts_data:
+        source = source_by_key.get(raw.get("source_key"))
+        if source is None:
+            return None
+        source_identity = source.get("identity") or {}
+        if (raw.get("source_revision") != source.get("revisionId")
+                or tuple(raw.get("source_identity") or ()) != (
+                    source_identity.get("systemId"), source_identity.get("sourcePatientId"),
+                    source_identity.get("recordId"))):
+            return None
+        try:
+            bound_facts.append(BoundFact.model_validate(raw))
+        except (TypeError, ValueError):
+            return None
+    try:
+        envelopes = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields
+                                                    if key in row}) for row in source_rows]
+        cutoff = datetime.fromisoformat(view["as_of"].replace("Z", "+00:00"))
+        for row, envelope in zip(source_rows, envelopes):
+            # 来源库可能已经向前推进。即使错误的旧上下文列出这个键，
+            # 旧发布截止点之后收到或生效的资料也不能借重整提前出现。
+            times = [envelope.authoredAt, row.get("received_at"), envelope.revisionEffectiveAt]
+            if any(datetime.fromisoformat(value.replace("Z", "+00:00")) > cutoff
+                   for value in times if value):
+                return None
+        rebuilt = build_pathway(patient_id, bound_facts, envelopes,
+                                as_of=view["as_of"], version=view["version"],
+                                previous=view, issues=deepcopy(view.get("issues", [])),
+                                knowledge_snapshot=knowledge_snapshot, coverage=coverage,
+                                historical_evidence=historical_evidence or (), build_audit=False)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    old_activities = [activity for track in view.get("tracks", [])
+                      for activity in track.get("activities", [])]
+    new_activities = [activity for track in rebuilt.get("tracks", [])
+                      for activity in track.get("activities", [])]
+    signature = lambda activity: frozenset(fact.get("fact_id") for fact in activity.get("facts", []))
+    old_by_fact, new_by_fact = {}, {}
+    for index, activity in enumerate(old_activities):
+        for fact_id in signature(activity):
+            if not fact_id or fact_id in old_by_fact:
+                return None
+            old_by_fact[fact_id] = index
+    for index, activity in enumerate(new_activities):
+        for fact_id in signature(activity):
+            if not fact_id or fact_id in new_by_fact:
+                return None
+            new_by_fact[fact_id] = index
+    # 规则更新只能改变归组。遗漏、添加或改写任何一条医疗事实都不能
+    # 混入这条只读展示路径，更不能从当前待审核来源补齐。
+    if set(old_by_fact) != set(new_by_fact):
+        return None
+    expected_facts = {fact.fact_id: fact.model_dump(mode="json") for fact in bound_facts}
+    for activity in new_activities:
+        for fact in activity.get("facts", []):
+            try:
+                if BoundFact.model_validate(fact).model_dump(mode="json") != expected_facts[fact["fact_id"]]:
+                    return None
+            except (KeyError, TypeError, ValueError):
+                return None
+
+    # 由共有事实连接新旧卡片，能同时识别一拆多、多并一和准备说明
+    # 分离；不会逐张旧卡修复一半后遗漏其它属于同一预约的旧卡。
+    remaining = set(range(len(old_activities)))
+    components = []
+    while remaining:
+        old_indexes, new_indexes = {remaining.pop()}, set()
+        pending = list(old_indexes)
+        while pending:
+            old_index = pending.pop()
+            for fact_id in signature(old_activities[old_index]):
+                new_index = new_by_fact[fact_id]
+                if new_index in new_indexes:
+                    continue
+                new_indexes.add(new_index)
+                for related_id in signature(new_activities[new_index]):
+                    related = old_by_fact[related_id]
+                    if related not in old_indexes:
+                        old_indexes.add(related)
+                        remaining.discard(related)
+                        pending.append(related)
+        components.append(([old_activities[index] for index in sorted(old_indexes)],
+                           [new_activities[index] for index in sorted(new_indexes)]))
+
+    overrides = approved_overrides(view, store, patient_id, edits=approved_edits)
+    pending_statuses = {"booked", "planned", "ordered", "conditional", "active"}
+    replacements, refresh_issues = [], []
+    track_ids = {track["id"] for track in view.get("tracks", [])}
+    for old_members, new_members in components:
+        if {signature(activity) for activity in old_members} == {signature(activity) for activity in new_members}:
+            # 身份集合没有变，保留原对象全部内容，不能顺便重判状态、
+            # 时间、人工表达或历史。
+            continue
+        component_facts = [fact for activity in old_members for fact in activity.get("facts", [])]
+        if not any(fact.get("fact_type") == "appointment" for fact in component_facts):
+            continue
+        split_is_safe = True
+        for old in old_members:
+            children = [new for new in new_members if signature(old).intersection(signature(new))]
+            if len(children) < 2:
+                continue
+            appointments = [fact for fact in old.get("facts", []) if fact.get("fact_type") == "appointment"]
+            # 已完成电话与其旧预约不能因为显示规则更新重新拆成两通电话。
+            # 拆分仅限确有多个仍待执行预约的旧错误合卡；有效多卡合一
+            # 则由新投影的准确预约身份和完成证据负责判断。
+            starts = {fact.get("scheduled_start") for fact in appointments if fact.get("scheduled_start")}
+            explicit_ids = {fact.get("explicit_id") for fact in appointments if fact.get("explicit_id")}
+            if (len(appointments) < 2
+                    or any(fact.get("status") not in pending_statuses for fact in appointments)
+                    or any(fact.get("status") in {"completed", "performed", "final"}
+                           and fact.get("fact_type") != "appointment" for fact in old.get("facts", []))
+                    or len(starts) < 2 and len(explicit_ids) < 2):
+                split_is_safe = False
+                break
+        if not split_is_safe:
+            continue
+        changed_overrides = [{"activity_id": old.get("id"), "fact_ids": sorted(signature(old)),
+                              "saved_wording": deepcopy(overrides[signature(old)])}
+                             for old in old_members if signature(old) in overrides
+                             and not any(signature(old) == signature(new) for new in new_members)]
+        old_tracks = {old.get("track_id") for old in old_members}
+        new_tracks = {new.get("track_id") for new in new_members}
+        episodes = {fact.get("episode_id") for fact in component_facts if fact.get("episode_id")}
+        formal_booking = any(fact.get("fact_type") == "appointment" and fact.get("explicit_id")
+                             and source_by_key[fact["source_key"]].get("sourcePayload", {}).get("recordType") == "HospitalArrangement"
+                             and source_by_key[fact["source_key"]].get("sourcePayload", {}).get("arrangementId") == fact["explicit_id"]
+                             for fact in component_facts)
+        # general 是未具体分类，不是另一种临床身份。已发布事实同属一个
+        # 明确episode、且新规则已核验唯一正式预约时，可把通知归回该路径；
+        # 不允许借此跨到另一条具体疾病路径或另一段episode。
+        generic_into_specific = (len(new_members) == len(new_tracks) == len(episodes) == 1
+                                 and "general" not in new_tracks and formal_booking
+                                 and old_tracks.issubset(new_tracks | {"general"}))
+        track_conflict = (not new_tracks.issubset(track_ids)
+                          or (old_tracks != new_tracks and not generic_into_specific)
+                          or len(episodes) > 1)
+        old_ids = {old.get("id") for old in old_members}
+        unresolved_references = [old_id for old_id in old_ids
+                                 if len([new for new in new_members if signature(next(old for old in old_members if old.get("id") == old_id)).intersection(signature(new))]) != 1
+                                 and any(relation.get("activity_id") == old_id
+                                         for activity in old_activities if activity.get("id") not in old_ids
+                                         for relation in activity.get("relationships", []))]
+        if unresolved_references:
+            refresh_issues.append({"code": "published_activity_reference_conflict",
+                "old_activity_ids": sorted(old_ids), "new_activity_ids": [new.get("id") for new in new_members],
+                "old_fact_sets": [sorted(signature(old)) for old in old_members],
+                "new_fact_sets": [sorted(signature(new)) for new in new_members],
+                "saved_wording": [], "message": "其它事项仍引用这张卡，拆分后的目标无法唯一确认；已保留原已发布内容。"})
+            continue
+        if changed_overrides or track_conflict:
+            refresh_issues.append({
+                "code": "published_wording_identity_conflict" if changed_overrides else "published_track_identity_conflict",
+                "old_activity_ids": [old.get("id") for old in old_members],
+                "new_activity_ids": [new.get("id") for new in new_members],
+                "old_fact_sets": [sorted(signature(old)) for old in old_members],
+                "new_fact_sets": [sorted(signature(new)) for new in new_members],
+                "saved_wording": changed_overrides,
+                "message": "这组事项的展示身份需要确认，已保留原已发布内容；没有把人工表达自动分配给扩大或拆开的事项。",
+            })
+            continue
+        replacements.append((old_members, new_members))
+
+    if not replacements and not refresh_issues:
+        return None
+    result = deepcopy(view)
+    replaced_ids = {old["id"] for old_members, _ in replacements for old in old_members}
+    replaced_fact_ids = {fact_id for old_members, _ in replacements
+                         for old in old_members for fact_id in signature(old)}
+    replacement_ids = {new["id"] for _, new_members in replacements for new in new_members}
+    if replacement_ids.intersection(old["id"] for old in old_activities if old["id"] not in replaced_ids):
+        return None
+    original_facts = {fact["fact_id"]: fact for fact in facts_data}
+    for track in result.get("tracks", []):
+        track["activities"] = [activity for activity in track.get("activities", [])
+                               if activity.get("id") not in replaced_ids]
+    for old_members, new_members in replacements:
+        for new in new_members:
+            activity = deepcopy(new)
+            activity["facts"] = [deepcopy(original_facts[fact["fact_id"]]) for fact in activity.get("facts", [])]
+            activity.pop("history", None)
+            # 仅把唯一归到这张新卡的旧身份带回。一个旧合卡拆成多个目标时
+            # 不能复制旧别名，让已经打开的详情随机指向一个子项。
+            aliases = set(activity.get("identity_aliases", []))
+            for old in old_members:
+                matches = [candidate for candidate in new_members if signature(old).intersection(signature(candidate))]
+                if len(matches) == 1 and matches[0] is new:
+                    aliases.update(old.get("identity_aliases", []))
+            activity["identity_aliases"] = sorted(aliases)
+            if signature(activity) in overrides:
+                values = deepcopy(overrides[signature(activity)])
+                activity.update(values)
+                activity["patient_wording_overrides"] = values
+            result_track = next(track for track in result["tracks"] if track["id"] == activity["track_id"])
+            result_track["activities"].append(activity)
+    affected_tracks = {activity.get("track_id") for old_members, new_members in replacements
+                       for activity in [*old_members, *new_members]}
+    # 卡片可由general归回已确认路径；阶段汇总也必须从同一批已发布事实
+    # 重算，不能让正确的新预约挂在过时的护理阶段标题下。
+    from .projection import _track_state
+    for track in result.get("tracks", []):
+        if track["id"] in affected_tracks and track.get("activities"):
+            track["activities"].sort(key=lambda activity: (
+                activity.get("clinical_time") or "", activity.get("planned_start") or "", activity["id"]))
+            track["status"], track["current_stage"] = _track_state(track["id"], track["activities"], view["as_of"])
+            track["episode_ids"] = sorted({episode for activity in track["activities"] for episode in activity.get("episode_ids", [])})
+    result["tracks"] = [track for track in result.get("tracks", []) if track.get("activities") or track["id"] not in affected_tracks]
+    result["next_actions"] = [action for action in view.get("next_actions", [])
+                               if action.get("activity_id") not in replaced_ids
+                               and action.get("fact_id") not in replaced_fact_ids
+                               and not set(action.get("fact_ids", [])) & replaced_fact_ids]
+    result["next_actions"].extend(action for action in rebuilt.get("next_actions", [])
+                                  if action.get("activity_id") in replacement_ids)
+    result.setdefault("summary", {})["activity_count"] = sum(
+        len(track.get("activities", [])) for track in result.get("tracks", []))
+    result["summary"]["active_tracks"] = [track["id"] for track in result["tracks"] if track.get("status") == "active"]
+    result["summary"]["projection_refresh_version"] = PROJECTION_VERSION
+    result["summary"]["projection_refresh_applied_components"] = len(replacements)
+    result["summary"]["projection_refresh_blocked_components"] = len(refresh_issues)
+    if refresh_issues:
+        result["projection_refresh_issues"] = deepcopy(view.get("projection_refresh_issues", [])) + refresh_issues
+    return result
 
 
 class DemoRequest(BaseModel):
@@ -32,6 +311,8 @@ class DemoRequest(BaseModel):
     patient_id: str | None = None
     reset: bool = False
     scenario_id: str | None = None
+    run_id: str | None = None
+    catalog_signature: str | None = None
 
 
 class ReviewDecision(BaseModel):
@@ -55,6 +336,10 @@ class ContactRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     route_id: str = Field(min_length=1, max_length=80)
     activity_id: str | None = Field(default=None, max_length=120)
+    report_id: str | None = Field(default=None, min_length=1, max_length=160)
+    report_revision: str | None = Field(default=None, min_length=1, max_length=240)
+    medication_gap_id: str | None = Field(default=None, min_length=1, max_length=160)
+    medication_gap_revision: str | None = Field(default=None, min_length=1, max_length=240)
     message: str = Field(default="", max_length=1000)
 
 
@@ -64,6 +349,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     cases = case_catalog if case_catalog is not None else load_cases()
     record_trials = record_trial_catalog if record_trial_catalog is not None else load_record_trials()
     jobs, busy, tasks = {}, set(), set()
+    published_display_cache = PublishedDisplayCache()
 
     @asynccontextmanager
     async def lifespan(app):
@@ -108,41 +394,28 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         if pathway:
             pathway["patient_name"] = name
             pathway["record_context"] = context
-            proposal_id = result.get("proposal", {}).get("proposal_id")
+            proposal_id = (result.get("proposal") or {}).get("proposal_id")
             if proposal_id:
                 service.store.update_proposal_view(pathway["patient_id"], proposal_id, pathway)
         return result
 
-    def published_source_keys(view):
-        keys = set()
-
-        def visit(value):
-            if isinstance(value, dict):
-                for name, item in value.items():
-                    if name in {"source_key", "sourceKey"} and isinstance(item, str):
-                        keys.add(item)
-                    elif name in {"source_keys", "sourceKeys", "current_keys"}:
-                        if isinstance(item, str): keys.add(item)
-                        elif isinstance(item, list): keys.update(key for key in item if isinstance(key, str))
-                    elif name == "source_operations" and isinstance(item, dict):
-                        keys.update(item)
-                    visit(item)
-            elif isinstance(value, list):
-                for item in value: visit(item)
-
-        visit(view or {})
-        return keys
-
     def require_baseline_context(patient_id):
+        run = service.store.demo_run(patient_id)
+        if run:
+            if run["mode"] == "scenario":
+                raise ValueError("This change scenario is a separate care story. Reset this patient before continuing or importing the baseline story.")
+            return
         saved = service.store.last_view(patient_id) or {}
         if saved.get("demo_context", {}).get("kind") == "scenario":
             raise ValueError("This change scenario is a separate care story. Reset this patient before continuing or importing the baseline story.")
 
-    def start_job(patient_id, operation):
+    def start_job(patient_id, operation, *, run_id=None):
         if patient_id in busy: raise HTTPException(409, "This patient already has a generation task running.")
         job_id = str(uuid4())
         job = {"job_id": job_id, "patient_id": patient_id, "status": "queued", "progress": {"completed": 0, "total": 1, "message": "Waiting to start"},
             "created_at": datetime.now(timezone.utc).isoformat()}
+        if run_id is not None:
+            job["run_id"] = run_id
         jobs[job_id] = job
         busy.add(patient_id)
 
@@ -153,9 +426,18 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             job["status"] = "running"
             try:
                 result = await operation(progress)
-                job.update(status="completed", result=result)
-                partial = any(i.get("code") == "extraction_failed" for i in (result or {}).get("pathway", {}).get("issues", []))
-                progress(1, 1, "Some records could not be read; retry to complete the proposed update" if partial else "The proposed pathway is ready for review")
+                processing = (result or {}).get("processing") or {}
+                failed = processing.get("status") in {"failed", "discarded"}
+                job.update(status="failed" if failed else "completed", result=result)
+                if failed:
+                    job["error"] = (result.get("demo_receipt") or {}).get("error") or processing.get("error") or "This update could not be read. The confirmed patient information has been kept. Retry this update."
+                    progress(0, 1, job["error"])
+                elif processing.get("targets_complete") is False:
+                    progress(1, 1, "Some records could not be read. Review the available information, then retry this update.")
+                elif processing.get("status") == "no_patient_change":
+                    progress(1, 1, "This record was read. It does not change the confirmed patient information.")
+                else:
+                    progress(1, 1, "The proposed pathway is ready for review")
             except asyncio.CancelledError:
                 job.update(status="failed", error="Server stopped before generation finished. Submit the delivery again to reuse completed extractions.")
                 raise
@@ -171,7 +453,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         # Keep recent job results bounded; patient views and source histories are persistent.
         finished = [key for key, value in jobs.items() if value["status"] in {"completed", "failed"}]
         for old in finished[:-100]: jobs.pop(old, None)
-        return {"job_id": job_id, "patient_id": patient_id, "status": "queued"}
+        return {"job_id": job_id, "patient_id": patient_id, "status": "queued", **({"run_id": run_id} if run_id is not None else {})}
 
     @app.get("/api/health")
     def health():
@@ -179,6 +461,11 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
     @app.get("/api/cases")
     def case_list(): return {"cases": [case.metadata() for case in cases.values()]}
+
+    @app.get("/api/cases/{case_id}/demo-state")
+    def case_demo_state(case_id: str, patient_id: str | None = None):
+        case = case_or_404(case_id)
+        return build_demo_state(service.store, case, patient_id or case.patient_id, jobs)
 
     @app.get("/api/record-trials")
     def record_trial_list():
@@ -193,8 +480,17 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         async def run(progress):
             received = {source["key"] for source in service.store.source_history(trial.patient_id)}
             current = service.store.published_view(trial.patient_id) or service.store.last_view(trial.patient_id) or {}
-            failed = {issue.get("source_key") for issue in current.get("issues", []) if issue.get("code") == "extraction_failed"}
-            index = next((index for index, source in enumerate(trial.records) if source.key in failed), None)
+            processing = service.store.latest_processing_attempt(trial.patient_id) or {}
+            failed_refs = list(processing.get("failed_target_refs", []))
+            failed_refs.extend(value["source_ref"] for value in processing.get("read_results", [])
+                if (value.get("primary_outcome") or value.get("outcome")) == "failed")
+            if processing.get("status") == "processing":
+                # 进程中断时仍重试原目标，不能因来源已接收就跳到下一份。
+                failed_refs.extend(processing.get("target_refs", []))
+            failed = {(ref["source_key"], tuple(ref["source_identity"]), ref["source_revision"])
+                      for ref in failed_refs}
+            index = next((index for index, source in enumerate(trial.records)
+                if (source.key, source.identity.token(), source.revisionId) in failed), None)
             if index is None:
                 index = next((index for index, source in enumerate(trial.records) if source.key not in received), None)
             if index is None:
@@ -283,6 +579,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         pending = state["review_pending"]
         knowledge_snapshot = load_published_knowledge_snapshot(knowledge_drafts.snapshots)
         return {"patient_id": patient_id, "version": state["version"],
+                "publication_id": state["publication_id"],
+                "review_kind": state["review_kind"],
                 "status": "ready" if state["has_published_view"] else "updating" if patient_id in busy else "awaiting_review" if pending else "empty",
                 "review_pending": pending, "update_status": "under_review" if pending else "current",
                 "presentation_version": PRESENTATION_VERSION,
@@ -291,94 +589,114 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
     @app.get("/api/patients/{patient_id}/pathway")
     def pathway(patient_id: str, audience: Literal["patient", "clinician"] | None = None):
-        view = service.store.published_view(patient_id)
+        published_snapshot = service.store.published_snapshot(patient_id)
+        view = published_snapshot["view"]
         if view is None:
             pending = service.store.publication_state(patient_id)["review_pending"]
             status = "updating" if patient_id in busy else "awaiting_review" if pending else "empty"
             return {"status": status, "patient_id": patient_id,
                 "version": None, "tracks": [], "next_actions": [], "issues": [],
                 "patient_summary": None, "review_pending": bool(pending), "update_status": "under_review" if pending else None}
-        # Knowledge changes update derived explanations on read. The saved
-        # clinical projection and its review/version history remain untouched.
         knowledge_snapshot = load_published_knowledge_snapshot(knowledge_drafts.snapshots)
-        knowledge_changed = (view.get("summary", {}).get("knowledge_snapshot_id")
-                             != knowledge_snapshot["snapshot_id"])
-        if knowledge_changed:
-            context = legacy_knowledge_context(view)
-            for track in view.get("tracks", []):
-                for activity in track.get("activities", []):
-                    activity["knowledge"] = rematch_legacy_knowledge(activity, context, knowledge_snapshot)
-        # Existing saved views can outlive a presentation-rule update. Refresh
-        # derived patient groupings when either their contract or knowledge
-        # snapshot changes, without changing the stored medical history.
-        published_facts = [fact for track in view.get("tracks", [])
-                           for activity in track.get("activities", [])
-                           for fact in activity.get("facts", [])
-                           if not fact.get("is_historical") and fact.get("source_key")]
-        published_keys = {fact["source_key"] for fact in published_facts}
-        prior_report_facts = [fact for entry in view.get("report_history", []) for fact in entry.get("facts", [])]
-        for track in view.get("tracks", []):
-            for activity in track.get("activities", []):
-                prior_report_facts.extend(fact for item in activity.get("history", [])
-                    for fact in item.get("activity", {}).get("facts", [])
-                    if fact.get("fact_type") == "result" and fact.get("source_identity"))
-        update = view.get("last_update") or {}
-        for change in update.get("patient_delta", update).get("change_details", []):
-            prior_report_facts.extend(fact for fact in (change.get("previous") or {}).get("facts", [])
-                if fact.get("fact_type") == "result" and fact.get("source_identity"))
-        metadata_facts = [*published_facts, *prior_report_facts]
-        metadata_keys = {fact["source_key"] for fact in metadata_facts if fact.get("source_key")}
-        saved_documents = view.get("source_documents") or {}
-        missing_documents = metadata_keys.difference(saved_documents)
-        if (view.get("summary", {}).get("presentation_version") != PRESENTATION_VERSION
-                or knowledge_changed or missing_documents):
-            # Recover only the exact sources represented by published facts.
-            # Current heads may contain a correction still awaiting review.
-            history = service.store.source_history(patient_id)
-            metadata_sources = []
-            for source in history:
-                if source["key"] not in missing_documents:
-                    continue
-                envelope = SourceEnvelope.model_validate({key: value for key, value in source.items()
-                    if key in SourceEnvelope.model_fields})
-                matching_facts = [fact for fact in metadata_facts if fact.get("source_key") == envelope.key]
-                if any((fact.get("source_revision") and fact["source_revision"] != envelope.revisionId)
-                       or (fact.get("source_identity") and tuple(fact["source_identity"]) != envelope.identity.token())
-                       for fact in matching_facts):
-                    continue
-                metadata_sources.append(envelope)
-            view["source_documents"] = {**saved_documents,
-                **source_document_metadata(metadata_sources, missing_documents)}
-            view["report_history"] = retained_report_versions(view)
-            for entry in view["report_history"]:
-                for key in entry.get("source_keys", []):
-                    metadata = view["source_documents"].get(key)
-                    if (metadata and metadata.get("source_identity") == entry.get("identity")
-                            and (not entry.get("revision") or metadata.get("source_revision") == entry["revision"])):
-                        entry.setdefault("source_documents", {})[key] = {
-                            **metadata, **entry.get("source_documents", {}).get(key, {})}
-                        if not entry.get("revision"):
-                            entry["revision"] = metadata.get("source_revision")
-            view["report_history"] = retained_report_versions(view)
-            operations = {source["key"]: source["operation"] for source in history if source["key"] in published_keys}
-            for track in view.get("tracks", []):
-                for activity in track.get("activities", []):
-                    activity["source_operations"] = {
-                        key: operations[key]
-                        for key in activity.get("source_keys", [])
-                        if key in operations
-                    }
-            view = add_care_steps(view, knowledge_snapshot)
-            view.setdefault("summary", {})["knowledge_snapshot_id"] = knowledge_snapshot["snapshot_id"]
+        source_history = service.store.source_history(patient_id)
+        approved_edits = service.store.approved_proposal_edits(patient_id)
+        from .result_availability import VERSION as RESULT_AVAILABILITY_VERSION
+        display_key = display_input_key(patient_id, view, published_snapshot["publication_ref"],
+            source_history, knowledge_snapshot, approved_edits,
+            projection_version=PROJECTION_VERSION, presentation_version=PRESENTATION_VERSION,
+            rule_versions=(RESULT_AVAILABILITY_VERSION,))
+
+        def rebuild_display():
+            view = published_snapshot["view"]
+            coverage, published_history = service.publication_reads.read(view, source_history,
+                publication_ref=published_snapshot["publication_ref"],
+                history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
+            # A projection-rule update may predate the currently stored published
+            # snapshot. Rebuild from that snapshot only, in memory, so a corrected
+            # grouping can be displayed without publishing a fake medical update.
+            projection_rebuilt = False
+            if view.get("summary", {}).get("projection_version") != PROJECTION_VERSION:
+                rebuilt = _reproject_published_view(
+                    patient_id, view, service.store, knowledge_snapshot, coverage=coverage,
+                    historical_evidence=published_history, approved_edits=approved_edits)
+                if rebuilt is not None:
+                    view = rebuilt
+                    projection_rebuilt = True
+            # Knowledge changes update derived explanations on read. The saved
+            # clinical projection and its review/version history remain untouched.
+            knowledge_changed = (view.get("summary", {}).get("knowledge_snapshot_id")
+                                 != knowledge_snapshot["snapshot_id"])
+            if knowledge_changed:
+                context = legacy_knowledge_context(view)
+                for track in view.get("tracks", []):
+                    for activity in track.get("activities", []):
+                        activity["knowledge"] = rematch_legacy_knowledge(activity, context, knowledge_snapshot)
+            # Existing saved views can outlive a presentation-rule update. Refresh
+            # derived patient groupings when either their contract or knowledge
+            # snapshot changes, without changing the stored medical history.
+            saved_documents = view.get("source_documents") or {}
+            # 收到或被引用不代表读懂并发布。当前解释只从准确准入来源重建，
+            # 旧报告原文留在专用历史，不能把失败来源的正文或关系带回当前。
+            current_keys = {row["key"] for row in coverage.current_sources}
+            refreshed_documents = (source_document_metadata([], current_keys, coverage=coverage)
+                                   if coverage.complete else {})
+            from .scheduling_responsibility import (missing_scheduling_references,
+                published_scheduling_references, retain_scheduling_references)
+            if missing_scheduling_references(refreshed_documents):
+                safe_reference_view = {**view, "source_documents": refreshed_documents}
+                references = published_scheduling_references(safe_reference_view, published_history)
+                retain_scheduling_references(refreshed_documents, references, view.get("as_of"))
+            metadata_changed = saved_documents != refreshed_documents
+            if (projection_rebuilt
+                    or view.get("summary", {}).get("presentation_version") != PRESENTATION_VERSION
+                    or knowledge_changed or metadata_changed):
+                # 先收集快照已有的报告历史，再把其原文限制为准确已发布版本。
+                view["report_history"] = retained_report_versions(view)
+                view["source_documents"] = refreshed_documents
+                historical_sources = [SourceEnvelope.model_validate({key: value for key, value in source.items()
+                                        if key in SourceEnvelope.model_fields}) for source in coverage.historical_sources]
+                historical_documents = source_document_metadata(historical_sources,
+                    {row.key for row in historical_sources})
+                for entry in view["report_history"]:
+                    entry["source_documents"] = {}
+                    for key in entry.get("source_keys", []):
+                        metadata = historical_documents.get(key)
+                        if (metadata and metadata.get("source_identity") == entry.get("identity")
+                                and (not entry.get("revision") or metadata.get("source_revision") == entry["revision"])):
+                            entry["source_documents"][key] = metadata
+                            if not entry.get("revision"):
+                                entry["revision"] = metadata.get("source_revision")
+                view["report_history"] = retained_report_versions(view)
+                operations = {source["key"]: source["operation"] for source in coverage.current_sources}
+                for track in view.get("tracks", []):
+                    for activity in track.get("activities", []):
+                        activity["source_operations"] = {
+                            key: operations[key]
+                            for key in activity.get("source_keys", [])
+                            if key in operations
+                        }
+                retain_overrides(view, approved_overrides(view, service.store, patient_id, edits=approved_edits))
+                view = add_care_steps(view, knowledge_snapshot)
+                view.setdefault("summary", {})["knowledge_snapshot_id"] = knowledge_snapshot["snapshot_id"]
+            return view, coverage.complete
+
+        view = published_display_cache.read(display_key, rebuild_display)
         view["status"] = "partial" if any(i["code"] == "extraction_failed" for i in view["issues"]) else "ready"
         if patient_id in {trial.patient_id for trial in record_trials.values()} or IMPORT_ID.fullmatch(patient_id):
             view["patient_name"] = record_patient_name(patient_id)
-        view["review_pending"] = service.store.publication_state(patient_id)["review_pending"]
+        publication_state = service.store.publication_state(patient_id)
+        # 读取期间可能已发布另一版。当前响应仍标明它自己的准确发布，
+        # 不能把较新的发布编号贴到较旧内容上；状态轮询会触发下一次读取。
+        view["publication_id"] = (published_snapshot["publication_ref"] or {}).get("publication_id")
+        view["review_pending"] = publication_state["review_pending"]
+        view["review_kind"] = publication_state["review_kind"]
         view["update_status"] = "under_review" if view["review_pending"] else "current"
         case = next((c for c in cases.values() if c.patient_id == patient_id), None)
         if case:
             keys = {s["key"] for s in service.store.source_history(patient_id)}
-            view["delivery_progress"] = {"completed": sum(set(d["recordKeys"]).issubset(keys) for d in case.baseline), "total": len(case.baseline)}
+            baseline = (case.source_deliveries(case.baseline)
+                        if view.get("demo_context", {}).get("queue_version") == SOURCE_QUEUE_VERSION else case.baseline)
+            view["delivery_progress"] = {"completed": sum(set(d["recordKeys"]).issubset(keys) for d in baseline), "total": len(baseline)}
         if audience == "patient":
             # Audit snapshots remain in storage and in the clinician response.
             # Patient details keep current facts, sources, reports and steps.
@@ -396,24 +714,30 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
     @app.get("/api/patients/{patient_id}/published-sources")
     def published_sources(patient_id: str):
-        view = service.store.published_view(patient_id)
-        keys = published_source_keys(view)
-        return {"sources": [source for source in service.store.source_history(patient_id) if source["key"] in keys]}
+        snapshot = service.store.published_snapshot(patient_id)
+        coverage, _ = service.publication_reads.read(snapshot["view"], service.store.source_history(patient_id),
+            publication_ref=snapshot["publication_ref"],
+            history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
+        return {"sources": coverage.historical_sources}
 
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):
-        view = service.store.published_view(patient_id)
+        snapshot = service.store.published_snapshot(patient_id)
+        view = snapshot["view"]
         sources = service.store.source_history(patient_id)
         return {
-            "routes": published_contact_routes(view, sources),
-            "urgent_contacts": published_urgent_contacts(view, sources),
+            **published_contacts(view, sources, publication_ref=snapshot["publication_ref"]),
             "requests": service.store.contact_requests(patient_id),
         }
 
     @app.post("/api/patients/{patient_id}/contacts")
     def request_patient_contact(patient_id: str, body: ContactRequest):
         try:
-            route = validate_contact_request(service.store.published_view(patient_id), service.store.source_history(patient_id), body.route_id, body.activity_id)
+            snapshot = service.store.published_snapshot(patient_id)
+            route = validate_contact_request(snapshot["view"], service.store.source_history(patient_id),
+                body.route_id, body.activity_id, report_id=body.report_id, report_revision=body.report_revision,
+                medication_gap_id=body.medication_gap_id, medication_gap_revision=body.medication_gap_revision,
+                publication_ref=snapshot["publication_ref"])
             return service.store.create_contact_request(patient_id, route, body.activity_id, body.message.strip())
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
@@ -441,21 +765,41 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         current = service.store.published_view(patient_id)
         if not proposal:
             return {"status": "none", "patient_id": patient_id, "current": current, "proposal": None,
-                    "changes": {"added": [], "updated": [], "removed": []}, "source_keys": []}
+                    "changes": {"added": [], "updated": [], "removed": []}, "change_details": [],
+                    "source_keys": [], "source_records": [], "publication_source_keys": [], "publication_source_records": []}
         proposed = proposal["view"]
         update = proposed.get("last_update", {})
+        publication = update.get("patient_delta", update)
         source_keys = list(dict.fromkeys(update.get("source_keys", [])))
+        publication_keys = list(dict.fromkeys(publication.get("source_keys", source_keys)))
+        attempt_id = (proposed.get("source_state", {}).get("manifest") or {}).get("attempt_id")
+        processing = service.store.processing_attempt(patient_id, attempt_id) if attempt_id else None
+        if processing:
+            # 本次收到的来源与相对已发布内容的全部变化分别呈现。
+            # 上一次未发布的事实仍可一起审核，但不能冒称这次也重新收到了。
+            source_keys = list(dict.fromkeys(ref["source_key"] for ref in processing.get("target_refs", [])))
+        source_history = service.store.source_history(patient_id)
         return {"status": proposal["status"], "patient_id": patient_id,
                 "current": current, "proposed": proposed,
                 "proposal": {key: proposal[key] for key in ("proposal_id", "source_revision", "base_published_revision", "status", "created_at")},
-                "changes": update.get("changes", proposed.get("changes", {"added": [], "updated": [], "removed": []})),
-                "change_details": update.get("change_details", []), "source_keys": source_keys,
-                "source_records": [source for source in service.store.source_history(patient_id) if source["key"] in source_keys],
+                "changes": publication.get("changes", proposed.get("changes", {"added": [], "updated": [], "removed": []})),
+                "change_details": publication.get("change_details", []), "source_keys": source_keys,
+                "source_records": [source for source in source_history if source["key"] in source_keys],
+                "publication_source_keys": publication_keys,
+                "publication_source_records": [source for source in source_history if source["key"] in publication_keys],
                 "edits": service.store.proposal_edits(patient_id, proposal["proposal_id"])}
 
     @app.get("/api/patients/{patient_id}/review/history")
     def review_history(patient_id: str):
         return {"proposals": service.store.proposal_history(patient_id), "published_versions": service.store.published_history(patient_id), "edits": service.store.proposal_edits(patient_id)}
+
+    @app.post("/api/patients/{patient_id}/wording-review", status_code=202)
+    async def prepare_wording_review(patient_id: str):
+        if service.store.pending_proposal(patient_id):
+            raise HTTPException(409, "Review the waiting update before simplifying existing wording.")
+        if not service.store.published_view(patient_id):
+            raise HTTPException(409, "Publish a pathway before simplifying its wording.")
+        return start_job(patient_id, lambda progress: service.refresh_patient_wording(patient_id, progress))
 
     @app.post("/api/patients/{patient_id}/review/confirm")
     def confirm_review(patient_id: str, body: ReviewDecision):
@@ -500,156 +844,188 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             raise HTTPException(409, str(exc)) from None
         return start_job(request.patient_id, lambda progress: service.ingest(request, progress, review=True))
 
+    def require_demo_idle(patient_id):
+        if patient_id in busy:
+            raise HTTPException(409, "Wait for this patient's current update to finish.")
+
+    def checked_demo_run(case, patient_id, body):
+        if (body.catalog_signature is not None
+                and body.catalog_signature != case.scenario_catalog()["signature"]):
+            raise HTTPException(409, "The demo options have changed. Refresh and review the latest source-record counts before continuing.")
+        run = resolve_run(service.store, case, patient_id)
+        if "run_id" in body.model_fields_set and body.run_id != (run or {}).get("run_id"):
+            raise HTTPException(409, "This demo has changed since this page was loaded. Refresh its current status before continuing.")
+        return run
+
+    def persist_recovered_run(run):
+        existing = service.store.demo_run(run["patient_id"])
+        if existing:
+            if existing["run_id"] != run["run_id"]:
+                raise HTTPException(409, "This demo changed before the update could start. Refresh its current status.")
+            if run.get("_reconciled_step") is not None:
+                if not service.store.finish_demo_step(run["patient_id"], run["run_id"], run["_reconciled_step"],
+                        error=run.get("error"), attempt_id=existing.get("inflight_attempt_id")):
+                    raise HTTPException(409, "This demo changed before the recovered update could continue. Refresh its current status.")
+        elif not service.store.save_demo_run(run):
+            raise HTTPException(409, "This demo changed before the update could start. Refresh its current status.")
+        return service.store.demo_run(run["patient_id"])
+
+    def replace_demo_run(case, patient_id, mode, scenario_id=None, *, index=0, clear_patient=False):
+        previous = service.store.demo_run(patient_id)
+        run = new_run(case, patient_id, mode, scenario_id, index=index)
+        if clear_patient:
+            # Save replay intent with the new identity, before any job can
+            # start. A restart must not lose the instruction to clear history.
+            run["phase"] = "clearing"
+        if not service.store.save_demo_run(run, expected_run_id=(previous or {}).get("run_id")):
+            raise HTTPException(409, "This demo changed before it could start. Refresh its current status.")
+        return run
+
+    def receive_demo_step(case, patient_id, run, index):
+        deliveries = deliveries_for_run(case, run)
+        if not 0 <= index < len(deliveries):
+            raise HTTPException(409, "All updates in this demo have arrived. Choose Start over explicitly to replay it.")
+        run_id = run["run_id"]
+        attempt_id = str(uuid4())
+        if not service.store.start_demo_step(patient_id, run_id, index, attempt_id=attempt_id,
+                expected_inflight_attempt_id=run.get("inflight_attempt_id")):
+            raise HTTPException(409, "This demo changed before the update could start.")
+
+        async def run_step(progress):
+            try:
+                async with service.lock(patient_id):
+                    current = service.store.demo_run(patient_id)
+                    if (not current or current["run_id"] != run_id
+                            or current.get("inflight_delivery_index") != index
+                            or current.get("inflight_attempt_id") != attempt_id):
+                        raise ValueError("This demo was replaced before the update could start.")
+                    if current["phase"] == "clearing":
+                        service.store.reset_patient(patient_id, preserve_demo_run=True)
+                        # Repeating a clear after interruption is safe. Mark
+                        # it complete only after clearing and before ingest.
+                        if not service.store.mark_demo_cleared(patient_id, run_id, index, attempt_id=attempt_id):
+                            raise ValueError("This demo changed before its earlier history was cleared.")
+                current = service.store.demo_run(patient_id) or {}
+                if (current.get("run_id") != run_id or current.get("inflight_delivery_index") != index
+                        or current.get("inflight_attempt_id") != attempt_id):
+                    raise ValueError("This demo was replaced before the update could start.")
+                delivery = deliveries[index]
+                result = await service.ingest(case.request(delivery, patient_id), progress, review=True,
+                    processing_context={"patient_id": patient_id, "attempt_id": attempt_id, "run_id": run_id,
+                        "step_index": index, "case_id": case.id, "mode": run["mode"],
+                        "scenario_id": run.get("scenario_id"), "queue_version": run["queue_version"],
+                        "queue_fingerprint": run["queue_fingerprint"], "total": len(deliveries),
+                        "record_keys": list(delivery["recordKeys"])})
+                current = service.store.demo_run(patient_id)
+                if not current or current["run_id"] != run_id:
+                    raise ValueError("This demo was replaced while the update was being prepared. Its result was not attached to the new demo.")
+                proposal = result.get("proposal") or {}
+                receipt = result.get("demo_receipt") or {}
+                processing = result.get("processing") or {}
+                if (processing.get("attempt_id") != attempt_id or receipt.get("attempt_id") != attempt_id
+                        or processing.get("run_id") != run_id or processing.get("step_index") != index):
+                    raise ValueError("This update has no saved result for the current demo attempt. Retry this update.")
+                result["run_id"] = run_id
+                result["message"] = ("This update could not be read. The confirmed patient information has been kept. Retry this update."
+                                     if processing.get("status") in {"failed", "discarded"} else
+                                     "Some records could not be read. Review the available information, then retry this update."
+                                     if processing.get("targets_complete") is False else
+                                     "This source was already received. No new review or patient publication was created."
+                                     if receipt["outcome"] == "duplicate" else
+                                     "This source was received without a new review proposal. The patient page has not been republished."
+                                     if not proposal.get("proposal_id") else
+                                     "The complete baseline record was received. Review it before sharing it with the patient."
+                                     if run["mode"] == "historical_import" else
+                                     f"Source record {index + 1} of {len(deliveries)} was received. Review it before sharing it with the patient.")
+                return result
+            except asyncio.CancelledError:
+                # Leave the durable in-flight position intact. A new process
+                # has no active job and can identify this as an interruption.
+                raise
+            except Exception as exc:
+                service.store.fail_demo_step(patient_id, run_id, index, settings.redact(str(exc))[:900],
+                    attempt_id=attempt_id)
+                raise
+        return start_job(patient_id, run_step, run_id=run_id)
+
     @app.post("/api/cases/{case_id}/advance", status_code=202)
     async def advance(case_id: str, body: DemoRequest = DemoRequest()):
         case = case_or_404(case_id)
         patient_id = body.patient_id or case.patient_id
-        # Do not receive another delivery while the current one is awaiting
-        # clinician review. The browser disables the button as well, but this
-        # guard keeps two tabs or direct API callers from creating duplicate
-        # proposals for the same source revision.
+        require_demo_idle(patient_id)
         require_review_finished(patient_id)
-        async def run(progress):
-            if body.reset:
-                await service.reset(patient_id)
-            saved = service.store.last_view(patient_id) or {}
-            context = saved.get("demo_context", {})
-            if context.get("kind") == "scenario":
-                if context.get("case_id") != case_id:
-                    raise ValueError("This is a different care story. Start the selected story before continuing.")
-                deliveries = case.scenario_deliveries(context.get("scenario_id", ""))
-                index = int(context.get("next_delivery_index", 0))
-                pending_current = service.store.pending_proposal(patient_id)
-                current = (pending_current or {}).get("view") or service.store.published_view(patient_id)
-                retry_index = min(max(index - 1, 0), len(deliveries) - 1)
-                retrying = bool(current and any(issue.get("code") == "extraction_failed" for issue in current.get("issues", [])))
-                if index >= len(deliveries):
-                    if not retrying:
-                        return {"message": "This scenario is complete.", "pathway": current}
-                delivery_index = retry_index if retrying else index
-                delivery = deliveries[delivery_index]
-                result = await service.ingest(case.request(delivery, patient_id), progress, review=True)
-                pathway = result.get("pathway") if result else None
-                if pathway:
-                    pathway["demo_context"] = {
-                        "kind": "scenario", "case_id": case_id,
-                        "scenario_id": context["scenario_id"],
-                        "next_delivery_index": index if retrying else index + 1,
-                    }
-                    pathway["scenario_progress"] = {
-                        "completed": index if retrying else index + 1,
-                        "total": len(deliveries),
-                        "complete": index >= len(deliveries) if retrying else index + 1 >= len(deliveries),
-                    }
-                    proposal = result.get("proposal", {})
-                    if proposal.get("proposal_id"):
-                        service.store.update_proposal_view(patient_id, proposal["proposal_id"], pathway)
-                    result["pathway"] = pathway
-                result["message"] = (
-                    f"Scenario step {delivery_index + 1} of {len(deliveries)} was received again. The proposed pathway is ready for review."
-                    if retrying else
-                    "All scenario records have arrived. The proposed pathway is ready for review."
-                    if index + 1 >= len(deliveries)
-                    else f"Scenario step {index + 1} of {len(deliveries)} was received. The proposed pathway is ready for review."
-                )
-                return result
-            require_baseline_context(patient_id)
-            delivered = {r["key"] for r in service.store.source_history(patient_id)}
-            pending_current = service.store.pending_proposal(patient_id)
-            current = (pending_current or {}).get("view") or service.store.published_view(patient_id)
-            retry_delivery_id = None
-            if current and any(issue.get("code") == "extraction_failed" for issue in current.get("issues", [])):
-                retry_delivery_id = current.get("last_update", {}).get("delivery_id")
-            delivery = next((d for d in case.baseline if d.get("deliveryId") == retry_delivery_id), None)
-            if delivery is None:
-                delivery = next((d for d in case.baseline if not set(d["recordKeys"]).issubset(delivered)), None)
-            if not delivery:
-                # Re-submit a received source delivery so extraction failures or
-                # changed generation rules can recover. Healthy views no-op.
-                delivery = case.baseline[-1]
-            return await service.ingest(case.request(delivery, patient_id), progress, review=True)
-        return start_job(patient_id, run)
+        current = checked_demo_run(case, patient_id, body)
+        if body.reset:
+            run = replace_demo_run(case, patient_id, "baseline", clear_patient=True)
+            return receive_demo_step(case, patient_id, run, 0)
+        if current and current.get("_unknown"):
+            raise HTTPException(409, "The current demo cannot be identified safely. Choose Start over explicitly before continuing.")
+        if current and current.get("_requires_restart"):
+            raise HTTPException(409, "This demo uses an earlier source queue. Choose Start over explicitly to receive one source record per step.")
+        run = persist_recovered_run(current) if current else replace_demo_run(case, patient_id, "baseline")
+        index = run.get("inflight_delivery_index")
+        if index is None:
+            index = run["next_delivery_index"]
+        return receive_demo_step(case, patient_id, run, index)
 
     @app.post("/api/cases/{case_id}/import", status_code=202)
     async def import_case(case_id: str, body: DemoRequest = DemoRequest()):
         case = case_or_404(case_id)
+        if not body.catalog_signature:
+            raise HTTPException(409, "The demo options are not confirmed. Refresh before importing the complete baseline history.")
         patient_id = body.patient_id or case.patient_id
-        async def run(progress):
-            if body.reset: await service.reset(patient_id)
-            require_baseline_context(patient_id)
-            delivery = case.scenario_deliveries(case.id + "-historical-full")[0]
-            return await service.ingest(case.request(delivery, patient_id), progress, review=True)
-        return start_job(patient_id, run)
+        require_demo_idle(patient_id)
+        require_review_finished(patient_id)
+        current = checked_demo_run(case, patient_id, body)
+        if current and (current.get("_unknown") or current.get("_requires_restart") or current.get("mode") in {"scenario", "historical_import"}) and not body.reset:
+            raise HTTPException(409, "Importing the baseline history replaces this demo. Confirm Start over before importing it.")
+        run = replace_demo_run(case, patient_id, "historical_import", clear_patient=body.reset)
+        return receive_demo_step(case, patient_id, run, 0)
 
     @app.post("/api/cases/{case_id}/scenario", status_code=202)
     async def scenario(case_id: str, body: DemoRequest):
         case = case_or_404(case_id)
-        if body.scenario_id not in case.scenarios: raise HTTPException(404, "Unknown scenario")
+        if body.scenario_id not in case.scenarios:
+            raise HTTPException(404, "Unknown scenario")
+        if not body.catalog_signature:
+            raise HTTPException(409, "The demo options are not confirmed. Refresh and review the latest source-record counts before starting a demo.")
         patient_id = body.patient_id or case.patient_id
-        # A scenario must never replace a proposal that is still awaiting review.
-        # The browser disables this action too, but the API needs the same guard
-        # for direct calls and for two clinician tabs sharing one patient.
+        require_demo_idle(patient_id)
         require_review_finished(patient_id)
-        scenario_definition = case.scenarios[body.scenario_id]
-        deliveries = case.scenario_deliveries(body.scenario_id)
-        baseline_prefix = int(scenario_definition.get("baselinePrefix", 0))
-        baseline_keys = {key for delivery in case.baseline[:baseline_prefix] for key in delivery["recordKeys"]}
-        current_keys = {source["key"] for source in service.store.source_history(patient_id)}
-        saved_context = (service.store.last_view(patient_id) or {}).get("demo_context", {})
-        # A new branch is allowed to continue from the checkpoint it declares.
-        # Any other existing record set must be reset explicitly by the caller;
-        # silently deleting a patient's visible pathway makes the demo look
-        # broken and would be unsafe for a future real integration.
-        can_continue_from_checkpoint = bool(current_keys) and current_keys == baseline_keys and not saved_context
-        same_scenario_replay = saved_context.get("kind") == "scenario" and saved_context.get("scenario_id") == body.scenario_id
-        if current_keys and not body.reset and not same_scenario_replay and (saved_context.get("kind") == "scenario" or not can_continue_from_checkpoint):
-            raise HTTPException(409, "This demo option starts from a different checkpoint. Confirm Start over, then try again.")
-        async def run(progress):
-            if not deliveries:
-                return {"message": "This scenario has no deliveries."}
-
-            # A scenario is a separate, repeatable branch. Starting a new
-            # branch resets the patient once; every later click consumes exactly
-            # one delivery from that branch. This keeps corrections and booking
-            # changes visible instead of jumping straight to the final state.
-            if body.reset or same_scenario_replay:
-                await service.reset(patient_id)
-                index = 0
-            elif can_continue_from_checkpoint:
-                index = baseline_prefix
-            else:
-                index = 0
-
-            delivery = deliveries[index]
-            progress(0, 1, "Applying scenario delivery " + str(index + 1))
-            result = await service.ingest(case.request(delivery, patient_id), progress, review=True)
-            pathway = result.get("pathway") if result else None
-            if pathway:
-                pathway["demo_context"] = {
-                    "kind": "scenario", "case_id": case_id,
-                    "scenario_id": body.scenario_id,
-                    "next_delivery_index": index + 1,
-                }
-                pathway["scenario_progress"] = {
-                    "completed": index + 1,
-                    "total": len(deliveries),
-                    "complete": index + 1 >= len(deliveries),
-                }
-                proposal = result.get("proposal", {})
-                if proposal.get("proposal_id"):
-                    service.store.update_proposal_view(patient_id, proposal["proposal_id"], pathway)
-                result["pathway"] = pathway
-            result["message"] = (
-                "All scenario records have arrived. The proposed pathway is ready for review."
-                if index + 1 >= len(deliveries)
-                else f"Scenario step {index + 1} of {len(deliveries)} was received. The proposed pathway is ready for review."
-            )
-            return result
-        return start_job(patient_id, run)
+        current = checked_demo_run(case, patient_id, body)
+        if current and current.get("_requires_restart") and not body.reset:
+            raise HTTPException(409, "This demo uses an earlier source queue. Confirm Start over before selecting a new demo.")
+        definition = case.scenarios[body.scenario_id]
+        mode = "baseline" if definition["kind"] == "first_contact_and_incremental" else "scenario"
+        selected_id = body.scenario_id if mode == "scenario" else None
+        same = bool(current and current.get("mode") == mode and current.get("scenario_id") == selected_id)
+        if same and not body.reset:
+            raise HTTPException(409, "This demo is already selected. Continue its next update, or confirm Start over to replay it.")
+        options = {option["scenario_id"]: option for option in switch_options(service.store, case, patient_id, current)}
+        option = options.get(body.scenario_id)
+        if option is None:
+            received = {source["key"] for source in service.store.source_history(patient_id)}
+            prefix = case.baseline[:definition.get("baselinePrefix", 0)]
+            prefix_keys = {key for delivery in prefix for key in delivery["recordKeys"]}
+            can_continue = bool(received) and received == prefix_keys
+            option = {"can_continue": can_continue, "requires_reset": bool(received or current) and not can_continue}
+        if option["requires_reset"] and not body.reset:
+            raise HTTPException(409, "This demo starts from a different point. Confirm Start over before switching to it.")
+        index = case.source_baseline_prefix(body.scenario_id) if option["can_continue"] and not body.reset else 0
+        run = replace_demo_run(case, patient_id, mode, selected_id, index=index, clear_patient=body.reset)
+        return receive_demo_step(case, patient_id, run, index)
 
     @app.post("/api/patients/{patient_id}/reset")
-    async def reset(patient_id: str):
-        if patient_id in busy: raise HTTPException(409, "Wait for the patient's current task to finish.")
+    async def reset(patient_id: str, body: DemoRequest = DemoRequest()):
+        require_demo_idle(patient_id)
+        persisted = service.store.demo_run(patient_id)
+        case = cases.get((persisted or {}).get("case_id")) or next((c for c in cases.values() if c.patient_id == patient_id), None)
+        current = resolve_run(service.store, case, patient_id) if case else persisted
+        if (case and body.catalog_signature is not None
+                and body.catalog_signature != case.scenario_catalog()["signature"]):
+            raise HTTPException(409, "The demo options have changed. Refresh before resetting this case.")
+        if "run_id" in body.model_fields_set and body.run_id != (current or {}).get("run_id"):
+            raise HTTPException(409, "This demo has changed since this page was loaded. Refresh its current status before resetting it.")
         await service.reset(patient_id)
         return {"patient_id": patient_id, "status": "empty"}
 

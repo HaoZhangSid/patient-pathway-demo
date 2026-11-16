@@ -104,7 +104,7 @@
       "systemId": "system-north-health-centre",
       "coverageStart": "2026-02-04T08:15:00+02:00",
       "coverageEnd": "2026-02-10T10:15:00+02:00",
-      "lastReceivedAt": "2026-02-10T10:22:00+02:00",
+      "lastReceivedAt": "2026-02-10T10:27:00+02:00",
       "state": "supplied_for_declared_scope",
       "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
     },

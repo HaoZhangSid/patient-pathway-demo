@@ -3,7 +3,7 @@ from copy import deepcopy
 import unittest
 
 from pathway_generator.instruction_applicability import annotate_applicability, fact_is_current_patient_task
-from pathway_generator.presentation import patient_display
+from pathway_generator.presentation import add_care_steps, patient_display, _apply_patient_copy
 from pathway_generator.temporal_instructions import temporal_fact_lines, unique_instant
 
 
@@ -37,6 +37,104 @@ def source(text=MIXED, **changes):
 
 
 class TemporalInstructionTests(unittest.TestCase):
+    def rebuilt_view(self, text, as_of="2026-02-12T09:00:00+02:00", **changes):
+        values = dict(clinical_time="2026-02-10T09:00:00+02:00", authored_at="2026-02-10T09:00:00+02:00",
+                      instruction_scope={"kind": "time_window", "starts_at": "2026-02-11T10:00:00+02:00",
+                                         "ends_at": "2026-02-11T10:30:00+02:00", "text": text, "evidence_quotes": [text]})
+        values.update(changes)
+        f = row(text, **values)
+        a = activity([deepcopy(f)])
+        a.update(planned_start=None, planned_end=None, arrival_time=None)
+        documents = source(text, content=text, preparation="", scheduledStart=None,
+                           clinical_time=f["clinical_time"], authored_at=f["authored_at"])
+        view = {"patient_id": "technical-patient", "version": 1, "as_of": as_of,
+                "tracks": [{"id": "care", "title": "Care", "activities": [a]}],
+                "summary": {}, "source_documents": deepcopy(documents)}
+        add_care_steps(view)
+        self.assertEqual(a["facts"], [f])
+        self.assertEqual(view["source_documents"], documents)
+        return view, a
+
+    def test_old_time_specific_instruction_details_use_shared_readable_copy(self):
+        text = ("Osteomyelitis has not been confirmed. The wound is not fully epithelialized. "
+                "She was haemodynamically stable. Attend at 2026-02-11T10:00:00+02:00.")
+        view, a = self.rebuilt_view(text)
+        bundle = a["temporal_instructions"]["instruction"]
+        item = bundle["context_items"][0]
+        self.assertEqual(item["state"], "ended")
+        self.assertIn("bone infection has not been confirmed", item["display_text"].lower())
+        self.assertIn("not fully covered with new skin", item["display_text"])
+        self.assertIn("stable in terms of blood circulation", item["display_text"])
+        self.assertIn("Wednesday 11 February 2026 at 10:00", item["display_text"])
+        self.assertEqual(item["exact_quote"], text)
+        self.assertEqual(bundle["current_lines"], [])
+        self.assertEqual(a["patient_display"]["temporal_context_items"][0]["display_text"], item["display_text"])
+        # 旧保存页重新整理时也必须得到同一显示，不能只让新生成结果生效。
+        saved = deepcopy(view)
+        saved["summary"]["presentation_version"] = "old"
+        saved["tracks"][0]["activities"][0]["temporal_instructions"]["instruction"]["context_items"][0]["display_text"] = text
+        add_care_steps(saved)
+        self.assertEqual(saved["tracks"][0]["activities"][0]["temporal_instructions"]["instruction"], bundle)
+
+    def test_current_and_future_instruction_copy_does_not_change_applicability(self):
+        text = "If osteomyelitis remains possible, attend at 2026-02-11T10:00:00+02:00."
+        for when, state in (("2026-02-10T09:00:00+02:00", "upcoming"),
+                            ("2026-02-11T10:10:00+02:00", "current")):
+            with self.subTest(state=state):
+                _, a = self.rebuilt_view(text, when)
+                bundle = a["temporal_instructions"]["instruction"]
+                item = bundle["items"][0]
+                self.assertEqual(item["state"], state)
+                self.assertIn("If bone infection remains possible", item["display_text"])
+                self.assertIn("Wednesday 11 February 2026 at 10:00", item["display_text"])
+                self.assertEqual(bundle["current_lines"], [item["display_text"]] if state == "current" else [])
+
+    def test_temporal_display_keeps_exact_evidence_and_distinct_clause_identity(self):
+        a = activity([row()])
+        annotate_applicability([a], "2025-10-06T08:25:00+03:00", source())
+        raw_bundle = a["temporal_instructions"]
+        original = deepcopy(a["temporal_instructions"])
+        a["patient_display"] = patient_display(a, [a])
+        display_original = deepcopy(a["patient_display"])
+        view = {"tracks": [{"id": "care", "activities": [a]}], "summary": {}, "patient_summary": {}}
+        _apply_patient_copy(view)
+        self.assertEqual(raw_bundle, original)
+        for before, after in zip(original["instruction"]["items"], a["temporal_instructions"]["instruction"]["items"]):
+            self.assertEqual({k: v for k, v in before.items() if k != "display_text"},
+                             {k: v for k, v in after.items() if k != "display_text"})
+        self.assertNotEqual(original["instruction"]["items"][0]["item_id"], original["instruction"]["items"][1]["item_id"])
+        self.assertEqual(display_original["preparation_items"][0]["exact_quote"], a["patient_display"]["preparation_items"][0]["exact_quote"])
+        # 整理的是副本，之前取得的派生结构也不能被原地改写。
+        self.assertEqual(original["instruction"]["context_items"][0]["exact_quote"], MIXED[MIXED.find("clear water"):])
+
+    def test_complex_insulin_temporal_copy_keeps_dose_conditions_and_word_help(self):
+        text = ("If glucose is below 4 mmol/L, do not give the planned 6 units of insulin. "
+                "Contact the team for osteomyelitis before 2026-02-11T10:00:00+02:00.")
+        _, a = self.rebuilt_view(text, activity_type="medication")
+        copy = a["temporal_instructions"]["instruction"]["context_items"][0]["display_text"]
+        self.assertIn("If glucose is below 4 mmol/L, do not give the planned 6 units of insulin.", copy)
+        self.assertIn("osteomyelitis", copy)
+        self.assertIn("Wednesday 11 February 2026 at 10:00", copy)
+        self.assertTrue(any(entry["term_id"] == "osteomyelitis" for entry in a["patient_display"]["fact_language"]["instruction"]["language_explanations"]))
+
+    def test_temporal_copy_respects_approved_wording_and_preserves_date_precision(self):
+        text = "Ask the team whether osteomyelitis has been confirmed."
+        a = activity([row(text, instruction_scope={"kind": "time_window", "ends_at": "2025-10-06"})])
+        a["patient_wording_overrides"] = {"patient_explanation": text}
+        annotate_applicability([a], "2025-10-07", source(text, content=text, preparation=""))
+        a["patient_display"] = patient_display(a, [a])
+        _apply_patient_copy({"tracks": [{"id": "care", "activities": [a]}], "summary": {}, "patient_summary": {}})
+        self.assertEqual(a["temporal_instructions"]["instruction"]["context_items"][0]["display_text"], text)
+        for stamp, wanted in (("2026-02-11T08:00:00Z", "11 February 2026 at 10:00"),
+                              ("2026-07-11T07:00:00Z", "11 July 2026 at 10:00"),
+                              ("2026-02-11", "11 February 2026")):
+            with self.subTest(stamp=stamp):
+                _, a = self.rebuilt_view(f"For osteomyelitis, attend on {stamp}.")
+                copy = a["temporal_instructions"]["instruction"]["context_items"][0]["display_text"]
+                self.assertIn(wanted, copy)
+                if len(stamp) == 10:
+                    self.assertNotIn("00:00", copy)
+
     def test_mixed_permission_expires_without_removing_fasting_or_changing_source(self):
         original = row()
         a = activity([deepcopy(original)])

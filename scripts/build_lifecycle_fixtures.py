@@ -222,6 +222,15 @@ def build_case(path, name, audit, directory):
     for source in sources.values():
         record(source["id"], mappings[source["id"]], source["authoredAt"], source=source,
                logical=source["sourceRecordId"])
+    # 这些是维护中的作者定义关系；重建不能丢失既有来源关联。
+    index = {r["key"]: r for r in records}
+    if name == "influenza":
+        index["doc-flu-003-specimen-collection"]["links"].append({
+            "relation": "fulfills-order", "recordKey": "doc-flu-002-physician-assessment"})
+    if name == "type1-diabetes":
+        index["doc-t1d-021-wound-healed"]["links"].append({
+            "relation": "ends-instruction", "recordKey": "doc-t1d-029-discharge-care-instructions",
+            "targetText": "Use the shoe whenever standing or walking"})
     arrangements = [a for a in audit["arrangements"] if a["patientId"] == pid]
     for arrangement in arrangements:
         sid, norm = arrangement["sourceRecordId"], arrangement["normalized"]
@@ -253,6 +262,22 @@ def build_case(path, name, audit, directory):
                    content=arrangement["quote"] + "\nCompletion record: " + completion["quote"], revision="fulfilled")
             additions.setdefault(csid, []).append(ckey)
             records[-1]["authorRole"] = sources[csid]["authorRole"]
+    if name == "influenza":
+        # 作者补明实际随访与原预约的关系；不改随访原文或预约状态。
+        index = {r["key"]: r for r in records}
+        booking = index["arr-flu-follow-up-original"]
+        actual = index["doc-flu-007-follow-up"]
+        own_quote = "Planned nurse follow-up call completed on 10 February 2026."
+        assert sources[actual["key"]]["content"].count(own_quote) == 1
+        actual["links"].append({
+            "relation": "fulfills-arrangement", "recordKey": booking["key"],
+            "targetSystemId": booking["identity"]["systemId"],
+            "targetSourcePatientId": booking["identity"]["sourcePatientId"],
+            "targetRecordId": booking["identity"]["recordId"],
+            "revisionId": booking["revisionId"],
+            "targetArrangementId": booking["sourcePayload"]["arrangementId"],
+            "ownQuote": own_quote, "targetText": booking["sourcePayload"]["preparation"],
+        })
     if name == "type1-diabetes":
         index = {r["key"]: r for r in records}
         def relate(key, relation, other):
@@ -322,7 +347,108 @@ def build_case(path, name, audit, directory):
             keys.extend([sid] + additions.get(sid, []))
         baseline.append({"deliveryId": event["eventId"], "receivedAt": event["receivedAt"], "recordKeys": keys,
                          "mode": "incremental", "historyCompleteness": "full"})
+    if name == "influenza":
+        # 新写的个人用药说明独立到达；不能把原来缺失的药名／剂量倒填到旧记录。
+        medication_quote = ("Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth "
+                            "only if needed for fever or pain, leave at least 4 hours between doses, "
+                            "and take no more than 3 doses (1500 mg) in any 24 hours.")
+        replacement_links = []
+        for target_key, target_text, target_object in (
+            ("doc-flu-005-physician-result-note",
+             "use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+             "symptom-relief medicine"),
+            ("doc-flu-006-patient-message", "symptom relief as discussed with the clinician.", "symptom relief"),
+        ):
+            assert sources[target_key]["content"].count(target_text) == 1
+            target_record = next(row for row in records if row["key"] == target_key)
+            replacement_links.append({
+                "relation": "replaces-instruction", "recordKey": target_key,
+                "targetSystemId": target_record["identity"]["systemId"],
+                "targetSourcePatientId": target_record["identity"]["sourcePatientId"],
+                "targetRecordId": target_record["identity"]["recordId"],
+                "revisionId": "original", "targetText": target_text, "targetObject": target_object,
+                "replacementQuote": medication_quote,
+                "replacementObject": "Paracetamol",
+            })
+        key = record("flu-medication-clarification", "org-demo-north-health-centre", "2026-02-04T12:57:00+02:00", payload={
+            "recordType": "ClinicalDocument", "documentType": "Physician written symptom-relief medication clarification",
+            "patientId": pid, "conditionEpisodeId": sources["doc-flu-005-physician-result-note"]["conditionEpisodeId"],
+            "encounterId": sources["doc-flu-005-physician-result-note"]["encounterId"],
+            "language": "en", "organizationContext": "Finnish public health centre", "dataOrigin": "synthetic",
+            "content": "\n".join([
+                "Written physician clarification at 12:55 on 4 February 2026 following the result review and secure patient message; this is a written instruction, not a new telephone contact.",
+                "Medication instruction: " + medication_quote,
+                "Use window: This instruction applies only from 4 February 2026 at 13:00 until 6 February 2026 at 23:59, Finnish local time. Take it only when needed; there are no fixed dose times, and no dose is required when there is no fever or pain.",
+                "Medicine safety: Do not take another product containing paracetamol at the same time. If fever or pain still needs medicine after this window, or if you are unsure about these instructions, request a health-centre nurse callback through this care record before taking further medicine under this instruction.",
+                "Scope of clarification: This instruction replaces only the incomplete symptom-relief medicine instruction in the physician result note (source doc-flu-005-physician-result-note, revision original) and the symptom relief recap in the secure patient message (source doc-flu-006-patient-message, revision original). The original notes remain part of the record; their unspecified medicine wording is no longer the current medication instruction.",
+                "Other care: The existing rest, fluids, worsening-symptom contact advice and 10 February 10:00-11:00 nurse follow-up arrangements are unchanged. The physician's recorded decisions not to prescribe an antiviral or antibiotic are unchanged; this clarification adds neither medicine.",
+                "Supply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient.",
+            ]),
+        }, logical="SYN-FLU-MED-CLARIFICATION-001", links=replacement_links, targets=["pathnode-flu-management-001"], author="Physician")
+        authored = records[-1]
+        authored["clinicalTime"] = "2026-02-04T12:55:00+02:00"
+        authored["clinicalTimeMeaning"] = "time_of_written_medication_clarification_not_a_new_patient_contact"
+        # 编写考据只供维护者查阅，不是病例事实或模型提取输入。
+        authored["authoringOrigin"] = "new_fictional_individual_medication_instruction_not_recovered_hospital_data_or_model_output"
+        authored["authoringReferences"] = [{
+            "title": "Panadol 500 mg tablets: Finnish patient leaflet", "publisher": "Lääkeinfo.fi",
+            "url": "https://laakeinfo.fi/api/v1/documents/93283238", "leafletDate": "2026-01-19",
+            "authoringUse": "Product, strength and dose-spacing reference only. This fictional individual instruction uses a lower maximum of 1500 mg per 24 hours; it is not a patient-specific fact supplied by the reference.",
+        }]
+        baseline.append({"deliveryId": "flu-medication-clarification-delivery", "receivedAt": "2026-02-04T12:57:00+02:00",
+                         "recordKeys": [key], "mode": "incremental", "historyCompleteness": "full"})
+        # 补充的是同次随访的讨论对象，不伪造一次新的通话或更早的解释。
+        follow_up = sources["doc-flu-007-follow-up"]
+        old_sentence = ("The nurse reviewed the result and prior plan with the patient "
+                        "and discussed the recovery with the physician.")
+        assert follow_up["content"].count(old_sentence) == 1
+        clarification = ("The nurse discussed the 4 February 2026 final respiratory-virus PCR report "
+                         "(source doc-flu-004-pcr-report, revision original) with the patient: "
+                         "influenza A RNA was detected; influenza B RNA and SARS-CoV-2 RNA were not detected. "
+                         "The nurse reviewed the prior plan with the patient and discussed the recovery with the physician.")
+        amended = follow_up["content"].replace(old_sentence, clarification)
+        key = revise("doc-flu-007-follow-up", "flu-follow-up-report-clarification",
+            "2026-02-10T10:25:00+02:00", "amend", {
+                "encounterId": follow_up["encounterId"],
+                "conditionEpisodeId": follow_up["conditionEpisodeId"],
+                "patientId": follow_up["patientId"], "language": follow_up["language"],
+                "organizationContext": follow_up["organizationContext"], "dataOrigin": "synthetic",
+                "originalSourceRecordKey": follow_up["id"],
+                "amendmentReason": "Clarify the exact report and three results discussed during the original follow-up call; the call, recovery assessment and plan are unchanged.",
+                "authoringOrigin": "new_fictional_amendment_not_recovered_hospital_data_or_model_output",
+            }, content=amended, revision="report-clarification",
+            links=[*copy.deepcopy(next(r for r in records if r["key"] == "doc-flu-007-follow-up")["links"]),
+                   {"relation": "discusses-report", "recordKey": "doc-flu-004-pcr-report", "revisionId": "original"}])
+        baseline.append({"deliveryId": "flu-follow-up-report-clarification-delivery",
+                         "receivedAt": "2026-02-10T10:27:00+02:00", "recordKeys": [key],
+                         "mode": "incremental", "historyCompleteness": "full"})
+        baseline.sort(key=lambda d: datetime.fromisoformat(d["receivedAt"]))
     if name == "type1-diabetes":
+        # 独立的虚构排期责任说明稍后到达；原申请仍保留日期时间未知。
+        mri_order = next(row for row in records if row["key"] == "arr-t1d-mri-request-original")
+        scheduling_quote = (
+            "The date and time for the requested foot MRI are not yet set. "
+            "The hospital radiology scheduling team will arrange this foot MRI appointment, "
+            "and the ward nurse will tell the patient when the appointment is available. "
+            "The patient does not need to book this foot MRI. "
+            "While waiting in hospital for this foot MRI, the patient can ask the ward nurse directly about the arrangement.")
+        record("t1d-mri-scheduling-responsibility", "org-demo-regional-public-hospital", "2025-10-05T16:16:00+03:00", payload={
+            "recordType": "ClinicalDocument", "documentType": "MRI scheduling responsibility note",
+            "encounterId": "enc-emergency-2025-10-05", "conditionEpisodeId": "episode-foot-infection-001",
+            "content": "MRI scheduling responsibility note\nScheduling responsibility:\n" + scheduling_quote,
+            "authoringOrigin": "new_fictional_scheduling_responsibility_note_not_recovered_hospital_information"},
+            logical="SYN-T1D-MRI-SCHEDULING-RESPONSIBILITY-001", author="Ward registered nurse",
+            links=[{"relation": "scheduling-responsibility-for", "recordKey": mri_order["key"],
+                    "revisionId": mri_order["revisionId"],
+                    "targetSystemId": mri_order["identity"]["systemId"],
+                    "targetSourcePatientId": mri_order["identity"]["sourcePatientId"],
+                    "targetRecordId": mri_order["identity"]["recordId"],
+                    "targetArrangementId": mri_order["sourcePayload"]["arrangementId"],
+                    "targetText": mri_order["sourcePayload"]["content"], "ownQuote": scheduling_quote}],
+            targets=["n-results-review"])
+        records[-1]["clinicalTime"] = "2025-10-05T16:15:00+03:00"
+        baseline.append({"deliveryId": "t1d-mri-scheduling-responsibility-delivery", "receivedAt": "2025-10-05T16:17:00+03:00",
+                         "recordKeys": ["t1d-mri-scheduling-responsibility"], "mode": "incremental", "historyCompleteness": "full"})
         pharmacy = "org-demo-discharge-pharmacy"
         rx = "doc-t1d-018-antibiotic-order"
         record("t1d-pharmacy-dispense", pharmacy, "2025-10-08T14:10:00+03:00", payload={

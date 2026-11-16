@@ -88,6 +88,23 @@ class Store:
                     delivery_id TEXT NOT NULL, received_at TEXT NOT NULL,
                     request_json TEXT NOT NULL, result_json TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS demo_runs (
+                    patient_id TEXT PRIMARY KEY,
+                    run_id TEXT NOT NULL,
+                    case_id TEXT NOT NULL,
+                    mode TEXT NOT NULL,
+                    scenario_id TEXT,
+                    next_delivery_index INTEGER NOT NULL DEFAULT 0,
+                    inflight_delivery_index INTEGER,
+                    phase TEXT NOT NULL DEFAULT 'idle',
+                    error TEXT,
+                    updated_at TEXT NOT NULL
+                );
+                CREATE TABLE IF NOT EXISTS demo_step_receipts (
+                    patient_id TEXT NOT NULL, run_id TEXT NOT NULL, step_index INTEGER NOT NULL,
+                    receipt_json TEXT NOT NULL, updated_at TEXT NOT NULL,
+                    PRIMARY KEY (patient_id,run_id,step_index)
+                );
                 CREATE TABLE IF NOT EXISTS persistent_issues (
                     patient_id TEXT NOT NULL, issue_digest TEXT NOT NULL,
                     issue_json TEXT NOT NULL, PRIMARY KEY (patient_id, issue_digest)
@@ -113,6 +130,8 @@ class Store:
                     message TEXT NOT NULL DEFAULT '',
                     status TEXT NOT NULL DEFAULT 'requested',
                     source_keys_json TEXT NOT NULL,
+                    report_context_json TEXT,
+                    medication_context_json TEXT,
                     created_at TEXT NOT NULL,
                     handled_at TEXT
                 );
@@ -173,11 +192,20 @@ class Store:
             proposal_columns = {row[1] for row in db.execute("PRAGMA table_info(pathway_proposals)")}
             if "reviewer" not in proposal_columns:
                 db.execute("ALTER TABLE pathway_proposals ADD COLUMN reviewer TEXT")
+            contact_columns = {row[1] for row in db.execute("PRAGMA table_info(patient_contact_requests)")}
+            if "report_context_json" not in contact_columns:
+                db.execute("ALTER TABLE patient_contact_requests ADD COLUMN report_context_json TEXT")
+            if "medication_context_json" not in contact_columns:
+                db.execute("ALTER TABLE patient_contact_requests ADD COLUMN medication_context_json TEXT")
             edit_columns = {row[1] for row in db.execute("PRAGMA table_info(proposal_edits)")}
             if "field" not in edit_columns:
                 db.execute("ALTER TABLE proposal_edits ADD COLUMN field TEXT NOT NULL DEFAULT 'title'")
             if "note" not in edit_columns:
                 db.execute("ALTER TABLE proposal_edits ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+            demo_columns = {row[1] for row in db.execute("PRAGMA table_info(demo_runs)")}
+            for name in ("queue_version", "queue_fingerprint", "inflight_attempt_id"):
+                if name not in demo_columns:
+                    db.execute(f"ALTER TABLE demo_runs ADD COLUMN {name} TEXT")
 
     def _connect(self, *, check_same_thread=True):
         db = sqlite3.connect(self.path, timeout=30, uri=self._uri, check_same_thread=check_same_thread)
@@ -311,7 +339,8 @@ class Store:
 
     def ingest(self, patient_id: str, delivery_id: str, received_at: str,
                sources: list[SourceEnvelope], mode: str = "incremental",
-               history_completeness: str = "full", preserve_view: bool = False) -> dict:
+               history_completeness: str = "full", preserve_view: bool = False,
+               processing_context: dict | None = None) -> dict:
         _timestamp(received_at)
         if not delivery_id:
             raise ValueError("delivery_id must not be empty")
@@ -322,6 +351,18 @@ class Store:
         body_json, body_digest = _json(body), _digest(body)
         with self._transaction() as db:
             self._ensure_patient(db, patient_id)
+            context = dict(processing_context or {})
+            attempt_id = context.get("attempt_id") or str(uuid.uuid4())
+            if context.get("run_id"):
+                run = db.execute("SELECT * FROM demo_runs WHERE patient_id=?", (patient_id,)).fetchone()
+                if (not run or run["run_id"] != context["run_id"]
+                        or run["inflight_delivery_index"] != context.get("step_index")
+                        or run["inflight_attempt_id"] != attempt_id):
+                    raise ValueError("This processing attempt no longer owns the demo step.")
+            if self._processing_attempt_db(db, patient_id, attempt_id):
+                raise ValueError("A processing attempt cannot be reused; retry with a new attempt identity.")
+            baseline = self._published_ref_db(db, patient_id)
+            started_at = _now()
             before_issues = self._issues(db, patient_id)
             previous = db.execute("SELECT * FROM deliveries WHERE patient_id=? AND delivery_id=?", (patient_id, delivery_id)).fetchone()
             accepted, duplicate, rejected = [], [], []
@@ -386,7 +427,27 @@ class Store:
             result = {"accepted_keys": accepted, "duplicate_keys": duplicate, "rejected_keys": rejected, "issues": issues, "revision": revision, "no_op": not changed}
             if not previous:
                 db.execute("INSERT INTO deliveries VALUES(?,?,?,?,?,?)", (patient_id, delivery_id, body_digest, body_json, _json(result), received_at))
-            db.execute("INSERT INTO delivery_attempts(patient_id,delivery_id,received_at,request_json,result_json) VALUES(?,?,?,?,?)", (patient_id, delivery_id, received_at, body_json, _json(result)))
+            accepted_keys = set(accepted + duplicate)
+            targets, rejected_targets = [], []
+            for source in envelopes:
+                canonical = db.execute("SELECT s.envelope_json FROM aliases a JOIN sources s ON s.id=a.source_id WHERE a.patient_id=? AND a.source_key=?", (patient_id, source.key)).fetchone() if source.key in accepted_keys else None
+                target = self._source_ref(json.loads(canonical[0])) if canonical else self._source_ref(source.model_dump(mode="json"))
+                collection = targets if canonical else rejected_targets
+                if target not in collection:
+                    collection.append(target)
+            processing = {**{key: value for key, value in context.items() if key not in {
+                "status", "source_revision", "baseline_publication", "started_at", "completed_at", "read_results",
+                "target_refs", "rejected_target_refs", "delivery_attempt_id", "proposal_id", "patient_id", "delivery_id"}},
+                "patient_id": patient_id, "delivery_id": delivery_id,
+                "attempt_id": attempt_id, "source_revision": revision,
+                "baseline_publication": baseline, "started_at": started_at, "completed_at": None,
+                "status": "processing", "target_refs": targets, "rejected_target_refs": rejected_targets,
+                "read_results": [], "proposal_id": None}
+            result["processing"] = processing
+            cursor = db.execute("INSERT INTO delivery_attempts(patient_id,delivery_id,received_at,request_json,result_json) VALUES(?,?,?,?,?)", (patient_id, delivery_id, received_at, body_json, _json(result)))
+            result["delivery_attempt_id"] = cursor.lastrowid
+            processing["delivery_attempt_id"] = cursor.lastrowid
+            db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), cursor.lastrowid))
             return result
 
     def current_sources(self, patient_id: str, include_inactive: bool = False) -> list[SourceEnvelope]:
@@ -439,6 +500,198 @@ class Store:
             row = db.execute("SELECT revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
             return row[0] if row else 0
 
+    @staticmethod
+    def _source_ref(source: dict) -> dict:
+        identity = source["identity"]
+        return {"source_key": source["key"],
+                "source_identity": [identity["systemId"], identity["sourcePatientId"], identity["recordId"]],
+                "source_revision": source["revisionId"]}
+
+    @staticmethod
+    def _published_ref_db(db, patient_id: str) -> dict | None:
+        from .source_coverage import publication_ref
+        row = db.execute("SELECT published_view_json,published_revision,published_proposal_id FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        if not row or not row["published_view_json"]:
+            return None
+        return publication_ref(json.loads(row["published_view_json"]),
+            publication_id=row["published_proposal_id"], source_revision=row["published_revision"])
+
+    def published_reference(self, patient_id: str) -> dict | None:
+        with self._read() as db:
+            return self._published_ref_db(db, patient_id)
+
+    @staticmethod
+    def _processing_attempt_db(db, patient_id: str, attempt_id: str) -> dict | None:
+        row = db.execute("SELECT id,result_json FROM delivery_attempts WHERE patient_id=? AND json_extract(result_json,'$.processing.attempt_id')=? ORDER BY id DESC LIMIT 1", (patient_id, attempt_id)).fetchone()
+        if not row:
+            return None
+        return json.loads(row["result_json"]).get("processing")
+
+    def processing_attempt(self, patient_id: str, attempt_id: str) -> dict | None:
+        with self._read() as db:
+            return self._processing_attempt_db(db, patient_id, attempt_id)
+
+    def latest_processing_attempt(self, patient_id: str) -> dict | None:
+        with self._read() as db:
+            row = db.execute("SELECT result_json FROM delivery_attempts WHERE patient_id=? AND json_type(result_json,'$.processing')='object' ORDER BY id DESC LIMIT 1", (patient_id,)).fetchone()
+            return json.loads(row[0])["processing"] if row else None
+
+    @classmethod
+    def _source_history_db(cls, db, patient_id: str) -> list[dict]:
+        rows = cls._rows(db, patient_id)
+        heads, _ = cls._heads(rows)
+        head_ids = {row["id"] for row in heads}
+        return [dict(json.loads(row["envelope_json"]), received_at=row["received_at"],
+            is_head=row["id"] in head_ids, active=row["id"] in head_ids and row["operation"] != "retract") for row in rows]
+
+    @staticmethod
+    def _published_history_db(db, patient_id: str) -> list[dict]:
+        return [{"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
+            "view": json.loads(row["view_json"]), "published_at": row["published_at"]}
+            for row in db.execute("SELECT * FROM published_view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,))]
+
+    def record_processing_source_result(self, patient_id: str, delivery_attempt_id: int,
+                                        attempt_id: str, source_result: dict) -> bool:
+        """记录本次读取的准确来源版本；迟到结果不能覆盖重试结果。"""
+        with self._transaction() as db:
+            row = db.execute("SELECT result_json FROM delivery_attempts WHERE id=? AND patient_id=?", (delivery_attempt_id, patient_id)).fetchone()
+            result = json.loads(row[0]) if row else {}
+            processing = result.get("processing") or {}
+            if processing.get("attempt_id") != attempt_id or processing.get("status") != "processing":
+                return False
+            ref = source_result.get("source_ref")
+            known = { _json(self._source_ref(source)) for source in self._source_history_db(db, patient_id) }
+            if not ref or _json(ref) not in known:
+                raise ValueError("A read result must identify an accepted source revision exactly.")
+            normalized = dict(source_result)
+            if normalized.get("attempt_id", attempt_id) != attempt_id:
+                raise ValueError("The source result belongs to a different processing attempt.")
+            outcome = normalized.get("primary_outcome") or normalized.get("outcome")
+            if outcome not in {"facts", "no_relevant_facts", "failed", "control", "not_attempted"}:
+                raise ValueError("Unknown source read outcome.")
+            if outcome == "facts" and not normalized.get("fact_ids"):
+                raise ValueError("A successful fact reading requires its exact fact identities.")
+            if outcome == "no_relevant_facts" and (normalized.get("fact_ids") or not normalized.get("no_relevant_facts")):
+                raise ValueError("A successful reading with no patient facts requires its explicit declaration.")
+            if outcome == "control":
+                source = next(value for value in self._source_history_db(db, patient_id) if self._source_ref(value) == ref)
+                if source.get("operation") != "retract" or normalized.get("fact_ids"):
+                    raise ValueError("A source control must identify an accepted retraction.")
+            normalized["primary_outcome"] = outcome
+            normalized["outcome"] = outcome
+            previous = next((value for value in processing["read_results"] if value.get("source_ref") == ref), None)
+            if previous:
+                if previous != normalized:
+                    raise ValueError("A source result is immutable within one processing attempt.")
+                return True
+            processing["read_results"].append(normalized)
+            db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), delivery_attempt_id))
+            return True
+
+    def _assert_candidate_db(self, db, patient_id: str, view: dict, processing: dict) -> None:
+        from .source_coverage import assert_reviewable_coverage
+        patient = db.execute("SELECT revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        published = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        assert_reviewable_coverage(view,
+            current_publication_ref=self._published_ref_db(db, patient_id),
+            current_source_revision=patient["revision"], saved_processing=processing,
+            source_rows=self._source_history_db(db, patient_id),
+            baseline_view=json.loads(published[0]) if published and published[0] else None)
+
+    def commit_processing_attempt(self, patient_id: str, delivery_attempt_id: int, attempt_id: str,
+                                  *, expected_source_revision: int, expected_publication_token: dict | None,
+                                  proposed_view: dict | None = None, processing_result: dict,
+                                  demo_receipt: dict | None = None, review: bool = True) -> dict:
+        """读取结果、待审内容和演示游标一起提交，不留下半成功状态。"""
+        with self._transaction() as db:
+            row = db.execute("SELECT * FROM delivery_attempts WHERE id=? AND patient_id=?", (delivery_attempt_id, patient_id)).fetchone()
+            result = json.loads(row["result_json"]) if row else {}
+            processing = result.get("processing") or {}
+            if processing.get("attempt_id") != attempt_id or processing.get("status") != "processing":
+                raise ValueError("This processing attempt is no longer active.")
+            patient = db.execute("SELECT * FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+            if (not patient or patient["revision"] != expected_source_revision
+                    or processing.get("source_revision") != expected_source_revision
+                    or self._published_ref_db(db, patient_id) != expected_publication_token
+                    or processing.get("baseline_publication") != expected_publication_token):
+                raise ValueError("The sources or confirmed pathway changed while this update was being prepared.")
+            run = None
+            if processing.get("run_id"):
+                run = db.execute("SELECT * FROM demo_runs WHERE patient_id=?", (patient_id,)).fetchone()
+                if (not run or run["run_id"] != processing["run_id"]
+                        or run["inflight_delivery_index"] != processing.get("step_index")
+                        or run["inflight_attempt_id"] != attempt_id):
+                    raise ValueError("This result belongs to an earlier demo attempt.")
+            immutable = {"patient_id", "delivery_id", "attempt_id", "run_id", "step_index", "delivery_attempt_id", "source_revision",
+                         "baseline_publication", "started_at", "target_refs", "rejected_target_refs", "proposal_id"}
+            for key in immutable & processing_result.keys():
+                if processing_result[key] != processing.get(key):
+                    raise ValueError("Processing identity and source baseline cannot be changed at commit.")
+            recorded = processing.get("read_results", [])
+            if processing_result.get("read_results", recorded) != recorded:
+                raise ValueError("Only durable source read results can be committed.")
+            status = processing_result.get("status")
+            if status not in {"reviewable", "no_patient_change", "failed", "discarded"}:
+                raise ValueError("Unknown processing completion status.")
+            outcomes = {_json(value["source_ref"]): value.get("primary_outcome") or value.get("outcome")
+                        for value in recorded}
+            target_refs = processing.get("target_refs", [])
+            failed_targets = [ref for ref in target_refs
+                if outcomes.get(_json(ref)) not in {"facts", "no_relevant_facts", "control"}]
+            for ref in processing.get("rejected_target_refs", []):
+                if ref not in failed_targets:
+                    failed_targets.append(ref)
+            if ("targets_complete" in processing_result
+                    and processing_result["targets_complete"] != (not failed_targets)):
+                raise ValueError("The completed target status differs from the durable source readings.")
+            if ("failed_target_refs" in processing_result
+                    and {_json(ref) for ref in processing_result["failed_target_refs"]} != {_json(ref) for ref in failed_targets}):
+                raise ValueError("The failed target list differs from the durable source readings.")
+            if status in {"reviewable", "no_patient_change"} and not any(
+                    outcomes.get(_json(ref)) in {"facts", "no_relevant_facts", "control"} for ref in target_refs):
+                raise ValueError("A failed or rejected update cannot be presented as a successful reading.")
+            completed = {**processing, **{key: value for key, value in processing_result.items() if key not in immutable},
+                         "read_results": recorded, "completed_at": _now(),
+                         "targets_complete": not failed_targets, "failed_target_refs": failed_targets}
+            if proposed_view is not None:
+                if status != "reviewable":
+                    raise ValueError("Only a reviewable reading can create a pathway proposal.")
+                self._assert_candidate_db(db, patient_id, proposed_view, completed)
+                proposal_id = self._save_proposal_db(db, patient_id, expected_source_revision, proposed_view)
+                completed["proposal_id"] = proposal_id
+                if not review:
+                    saved_view = json.loads(db.execute("SELECT view_json FROM pathway_proposals WHERE proposal_id=?", (proposal_id,)).fetchone()[0])
+                    self._publish_db(db, patient_id, proposal_id, expected_source_revision, saved_view, completed["completed_at"])
+                    db.execute("UPDATE pathway_proposals SET status='approved',decided_at=? WHERE proposal_id=?", (completed["completed_at"], proposal_id))
+            elif status == "reviewable":
+                raise ValueError("A reviewable result requires its candidate pathway.")
+            result["processing"] = completed
+            result["proposal_id"] = completed.get("proposal_id")
+            if demo_receipt is not None:
+                if demo_receipt.get("delivery_id") != row["delivery_id"]:
+                    raise ValueError("The demo receipt belongs to a different delivery.")
+                receipt = {**demo_receipt, "attempt_id": attempt_id, "proposal_id": completed.get("proposal_id"),
+                           "processing": completed}
+                if (status in {"failed", "discarded"} or failed_targets) and not receipt.get("error"):
+                    receipt["error"] = "Some records could not be read. Retry this update before continuing."
+                result["demo_receipt"] = receipt
+            else:
+                receipt = None
+            db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), delivery_attempt_id))
+            if run:
+                if receipt is None:
+                    raise ValueError("A demo processing commit requires its step receipt.")
+                index = processing["step_index"]
+                db.execute("INSERT INTO demo_step_receipts(patient_id,run_id,step_index,receipt_json,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(patient_id,run_id,step_index) DO UPDATE SET receipt_json=excluded.receipt_json,updated_at=excluded.updated_at", (patient_id, run["run_id"], index, _json(receipt), completed["completed_at"]))
+                error = receipt.get("error")
+                db.execute("UPDATE demo_runs SET next_delivery_index=MAX(next_delivery_index,?),inflight_delivery_index=?,inflight_attempt_id=?,phase=?,error=?,updated_at=? WHERE patient_id=? AND run_id=? AND inflight_attempt_id=?", (index if error else index + 1, index if error else None, attempt_id if error else None, "failed" if error else "idle", error, completed["completed_at"], patient_id, run["run_id"], attempt_id))
+            proposal = None
+            if completed.get("proposal_id"):
+                saved = db.execute("SELECT * FROM pathway_proposals WHERE proposal_id=?", (completed["proposal_id"],)).fetchone()
+                proposal = dict(saved, view=json.loads(saved["view_json"]))
+            return {"proposal": proposal, "proposal_id": completed.get("proposal_id"), "processing": completed,
+                    "receipt": result, "demo_receipt": receipt, "pathway": proposal["view"] if proposal else None}
+
     def save_view(self, patient_id: str, base_revision: int, view: dict) -> bool:
         encoded = _json(view)
         with self._transaction() as db:
@@ -457,23 +710,68 @@ class Store:
 
     def save_proposal(self, patient_id: str, source_revision: int, view: dict) -> str:
         """Save one candidate pathway while retaining the last published view."""
-        encoded = _json(view)
-        proposal_id = str(uuid.uuid4())
         with self._transaction() as db:
-            patient = db.execute("SELECT revision,view_revision,published_revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
-            if not patient or patient["revision"] != source_revision:
-                raise ValueError("The source revision changed before the proposal was saved.")
-            db.execute("UPDATE pathway_proposals SET status='superseded',decided_at=? WHERE patient_id=? AND status='pending'", (_now(), patient_id))
-            db.execute("INSERT INTO pathway_proposals(proposal_id,patient_id,source_revision,base_published_revision,view_json,status,created_at) VALUES(?,?,?,?,?,'pending',?)",
-                       (proposal_id, patient_id, source_revision, patient["published_revision"] or patient["view_revision"], encoded, _now()))
+            if view.get("wording_review"):
+                self._assert_proposal_publication_db(db, patient_id, view)
+            elif (view.get("source_state") or {}).get("manifest"):
+                manifest = view["source_state"]["manifest"]
+                processing = self._processing_attempt_db(db, patient_id, manifest.get("attempt_id"))
+                if not processing:
+                    raise ValueError("This update has no completed reading attempt.")
+                self._assert_candidate_db(db, patient_id, view, processing)
+            return self._save_proposal_db(db, patient_id, source_revision, view)
+
+    @staticmethod
+    def _clinical_facts(view: dict) -> list[dict]:
+        from .wording_review import DISPLAY_FIELDS
+        values = {}
+        for track in view.get("tracks", []):
+            for activity in track.get("activities", []):
+                for fact in activity.get("facts", []):
+                    clinical = {key: value for key, value in fact.items() if key not in DISPLAY_FIELDS}
+                    token = fact.get("fact_id") or _digest(clinical)
+                    if token in values and values[token] != clinical:
+                        raise ValueError("Two clinical facts share an identity but differ.")
+                    values[token] = clinical
+        return [values[key] for key in sorted(values)]
+
+    def _save_proposal_db(self, db, patient_id: str, source_revision: int, view: dict) -> str:
+        patient = db.execute("SELECT revision,view_revision,published_revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        if not patient or patient["revision"] != source_revision:
+            raise ValueError("The source revision changed before the proposal was saved.")
+        value = json.loads(_json(view))
+        state = value.setdefault("source_state", {})
+        base = self._published_ref_db(db, patient_id)
+        if "publication_base" in state and state["publication_base"] != base:
+            raise ValueError("The confirmed pathway changed before the proposal was saved.")
+        state["publication_base"] = base
+        proposal_id = str(uuid.uuid4())
+        db.execute("UPDATE pathway_proposals SET status='superseded',decided_at=? WHERE patient_id=? AND status='pending'", (_now(), patient_id))
+        db.execute("INSERT INTO pathway_proposals(proposal_id,patient_id,source_revision,base_published_revision,view_json,status,created_at) VALUES(?,?,?,?,?,'pending',?)",
+            (proposal_id, patient_id, source_revision, patient["published_revision"] if patient["published_revision"] is not None else patient["view_revision"], _json(value), _now()))
         return proposal_id
+
+    @staticmethod
+    def _publish_db(db, patient_id: str, proposal_id: str, source_revision: int, view: dict, published_at: str) -> None:
+        encoded = _json(view)
+        db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=?,updated_at=? WHERE patient_id=?",
+            (encoded, source_revision, encoded, source_revision, proposal_id, published_at, patient_id))
+        db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)", (patient_id, source_revision, encoded, published_at))
+        db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)", (patient_id, source_revision, proposal_id, encoded, published_at))
 
     def update_proposal_view(self, patient_id: str, proposal_id: str, view: dict) -> bool:
         with self._transaction() as db:
-            proposal = db.execute("SELECT source_revision FROM pathway_proposals WHERE patient_id=? AND proposal_id=? AND status='pending'",
+            proposal = db.execute("SELECT source_revision,view_json FROM pathway_proposals WHERE patient_id=? AND proposal_id=? AND status='pending'",
                                   (patient_id, proposal_id)).fetchone()
             if not proposal:
                 return False
+            previous_state = json.loads(proposal["view_json"]).get("source_state", {})
+            state = view.get("source_state", {})
+            for key in ("publication_base", "manifest"):
+                if state.get(key) != previous_state.get(key):
+                    raise ValueError("A proposal edit cannot change its publication or source coverage evidence.")
+            if self._clinical_facts(view) != self._clinical_facts(json.loads(proposal["view_json"])):
+                raise ValueError("A proposal edit cannot change its source clinical facts.")
             encoded = _json(view)
             cursor = db.execute("UPDATE pathway_proposals SET view_json=? WHERE patient_id=? AND proposal_id=? AND status='pending'",
                                (encoded, patient_id, proposal_id))
@@ -502,6 +800,10 @@ class Store:
             if not target.get("source_keys") or not source_quote:
                 raise ValueError("An activity without a source record cannot be edited.")
             target[field] = new_value
+            target.setdefault("patient_wording_overrides", {})[field] = new_value
+            # 人工改写马上进入同一待审提案的患者预览，原始事实保持。
+            from .presentation import add_care_steps
+            add_care_steps(view)
             db.execute("UPDATE pathway_proposals SET view_json=? WHERE proposal_id=?", (_json(view), proposal_id))
             edited_at = _now()
             db.execute("INSERT INTO proposal_edits(proposal_id,patient_id,activity_id,field,old_title,new_title,source_quote,note,editor,edited_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
@@ -519,15 +821,32 @@ class Store:
             row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
             return json.loads(row[0]) if row and row[0] else None
 
+    def published_snapshot(self, patient_id: str) -> dict:
+        """同一数据库快照内取得患者内容和准确发布标识。"""
+        from .source_coverage import publication_ref
+        with self._read() as db:
+            row = db.execute("""SELECT published_view_json,published_revision,published_proposal_id
+                FROM patients WHERE patient_id=?""", (patient_id,)).fetchone()
+            view = json.loads(row["published_view_json"]) if row and row["published_view_json"] else None
+            return {"view": view,
+                    "publication_ref": publication_ref(view, publication_id=row["published_proposal_id"],
+                        source_revision=row["published_revision"]) if view is not None else None}
+
     def publication_state(self, patient_id: str) -> dict:
         """Poll publication metadata without decoding any medical view or proposal."""
         with self._read() as db:
-            row = db.execute("""SELECT published_revision,
+            row = db.execute("""SELECT published_revision,published_proposal_id,
                     CASE WHEN published_view_json IS NOT NULL THEN 1 ELSE 0 END AS has_published_view,
+                    (SELECT CASE WHEN json_extract(proposal.view_json,'$.wording_review.id') IS NOT NULL
+                        THEN 'wording' ELSE 'clinical' END FROM pathway_proposals proposal
+                        WHERE proposal.patient_id=patients.patient_id AND proposal.status='pending'
+                        ORDER BY proposal.created_at DESC LIMIT 1) AS review_kind,
                     EXISTS(SELECT 1 FROM pathway_proposals proposal
                         WHERE proposal.patient_id=patients.patient_id AND proposal.status='pending') AS review_pending
                 FROM patients WHERE patient_id=?""", (patient_id,)).fetchone()
             return {"version": row["published_revision"] if row else None,
+                    "publication_id": row["published_proposal_id"] if row else None,
+                    "review_kind": row["review_kind"] if row else None,
                     "has_published_view": bool(row and row["has_published_view"]),
                     "review_pending": bool(row and row["review_pending"])}
 
@@ -541,13 +860,109 @@ class Store:
             row = db.execute("SELECT * FROM pathway_proposals WHERE proposal_id=?", (proposal_id,)).fetchone()
             return dict(row, view=json.loads(row["view_json"])) if row else None
 
+    def latest_proposal(self, patient_id: str) -> dict | None:
+        """The newest proposal, including rejected updates, for demo recovery."""
+        with self._read() as db:
+            row = db.execute("SELECT * FROM pathway_proposals WHERE patient_id=? ORDER BY created_at DESC,rowid DESC LIMIT 1",
+                             (patient_id,)).fetchone()
+            return dict(row, view=json.loads(row["view_json"])) if row else None
+
+    def demo_run(self, patient_id: str) -> dict | None:
+        with self._read() as db:
+            row = db.execute("SELECT * FROM demo_runs WHERE patient_id=?", (patient_id,)).fetchone()
+            return dict(row) if row else None
+
+    def save_demo_run(self, run: dict, *, expected_run_id: str | None = None) -> bool:
+        """Create/replace a run only if the caller still owns the previous run."""
+        with self._transaction() as db:
+            row = db.execute("SELECT run_id FROM demo_runs WHERE patient_id=?", (run["patient_id"],)).fetchone()
+            if (row["run_id"] if row else None) != expected_run_id:
+                return False
+            db.execute("""INSERT INTO demo_runs(patient_id,run_id,case_id,mode,scenario_id,next_delivery_index,
+                          inflight_delivery_index,phase,error,updated_at,queue_version,queue_fingerprint,inflight_attempt_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                          ON CONFLICT(patient_id) DO UPDATE SET run_id=excluded.run_id,case_id=excluded.case_id,
+                          mode=excluded.mode,scenario_id=excluded.scenario_id,next_delivery_index=excluded.next_delivery_index,
+                          inflight_delivery_index=excluded.inflight_delivery_index,phase=excluded.phase,
+                          error=excluded.error,updated_at=excluded.updated_at,
+                          queue_version=excluded.queue_version,queue_fingerprint=excluded.queue_fingerprint,
+                          inflight_attempt_id=excluded.inflight_attempt_id""",
+                       (run["patient_id"], run["run_id"], run["case_id"], run["mode"], run.get("scenario_id"),
+                        run.get("next_delivery_index", 0), run.get("inflight_delivery_index"),
+                        run.get("phase", "idle"), run.get("error"), _now(),
+                        run.get("queue_version"), run.get("queue_fingerprint"), run.get("inflight_attempt_id")))
+            return True
+
+    def save_demo_step_receipt(self, patient_id: str, run_id: str, index: int, receipt: dict) -> bool:
+        """独立保存接收结果；旧运行的迟到结果不能附到新运行上。"""
+        with self._transaction() as db:
+            current = db.execute("SELECT run_id,inflight_delivery_index,inflight_attempt_id FROM demo_runs WHERE patient_id=?",
+                                 (patient_id,)).fetchone()
+            if (not current or current["run_id"] != run_id or current["inflight_delivery_index"] != index
+                    or current["inflight_attempt_id"] != receipt.get("attempt_id")):
+                return False
+            db.execute("""INSERT INTO demo_step_receipts(patient_id,run_id,step_index,receipt_json,updated_at)
+                          VALUES(?,?,?,?,?) ON CONFLICT(patient_id,run_id,step_index)
+                          DO UPDATE SET receipt_json=excluded.receipt_json,updated_at=excluded.updated_at""",
+                       (patient_id, run_id, index, _json(receipt), _now()))
+            return True
+
+    def demo_step_receipt(self, patient_id: str, run_id: str, index: int | None = None) -> dict | None:
+        with self._read() as db:
+            query = "SELECT receipt_json FROM demo_step_receipts WHERE patient_id=? AND run_id=?"
+            values = [patient_id, run_id]
+            if index is not None:
+                query += " AND step_index=?"
+                values.append(index)
+            row = db.execute(query + " ORDER BY step_index DESC LIMIT 1", values).fetchone()
+            return json.loads(row[0]) if row else None
+
+    def start_demo_step(self, patient_id: str, run_id: str, index: int, *, attempt_id: str | None = None,
+                        expected_inflight_attempt_id: str | None = None) -> bool:
+        with self._transaction() as db:
+            cursor = db.execute("""UPDATE demo_runs SET inflight_delivery_index=?,inflight_attempt_id=?,
+                                   phase=CASE WHEN phase='clearing' THEN 'clearing' ELSE 'processing' END,
+                                   error=NULL,updated_at=?
+                                   WHERE patient_id=? AND run_id=? AND inflight_attempt_id IS ?""",
+                                (index, attempt_id or str(uuid.uuid4()), _now(), patient_id, run_id,
+                                 expected_inflight_attempt_id))
+            return cursor.rowcount == 1
+
+    def mark_demo_cleared(self, patient_id: str, run_id: str, index: int,
+                          *, attempt_id: str | None = None) -> bool:
+        with self._transaction() as db:
+            cursor = db.execute("""UPDATE demo_runs SET phase='processing',error=NULL,updated_at=?
+                                   WHERE patient_id=? AND run_id=? AND inflight_delivery_index=?
+                                   AND inflight_attempt_id IS ? AND phase='clearing'""",
+                                (_now(), patient_id, run_id, index, attempt_id))
+            return cursor.rowcount == 1
+
+    def finish_demo_step(self, patient_id: str, run_id: str, index: int, *, error: str | None = None,
+                         attempt_id: str | None = None) -> bool:
+        with self._transaction() as db:
+            cursor = db.execute("""UPDATE demo_runs SET next_delivery_index=MAX(next_delivery_index,?),
+                                   inflight_delivery_index=?,inflight_attempt_id=?,phase=?,error=?,updated_at=?
+                                   WHERE patient_id=? AND run_id=? AND inflight_delivery_index=? AND inflight_attempt_id IS ?""",
+                                (index if error else index + 1, index if error else None, attempt_id if error else None,
+                                 "failed" if error else "idle", error, _now(), patient_id, run_id, index, attempt_id))
+            return cursor.rowcount == 1
+
+    def fail_demo_step(self, patient_id: str, run_id: str, index: int, error: str,
+                       *, attempt_id: str | None = None) -> bool:
+        with self._transaction() as db:
+            cursor = db.execute("""UPDATE demo_runs SET
+                                   phase=CASE WHEN phase='clearing' THEN 'clearing' ELSE 'failed' END,
+                                   error=?,updated_at=?
+                                   WHERE patient_id=? AND run_id=? AND inflight_delivery_index=? AND inflight_attempt_id IS ?""",
+                                (error, _now(), patient_id, run_id, index, attempt_id))
+            return cursor.rowcount == 1
+
     def decide_proposal(self, patient_id: str, proposal_id: str, decision: str, note: str | None = None, reviewer: str | None = None) -> dict:
         if decision not in {"approved", "rejected"}:
             raise ValueError("Unknown proposal decision")
         error = None
         result = None
         with self._transaction() as db:
-            patient = db.execute("SELECT revision,view_revision,published_revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+            patient = db.execute("SELECT * FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
             proposal = db.execute("SELECT * FROM pathway_proposals WHERE patient_id=? AND proposal_id=?", (patient_id, proposal_id)).fetchone()
             if not proposal:
                 error = "The pathway proposal was not found for this patient."
@@ -560,24 +975,125 @@ class Store:
                 decided_at = _now()
                 view = json.loads(proposal["view_json"]) if decision == "approved" else None
                 if decision == "approved":
-                    db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=?,updated_at=? WHERE patient_id=?",
-                               (proposal["view_json"], proposal["source_revision"], proposal["view_json"], proposal["source_revision"], proposal_id, decided_at, patient_id))
-                    db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)",
-                               (patient_id, proposal["source_revision"], proposal["view_json"], decided_at))
-                    db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)",
-                               (patient_id, proposal["source_revision"], proposal_id, proposal["view_json"], decided_at))
-                db.execute("UPDATE pathway_proposals SET status=?,decided_at=?,decision_note=?,reviewer=? WHERE proposal_id=?",
-                           (decision, decided_at, note, reviewer, proposal_id))
-                result = {"proposal_id": proposal_id, "status": decision, "decided_at": decided_at, "reviewer": reviewer, "view": view}
+                    try:
+                        self._assert_proposal_publication_db(db, patient_id, view)
+                    except ValueError as failure:
+                        db.execute("UPDATE pathway_proposals SET status='superseded',decided_at=? WHERE proposal_id=?", (decided_at, proposal_id))
+                        error = str(failure)
+                    else:
+                        self._publish_db(db, patient_id, proposal_id, proposal["source_revision"], view, decided_at)
+                if not error:
+                    db.execute("UPDATE pathway_proposals SET status=?,decided_at=?,decision_note=?,reviewer=? WHERE proposal_id=?",
+                               (decision, decided_at, note, reviewer, proposal_id))
+                    result = {"proposal_id": proposal_id, "status": decision, "decided_at": decided_at, "reviewer": reviewer, "view": view}
         if error:
             raise ValueError(error)
         return result
 
+    def _assert_proposal_publication_db(self, db, patient_id: str, view: dict) -> None:
+        state = view.get("source_state") or {}
+        if "publication_base" not in state or state["publication_base"] != self._published_ref_db(db, patient_id):
+            raise ValueError("The confirmed care pathway changed or this older update cannot be verified. Regenerate it before publication.")
+        manifest = state.get("manifest")
+        if view.get("wording_review"):
+            row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+            published = json.loads(row[0]) if row and row[0] else None
+            if (not published or manifest != (published.get("source_state") or {}).get("manifest")
+                    or self._clinical_facts(view) != self._clinical_facts(published) or view.get("as_of") != published.get("as_of")
+                    or view.get("source_documents") != published.get("source_documents")):
+                raise ValueError("A wording-only update cannot change clinical facts, sources or clinical time.")
+            from .source_coverage import recover_published_coverage
+            coverage = recover_published_coverage(published, self._source_history_db(db, patient_id))
+            if not coverage.complete:
+                raise ValueError("The published facts cannot be verified for this wording update.")
+        elif manifest:
+            processing = self._processing_attempt_db(db, patient_id, manifest.get("attempt_id"))
+            if not processing:
+                raise ValueError("This update has no completed reading attempt; regenerate it before publication.")
+            self._assert_candidate_db(db, patient_id, view, processing)
+        else:
+            from .source_coverage import recover_published_coverage
+            coverage = recover_published_coverage(view, self._source_history_db(db, patient_id))
+            if not coverage.complete or not coverage.facts:
+                raise ValueError("This older update has no verifiable clinical facts; regenerate it before publication.")
+
     def published_history(self, patient_id: str) -> list[dict]:
         with self._read() as db:
-            return [{"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
-                     "view": json.loads(row["view_json"]), "published_at": row["published_at"]}
-                    for row in db.execute("SELECT * FROM published_view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,))]
+            return self._published_history_db(db, patient_id)
+
+    def iter_published_history(self, patient_id: str):
+        """按同一读取快照逐份核验旧发布，避免同时解析全部大型旧页面。"""
+        with self._read() as db:
+            for row in db.execute("SELECT * FROM published_view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,)):
+                yield {"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
+                       "view": json.loads(row["view_json"]), "published_at": row["published_at"]}
+
+    def iter_published_evidence(self, patient_id: str, *, lazy: bool = False):
+        """只为历史来源核验读取事实和元数据；完整审计页面仍由原接口提供。
+
+        页面中重复的展示摘要及活动历史不参与来源核验，故不搬入Python。
+        结构异常时保留完整原页交给同一核验器，绝不静默过滤坏事实。
+        """
+        query = """
+            SELECT CASE WHEN json_type(view_json) = 'object'
+                AND coalesce(json_type(view_json, '$.tracks'), 'array') = 'array'
+                AND coalesce(json_type(view_json, '$.source_documents'), 'object') IN ('object', 'null')
+                AND coalesce(json_type(view_json, '$.source_state'), 'object') IN ('object', 'null')
+                AND NOT EXISTS (
+                  SELECT 1 FROM json_each(view_json, '$.tracks') AS track
+                  WHERE CASE WHEN track.type != 'object' THEN 1 ELSE
+                      coalesce(json_type(view_json, '$.tracks[' || track.key || '].activities'), 'array') != 'array'
+                    OR EXISTS (
+                        SELECT 1 FROM json_each(view_json, '$.tracks[' || track.key || '].activities') AS activity
+                      WHERE CASE WHEN activity.type != 'object' THEN 1 ELSE
+                          coalesce(json_type(view_json, '$.tracks[' || track.key || '].activities[' || activity.key || '].facts'), 'array') != 'array'
+                          OR EXISTS (SELECT 1 FROM json_each(view_json, '$.tracks[' || track.key || '].activities[' || activity.key || '].facts') AS fact
+                                   WHERE fact.type != 'object') END
+                    ) END
+                )
+              THEN json_object(
+                'patient_id', json_extract(view_json, '$.patient_id'),
+                'version', json_extract(view_json, '$.version'),
+                'as_of', json_extract(view_json, '$.as_of'),
+                'source_documents', json_extract(view_json, '$.source_documents'),
+                'source_state', json_object('manifest', json_extract(view_json, '$.source_state.manifest'),
+                  'historical_appointment_facts', json_extract(view_json, '$.source_state.historical_appointment_facts')),
+                'tracks', json_array(json_object('activities', json_array(json_object('facts',
+                  (SELECT json_group_array(json(fact.value))
+                   FROM json_each(view_json, '$.tracks') AS track,
+                          json_each(view_json, '$.tracks[' || track.key || '].activities') AS activity,
+                          json_each(view_json, '$.tracks[' || track.key || '].activities[' || activity.key || '].facts') AS fact)
+                ))))
+              ) ELSE json(view_json) END AS evidence_json
+        """.replace("view_json", ":body")
+        with self._read() as db:
+            try:
+                db.execute("SELECT jsonb('{}')").fetchone()
+            except sqlite3.OperationalError:
+                # 旧SQLite没有二进制JSON树；完整流式路径保留原核验语义。
+                for row in db.execute("SELECT * FROM published_view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,)):
+                    yield {"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
+                           "view": json.loads(row["view_json"]), "published_at": row["published_at"]}
+                return
+            if lazy:
+                for row in db.execute("""SELECT id,source_revision,proposal_id,published_at,
+                        CAST(view_json AS BLOB) AS original_body FROM published_view_snapshots
+                        WHERE patient_id=? ORDER BY id""", (patient_id,)):
+                    original = row["original_body"]
+                    def load_view(body=original):
+                        # 只有逐旧发布缓存未命中时才解析JSON树；摘要始终由
+                        # 这份原始正文生成，不能用外部传入的指纹代替正文。
+                        tree = db.execute("SELECT jsonb(?)", (body.decode("utf-8"),)).fetchone()[0]
+                        return json.loads(db.execute(query, {"body": tree}).fetchone()["evidence_json"])
+                    yield {"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
+                           "original_body": original, "evidence_version": "published-evidence-1",
+                           "load_view": load_view, "published_at": row["published_at"]}
+                return
+            for row in db.execute("SELECT id,source_revision,proposal_id,published_at,jsonb(view_json) AS evidence_body FROM published_view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,)):
+                # 每份原页只解析一次，随后各路径共享同一二进制树；不同时持有全部历史。
+                evidence = db.execute(query, {"body": row["evidence_body"]}).fetchone()
+                yield {"id": row["id"], "revision": row["source_revision"], "proposal_id": row["proposal_id"],
+                       "view": json.loads(evidence["evidence_json"]), "published_at": row["published_at"]}
 
     def proposal_history(self, patient_id: str) -> list[dict]:
         with self._read() as db:
@@ -595,6 +1111,21 @@ class Store:
                 rows = db.execute("SELECT * FROM proposal_edits WHERE patient_id=? ORDER BY id", (patient_id,))
             return [dict(row) for row in rows]
 
+    def approved_proposal_edits(self, patient_id: str) -> list[dict]:
+        """只读已批准的人工改写，不为少量改写扫描全部大型提案内容。
+
+        从编辑记录出发，再逐个核对其提案归属和批准状态；未审核、拒绝及
+        其它患者的编辑均不能进入已发布展示。
+        """
+        with self._read() as db:
+            return [dict(row) for row in db.execute("""
+                SELECT edit.* FROM proposal_edits AS edit
+                JOIN pathway_proposals AS proposal ON proposal.proposal_id=edit.proposal_id
+                WHERE edit.patient_id=? AND proposal.patient_id=edit.patient_id
+                    AND proposal.status='approved'
+                ORDER BY edit.id
+            """, (patient_id,))]
+
     def last_view(self, patient_id: str) -> dict | None:
         """Internal comparison snapshot; it may predate the current input state."""
         with self._read() as db:
@@ -608,16 +1139,22 @@ class Store:
         with self._read() as db:
             return [{"id": row["id"], "revision": row["revision"], "view": json.loads(row["view_json"]), "saved_at": row["saved_at"]} for row in db.execute("SELECT * FROM view_snapshots WHERE patient_id=? ORDER BY id", (patient_id,))]
 
-    def reset_patient(self, patient_id: str) -> None:
+    def reset_patient(self, patient_id: str, *, preserve_demo_run: bool = False) -> None:
         """Reset one evaluation patient; retain shared cache and usage accounting."""
         with self._transaction() as db:
-            for table in ("patient_contact_requests", "aliases", "source_extractions", "sources", "bindings", "deliveries", "delivery_attempts", "persistent_issues", "proposal_edits", "pathway_proposals", "published_view_snapshots", "view_snapshots", "patients"):
+            for table in ("demo_step_receipts", "patient_contact_requests", "aliases", "source_extractions", "sources", "bindings", "deliveries", "delivery_attempts", "persistent_issues", "proposal_edits", "pathway_proposals", "published_view_snapshots", "view_snapshots", "patients"):
                 db.execute(f"DELETE FROM {table} WHERE patient_id=?", (patient_id,))
+            if not preserve_demo_run:
+                db.execute("DELETE FROM demo_runs WHERE patient_id=?", (patient_id,))
 
     @staticmethod
     def _contact_dict(row) -> dict:
         item = dict(row)
         item["source_keys"] = json.loads(item.pop("source_keys_json"))
+        context = item.pop("report_context_json", None)
+        item["report_context"] = json.loads(context) if context else None
+        medication = item.pop("medication_context_json", None)
+        item["medication_context"] = json.loads(medication) if medication else None
         return item
 
     def contact_requests(self, patient_id: str) -> list[dict]:
@@ -627,20 +1164,41 @@ class Store:
 
     def create_contact_request(self, patient_id: str, route: dict, activity_id: str | None, message: str) -> dict:
         with self._transaction() as db:
-            if not db.execute("SELECT 1 FROM patients WHERE patient_id=? AND published_view_json IS NOT NULL", (patient_id,)).fetchone():
+            patient = db.execute("SELECT published_view_json FROM patients WHERE patient_id=? AND published_view_json IS NOT NULL", (patient_id,)).fetchone()
+            if not patient:
                 raise ValueError("Your care pathway is not available yet.")
+            report_context = route.get("report_context")
+            medication_context = route.get("medication_context")
+            # 所有联系入口都在保存事务内重验，普通回拨也不能沿用已失效的来源。
+            from .contacts import validate_contact_request
+            sources = self._source_history_db(db, patient_id)
+            route = validate_contact_request(json.loads(patient["published_view_json"]), sources,
+                route["route_id"], activity_id,
+                report_id=report_context["report_id"] if report_context else None,
+                report_revision=report_context.get("report_revision") if report_context else None,
+                medication_gap_id=medication_context["gap_id"] if medication_context else None,
+                medication_gap_revision=medication_context["gap_revision"] if medication_context else None,
+                publication_ref=self._published_ref_db(db, patient_id))
+            report_context = route.get("report_context")
+            medication_context = route.get("medication_context")
             # Double-clicks and repeat submissions must not silently create a
             # queue of identical requests. A different message remains a new
             # product event rather than modifying an existing request.
-            duplicate = db.execute(
-                "SELECT * FROM patient_contact_requests WHERE patient_id=? AND route_id=? AND COALESCE(activity_id,'')=COALESCE(?,'') AND message=? AND status='requested' ORDER BY created_at DESC LIMIT 1",
-                (patient_id, route["route_id"], activity_id, message)).fetchone()
+            candidates = db.execute(
+                "SELECT * FROM patient_contact_requests WHERE patient_id=? AND route_id=? AND COALESCE(activity_id,'')=COALESCE(?,'') AND message=? AND status='requested' ORDER BY created_at DESC",
+                (patient_id, route["route_id"], activity_id, message))
+            identity = lambda context: (context.get("report_id"), context.get("report_revision")) if context else None
+            medication_identity = lambda context: (context.get("gap_id"), context.get("gap_revision")) if context else None
+            duplicate = next((row for row in candidates
+                              if identity(self._contact_dict(row)["report_context"]) == identity(report_context)
+                              and medication_identity(self._contact_dict(row)["medication_context"]) == medication_identity(medication_context)), None)
             if duplicate:
                 return {"request": self._contact_dict(duplicate), "created": False}
             request_id = str(uuid.uuid4())
             db.execute(
-                "INSERT INTO patient_contact_requests(request_id,patient_id,route_id,service_name,activity_id,message,status,source_keys_json,created_at) VALUES(?,?,?,?,?,?,'requested',?,?)",
-                (request_id, patient_id, route["route_id"], route["service_name"], activity_id, message, _json(route["source_keys"]), _now()))
+                "INSERT INTO patient_contact_requests(request_id,patient_id,route_id,service_name,activity_id,message,status,source_keys_json,report_context_json,medication_context_json,created_at) VALUES(?,?,?,?,?,?,'requested',?,?,?,?)",
+                (request_id, patient_id, route["route_id"], route["service_name"], activity_id, message, _json(route["source_keys"]),
+                 _json(report_context) if report_context else None, _json(medication_context) if medication_context else None, _now()))
             row = db.execute("SELECT * FROM patient_contact_requests WHERE request_id=?", (request_id,)).fetchone()
             return {"request": self._contact_dict(row), "created": True}
 
@@ -679,6 +1237,16 @@ class Store:
         with self._transaction() as db:
             # One immutable answer is reused for one extraction-version key.
             db.execute("INSERT OR IGNORE INTO extraction_cache VALUES(?,?,?,?)", (cache_key, _json(extraction), _json(self._safe_metrics(metrics or {})), _now()))
+
+    def replace_report_event_cache(self, cache_key: str, extraction: dict, metrics: dict | None = None) -> None:
+        """只修复独立报告关系缓存；原始医疗提取仍保持不可覆盖。"""
+        if not cache_key.startswith("report-events:"):
+            raise ValueError("Only optional report-event metadata may replace a cached answer")
+        if hasattr(extraction, "model_dump"):
+            extraction = extraction.model_dump(mode="json")
+        with self._transaction() as db:
+            db.execute("INSERT OR REPLACE INTO extraction_cache VALUES(?,?,?,?)",
+                       (cache_key, _json(extraction), _json(self._safe_metrics(metrics or {})), _now()))
 
     def save_extraction(self, patient_id: str, source_key: str, cache_key: str,
                         extraction: dict | None = None, metrics: dict | None = None) -> None:

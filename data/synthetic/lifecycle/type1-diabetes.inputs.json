@@ -7,7 +7,7 @@
   "baseCoverageLedgerPath": "../coverage/case-b-type1-diabetes-foot-debridement-v0.1.coverage.json",
   "factCoverageLedgerPath": "type1-diabetes.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
-  "providerDirectorySha256": "f1abeb7674b3521820fd60b092147d37ddd207427744fbf76c09c4aa2305e45d",
+  "providerDirectorySha256": "6e9c801ef528213794e62961703519eaf3c13a36db5d1ca414a3be868413d3d5",
   "patientBindings": [
     {
       "systemId": "system-north-health-centre",
@@ -8716,6 +8716,90 @@
       "payloadHash": "89bf377a20f8c295fe92fa2df603e4816cb3a96bf786bbccff43f3a11119fdb1"
     },
     {
+      "key": "t1d-mri-scheduling-responsibility",
+      "identity": {
+        "systemId": "system-regional-public-hospital",
+        "sourcePatientId": "type1-diabetes-local-001",
+        "recordId": "SYN-T1D-MRI-SCHEDULING-RESPONSIBILITY-001"
+      },
+      "revisionId": "original",
+      "predecessorRevisionId": null,
+      "operation": "create",
+      "organizationId": "org-demo-regional-public-hospital",
+      "unitId": "unit-regional-public-hospital",
+      "authorRole": "Ward registered nurse",
+      "authoredAt": "2025-10-05T16:16:00+03:00",
+      "clinicalTime": "2025-10-05T16:15:00+03:00",
+      "links": [
+        {
+          "relation": "scheduling-responsibility-for",
+          "recordKey": "arr-t1d-mri-request-original",
+          "revisionId": "original",
+          "targetSystemId": "system-regional-public-hospital",
+          "targetSourcePatientId": "type1-diabetes-local-001",
+          "targetRecordId": "ARR-t1d-mri-request",
+          "targetArrangementId": "t1d-mri-request",
+          "targetText": "Plan: Magnetic resonance imaging was requested to assess for bone involvement because the radiograph could not exclude early osteomyelitis.",
+          "ownQuote": "The date and time for the requested foot MRI are not yet set. The hospital radiology scheduling team will arrange this foot MRI appointment, and the ward nurse will tell the patient when the appointment is available. The patient does not need to book this foot MRI. While waiting in hospital for this foot MRI, the patient can ask the ward nurse directly about the arrangement."
+        }
+      ],
+      "coverage": [
+        {
+          "pointer": "/recordType",
+          "value": "ClinicalDocument",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        },
+        {
+          "pointer": "/documentType",
+          "value": "MRI scheduling responsibility note",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ]
+        },
+        {
+          "pointer": "/encounterId",
+          "value": "enc-emergency-2025-10-05",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ]
+        },
+        {
+          "pointer": "/conditionEpisodeId",
+          "value": "episode-foot-infection-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-results-review"
+          ]
+        },
+        {
+          "pointer": "/content",
+          "value": "MRI scheduling responsibility note\nScheduling responsibility:\nThe date and time for the requested foot MRI are not yet set. The hospital radiology scheduling team will arrange this foot MRI appointment, and the ward nurse will tell the patient when the appointment is available. The patient does not need to book this foot MRI. While waiting in hospital for this foot MRI, the patient can ask the ward nurse directly about the arrangement.",
+          "disposition": "source_text_in_fact_ledger",
+          "pathwayTargets": [
+            "n-results-review"
+          ]
+        },
+        {
+          "pointer": "/authoringOrigin",
+          "value": "new_fictional_scheduling_responsibility_note_not_recovered_hospital_information",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        }
+      ],
+      "sourcePayload": {
+        "recordType": "ClinicalDocument",
+        "documentType": "MRI scheduling responsibility note",
+        "encounterId": "enc-emergency-2025-10-05",
+        "conditionEpisodeId": "episode-foot-infection-001",
+        "content": "MRI scheduling responsibility note\nScheduling responsibility:\nThe date and time for the requested foot MRI are not yet set. The hospital radiology scheduling team will arrange this foot MRI appointment, and the ward nurse will tell the patient when the appointment is available. The patient does not need to book this foot MRI. While waiting in hospital for this foot MRI, the patient can ask the ward nurse directly about the arrangement.",
+        "authoringOrigin": "new_fictional_scheduling_responsibility_note_not_recovered_hospital_information"
+      },
+      "payloadHash": "1de45499e2007bf1ee2201a131e04f60cccabb787b5918be786dd30a0f05912a"
+    },
+    {
       "key": "t1d-pharmacy-dispense",
       "identity": {
         "systemId": "system-discharge-pharmacy",
@@ -10896,6 +10980,15 @@
       "historyCompleteness": "full"
     },
     {
+      "deliveryId": "t1d-mri-scheduling-responsibility-delivery",
+      "receivedAt": "2025-10-05T16:17:00+03:00",
+      "recordKeys": [
+        "t1d-mri-scheduling-responsibility"
+      ],
+      "mode": "incremental",
+      "historyCompleteness": "full"
+    },
+    {
       "deliveryId": "t1d-run-013",
       "receivedAt": "2025-10-05T17:40:00+03:00",
       "recordKeys": [
@@ -11147,7 +11240,7 @@
     {
       "scenarioId": "type1-diabetes-sequential",
       "kind": "first_contact_and_incremental",
-      "baselinePrefix": 36,
+      "baselinePrefix": 37,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": "type1-diabetes-full-history"
@@ -11185,6 +11278,7 @@
             "doc-t1d-011-surgical-consult",
             "arr-t1d-surgery-original",
             "arr-t1d-mri-request-original",
+            "t1d-mri-scheduling-responsibility",
             "doc-t1d-027-iv-antibiotic-order",
             "doc-t1d-012-preoperative-assessment",
             "arr-t1d-theatre-transfer-original",
@@ -11315,6 +11409,7 @@
             "doc-t1d-033-mri-appointment-device-plan",
             "doc-t1d-034-mri-device-completion",
             "t1d-community-care-closed",
+            "t1d-mri-scheduling-responsibility",
             "t1d-pharmacy-dispense"
           ],
           "mode": "historical_import",
@@ -11326,7 +11421,7 @@
     {
       "scenarioId": "type1-diabetes-booking-correction",
       "kind": "record_correction",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11344,7 +11439,7 @@
     {
       "scenarioId": "type1-diabetes-booking-reschedule",
       "kind": "care_arrangement_change",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11362,7 +11457,7 @@
     {
       "scenarioId": "type1-diabetes-booking-cancel",
       "kind": "appointment_cancellation",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11410,6 +11505,7 @@
             "doc-t1d-011-surgical-consult",
             "arr-t1d-surgery-original",
             "arr-t1d-mri-request-original",
+            "t1d-mri-scheduling-responsibility",
             "doc-t1d-027-iv-antibiotic-order",
             "doc-t1d-012-preoperative-assessment",
             "arr-t1d-theatre-transfer-original",
@@ -11464,7 +11560,7 @@
     {
       "scenarioId": "type1-diabetes-duplicate",
       "kind": "same_revision_duplicate",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11482,7 +11578,7 @@
     {
       "scenarioId": "type1-diabetes-late-old",
       "kind": "late_predecessor",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11536,7 +11632,7 @@
     {
       "scenarioId": "type1-diabetes-revision-collision",
       "kind": "same_revision_incompatible_payload",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11554,7 +11650,7 @@
     {
       "scenarioId": "type1-diabetes-identity-unlinked",
       "kind": "unmapped_patient",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11572,7 +11668,7 @@
     {
       "scenarioId": "type1-diabetes-namespace-collision",
       "kind": "different_system_equal_local_identifiers_and_content",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11590,7 +11686,7 @@
     {
       "scenarioId": "type1-diabetes-report-amendment",
       "kind": "amended_report",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11608,7 +11704,7 @@
     {
       "scenarioId": "type1-diabetes-report-result-correction",
       "kind": "material_result_correction",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11626,7 +11722,7 @@
     {
       "scenarioId": "type1-diabetes-report-retraction",
       "kind": "report_withdrawn",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11644,7 +11740,7 @@
     {
       "scenarioId": "type1-diabetes-wrong-patient",
       "kind": "wrong_patient_record_withdrawn",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11662,7 +11758,7 @@
     {
       "scenarioId": "type1-diabetes-forwarded-report",
       "kind": "forwarded_copy",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11680,7 +11776,7 @@
     {
       "scenarioId": "type1-diabetes-cross-provider-disagreement",
       "kind": "unresolved_cross_provider_conflict",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11743,7 +11839,7 @@
     {
       "scenarioId": "type1-diabetes-stale-generation",
       "kind": "older_processing_finishes_after_newer",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11801,7 +11897,8 @@
             "doc-t1d-029-discharge-care-instructions",
             "doc-t1d-030-ward-diabetes-chart",
             "doc-t1d-033-mri-appointment-device-plan",
-            "doc-t1d-034-mri-device-completion"
+            "doc-t1d-034-mri-device-completion",
+            "t1d-mri-scheduling-responsibility"
           ],
           "finishOrder": 2
         },
@@ -11848,6 +11945,7 @@
             "doc-t1d-030-ward-diabetes-chart",
             "doc-t1d-033-mri-appointment-device-plan",
             "doc-t1d-034-mri-device-completion",
+            "t1d-mri-scheduling-responsibility",
             "type1-diabetes-booking-corrected"
           ],
           "finishOrder": 1
@@ -11857,7 +11955,7 @@
     {
       "scenarioId": "type1-diabetes-prescription-correction",
       "kind": "prescription_record_correction",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11884,7 +11982,7 @@
     {
       "scenarioId": "type1-diabetes-prescription-closure",
       "kind": "order_status_change_not_record_correction",
-      "baselinePrefix": 30,
+      "baselinePrefix": 31,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11902,7 +12000,7 @@
     {
       "scenarioId": "type1-diabetes-dispensing",
       "kind": "prescription_then_actual_supply",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11920,7 +12018,7 @@
     {
       "scenarioId": "type1-diabetes-iv-to-oral",
       "kind": "stop_old_order_and_start_different_order",
-      "baselinePrefix": 27,
+      "baselinePrefix": 28,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null
@@ -11928,7 +12026,7 @@
     {
       "scenarioId": "type1-diabetes-nursing-frequency",
       "kind": "implemented_nursing_plan_transitions",
-      "baselinePrefix": 32,
+      "baselinePrefix": 33,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null
@@ -11936,7 +12034,7 @@
     {
       "scenarioId": "type1-diabetes-nursing-closure",
       "kind": "temporary_service_closed_chronic_care_continues",
-      "baselinePrefix": 33,
+      "baselinePrefix": 34,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11954,7 +12052,7 @@
     {
       "scenarioId": "type1-diabetes-mri-before-report",
       "kind": "performed_test_before_diagnostic_report",
-      "baselinePrefix": 19,
+      "baselinePrefix": 20,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null
@@ -11962,7 +12060,7 @@
     {
       "scenarioId": "type1-diabetes-mri-report-arrival",
       "kind": "diagnostic_report_after_performance",
-      "baselinePrefix": 20,
+      "baselinePrefix": 21,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null

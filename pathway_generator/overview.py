@@ -11,6 +11,9 @@ import re
 from .patient_copy import patient_text, patient_title
 from .instruction_applicability import item_has_current_patient_task
 from .patient_organization import arrangement_key
+from .episode_state import annotate_episode_state, item_care_is_current, refresh_episode_state
+from .scheduling_responsibility import resolve_scheduling_responsibility, scoped_scheduling_source
+from .result_availability import ResultAvailability
 
 
 _DONE = {"performed", "final", "completed"}
@@ -60,7 +63,9 @@ def _facts(activity):
 
 
 def _has_current_care_context(activity):
-    facts = _facts(activity)
+    care = activity.get("episode_care", {}).get("facts", {})
+    facts = [fact for fact in _facts(activity)
+             if care.get(fact.get("fact_id"), {}).get("state") not in {"completed", "historical"}]
     current_facts = [fact for fact in facts
                      if fact.get("status") not in _DONE | _INACTIVE and not fact.get("is_negated")]
     if not current_facts:
@@ -105,6 +110,12 @@ def _transition(fact):
 
 def _is_patient_arrangement(item, activities):
     activity = activities.get(item.get("activity_id"), {})
+    arrangement = activity.get("arrangement_context") or item.get("arrangement_context") or {}
+    # The recorded booking status is not a fresh instruction when its current
+    # applicability is explicitly unconfirmed or historical. Missing metadata
+    # remains compatible with older published cards.
+    if arrangement.get("is_current_arrangement") is False:
+        return False
     facts = _facts(activity)
     # A staff task with a date is not a patient booking.
     if facts and all(f.get("fact_type") == "work_plan" for f in facts):
@@ -238,19 +249,115 @@ def _subject_terms(activity):
                     "staff", "nurse", "team", "patient", "recorded", "confirmation", "management"}
 
 
-def _waiting_responsibility(item, activity, activities):
-    """Use a named, related assignment; a shared document alone is insufficient."""
+def _responsibility_stage_matches(kind, fact, wording):
+    """责任必须服务于正在等待的动作，不能只与同一检查有关。"""
+    if kind == "result":
+        # A report mentioned in a preparation sentence (for example, bringing
+        # it to the scan) is not a plan to handle or explain that report.
+        action = (r"\b(?:(?:review|explain|discuss|interpret|read|check|communicat|"
+                  r"contact|call|phone|send|share|release|issue|finali[sz]|prepare|process)\w*"
+                  r"|follow(?:ed)?[ -]+up)\b")
+        result = r"\b(?:results?|reports?)\b"
+        clause = r"[^.!?;\n]{0,120}"
+        if re.search(action + clause + result + "|" + result + clause + action, wording, re.I):
+            return True
+        # Older phone facts may name the purpose in their title, with the
+        # sentence only stating who calls whom. Both pieces are recorded.
+        name = str(fact.get("activity_name") or fact.get("patient_title") or "")
+        return bool(re.search(result + clause + r"\b(?:call|contact|review|discussion)\b", name, re.I)
+                    and re.search(r"\b(?:call|phone|contact)\w*\b", wording, re.I))
+    if kind == "booking":
+        return bool(re.search(
+            r"\b(?:arrange|book|schedule|organis|organiz)\w*\b[^.!?;\n]{0,100}"
+            r"\b(?:appointment|date|time|slot|test|scan|examination)\b", wording, re.I)
+            and not re.search(r"\b(?:transfer|transport|escort|wheelchair)\b", wording, re.I))
+    return True
+
+
+def _test_name_score(activity, wording):
+    """匹配检查名称；只有共享部位不能证明是同一项检查。"""
+    def normal(value):
+        value = str(value or "").casefold()
+        for pattern, replacement in ((r"\bmagnetic resonance(?: imaging)?\b", "mri"),
+                                     (r"\bradiograph(?:y)?\b|\bx[ -]ray\b", "xray")):
+            value = re.sub(pattern, replacement, value)
+        return " ".join(re.findall(r"[a-z0-9]+", value))
+
+    names = [activity.get("title"), activity.get("patient_title")]
+    names += [f.get("activity_name") for f in _facts(activity)
+              if f.get("fact_type") in {"order", "procedure", "appointment"}]
+    target = " " + normal(wording) + " "
+    score = 0
+    for name in names:
+        words = normal(name).split()
+        words = [word for word in words if word not in {
+            "the", "your", "a", "an", "test", "sample", "specimen", "collection",
+            "result", "results", "report", "reports", "requested", "ordered",
+            "appointment", "recorded", "care",
+        }]
+        if words and " " + " ".join(words) + " " in target:
+            score = max(score, len(words))
+        # A recorded "Left-foot MRI" can be called "MRI" in its plan.
+        # A short name must still identify one target among eligible tests.
+        if (words and words[-1] in {"mri", "ct", "xray", "ultrasound", "biopsy", "ecg", "eeg", "pcr"}
+                and " " + words[-1] + " " in target):
+            score = max(score, 1)
+    return score
+
+
+def _test_assignment_target(activity, fact, activities, *, allow_generic=False):
+    episodes = {f.get("episode_id") for f in _facts(activity) if f.get("episode_id")}
+    tests = [a for a in activities.values()
+             if a.get("track_id") == activity.get("track_id") and _is_test_event(a)
+             and a.get("status") not in _INACTIVE
+             and not (episodes and (other := {f.get("episode_id") for f in _facts(a) if f.get("episode_id")})
+                      and episodes.isdisjoint(other))]
+    # Evaluate the selected responsibility sentence, not a mixed card title.
+    wording = fact.get("responsibility_text") or fact.get("text") or ""
+    scores = {a["id"]: _test_name_score(a, wording) for a in tests}
+    best = max(scores.values(), default=0)
+    if best:
+        return {key for key, score in scores.items() if score == best} == {activity.get("id")}
+    if not allow_generic:
+        return False
+    # Only an explicitly generic result-contact title can use the single-test
+    # fallback. A call naming another test is not made generic by omission.
+    name = str(fact.get("activity_name") or fact.get("patient_title") or "").casefold()
+    generic = set(re.findall(r"[a-z]+", name)) - {
+        "the", "your", "a", "an", "doctor", "physician", "nurse", "planned", "scheduled",
+        "test", "result", "results", "report", "reports", "review", "discussion", "contact", "call",
+    }
+    pending = [a for a in tests if not any(f.get("fact_type") == "result" for f in _facts(a))]
+    # Collection and its booking are steps of obtaining a sample, not extra
+    # diagnostic questions alongside the recorded test order.
+    investigations = [a for a in pending if not _is_collection(a)]
+    if investigations:
+        pending = investigations
+    return not generic and {a["id"] for a in pending} == {activity.get("id")}
+
+
+def _waiting_responsibility(item, activity, activities, kind, source_documents=None):
+    """Use an active assignment for this object AND this waiting stage."""
     source_keys = set(_refs(item)["source_keys"])
     episodes = {f.get("episode_id") for f in _facts(activity) if f.get("episode_id")}
     terms = _subject_terms(activity)
     candidates = []
     for related in activities.values():
         same_activity = related["id"] == activity.get("id")
+        if related.get("track_id") != activity.get("track_id"):
+            continue
         if related.get("status") in _INACTIVE or related.get("status") in _DONE and not same_activity:
             continue
         for fact in _facts(related):
+            # 专用排期关系必须通过准确版本、身份和逐句证据校验；被新入口
+            # 拒绝的关系不能再被旧的文档键匹配捡回，也不能变成报告责任。
+            if scoped_scheduling_source(fact, source_documents):
+                continue
             if (fact.get("is_negated") or fact.get("status") in _INACTIVE
-                    or fact.get("status") in _DONE and not same_activity):
+                    or fact.get("status") in _DONE):
+                continue
+            applicability = related.get("instruction_applicability", {}).get(fact.get("fact_id"), {})
+            if applicability.get("state") in {"ended", "upcoming"}:
                 continue
             same_source = fact.get("source_key") in source_keys
             same_episode = bool(episodes and fact.get("episode_id") in episodes)
@@ -271,11 +378,15 @@ def _waiting_responsibility(item, activity, activities):
                         r"\s+(?:will|is assigned|are assigned)\b", wording, re.I):
                     continue
                 owner = "care_team"
-            related_by_name = bool(terms & _subject_terms({"facts": [fact]}))
+            if not _responsibility_stage_matches(kind, fact, wording):
+                continue
+            related_by_name = (_test_assignment_target(activity, fact, activities, allow_generic=same_activity)
+                               if kind in {"result", "booking"}
+                               else bool(terms & _subject_terms({"facts": [fact]})))
             transfer = fact.get("fact_type") == "work_plan" and re.search(
                 r"\b(?:escort|take|bring|transfer|transport)\b.{0,60}"
                 r"\b(?:theatre|procedure|surgery|operating room)\b", wording, re.I)
-            if not same_activity and not related_by_name:
+            if not related_by_name and (not same_activity or kind in {"result", "booking"}):
                 # An escort belongs to a procedure only when this source and
                 # episode contain one pending procedure, not several choices.
                 pending = {a["id"] for a in activities.values() if any(
@@ -283,39 +394,102 @@ def _waiting_responsibility(item, activity, activities):
                     and not f.get("is_negated") and f.get("source_key") in source_keys
                     and (not episodes or f.get("episode_id") in episodes) for f in _facts(a))
                     and a.get("status") not in _DONE | _INACTIVE}
-                if not (transfer and same_source and same_episode and pending == {activity.get("id")}):
+                if not (kind == "recorded" and transfer and same_source and same_episode
+                        and pending == {activity.get("id")}):
                     continue
             candidates.append((same_activity, bool(transfer), _time(fact), owner, patient_text(wording), related, fact))
     return max(candidates, key=lambda row: row[:3], default=None)
 
 
-def build_overview(view: dict, summary: dict) -> dict:
+def _result_phone_responsibility(arrangement, activity, activities):
+    """下一通电话只有明确用于该检查结果时，才解释当前等待。"""
+    if not arrangement or arrangement.get("track_id") != activity.get("track_id"):
+        return None
+    contact = arrangement.get("contact") or {}
+    if contact.get("mode") != "phone" or not contact.get("who_contacts_whom"):
+        return None
+    related = activities.get(arrangement.get("activity_id"), {})
+    selected_ids = set(arrangement.get("fact_ids") or [])
+    plans = [f for f in _facts(related) if not selected_ids or f.get("fact_id") in selected_ids] if related else [{
+        **arrangement, "activity_name": arrangement.get("patient_title"),
+        "text": arrangement.get("patient_text"),
+    }]
+    episodes = {f.get("episode_id") for f in _facts(activity) if f.get("episode_id")}
+    accepted = []
+    for fact in plans:
+        if (fact.get("status") in _DONE | _INACTIVE or fact.get("is_negated")
+                or fact.get("is_historical")
+                or episodes and fact.get("episode_id") and fact["episode_id"] not in episodes):
+            continue
+        wording = _text(fact) or contact["who_contacts_whom"]
+        if not _responsibility_stage_matches("result", fact, wording):
+            continue
+        if fact.get("fact_type") not in {"appointment", "communication", None}:
+            continue
+        if not _test_assignment_target(activity, fact, activities, allow_generic=True):
+            continue
+        accepted.append(fact)
+    if not accepted:
+        return None
+    return {
+        "responsible_party": "care_team",
+        "responsibility_text": f"{contact['who_contacts_whom']} This call is arranged for the time shown below.",
+        "responsibility_activity_id": arrangement.get("activity_id"),
+        "responsibility_fact_ids": list(dict.fromkeys(f["fact_id"] for f in accepted if f.get("fact_id")))
+                                   or list(arrangement.get("fact_ids", [])),
+        "source_keys": list(dict.fromkeys(f["source_key"] for f in accepted if f.get("source_key")))
+                       or list(arrangement.get("source_keys", [])),
+    }
+
+
+def build_overview(view: dict, summary: dict, *, result_availability=None) -> dict:
     """Return one evidence-backed focus plus independent action/wait/booking.
 
     Inputs are not mutated. Existing display cards retain their complete date,
     location, preparation and contact fields in ``next_arrangement``.
     """
-    tracks = {t["id"]: t for t in view.get("tracks", [])}
+    # 来源、事实和历史只读共享；仅复制本次会改写的派生容器，避免
+    # 每次首页选择都复制整份长病历和其历史快照。
+    local = {**view, "summary": dict(view.get("summary") or {}),
+             "tracks": [{**track, "activities": [dict(a) for a in track.get("activities", [])]}
+                        for track in view.get("tracks", [])]}
+    if local.get("source_documents"):
+        refresh_episode_state(local)
+    tracks = {t["id"]: t for t in local.get("tracks", [])}
     activities = {a["id"]: {**a, "track_id": t["id"]}
                   for t in tracks.values() for a in t.get("activities", [])}
+    annotate_episode_state(list(activities.values()), view.get("as_of"), view.get("source_documents"))
     facts = [(a, f) for a in activities.values() for f in _facts(a)]
     states, closures = {}, {}
     for activity, fact in sorted(facts, key=lambda pair: _time(pair[1])):
         transition = _transition(fact)
-        if transition:
+        if transition and _time(fact) <= _stamp(view.get("as_of")):
+            if transition == "closed":
+                care = activity.get("episode_care", {}).get("facts", {}).get(fact.get("fact_id"), {})
+                legacy = not fact.get("episode_id") and not view.get("source_documents")
+                if care.get("state") != "completed" and not legacy:
+                    continue
             states[activity["track_id"]] = (transition, activity, fact)
             if transition == "closed":
                 closures[activity["track_id"]] = _time(fact)
-    closed_tracks = {key for key, t in tracks.items() if t.get("status") == "completed"} | set(closures)
+    closed_tracks = {key for key, t in tracks.items() if t.get("status") == "completed"}
+    # 没有病程元数据的旧显示仍兼容本分类明确结束；新数据不能让
+    # 一个病程的结束封掉整类里的其它病程或独立持续护理。
+    if not view.get("source_documents"):
+        closed_tracks |= set(closures)
 
     def available(item):
         key = item.get("track_id")
-        return (key not in closed_tracks and item.get("status") not in _INACTIVE
+        current = item_care_is_current(item, activities)
+        return (current is not False and (key not in closed_tracks or current is True)
+                and item.get("status") not in _INACTIVE
                 and not item.get("conditional"))
 
     # Recorded admission/discharge keeps acute care in focus while an unrelated
     # long-term record arrives. A later explicit closure releases this focus.
-    settings = [s for key, s in states.items() if key not in closed_tracks and s[0] in {"home", "hospital"}]
+    settings = [s for key, s in states.items() if key not in closed_tracks and s[0] in {"home", "hospital"}
+                and available({"activity_id": s[1]["id"], "track_id": key,
+                               "fact_ids": [s[2].get("fact_id")]})]
     if settings:
         setting, setting_activity, setting_fact = max(settings, key=lambda s: _time(s[2]))
         focus = setting_activity["track_id"]
@@ -324,10 +498,24 @@ def build_overview(view: dict, summary: dict) -> dict:
         candidates = [a for a in activities.values() if available(a) and
                       a.get("activity_type") not in {"background", "administrative"} and
                       any(not f.get("is_negated") for f in _facts(a))]
+        known_current = [a for a in candidates if a.get("episode_care", {}).get("state") == "current"]
+        if view.get("source_documents"):
+            candidates = known_current or candidates
         acute = [a for a in candidates if tracks.get(a["track_id"], {}).get("current_stage") != "ongoing"
                  and a.get("phase") != "ongoing"]
         chosen = max(acute or candidates, key=_time, default={})
         focus = chosen.get("track_id")
+        if focus == "general":
+            # 页面分类是模型的整理标签。同一明确病程的新说明可能仍标成
+            # general；不能因此丢掉该病程已经确认的评估或改看其它疾病。
+            episodes = {fact.get("episode_id") for fact in _facts(chosen)
+                        if fact.get("episode_id")}
+            related_tracks = {activity["track_id"] for activity in activities.values()
+                              if activity["track_id"] not in closed_tracks | {"general"}
+                              and any(fact.get("episode_id") in episodes
+                                      for fact in _facts(activity))} if len(episodes) == 1 else set()
+            if len(related_tracks) == 1:
+                focus = related_tracks.pop()
 
     today = _show_preparation_instructions(
         [deepcopy(i) for i in summary.get("today", [])
@@ -351,7 +539,9 @@ def build_overview(view: dict, summary: dict) -> dict:
     if primary and primary.get("bucket") == "waiting":
         waiting_items.append(primary)
     results = summary.get("results", [])
-    result_activity_ids = {key for r in results for key in r.get("activity_ids", [r.get("activity_id")])}
+    if result_availability is None:
+        result_availability = ResultAvailability(results, list(activities.values()), view.get("source_documents"),
+                                                 as_of=view.get("as_of"), report_history=view.get("report_history", ()))
 
     def report_time(report):
         # A related message/review has its own clock. Mixed activities cannot
@@ -373,24 +563,28 @@ def build_overview(view: dict, summary: dict) -> dict:
     test_events = [a for a in activities.values() if available(a) and a["track_id"] == focus and
                    _is_test_event(a) and a.get("status") in _PLANNED | _DONE]
     latest_test = max(test_events, key=_time, default=None)
-    if latest_test and not any(r.get("track_id") == focus and report_time(r) >= _time(latest_test) for r in results):
-        item = _item(latest_test)
+    if latest_test and not result_availability.has_result(latest_test):
+        item = _item(result_availability.pending_activity(latest_test))
         # Prefer a completed collection when the request is dated at the same
         # contact; a collection is not a second request for an appointment.
         completed = [a for a in test_events if a.get("status") in _DONE and _time(a) >= _time(latest_test)]
         if completed:
-            item = _item(max(completed, key=_time))
+            item = _item(result_availability.pending_activity(max(completed, key=_time)))
         waiting_items.append(item)
     waiting = None
     for item in sorted(waiting_items, key=lambda i: (i.get("track_id") == focus, _time(i)), reverse=True):
         activity = activities.get(item.get("activity_id"), {})
         fs = _facts(activity)
-        if (not available(item) or item.get("track_id") != focus or item.get("activity_id") in result_activity_ids
-                or any(f.get("fact_type") == "result" for f in fs)):
+        if (not available(item) or item.get("track_id") != focus
+                or result_availability.has_result(activity)):
             continue
-        if _explicit_result_wait(item) or (_is_test_event(activity or item) and item.get("status") in _DONE):
+        activity = result_availability.pending_activity(activity)
+        partial = activity.get("partial_results_available")
+        if partial or _explicit_result_wait(item) or (_is_test_event(activity or item) and item.get("status") in _DONE):
             description = _text(item)
-            if not _explicit_result_wait({"patient_text": description}):
+            if partial:
+                description = f"Some results for {_test_subject(activity or item)} are available. The remaining results have not been recorded yet."
+            elif not _explicit_result_wait({"patient_text": description}):
                 subject = _test_subject(activity or item)
                 completion = "has been collected" if re.search(r"\b(?:sample|specimen)\b", subject, re.I) else "is complete"
                 description = f"{subject} {completion}. The result has not been recorded yet."
@@ -408,30 +602,25 @@ def build_overview(view: dict, summary: dict) -> dict:
                        "responsible_party": item.get("responsible_party", "unknown"),
                        "responsibility_text": item.get("responsibility_text") or "The record does not say who is responsible for the next step."}
         if waiting:
-            assignment = _waiting_responsibility(item, activity, activities)
+            assignment = _waiting_responsibility(item, activity, activities, waiting["kind"], view.get("source_documents"))
+            responsibility = None
             if assignment:
                 _, _, _, owner, wording, related, fact = assignment
-                waiting.update(responsible_party=owner, responsibility_text=wording,
-                               responsibility_activity_id=related["id"], responsibility_fact_ids=[fact["fact_id"]])
-                waiting["fact_ids"] = list(dict.fromkeys([*waiting["fact_ids"], fact["fact_id"]]))
-                waiting["source_keys"] = list(dict.fromkeys([*waiting["source_keys"], fact["source_key"]]))
+                responsibility = dict(responsible_party=owner, responsibility_text=wording,
+                                      responsibility_activity_id=related["id"],
+                                      responsibility_fact_ids=[fact["fact_id"]], source_keys=[fact["source_key"]])
+            if waiting["kind"] == "result":
+                responsibility = _result_phone_responsibility(next_arrangement, activity, activities) or responsibility
+            elif waiting["kind"] == "booking":
+                responsibility = resolve_scheduling_responsibility(
+                    item, activity, activities, view.get("source_documents"), view.get("as_of")) or responsibility
+            if responsibility:
+                # Select first, then attach evidence once. An overridden
+                # candidate must not leave its unrelated references behind.
+                waiting["source_keys"] = list(dict.fromkeys([*waiting["source_keys"], *responsibility.pop("source_keys")]))
+                waiting.update(responsibility)
+                waiting["fact_ids"] = list(dict.fromkeys([*waiting["fact_ids"], *waiting["responsibility_fact_ids"]]))
             break
-
-    # A result can be pending while a separate, source-recorded phone
-    # appointment already explains who will move it forward. Do not leave the
-    # patient with "nobody is recorded" beside a definite call window.
-    if waiting and waiting.get("kind") == "result" and next_arrangement:
-        contact = next_arrangement.get("contact") or {}
-        who = contact.get("who_contacts_whom")
-        if contact.get("mode") == "phone" and who and next_arrangement.get("track_id") == focus:
-            waiting.update(
-                responsible_party="care_team",
-                responsibility_text=f"{who} This call is arranged for the time shown below.",
-                responsibility_activity_id=next_arrangement.get("activity_id"),
-                responsibility_fact_ids=list(next_arrangement.get("fact_ids", [])),
-            )
-            waiting["fact_ids"] = list(dict.fromkeys([*waiting.get("fact_ids", []), *next_arrangement.get("fact_ids", [])]))
-            waiting["source_keys"] = list(dict.fromkeys([*waiting.get("source_keys", []), *next_arrangement.get("source_keys", [])]))
 
     def home(kind, headline, description, item, reason):
         return {"kind": kind, "headline": headline, "description": description, **_refs(item),
@@ -444,7 +633,7 @@ def build_overview(view: dict, summary: dict) -> dict:
     corrected = next((a for a in alerts if a.get("corrected") or str(a.get("kind", "")).startswith("corrected")), None)
     relevant_results = [r for r in results if r.get("track_id") == focus]
     latest_result = max(relevant_results, key=report_time, default=None)
-    focus_activities = [a for a in activities.values() if a["track_id"] == focus]
+    focus_activities = [a for a in activities.values() if a["track_id"] == focus and available(a)]
     latest_time = max((_time(f) for a in focus_activities for f in _facts(a) if not f.get("is_historical")), default=float("-inf"))
     procedures = [a for a in focus_activities if a.get("activity_type") == "procedure" and available(a)
                   and not _is_collection(a)
@@ -460,6 +649,7 @@ def build_overview(view: dict, summary: dict) -> dict:
                               if a.get("status") in _PLANNED and
                               (not a.get("planned_start") or str(a["planned_start"])[:10] <= day)), None)
     diagnoses = [(a, f) for a, f in facts if a["track_id"] == focus and f.get("fact_type") == "diagnosis"
+                 and available({"activity_id": a["id"], "track_id": a["track_id"], "fact_ids": [f.get("fact_id")]})
                  and f.get("status") in {"reported", "suspected", "confirmed"} and not f.get("is_negated")]
     current_diagnoses = {d.get("activity_id") for d in view.get("summary", {}).get("current_diagnoses", [])}
     current = [pair for pair in diagnoses if pair[0]["id"] in current_diagnoses]

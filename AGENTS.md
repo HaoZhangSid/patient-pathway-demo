@@ -12,6 +12,7 @@
 - 修改路径生成器或页面前，先阅读[产品目标与演示验收](docs/product-demo-plan.md)。把它当作当前产品目标，不能只依赖聊天记录作为规格说明。
 - [患者体验进度表](docs/patient-consistency-progress.md)是唯一的当前状态和下一项工作来源。带日期的计划和走查记录只说明它们当时对应的工作，除非进度表重新链接，否则不是当前指令。
 - 实现工作要和产品目标的阶段门槛对应。测试套件通过不能替代患者页面走查和买家演示验收。
+- 每次只修复一个明确问题。先深入调查，说明已确认的现象、证据、原因、尚未确定的地方、可选方案、推荐方案、影响范围和验收条件，再实施和复验。通常先取得具体方案确认；如果用户已明确授权连续处理某组已知问题且无需逐项确认，就在该范围内依次完成，不重复索要许可。2026-11-16用户已对当前进度表中的后续问题给予这种授权，仍要求先调查、思考再执行，并修共用原因。范围外的新目标另行记录，不能借此顺手扩展功能。
 - 扩大范围前，先把新想法记录为待决定事项。不能悄悄把面向患者、一步一步的路径体验改成开发者检查工具。
 
 ## 本地服务和测试数据
@@ -28,10 +29,11 @@
 - 主代理负责患者是否理解、信息是否有用以及视觉质量。可以把技术检查交给另一位 AI，但不能把测试数量当成主要进度或产品质量证明。
 - 面向身体不舒服、焦虑、不熟悉医学、阅读较慢的人设计。减少他们需要查找、记忆和猜测的内容。重要时间、地点、准备事项、结果和负责方要出现在患者能看见的页面中。
 - 重要的患者页面变化要参考真实可比的医疗界面和[患者体验方向](docs/patient-experience-direction-2026-11-10.md)。只换颜色不能解决体验问题。
+- 三端视觉和界面语言遵循[三端界面与语言规范](docs/interface-design-system.md)，以团队设计师的 Figma 为主要视觉参考。规范仍处于研究草案，不能把规范完成写成页面改造完成；迁移时共用基础和组件、替换对应旧样式，不继续叠加独立主题。病例事实、自动整理和审核边界不因套用设计稿改变。
 
 ## 仓库整理
 
-- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
+- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/interface-design-system.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
 - 保留链接到的 Nordic/NHS 界面调研和 `artifacts/patient-ui-research-2026-11-10/` 视觉参考，也保留当前合成/FHIR 病例输入和维护中的知识来源。
 - 提取过时文档中的仍然有效决定后，删除过期的带日期计划、完成的交接说明、测试报告、输出快照和临时数据库。不要保留多份并行的当前状态。
 

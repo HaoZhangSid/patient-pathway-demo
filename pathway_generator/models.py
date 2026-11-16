@@ -53,6 +53,22 @@ class Detail(StrictModel):
     evidence_quote: str
 
 
+class ReportEvent(StrictModel):
+    """原文中的报告动作；对象提及不等于已经确定跨文档关联。"""
+
+    action: Literal["reference", "review", "discussion", "contact"]
+    status: Literal["completed", "planned", "negated", "historical"]
+    performer_role: str | None = None
+    recipient: Literal["patient", "caregiver", "clinician", "unspecified"] = "unspecified"
+    object_text: str = Field(min_length=1)
+    report_reference: str | None = None
+    report_revision: str | None = None
+    test_date: str | None = None
+    result_names: list[str] = Field(default_factory=list)
+    evidence_quote: str = Field(min_length=1)
+    occurred_at: str | None = None
+
+
 class Fact(StrictModel):
     fact_type: Literal["diagnosis", "symptom", "measurement", "order", "appointment", "procedure", "administration", "dispensing", "instruction", "result", "communication", "context", "outcome", "care_transition", "work_plan"]
     activity_type: ActivityType
@@ -82,6 +98,8 @@ class Fact(StrictModel):
     is_negated: bool = False
     is_historical: bool = False
     details: list[Detail] = Field(default_factory=list)
+    report_events: list[ReportEvent] = Field(default_factory=list)
+    report_events_verified: bool = False
 
     @field_validator("care_track")
     @classmethod
@@ -98,10 +116,20 @@ class Fact(StrictModel):
                                  for value in values if value.strip()))
 
 
+class NoRelevantFacts(StrictModel):
+    """显式说明已读来源为何没有患者相关事实；不是撤回或删除指令。"""
+
+    reason_code: Literal["administrative_only", "generic_information_only"]
+    explanation: str = Field(min_length=1)
+    evidence_quotes: list[str] = Field(min_length=1)
+
+
 class Extraction(StrictModel):
     document_kind: str
     title: str
     facts: list[Fact]
+    outcome: Literal["facts", "no_relevant_facts"] = "facts"
+    no_relevant_facts: NoRelevantFacts | None = None
 
 
 class SourceIdentity(StrictModel):

@@ -570,5 +570,180 @@ class LifecyclePackageTests(unittest.TestCase):
                 self.assertEqual(report["factCoverageLedger"]["status"], "pass")
 
 
+class MriSchedulingResponsibilitySourceTests(unittest.TestCase):
+    """核对作者新增的安排来源边界，不把数据检查当作生成或患者验收。"""
+
+    @classmethod
+    def setUpClass(cls):
+        from pathway_generator.cases import load_cases
+        cls.case = load_cases()["type1-diabetes"]
+        cls.note = cls.case.records["t1d-mri-scheduling-responsibility"]
+        cls.order = cls.case.records["arr-t1d-mri-request-original"]
+
+    def test_responsibility_arrives_independently_after_the_unchanged_request(self):
+        queue = self.case.source_deliveries(self.case.baseline)
+        position = next(i for i, delivery in enumerate(queue) if delivery["recordKeys"] == [self.note.key])
+        self.assertEqual(position, 23)
+        self.assertEqual(queue[position - 1]["recordKeys"], [self.order.key])
+        self.assertEqual(queue[position + 1]["recordKeys"], ["doc-t1d-027-iv-antibiotic-order"])
+        self.assertEqual(queue[position - 1]["receivedAt"], "2025-10-05T16:10:00+03:00")
+        self.assertEqual(queue[position]["receivedAt"], "2025-10-05T16:17:00+03:00")
+        self.assertEqual(self.note.clinicalTime, "2025-10-05T16:15:00+03:00")
+        self.assertEqual(self.note.authoredAt, "2025-10-05T16:16:00+03:00")
+        self.assertEqual(self.order.clinicalTime, "2025-10-05T16:00:00+03:00")
+        self.assertEqual(self.order.sourcePayload["status"], "requested")
+        self.assertIsNone(self.order.sourcePayload["scheduledStart"])
+        self.assertIsNone(self.order.sourcePayload["scheduledEnd"])
+        self.assertEqual(len(queue), 79)
+        self.assertEqual(len(self.case.baseline), 37)
+
+    def test_relation_identifies_one_exact_order_and_one_responsibility_paragraph(self):
+        self.assertEqual(len(self.note.links), 1)
+        link = self.note.links[0]
+        self.assertEqual(link["relation"], "scheduling-responsibility-for")
+        self.assertEqual(link["recordKey"], self.order.key)
+        self.assertEqual(link["revisionId"], self.order.revisionId)
+        self.assertEqual((link["targetSystemId"], link["targetSourcePatientId"], link["targetRecordId"]), self.order.identity.token())
+        self.assertEqual(link["targetArrangementId"], self.order.sourcePayload["arrangementId"])
+        self.assertEqual(link["targetText"], self.order.sourcePayload["content"])
+        self.assertEqual(self.note.sourcePayload["content"].count(link["ownQuote"]), 1)
+        self.assertNotIn("Scheduling responsibility:", link["ownQuote"])
+        self.assertEqual(len([sentence for sentence in link["ownQuote"].split(". ") if sentence]), 4)
+        self.assertNotEqual(self.note.identity, self.order.identity)
+
+    def test_note_supplies_only_the_unknown_time_and_recorded_arranging_roles(self):
+        content = self.note.sourcePayload["content"]
+        for text in ("date and time for the requested foot MRI are not yet set",
+                     "hospital radiology scheduling team will arrange this foot MRI appointment",
+                     "ward nurse will tell the patient when the appointment is available",
+                     "patient does not need to book this foot MRI",
+                     "patient can ask the ward nurse directly about the arrangement"):
+            self.assertIn(text, content)
+        for term in ("2025-10-07", "11:00", "fasting", "wheelchair", "sensor", "implant", "report", "result"):
+            self.assertNotIn(term, content.lower())
+        self.assertFalse(any(key in self.note.sourcePayload for key in (
+            "scheduledStart", "scheduledEnd", "arrivalTime", "preparation", "nextContactDeadline")))
+
+    def test_note_requires_normal_clinical_document_extraction(self):
+        from pathway_generator.extraction import structured_extraction
+        self.assertEqual(self.note.sourcePayload["recordType"], "ClinicalDocument")
+        self.assertEqual(self.note.sourcePayload["documentType"], "MRI scheduling responsibility note")
+        self.assertEqual(self.note.authorRole, "Ward registered nurse")
+        self.assertEqual(self.note.sourcePayload["encounterId"], "enc-emergency-2025-10-05")
+        self.assertEqual(self.note.sourcePayload["conditionEpisodeId"], "episode-foot-infection-001")
+        self.assertIsNone(structured_extraction(self.note))
+        self.assertFalse(any(key in self.note.sourcePayload for key in (
+            "facts", "patientView", "patient_title", "patient_text", "expected", "candidateAssertions")))
+
+
+class FluMedicationClarificationSourceTests(unittest.TestCase):
+    """检查后续个人医嘱的事实范围，不把数据检查当成生成或患者体验验收。"""
+
+    @classmethod
+    def setUpClass(cls):
+        from pathway_generator.cases import load_cases
+        cls.case = load_cases()["influenza"]
+        cls.package = json.loads((ROOT / "data/synthetic/lifecycle/influenza.inputs.json").read_text(encoding="utf-8"))
+        cls.record = next(row for row in cls.package["records"] if row["key"] == "flu-medication-clarification")
+
+    def test_new_written_instruction_does_not_rewrite_the_original_unknown_notes(self):
+        current = self.case.records[self.record["key"]]
+        doctor = self.case.records["doc-flu-005-physician-result-note"]
+        message = self.case.records["doc-flu-006-patient-message"]
+        self.assertEqual((current.operation, current.revisionId, current.predecessorRevisionId), ("create", "original", None))
+        self.assertNotIn(current.identity, (doctor.identity, message.identity))
+        self.assertIn("No specific product or dose is recorded.", doctor.sourcePayload["content"])
+        self.assertIn("symptom relief as discussed with the clinician.", message.sourcePayload["content"])
+        self.assertNotIn("500 mg", doctor.sourcePayload["content"])
+        self.assertNotIn("500 mg", message.sourcePayload["content"])
+        self.assertEqual(current.clinicalTime, "2026-02-04T12:55:00+02:00")
+        self.assertEqual(current.authoredAt, "2026-02-04T12:57:00+02:00")
+        deliveries = self.case.baseline
+        index = next(i for i, row in enumerate(deliveries) if current.key in row["recordKeys"])
+        self.assertEqual(deliveries[index]["receivedAt"], "2026-02-04T12:57:00+02:00")
+        self.assertEqual(deliveries[index - 1]["recordKeys"], [message.key])
+        self.assertIn("doc-flu-007-follow-up", deliveries[index + 1]["recordKeys"])
+
+    def test_replacement_links_are_limited_to_the_two_exact_old_medicine_instructions(self):
+        current = self.case.records[self.record["key"]]
+        self.assertEqual(len(current.links), 2)
+        for link in current.links:
+            with self.subTest(target=link["recordKey"]):
+                target = self.case.records[link["recordKey"]]
+                self.assertEqual(link["relation"], "replaces-instruction")
+                self.assertEqual((link["targetSystemId"], link["targetSourcePatientId"], link["targetRecordId"]), target.identity.token())
+                self.assertEqual(link["revisionId"], target.revisionId)
+                self.assertEqual(target.sourcePayload["content"].count(link["targetText"]), 1)
+                self.assertIn(link["targetObject"], link["targetText"])
+                self.assertNotIn("rest", link["targetText"].lower())
+                self.assertNotIn("fluids", link["targetText"].lower())
+                self.assertIn(link["replacementQuote"], current.sourcePayload["content"])
+                self.assertEqual(link["replacementObject"], "Paracetamol")
+                self.assertIn(link["replacementObject"], link["replacementQuote"])
+        self.assertEqual({row["recordKey"] for row in current.links},
+                         {"doc-flu-005-physician-result-note", "doc-flu-006-patient-message"})
+
+    def test_as_needed_order_keeps_the_time_limit_and_does_not_claim_supply_or_use(self):
+        content = self.record["sourcePayload"]["content"]
+        for text in (
+            "one tablet (500 mg) by mouth only if needed for fever or pain",
+            "at least 4 hours between doses", "no more than 3 doses (1500 mg) in any 24 hours",
+            "from 4 February 2026 at 13:00 until 6 February 2026 at 23:59, Finnish local time",
+            "there are no fixed dose times", "no dose is required when there is no fever or pain",
+            "Do not take another product containing paracetamol at the same time",
+            "request a health-centre nurse callback through this care record",
+            "rest, fluids, worsening-symptom contact advice", "not to prescribe an antiviral or antibiotic are unchanged",
+            "does not record pharmacy dispensing, medicine administration or any dose taken",
+        ):
+            with self.subTest(required=text):
+                self.assertIn(text, content)
+
+    def test_authoring_reference_is_not_sent_as_a_patient_source_fact(self):
+        self.assertTrue(self.record["authoringReferences"])
+        source_input = build_source_input(self.record, self.record["sourcePayload"])
+        self.assertNotIn("authoringReferences", source_input)
+        self.assertNotIn("authoringReferences", source_input["sourcePayload"])
+        self.assertNotIn("authoringOrigin", source_input)
+
+    def test_actual_follow_up_and_its_amendment_identify_the_original_booking(self):
+        booking = self.case.records["arr-flu-follow-up-original"]
+        original = self.case.records["doc-flu-007-follow-up"]
+        amended = self.case.records["flu-follow-up-report-clarification"]
+        for actual in (original, amended):
+            links = [row for row in actual.links if row["relation"] == "fulfills-arrangement"]
+            self.assertEqual(len(links), 1)
+            link = links[0]
+            self.assertEqual(link["recordKey"], booking.key)
+            self.assertEqual((link["targetSystemId"], link["targetSourcePatientId"], link["targetRecordId"]), booking.identity.token())
+            self.assertEqual(link["revisionId"], booking.revisionId)
+            self.assertEqual(link["targetArrangementId"], booking.sourcePayload["arrangementId"])
+            self.assertEqual(actual.sourcePayload["content"].count(link["ownQuote"]), 1)
+            self.assertEqual(link["targetText"], booking.sourcePayload["preparation"])
+        self.assertIn("reviewed the result and prior plan", original.sourcePayload["content"])
+        self.assertNotIn("doc-flu-004-pcr-report", original.sourcePayload["content"])
+        self.assertEqual(booking.sourcePayload["status"], "booked")
+        self.assertNotIn("authoringReferences", self.case.records[self.record["key"]].sourcePayload)
+
+    def test_existing_change_branches_keep_the_original_cutoff_and_target(self):
+        # 独立场景仍从消息后分叉，不得把后来的用药说明或随访偷偷提前。
+        for scenario_id in ("influenza-booking-correction", "influenza-booking-reschedule", "influenza-booking-cancel",
+                            "influenza-report-result-correction", "influenza-physician-diagnosis-revision"):
+            with self.subTest(scenario=scenario_id):
+                scenario = self.case.scenarios[scenario_id]
+                prefix = self.case.baseline[:scenario["baselinePrefix"]]
+                self.assertEqual(prefix[-1]["recordKeys"], ["doc-flu-006-patient-message"])
+                self.assertNotIn(self.record["key"], [key for row in prefix for key in row["recordKeys"]])
+                self.assertEqual(self.case.source_baseline_prefix(scenario_id), 13)
+                self.assertEqual(scenario["deliveries"][0]["recordKeys"], [{
+                    "influenza-booking-correction": "influenza-booking-corrected",
+                    "influenza-booking-reschedule": "influenza-booking-moved",
+                    "influenza-booking-cancel": "influenza-booking-cancelled",
+                    "influenza-report-result-correction": "influenza-report-result-corrected",
+                    "influenza-physician-diagnosis-revision": "influenza-report-result-corrected",
+                }[scenario_id]])
+        self.assertIn(self.record["key"], [key for row in self.case.scenario_deliveries("influenza-historical-full") for key in row["recordKeys"]])
+        self.assertIn(self.record["key"], [key for row in self.case.scenario_deliveries("influenza-historical-latest") for key in row["recordKeys"]])
+
+
 if __name__ == "__main__":
     unittest.main()

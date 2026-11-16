@@ -11,9 +11,12 @@ import re
 from zoneinfo import ZoneInfo
 from .temporal_instructions import annotate_temporal, temporal_fact_lines, unique_instant
 from .patient_organization import source_role, source_position, fact_order, care_note_schedule
+from .instruction_completion import annotate_instruction_completion
+from .instruction_replacement import annotate_instruction_replacements
+from .appointment_preparation import annotate_appointment_preparation, annotate_appointment_summaries
 
 
-VERSION = "instruction-applicability-1.4"
+VERSION = "instruction-applicability-1.8"
 _DONE = {"completed", "performed", "final", "stopped", "cancelled", "refuted", "entered-in-error"}
 _INVALID = {"cancelled", "refuted", "entered-in-error"}
 _INSTRUCTIONS = {"instruction", "order", "work_plan"}
@@ -147,7 +150,14 @@ def _same_context(fact, scope, other, transition):
         or encounter and encounter == other_encounter))
 
 
-def _resolve(fact, pool, as_of):
+def _scope_transitions(pool, as_of):
+    """同一快照只筛一次真实阶段事件；其它事实不能结束或启动说明。"""
+    return [(other, event) for other in pool
+            if (event := _dict(other.get("scope_transition"))).get("kind") in {"scope_ended", "stage_reached"}
+            and _live(other, as_of) and other.get("status") in {"reported", "confirmed", "performed", "completed", "final"}]
+
+
+def _resolve(fact, pool, as_of, *, scope_transitions=None):
     scope = _dict(fact.get("instruction_scope"))
     result = {"state": "unknown", "reason": "scope_not_recorded",
               "fact_ids": [], "source_keys": [], "scope_text": scope.get("text"),
@@ -171,9 +181,8 @@ def _resolve(fact, pool, as_of):
                       fact_ids=[fact["fact_id"]] if fact.get("fact_id") else [],
                       source_keys=[fact["source_key"]] if fact.get("source_key") else [])
         return result
-    transitions = [(other, _dict(other.get("scope_transition"))) for other in pool
-                   if _live(other, as_of) and other.get("status") in {"reported", "confirmed", "performed", "completed", "final"}
-                   and not _before(_time(other), _time(fact))]
+    candidates = _scope_transitions(pool, as_of) if scope_transitions is None else scope_transitions
+    transitions = [(other, event) for other, event in candidates if not _before(_time(other), _time(fact))]
     endings = [(other, event) for other, event in transitions
                if event.get("kind") == "scope_ended" and _same_context(fact, scope, other, event)]
     if endings:
@@ -243,6 +252,7 @@ def _resolve(fact, pool, as_of):
 def annotate_applicability(activities, as_of, source_documents=None):
     """Rebuild derived scope from current view facts without rewriting any fact."""
     pool = [fact for activity in activities for fact in activity.get("facts", [])]
+    scope_transitions = _scope_transitions(pool, as_of)
     for activity in activities:
         schedule = care_note_schedule(activity, source_documents)
         activity["schedule_role"] = "care_note_date" if schedule else None
@@ -252,22 +262,28 @@ def annotate_applicability(activities, as_of, source_documents=None):
         activity["source_positions"] = {fact["fact_id"]: source_position(fact, source_documents)
                                         for fact in activity.get("facts", []) if fact.get("fact_id")}
         activity["instruction_applicability"] = {
-            fact["fact_id"]: _resolve(fact, pool, as_of)
+            fact["fact_id"]: _resolve(fact, pool, as_of, scope_transitions=scope_transitions)
             for fact in activity.get("facts", []) if fact.get("fact_id")
             and (fact.get("fact_type") in _INSTRUCTIONS or fact.get("instruction_scope"))}
         for identifier, value in activity["instruction_applicability"].items():
             value["record_role"] = activity["record_roles"][identifier]["record_role"]
             value["responsible_party"] = activity["record_roles"][identifier]["responsible_party"]
+    annotate_appointment_preparation(activities, as_of, source_documents or {})
     annotate_temporal(activities, pool, as_of, source_documents)
+    annotate_instruction_replacements(activities, pool, as_of, source_documents or {})
+    annotate_instruction_completion(activities, pool, as_of, source_documents or {})
     for activity in activities:
         for identifier, value in activity["instruction_applicability"].items():
             role = activity["record_roles"][identifier]
-            if role["responsible_party"] == "care_team" and role["record_role"] in {"implementation_receipt", "care_team_plan"}:
+            if (value.get("state") != "ended" and role["responsible_party"] == "care_team"
+                    and role["record_role"] in {"implementation_receipt", "care_team_plan"}):
                 value["reason"] = "care_team_implementation_record" if role["record_role"] == "implementation_receipt" else "care_team_plan"
+    annotate_appointment_summaries(activities, as_of, source_documents or {})
 
 
 def fact_is_current_patient_task(fact, applicability=None):
-    if (fact.get("is_historical") or fact.get("is_negated")
+    if ((applicability or {}).get("display_role") == "recorded_arrangement_summary"
+            or fact.get("is_historical") or fact.get("is_negated")
             or fact.get("status") in _DONE | {"conditional"}):
         return False
     if _pending_arrangement(fact):
@@ -280,12 +296,13 @@ def fact_is_current_patient_task(fact, applicability=None):
     scope = _dict(fact.get("instruction_scope"))
     if (scope.get("kind") == "condition" or scope.get("condition")
             or scope.get("kind") == "unknown" and not ((applicability or {}).get("state") == "current"
-                and (applicability or {}).get("reason") == "within_same_prescription_course")):
+                and (applicability or {}).get("reason") in {"within_same_prescription_course", "verified_appointment_preparation"})):
         return False
     state = (applicability or {}).get("state")
     if state in {"ended", "upcoming", "conditional"}:
         return False
-    if state == "unknown" and fact.get("instruction_scope"):
+    if state == "unknown" and (fact.get("instruction_scope")
+                              or (applicability or {}).get("reason") == "appointment_preparation_unverified"):
         return False
     # A legacy *explicit* pending patient action keeps its recorded intent,
     # while its scope remains unknown. It is not upgraded to a perpetual plan;
@@ -294,7 +311,8 @@ def fact_is_current_patient_task(fact, applicability=None):
 
 
 def fact_is_conditional_patient_task(fact, applicability=None):
-    if (fact.get("is_historical") or fact.get("is_negated")
+    if ((applicability or {}).get("display_role") == "recorded_arrangement_summary"
+            or fact.get("is_historical") or fact.get("is_negated")
             or fact.get("status") in _DONE
             or (applicability or {}).get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
             or (applicability or {}).get("state") in {"ended", "upcoming"}):
@@ -322,6 +340,8 @@ def item_applicability(item, activities):
     state = min(values, key=lambda value: order.get(value["state"], 3))["state"]
     selected = [value for value in values if value["state"] == state]
     return {"state": state, "reason": selected[0]["reason"],
+            **({"temporal_item_ids": list(dict.fromkeys(i for value in selected for i in value.get("temporal_item_ids", [])))}
+               if any(value.get("temporal_item_ids") for value in selected) else {}),
             "resolved_at": next((value.get("resolved_at") for value in selected if value.get("resolved_at")), None),
             "scope_text": " ".join(dict.fromkeys(value["scope_text"] for value in selected if value.get("scope_text"))) or None,
             "fact_ids": sorted({i for value in selected for i in value.get("fact_ids", [])}),
@@ -351,6 +371,22 @@ def item_has_current_patient_task(item, activities):
                for activity, fact in _members(item, activities))
 
 
+def conditional_patient_item(item, activities):
+    """条件卡只呈现被选中的条件事实，不能借整张卡的旧准备或其它行动。"""
+    members = [(activity, fact) for activity, fact in _members(item, activities)
+               if (fact.get("status") == "conditional"
+                   or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "conditional")
+               and fact_is_conditional_patient_task(
+                   fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))]
+    if not members:
+        return None
+    result = _with_members(item, members)
+    result.update(bucket="conditional", conditional=True,
+                  status="conditional", status_label="Only if needed")
+    result["applicability"] = item_applicability(result, activities)
+    return result
+
+
 def recorded_patient_item(item, activities):
     """Keep patient instructions, including limits that still need clarification.
 
@@ -359,6 +395,7 @@ def recorded_patient_item(item, activities):
     """
     members = _members(item, activities)
     retained = [(a, f) for a, f in members if not f.get("is_historical") and not f.get("is_negated")
+                and not a.get("recorded_arrangement_summaries", {}).get(f.get("fact_id"), {}).get("verified")
                 and f.get("status") not in _DONE
                 and a.get("record_roles", {}).get(f.get("fact_id"), {}).get("responsible_party", f.get("responsible_party")) not in {"care_team", "caregiver"}
                 and (f.get("patient_action") or f.get("responsible_party") == "patient"
@@ -432,7 +469,9 @@ def _with_members(item, members):
                               for a, f in members if f.get("fact_id")}
     lines = []
     for a, f in members:
-        derived = temporal_fact_lines(a, f)
+        # 条件说明仍须完整可读；是否属于现在必须做的任务由成员资格判断，
+        # 不能靠清空文字来区分。未来和结束的部分仍不进入当前卡片。
+        derived = temporal_fact_lines(a, f, ("current", "conditional"))
         lines.extend(derived if derived is not None else [
             (a.get("patient_display") or {}).get("fact_copy", {}).get(f.get("fact_id"))
             or f.get("patient_text") or f.get("text", "")])

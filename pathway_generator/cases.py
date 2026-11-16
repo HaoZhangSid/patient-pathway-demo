@@ -10,6 +10,9 @@ from pathlib import Path
 from .config import ROOT
 from .models import IngestRequest, SourceEnvelope
 
+SOURCE_QUEUE_VERSION = "source-records-v1"
+LEGACY_QUEUE_VERSION = "legacy-batches-v1"
+
 
 def _read(path: Path):
     return json.loads(path.read_text(encoding="utf-8"))
@@ -71,6 +74,30 @@ class Case:
         deliveries = self.baseline[:scenario.get("baselinePrefix", 0)] + scenario.get("deliveries", [])
         return sorted(deliveries, key=lambda delivery: datetime.fromisoformat(delivery["receivedAt"].replace("Z", "+00:00")))
 
+    def source_deliveries(self, deliveries):
+        """保留原包及包内顺序，每次只接收一份来源；历史导入保持整体。"""
+        result = []
+        for delivery in deliveries:
+            if delivery.get("mode") == "historical_import":
+                result.append(deepcopy(delivery))
+                continue
+            for ordinal, key in enumerate(delivery["recordKeys"]):
+                identity = json.dumps([self.id, delivery["deliveryId"], ordinal, key], separators=(",", ":"))
+                result.append({**deepcopy(delivery), "recordKeys": [key],
+                               "deliveryId": "source-" + sha256(identity.encode()).hexdigest()[:32],
+                               "parentDeliveryId": delivery["deliveryId"], "sourceOrdinal": ordinal})
+        return result
+
+    def source_baseline_prefix(self, scenario_id):
+        return len(self.source_deliveries(self.baseline[:self.scenarios[scenario_id].get("baselinePrefix", 0)]))
+
+    def queue_fingerprint(self, deliveries, mode, scenario_id=None):
+        raw = {"version": SOURCE_QUEUE_VERSION, "case_id": self.id, "mode": mode,
+               "scenario_id": scenario_id, "deliveries": deliveries,
+               "records": {key: self.records[key].model_dump(mode="json")
+                           for delivery in deliveries for key in delivery["recordKeys"]}}
+        return sha256(json.dumps(raw, ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
     def metadata(self):
         featured_kinds = {
             "first_contact_and_incremental",
@@ -91,11 +118,28 @@ class Case:
             "prescription_record_correction": "Correct a prescription record",
         }
         return {"id": self.id, "patient_id": self.patient_id, "name": self.name, "description": self.description,
-            "delivery_count": len(self.baseline), "scenarios": [
+            "delivery_count": len(self.source_deliveries(self.baseline)), "scenarios": [
                 {"id": scenario["scenarioId"], "title": titles.get(scenario["kind"], scenario["kind"]),
-                 "baseline_prefix": scenario.get("baselinePrefix", 0)}
+                 "baseline_prefix": self.source_baseline_prefix(scenario["scenarioId"])}
                 for scenario in self.scenarios.values() if scenario["kind"] in featured_kinds
             ]}
+
+    def scenario_catalog(self):
+        """新启动场景的统一说明；旧运行的批次进度另行保留。"""
+        options = []
+        for option in self.metadata()["scenarios"]:
+            definition = self.scenarios[option["id"]]
+            prefix = option["baseline_prefix"]
+            options.append({**option, "kind": definition["kind"],
+                            "change_step": prefix + 1 if definition.get("deliveries") else None,
+                            "total": len(self.source_deliveries(self.scenario_deliveries(option["id"]))),
+                            "queue_version": SOURCE_QUEUE_VERSION, "queue_unit": "source_record"})
+        catalog = {"version": "demo-scenario-catalog-1", "case_id": self.id,
+                   "queue_version": SOURCE_QUEUE_VERSION, "queue_unit": "source_record",
+                   "baseline_source_count": len(self.source_deliveries(self.baseline)), "options": options}
+        signature = sha256(json.dumps(catalog, ensure_ascii=False, sort_keys=True,
+                                     separators=(",", ":")).encode()).hexdigest()
+        return {**catalog, "signature": signature}
 
 
 def load_cases() -> dict[str, Case]:

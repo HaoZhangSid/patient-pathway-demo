@@ -6,10 +6,10 @@
     <meta name="theme-color" content="#00658a">
     <meta name="description" content="Understand your care, what happens next, and what you need to do.">
     <title>Pathway · Your care pathway</title>
-    <link rel="stylesheet" href="/styles.css?v=20261113-confirm-1">
-    <link rel="stylesheet" href="/patient.css?v=20261113-ux-11">
-    <script src="/patient-ui.js?v=patient-understanding-5.31" defer></script>
-    <script src="/app.js?v=20261113-ux-8" defer></script>
+    <link rel="stylesheet" href="/styles.css?v=20261114-demo-state-1">
+    <link rel="stylesheet" href="/patient.css?v=20261115-medicine-question-1">
+  <script src="/patient-ui.js?v=20261116-scheduling-stage-1" defer></script>
+    <script src="/app.js?v=20261115-medicine-question-1" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main-content">Skip to care pathway</a>
@@ -23,19 +23,29 @@
           <label class="field-label" for="case-select">Care story</label>
           <select id="case-select" aria-describedby="case-description"><option value="">Loading care stories…</option></select>
           <p class="case-description" id="case-description">Connecting to the care records.</p>
-          <div class="delivery-meter"><span id="delivery-label">Care updates received</span><span id="delivery-count">—</span></div>
+          <section class="demo-run-summary" id="demo-run-summary" aria-label="Current demo" aria-live="polite" hidden>
+            <span class="demo-run-label">Current demo</span>
+            <strong id="demo-run-name">Checking current demo…</strong>
+            <p id="demo-run-status">Checking saved progress.</p>
+          </section>
+          <div class="delivery-meter"><span id="delivery-label">Source records received</span><span id="delivery-count">—</span></div>
           <div class="meter-track" aria-hidden="true"><span id="delivery-fill"></span></div>
-          <button class="button button-primary" id="advance-button" type="button" disabled>Receive next update <span aria-hidden="true">→</span></button>
+          <p class="control-note" id="sequence-progress">Receive one source record, then review its proposed changes before publishing.</p>
+          <button class="button button-primary" id="advance-button" type="button" disabled>Receive next record <span aria-hidden="true">→</span></button>
           <div class="playback-controls">
             <button class="button button-secondary" id="play-button" type="button" disabled>Play sequence</button>
             <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
           </div>
           <details class="scenario-controls">
             <summary>Other demo options</summary>
-            <label class="field-label sequence-label" for="scenario-select">Choose a change or full-history import</label>
-            <select id="scenario-select" disabled><option value="">Select an option…</option></select>
-            <button class="button button-secondary" id="scenario-button" type="button" disabled>Start selected option</button>
-            <button class="button button-secondary" id="import-button" type="button" disabled>Import complete record</button>
+            <label class="field-label sequence-label" for="scenario-select">Prepare another demo</label>
+            <select id="scenario-select" aria-describedby="scenario-help" disabled><option value="">Select an option…</option></select>
+            <p class="control-note" id="scenario-help">Choosing an option does not change the current demo.</p>
+            <button class="button button-secondary" id="scenario-button" type="button" disabled>Start selected demo</button>
+            <div class="history-import-option">
+              <p class="control-note" id="history-import-help">Or import the complete baseline history in one go. This does not use the selected change demo.</p>
+              <button class="button button-secondary" id="import-button" type="button" aria-describedby="history-import-help" disabled>Import baseline history</button>
+            </div>
           </details>
           <details class="record-import-controls" id="record-import-controls">
             <summary>Try other records</summary>
@@ -66,7 +76,6 @@
               <p class="record-import-help">The proposed pathway will open here for review before you publish it.</p>
             </form>
           </details>
-          <p class="control-note" id="sequence-progress">Each care update creates a proposed change for care-team review.</p>
         </div>
         <details class="inspection-controls">
           <summary>Inspection controls</summary>
@@ -83,7 +92,7 @@
 
       <main class="main-content" id="main-content" tabindex="-1">
         <header class="page-header">
-          <div><p class="eyebrow">Your care</p><h1 id="page-title">Your care pathway</h1><p class="page-meta" id="page-meta">Choose a care story to begin.</p></div>
+          <div><p class="eyebrow">Your care</p><h1 id="page-title" tabindex="-1">Your care pathway</h1><p class="page-meta" id="page-meta">Choose a care story to begin.</p></div>
           <div class="header-actions">
             <nav class="view-switch" aria-label="Pathway view">
               <button class="view-switch-button active" id="patient-view-button" type="button" aria-pressed="true">Patient pathway</button>
@@ -109,7 +118,7 @@
     </div>
 
     <dialog class="detail-drawer" id="detail-dialog" aria-labelledby="drawer-title">
-      <div class="drawer-header"><div><p class="eyebrow" id="drawer-eyebrow">Activity details</p><h2 id="drawer-title">The record behind this step</h2></div><button class="icon-button close-button" id="close-drawer" type="button" aria-label="Close details">×</button></div>
+      <div class="drawer-header"><div><p class="eyebrow" id="drawer-eyebrow">Activity details</p><h2 id="drawer-title" tabindex="-1">The record behind this step</h2></div><button class="icon-button close-button" id="close-drawer" type="button" aria-label="Close details">×</button></div>
       <div class="drawer-body" id="drawer-body"></div>
     </dialog>
 

@@ -6,6 +6,8 @@ from pathway_generator.presentation import (
     _patient_dressing_instructions, _journey_highlights, _summary_action,
     _fact_patient_text, _revision_result_changes, _result_change_evidence, _result_cards,
     _recent_completed, _compact_preparation, _practical_preparation,
+    _copy_patient_item,
+    _source_excerpt_patient_text, _ordinary_update, _patient_updates,
 )
 
 
@@ -24,6 +26,274 @@ def make_test_activity(identifier,title,status,fact_type,fact_status,when,track=
 
 
 class PresentationTests(unittest.TestCase):
+    def test_future_patient_instruction_is_visible_without_becoming_a_current_dose(self):
+        text = ('From 4 February 2026 at 13:00 until 6 February 2026 at 23:59, '
+                'take Recorded medicine 250 mg by mouth only if needed for pain, '
+                'at least 6 hours apart, no more than 3 doses in 24 hours. '
+                'No dose is required without pain.')
+        medicine = {'fact_id': 'future-dose', 'fact_type': 'instruction', 'status': 'conditional',
+                    'activity_name': 'Recorded medicine instructions', 'source_key': 'clarification',
+                    'text': text, 'patient_action': True, 'responsible_party': 'patient',
+                    'instruction_scope': {'kind': 'time_window', 'text': text, 'condition': 'Only if needed for pain',
+                        'starts_at': '2026-02-04T13:00:00+02:00', 'ends_at': '2026-02-06T23:59:00+02:00'}}
+        unrelated = [
+            {**medicine, 'fact_id': 'staff', 'source_key': 'staff-source', 'responsible_party': 'care_team'},
+            {**medicine, 'fact_id': 'historical', 'is_historical': True},
+            {**medicine, 'fact_id': 'negated', 'is_negated': True},
+            {**medicine, 'fact_id': 'ended', 'text': 'Earlier finished instruction.'},
+        ]
+        care = {'id': 'mixed-care', 'title': 'Recorded care', 'track_id': 'general',
+                'activity_type': 'medication', 'phase': 'treatment', 'status': 'active',
+                'clinical_time': '2026-02-04T12:55:00+02:00', 'source_keys': ['clarification', 'staff-source'],
+                'facts': [medicine, *unrelated],
+                'instruction_applicability': {fact['fact_id']: {'state': 'upcoming', 'reason': 'recorded_scope_not_started', 'scope_text': fact['text']}
+                    for fact in [medicine, *unrelated]},
+                'record_roles': {'staff': {'responsible_party': 'care_team'}}}
+        care['instruction_applicability']['ended']['state'] = 'ended'
+        # Current-only copies intentionally have no text for a future dose.
+        care['temporal_instructions'] = {'future-dose': {'items': [{'state': 'upcoming', 'display_text': text}]}}
+        view = {'tracks': [{'id': 'general', 'title': 'Recorded care', 'status': 'active',
+                            'current_stage': 'treatment', 'activities': [care]}],
+                'as_of': '2026-02-04T12:57:00+02:00', 'next_actions': []}
+        original = deepcopy(medicine)
+
+        summary = build_patient_summary(view)
+        future = summary['upcoming_instructions']
+
+        self.assertEqual(len(future), 1)
+        item = future[0]
+        self.assertEqual(item['fact_ids'], ['future-dose'])
+        self.assertEqual(item['source_keys'], ['clarification'])
+        self.assertEqual(item['instruction_lines'], [text])
+        self.assertEqual(item['status_label'], 'Starts later')
+        self.assertTrue(item['hide_activity_time'])
+        self.assertFalse(item['patient_action'])
+        self.assertIsNone(item['responsibility_label'])
+        self.assertEqual(summary['today'], [])
+        self.assertIsNone(summary['primary_next_action'])
+        _copy_patient_item(item, {care['id']: care})
+        self.assertEqual(item['instruction_lines'], [text])
+        self.assertEqual(item['patient_text'], text)
+        self.assertEqual(medicine, original)
+        # It leaves the future entrance when its real applicability changes;
+        # visibility must not freeze the earlier status into the fact.
+        care['instruction_applicability']['future-dose']['state'] = 'conditional'
+        self.assertEqual(build_patient_summary(view)['upcoming_instructions'], [])
+
+    def test_supply_update_requires_an_actual_nonnegated_dispensing_fact(self):
+        context = {'fact_id': 'supply-context', 'fact_type': 'context', 'status': 'confirmed',
+                   'text': 'This instruction records no pharmacy dispensing, medicine administration or dose taken.',
+                   'is_negated': True}
+        act = {'id': 'supply', 'title': 'Medicine record', 'activity_type': 'medication', 'facts': [context]}
+        self.assertNotEqual(_ordinary_update([(act, context)], {})[1], 'supplied')
+        supplied = {'fact_id': 'supply-event', 'fact_type': 'dispensing', 'status': 'completed',
+                    'text': 'The pharmacy supplied 12 tablets.'}
+        self.assertEqual(_ordinary_update([(act, supplied)], {})[1], 'supplied')
+        for invalid in ({'status': 'planned'}, {'is_historical': True}, {'is_negated': True}, {'fact_type': 'instruction'}):
+            with self.subTest(invalid=invalid):
+                self.assertNotEqual(_ordinary_update([(act, {**supplied, **invalid})], {})[1], 'supplied')
+
+    def test_verified_replacement_update_prefers_the_new_instruction_over_receipt_and_negative_supply(self):
+        text = 'From 13:00, take Recorded medicine 250 mg only if needed for pain; no more than 3 doses in 24 hours.'
+        new = {'fact_id': 'new-instruction', 'fact_type': 'instruction', 'status': 'conditional',
+               'source_key': 'clarification', 'text': text, 'patient_action': True}
+        negative_supply = {'fact_id': 'no-supply', 'fact_type': 'context', 'status': 'confirmed',
+                           'source_key': 'clarification', 'is_negated': True,
+                           'text': 'No pharmacy dispensing or medicine use is recorded.'}
+        receipt = {'fact_id': 'receipt', 'fact_type': 'communication', 'status': 'completed',
+                   'source_key': 'clarification', 'text': 'Written clarification recorded.'}
+        old = {'id': 'old-care', 'title': 'Earlier advice', 'activity_type': 'care',
+               'facts': [{'fact_id': 'old-instruction', 'fact_type': 'instruction', 'source_key': 'old', 'text': 'Earlier advice.'}],
+               'instruction_applicability': {'old-instruction': {'state': 'ended', 'reason': 'recorded_instruction_replaced',
+                    'replacement_fact_ids': ['new-instruction'], 'replacement_source_keys': ['clarification']}}}
+        medicine = {'id': 'new-care', 'track_id': 'general', 'title': 'Medicine advice', 'activity_type': 'medication',
+                    'facts': [new, negative_supply]}
+        communication = {'id': 'receipt-care', 'title': 'Clarification receipt', 'activity_type': 'communication',
+                         'facts': [receipt]}
+        acts = {a['id']: a for a in (old, medicine, communication)}
+        view = {'last_update': {'source_keys': ['clarification'], 'documents': [{'key': 'clarification', 'operation': 'create'}]}}
+
+        update = _patient_updates(view, acts)[0]
+
+        self.assertEqual(update['kind'], 'updated')
+        self.assertEqual(update['activity_id'], 'new-care')
+        self.assertEqual(update['activity_ids'], ['new-care'])
+        self.assertEqual(update['fact_ids'], ['new-instruction'])
+        self.assertEqual(update['patient_title'], 'Your medicine instructions were clarified')
+        self.assertIn('Earlier instructions were replaced', update['patient_text'])
+        self.assertIn(text, update['patient_text'])
+        self.assertNotIn('medicine supply', update['patient_title'])
+        # Raw links or arrival alone are not a verified replacement.
+        old['instruction_applicability'].clear()
+        update = _patient_updates(view, acts)[0]
+        self.assertNotEqual(update['patient_title'], 'Your medicine instructions were clarified')
+        self.assertNotIn('Earlier instructions were replaced', update['patient_text'])
+        old['instruction_applicability'] = {'old-instruction': {'state': 'ended', 'reason': 'recorded_instruction_replaced',
+            'replacement_fact_ids': ['new-instruction']}}
+        medicine['activity_type'] = 'care'
+        self.assertEqual(_patient_updates(view, acts)[0]['patient_title'], 'Your care instructions were updated')
+
+    def test_note_amendment_uses_source_reason_instead_of_incidental_wording_diff(self):
+        reason = 'This note identifies the report discussed during the earlier call; the care plan is unchanged.'
+        before = {'id': 'followup', 'title': 'Nurse follow-up', 'text': 'Fever ended on 6 February.',
+                  'source_keys': ['original'], 'status': 'completed', 'activity_type': 'contact',
+                  'facts': [{'fact_id': 'old', 'fact_type': 'outcome', 'text': 'Fever ended on 6 February.'}]}
+        after = {**before, 'text': 'Fever ended on 6 February 2026.', 'track_id': 'respiratory',
+                 'source_keys': ['clarification'], 'source_operations': {'clarification': 'amend'},
+                 'facts': [{'fact_id': 'new', 'source_key': 'clarification', 'fact_type': 'outcome',
+                            'activity_name': 'Fever ended', 'text': 'Fever ended on 6 February 2026.'}]}
+        view = {'source_documents': {'clarification': {'amendmentReason': reason}},
+                'last_update': {'patient_delta': {'source_keys': ['clarification'],
+                    'documents': [{'key': 'clarification', 'operation': 'amend'}],
+                    'change_details': [{'id': 'followup', 'type': 'updated', 'previous': before, 'current': after}]}}}
+        update = _patient_updates(view, {'followup': after})[0]
+        self.assertEqual(update['patient_text'], reason)
+        self.assertEqual(update['kind'], 'updated')
+        self.assertEqual(update['patient_title'], 'Your care information was updated')
+        self.assertIsNone(update['previous_text'])
+        self.assertIsNone(update['current_text'])
+
+    def test_completed_source_excerpt_reuses_only_its_unique_full_fact_wording(self):
+        fact = {
+            'fact_id': 'wound-finding', 'text': 'The nurse reviewed the left foot wound.',
+            'patient_text': 'Your nurse checked the wound on your left foot.',
+        }
+        pair = ({'id': 'review'}, fact)
+        source = deepcopy(fact)
+
+        self.assertEqual(_source_excerpt_patient_text('Wound assessment: The nurse reviewed the left foot wound.', [pair]),
+                         'Your nurse checked the wound on your left foot.')
+        # A larger excerpt has another assertion. The wording for its first
+        # sentence cannot silently replace the whole source passage.
+        longer = 'The nurse reviewed the left foot wound. No fever was recorded.'
+        self.assertIn('No fever was recorded.', _source_excerpt_patient_text(longer, [pair]))
+        self.assertNotEqual(_source_excerpt_patient_text(longer, [pair]), fact['patient_text'])
+        ambiguous = ({'id': 'another'}, {**fact, 'fact_id': 'another-finding'})
+        self.assertNotEqual(_source_excerpt_patient_text(fact['text'], [pair, ambiguous]), fact['patient_text'])
+        self.assertEqual(fact, source)
+
+    def test_completion_update_uses_checked_wording_without_changing_booking_or_source(self):
+        completed = {'fact_id': 'booking', 'fact_type': 'appointment', 'status': 'completed',
+                     'text': 'Completion record: The nurse reviewed the left foot wound.',
+                     'details': [{'name': 'Completion source id', 'value': 'review-source'},
+                                 {'name': 'Status', 'value': 'fulfilled'}]}
+        finding = {'fact_id': 'finding', 'fact_type': 'outcome', 'status': 'final',
+                   'text': 'The nurse reviewed the left foot wound.',
+                   'patient_text': 'Your nurse checked the wound on your left foot.'}
+        # The completion fact also matches after its label is removed. Its
+        # broader booking identity must not become a second patient rewrite.
+        completed['text'] = 'Booking completed. Completion record: The nurse reviewed the left foot wound.'
+        activity = {'id': 'booking-activity', 'title': 'Wound clinic review', 'facts': [completed]}
+        pairs = [(activity, completed), ({'id': 'review'}, finding)]
+        before = deepcopy(pairs)
+
+        _, kind, _, text = _ordinary_update(pairs, {'completion_quote': finding['text']})
+
+        self.assertEqual(kind, 'completed')
+        self.assertEqual(text, finding['patient_text'])
+        self.assertEqual(pairs, before)
+
+    def test_display_language_covers_nested_messages_and_scope_but_keeps_evidence_original(self):
+        raw = 'Early osteomyelitis cannot be excluded in the left foot.'
+        evidence = {'scope_text': raw, 'evidence_quotes': [raw]}
+        message = {'text': raw, 'source': {'content': raw}, 'patient_title': 'Osteomyelitis review'}
+        item = {'patient_text': raw, 'facts_text': [raw], 'applicability': evidence,
+                'related_messages': [message], 'references': [{'patient_text': raw, 'evidence_quotes': [raw]}]}
+
+        _copy_patient_item(item, {})
+
+        for text in (item['patient_text'], item['facts_text'][0], item['applicability']['scope_text'],
+                     item['related_messages'][0]['patient_text'], item['references'][0]['patient_text']):
+            self.assertIn('bone infection', text)
+            self.assertIn('cannot be excluded', text)
+            self.assertIn('left foot', text)
+            self.assertNotIn('osteomyelitis', text.lower())
+        self.assertIn('language_status', item)
+        self.assertEqual(evidence, {'scope_text': raw, 'evidence_quotes': [raw]})
+        self.assertEqual(message, {'text': raw, 'source': {'content': raw}, 'patient_title': 'Osteomyelitis review'})
+        self.assertEqual(item['references'][0]['evidence_quotes'], [raw])
+
+    def test_complex_insulin_keeps_dose_conditions_and_supplies_separate_term_explanations(self):
+        raw = 'NovoRapid insulin pump basal rate 0.80 units/hour; give a correction bolus only if blood glucose is above 12 mmol/L.'
+        item = {'patient_text': raw, 'fact_ids': []}
+
+        _copy_patient_item(item, {})
+
+        self.assertEqual(item['patient_text'], raw)
+        self.assertTrue(item['language_explanations'])
+        self.assertTrue(any('basal' in row['term'].lower() for row in item['language_explanations']))
+
+    def test_report_linked_message_uses_its_own_fact_identity_and_fresh_wording(self):
+        raw = 'The nurse reviewed the left foot wound.'
+        message_fact = {'fact_id': 'message-fact', 'source_key': 'message-source', 'text': raw,
+                        'patient_text': 'Your nurse checked the wound on your left foot.'}
+        activities = {
+            'report': {'facts': [{'fact_id': 'report-fact', 'source_key': 'report-source', 'text': raw,
+                                  'patient_text': 'This is the report wording, not the message.'}]},
+            'message': {'facts': [message_fact]},
+        }
+        linked = {'activity_id': 'message', 'activity_ids': ['message'], 'fact_ids': ['message-fact'],
+                  'source_keys': ['message-source'], 'text': raw,
+                  'patient_text': 'Earlier wording that should be refreshed.'}
+        item = {'activity_id': 'report', 'fact_ids': ['report-fact'], 'related_messages': [linked],
+                'references': [deepcopy(linked)]}
+        original = deepcopy(linked)
+
+        _copy_patient_item(item, activities)
+
+        self.assertEqual(item['related_messages'][0]['patient_text'], message_fact['patient_text'])
+        self.assertEqual(item['references'][0]['patient_text'], message_fact['patient_text'])
+        self.assertEqual(linked, original)
+        # An identity mismatch cannot borrow another record's checked copy.
+        wrong = {**original, 'source_keys': ['different-revision']}
+        second = {'related_messages': [wrong]}
+        _copy_patient_item(second, activities)
+        self.assertEqual(second['related_messages'][0]['patient_text'], original['patient_text'])
+
+    def test_approved_human_title_and_explanation_are_kept_verbatim(self):
+        title = 'Osteomyelitis check agreed with you'
+        explanation = 'Your team explained this osteomyelitis assessment with you.'
+        source = {'fact_id': 'finding', 'fact_type': 'result', 'status': 'final',
+                  'text': 'Osteomyelitis was not confirmed.'}
+        activity = {'id': 'review', 'track_id': 'foot', 'activity_type': 'test', 'status': 'final',
+                    'title': title, 'text': source['text'], 'facts': [source],
+                    'source_keys': ['review-source'],
+                    'patient_wording_overrides': {'title': title, 'patient_explanation': explanation}}
+
+        display = patient_display(activity)
+        _copy_patient_item(display, {'review': activity})
+
+        self.assertEqual(display['patient_title'], title)
+        self.assertEqual(display['patient_text'], explanation)
+        self.assertEqual(source['text'], 'Osteomyelitis was not confirmed.')
+
+    def test_rebuilt_saved_view_uses_same_language_in_home_history_and_fact_details(self):
+        raw = 'On 14 November, the left plantar wound was fully epithelialized with no drainage.'
+        fact = {'fact_id': 'healing', 'fact_type': 'outcome', 'status': 'completed',
+                'source_key': 'review', 'text': raw, 'patient_text': raw, 'evidence_quotes': [raw]}
+        care = {'id': 'wound-review', 'title': 'Wound review', 'track_id': 'foot',
+                'activity_type': 'care', 'phase': 'recovery', 'status': 'completed',
+                'clinical_time': '2025-11-14T09:00:00+02:00', 'source_keys': ['review'],
+                'text': raw, 'facts': [fact], 'patient_display': {'patient_text': raw}}
+        view = {'patient_id': 'p', 'summary': {'presentation_version': 'old'}, 'next_actions': [],
+                'as_of': '2025-11-14T09:15:00+02:00',
+                'tracks': [{'id': 'foot', 'title': 'Foot care', 'status': 'active',
+                            'current_stage': 'recovery', 'activities': [care]}]}
+        original_fact = deepcopy(fact)
+
+        add_care_steps(view)
+
+        display = care['patient_display']
+        copies = [display['patient_text'], display['fact_copy']['healing'],
+                  view['tracks'][0]['journey'][0]['highlights'][0]['text']]
+        for text in copies:
+            self.assertIn('fully covered with new skin', text)
+            self.assertIn('no drainage', text)
+            self.assertNotIn('epithelialized', text)
+        self.assertIn('healing', display['fact_language'])
+        self.assertIn('language_status', view['patient_summary']['home'])
+        self.assertEqual(fact, original_fact)
+
     def test_preparation_deduplicates_sentence_with_only_trailing_punctuation_difference(self):
         rows = _compact_preparation([
             "Arrive ten minutes before each appointment with identification, the medication list and meter",
@@ -560,6 +830,135 @@ class PresentationTests(unittest.TestCase):
         self.assertNotIn('9 May', card['highlights'][0]['text'])
         self.assertEqual(card['highlights'][0]['source_keys'], ['new-booking'])
 
+    def test_split_rescheduling_fact_gets_patient_safe_copy_for_details(self):
+        timestamp = '2026-02-11T10:00:00+02:00'
+        activity = {
+            'id': 'follow-up', 'title': 'Care follow-up', 'track_id': 'respiratory',
+            'activity_type': 'contact', 'phase': 'recovery', 'status': 'booked',
+            'planned_start': timestamp, 'source_keys': ['reschedule'],
+            'facts': [{
+                'fact_id': 'moved-part', 'fact_type': 'appointment', 'status': 'booked',
+                'source_key': 'reschedule',
+                'text': 'Rescheduling notice: The service and patient agreed to move the appointment to ' + timestamp + '. ',
+                'scheduled_start': timestamp,
+            }, {
+                'fact_id': 'moved-rest', 'fact_type': 'appointment', 'status': 'booked',
+                'source_key': 'reschedule', 'text': 'The old slot is replaced.',
+            }],
+        }
+        view = {'patient_id': 'p', 'summary': {}, 'tracks': [{'id': 'respiratory', 'title': 'Respiratory care', 'status': 'active',
+                            'current_stage': 'recovery', 'activities': [activity]}], 'next_actions': []}
+
+        add_care_steps(view)
+
+        copies = view['tracks'][0]['activities'][0]['patient_display']['fact_copy']
+        self.assertIn('Wednesday 11 February 2026 at 10:00', copies['moved-part'])
+        self.assertNotIn(timestamp, copies['moved-part'])
+        self.assertIn('The old slot is replaced.', copies['moved-rest'])
+        self.assertEqual(activity['facts'][0]['scheduled_start'], timestamp)
+        self.assertIn(timestamp, activity['facts'][0]['text'])
+
+    def test_display_fallbacks_format_times_without_rewriting_underlying_time_fields(self):
+        text = 'Contact the nurse by 2026-02-11T10:00:00Z.'
+        fields = ('patient_text', 'previous_text', 'current_text', 'responsibility_text',
+                  'historical_contact_text', 'patient_missed_call_text', 'review_summary_text')
+        item = {name: text for name in fields}
+        item.update(historical_preparation=[text], care_team_instruction_lines=[text],
+                    contact={'who_contacts_whom': text}, scheduled_start='2026-02-11T10:00:00Z')
+
+        _copy_patient_item(item, {})
+
+        expected = 'Contact the nurse by Wednesday 11 February 2026 at 12:00.'
+        for name in fields:
+            self.assertEqual(item[name], expected)
+        self.assertEqual(item['historical_preparation'], [expected])
+        self.assertEqual(item['care_team_instruction_lines'], [expected])
+        self.assertEqual(item['contact']['who_contacts_whom'], expected)
+        self.assertEqual(item['scheduled_start'], '2026-02-11T10:00:00Z')
+
+    def test_report_display_times_do_not_rewrite_nested_source_or_event_evidence(self):
+        timestamp = '2026-02-11T10:00:00Z'
+        raw = 'The sample was processed at ' + timestamp + '.'
+        expected = 'The sample was processed on Wednesday 11 February 2026 at 12:00.'
+        source_payload = {'content': raw, 'patient_text': raw,
+                          'nested': {'scheduled_start': timestamp}}
+        evidence = {
+            'text': raw, 'evidence_quote': raw, 'evidence_quotes': [raw],
+            'source_payload': source_payload,
+            'source_metadata': {'authored_at': timestamp, 'patient_text': raw},
+            'source_links': [{'relation': 'about-report', 'recordKey': 'report-source'}],
+            'scheduled_start': timestamp, 'scheduled_end': timestamp,
+            'sent_at': timestamp, 'occurred_at': timestamp,
+            'clinical_time': timestamp, 'report_time': timestamp, 'authored_at': timestamp,
+        }
+        message = {**deepcopy(evidence), 'patient_title': 'Message sent at ' + timestamp,
+                   'patient_text': raw}
+        fallback_message = deepcopy(message)
+        fallback_message.pop('patient_text')
+        reference = {**deepcopy(evidence), 'patient_text': raw}
+        item = {
+            'patient_detail_lines': [raw],
+            'related_messages': [message, fallback_message],
+            'references': [reference], 'report_events': [reference],
+            'source_payload': source_payload, 'evidence_quotes': [raw],
+            'scheduled_start': timestamp,
+        }
+        before = deepcopy(item)
+
+        _copy_patient_item(item, {})
+
+        self.assertEqual(item['patient_detail_lines'], [expected])
+        for linked in item['related_messages']:
+            self.assertEqual(linked['patient_text'], expected)
+            self.assertEqual(linked['patient_title'],
+                             'Message sent on Wednesday 11 February 2026 at 12:00')
+            for key in evidence:
+                self.assertEqual(linked[key], evidence[key], key)
+        self.assertEqual(item['references'][0]['patient_text'], expected)
+        for key in evidence:
+            self.assertEqual(item['references'][0][key], evidence[key], key)
+        # 关联说明与事件证据原来共用一个对象时，证据仍保留原文。
+        self.assertEqual(item['report_events'], before['report_events'])
+        self.assertEqual(message, before['related_messages'][0])
+        self.assertEqual(fallback_message, before['related_messages'][1])
+        self.assertEqual(reference, before['references'][0])
+        for key in ('source_payload', 'evidence_quotes', 'scheduled_start'):
+            self.assertEqual(item[key], before[key], key)
+
+    def test_generated_report_details_use_finnish_time_and_keep_original_fact(self):
+        timestamp = '2026-02-11T10:00:00Z'
+        raw = 'The laboratory sample was processed at ' + timestamp + '.'
+        fact = {
+            'fact_id': 'sample-result', 'source_key': 'lab-report',
+            'fact_type': 'result', 'status': 'final',
+            'activity_name': 'Laboratory sample processing',
+            'text': raw, 'evidence_quotes': [raw], 'authored_at': timestamp,
+        }
+        report = {
+            'id': 'sample-report', 'title': 'Final laboratory sample-processing report',
+            'track_id': 'respiratory', 'activity_type': 'test',
+            'phase': 'investigation', 'status': 'final',
+            'clinical_time': timestamp, 'source_keys': ['lab-report'], 'facts': [fact],
+        }
+        view = {
+            'patient_id': 'p', 'summary': {}, 'next_actions': [],
+            'tracks': [{'id': 'respiratory', 'title': 'Respiratory care',
+                        'status': 'active', 'current_stage': 'investigation',
+                        'activities': [report]}],
+        }
+
+        add_care_steps(view)
+
+        card = view['patient_summary']['results'][0]
+        self.assertEqual(card['patient_detail_lines'], [
+            'The laboratory sample was processed on Wednesday 11 February 2026 at 12:00.',
+        ])
+        self.assertEqual(card['clinical_time'], timestamp)
+        self.assertEqual(card['report_time'], timestamp)
+        self.assertEqual(fact['text'], raw)
+        self.assertEqual(fact['evidence_quotes'], [raw])
+        self.assertEqual(fact['authored_at'], timestamp)
+
     def test_corrected_journey_uses_current_booking_instead_of_old_note_time(self):
         appointment = {
             'id': 'follow-up', 'title': 'Care follow-up', 'track_id': 'respiratory',
@@ -834,7 +1233,7 @@ class PresentationTests(unittest.TestCase):
 
     def test_patient_summary_keeps_long_term_and_conditional_items_out_of_now(self):
         ongoing = {'id': 'pump', 'title': 'Pump plan', 'track_id': 'diabetes', 'activity_type': 'medication', 'phase': 'ongoing', 'status': 'active', 'facts': [{'fact_id': 'pump-fact', 'fact_type': 'instruction', 'status': 'active', 'patient_action': True, 'responsible_party': 'patient', 'text': 'Continue existing pump plan.', 'source_key': 'pump-source'}]}
-        conditional = {'id': 'warning', 'title': 'Warning signs', 'track_id': 'diabetes', 'activity_type': 'communication', 'phase': 'recovery', 'status': 'conditional', 'facts': [{'fact_id': 'warning-fact'}]}
+        conditional = {'id': 'warning', 'title': 'Warning signs', 'track_id': 'diabetes', 'activity_type': 'communication', 'phase': 'recovery', 'status': 'conditional', 'facts': [{'fact_id': 'warning-fact', 'fact_type': 'instruction', 'activity_type': 'communication', 'status': 'conditional', 'patient_action': True, 'responsible_party': 'patient', 'text': 'Seek urgent help if the stated warning signs occur.', 'source_key': 'warning-source'}]}
         view = {
             'tracks': [{'id': 'diabetes', 'title': 'Diabetes care', 'status': 'active', 'current_stage': 'ongoing', 'activities': [ongoing, conditional]}],
             'next_actions': [
@@ -896,7 +1295,7 @@ class PresentationTests(unittest.TestCase):
         self.assertIn('sample was collected', waiting['text'].lower())
         self.assertEqual(set(waiting['source_keys']), {'assessment', 'specimen'})
 
-    def test_later_matching_lab_results_clear_old_waiting_orders(self):
+    def test_later_matching_names_without_source_relations_do_not_clear_old_waiting_orders(self):
         order_hba1c = make_test_activity('hba-order', 'HbA1c monitoring', 'ordered', 'order', 'ordered', '2025-03-04T09:00:00+02:00')
         result_hba1c = make_test_activity('hba-result', 'HbA1c', 'final', 'result', 'final', '2025-03-04T09:50:00+02:00')
         order_kidney = make_test_activity('kidney-order', 'Kidney function monitoring', 'ordered', 'order', 'ordered', '2025-03-04T09:00:00+02:00')
@@ -904,7 +1303,9 @@ class PresentationTests(unittest.TestCase):
         view = {'tracks': [{'id': 'diabetes', 'title': 'Diabetes care', 'status': 'active', 'current_stage': 'ongoing',
                 'activities': [order_hba1c, result_hba1c, order_kidney, result_egfr]}], 'next_actions': []}
         summary = build_patient_summary(view)
-        self.assertEqual(summary['sections']['waiting'], [])
+        pending = [*summary['sections']['waiting'], summary.get('primary_next_action') or {}]
+        self.assertEqual({row.get('activity_id') for row in pending if row.get('bucket') == 'waiting'},
+                         {'hba-order', 'kidney-order'})
 
     def test_negative_final_lab_result_clears_old_waiting_order(self):
         order = make_test_activity('pcr-order', 'Respiratory virus PCR', 'ordered', 'order', 'ordered', '2026-05-02T09:00:00+03:00', track='respiratory')
@@ -956,6 +1357,36 @@ class PresentationTests(unittest.TestCase):
         self.assertEqual(alert['source_keys'], ['corrected-report-source'])
         self.assertEqual(alert['fact_ids'], ['corrected-result-fact'])
         self.assertEqual(alert['activity_id'], 'corrected-report')
+
+    def test_amended_followup_repeating_results_does_not_create_report_correction_alert(self):
+        diagnosis = make_test_activity('diagnosis', 'Influenza A assessment', 'confirmed',
+                                       'diagnosis', 'confirmed', '2026-02-04', track='respiratory')
+        diagnosis['activity_type'] = 'diagnosis'
+        diagnosis['facts'][0].update(text='The doctor confirmed influenza A.')
+        recap = make_test_activity('followup', 'Nurse follow-up call', 'completed',
+                                   'result', 'final', '2026-02-10T10:15:00+02:00', track='respiratory')
+        recap.update(source_keys=['followup-amended'], source_operations={'followup-amended': 'amend'})
+        recap['facts'][0].update(
+            activity_name='Influenza B RNA PCR result', text='Influenza B RNA was not detected.',
+            source_key='followup-amended', source_revision='clarification',
+            source_identity=['clinic-system', 'patient', 'followup'],
+            clinical_time='2026-02-10T10:15:00+02:00')
+        view = {
+            'summary': {'current_diagnoses': [
+                {'activity_id': 'diagnosis', 'text': 'Influenza A confirmed.', 'status': 'confirmed'}]},
+            'source_documents': {'followup-amended': {'documentType': 'Nurse follow-up telephone note',
+                'source_revision': 'clarification', 'operation': 'amend'}},
+            'tracks': [{'id': 'respiratory', 'title': 'Respiratory care', 'status': 'completed',
+                        'current_stage': 'recovery', 'activities': [diagnosis, recap]}],
+            'next_actions': [],
+        }
+        before = deepcopy(view)
+        summary = build_patient_summary(view)
+        self.assertEqual(summary['assessment_alerts'], [])
+        self.assertNotEqual(summary['home']['stage_label'], "Waiting for your doctor's review")
+        self.assertEqual(view['tracks'][0]['status'], before['tracks'][0]['status'])
+        self.assertEqual([a['facts'] for a in view['tracks'][0]['activities']],
+                         [a['facts'] for a in before['tracks'][0]['activities']])
 
     def test_later_clinician_assessment_clears_alert_even_if_influenza_remains_suspected(self):
         before = make_test_activity('diagnosis', 'Influenza A assessment', 'suspected', 'diagnosis', 'suspected', '2026-05-02T09:00:00+03:00', track='respiratory')
@@ -1042,7 +1473,8 @@ class PresentationTests(unittest.TestCase):
         # Presentation metadata may be added; the independent clinical cards
         # and their original fields must survive unchanged.
         display_fields = {'patient_display', 'explanation_ids', 'explanation_ids_by_audience', 'instruction_applicability',
-                          'schedule_role', 'schedule_role_basis', 'relative_fact_copy', 'record_roles', 'source_positions'}
+                          'schedule_role', 'schedule_role_basis', 'relative_fact_copy', 'record_roles', 'source_positions',
+                          'episode_care', 'track_id'}
         original_fields = [{key: value for key, value in item.items() if key not in display_fields}
                            for item in view['tracks'][0]['activities']]
         self.assertEqual(original_fields,items)

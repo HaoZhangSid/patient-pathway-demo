@@ -1,17 +1,28 @@
 import asyncio
+from copy import deepcopy
 from pathlib import Path
 import unittest
 from fastapi.testclient import TestClient
 
 from pathway_generator.app import create_app
 from pathway_generator.config import Settings
-from pathway_generator.presentation import PRESENTATION_VERSION
+from pathway_generator.demo_state import new_run
+from pathway_generator.cases import load_cases
+from pathway_generator.extraction import structured_extraction
+from pathway_generator.models import BoundFact, Fact, SourceEnvelope
+from pathway_generator.app import _reproject_published_view
+from pathway_generator.knowledge_publication import load_published_knowledge_snapshot
+from pathway_generator.presentation import PRESENTATION_VERSION, add_care_steps
+from pathway_generator.projection import build_pathway
 from pathway_generator.service import GeneratorService
 from pathway_generator.store import Store
 from test_generator_runtime import FakeExtractor, request, source
 
 
 class ApiTests(unittest.TestCase):
+    def catalog_signature(self):
+        return self.client.get('/api/cases/influenza/demo-state').json()['scenario_catalog']['signature']
+
     def setUp(self):
         self.settings=Settings('https://example.invalid/v1','test-private-key','gpt-6.1-sol',Path(':memory:'))
         self.extractor=FakeExtractor()
@@ -62,6 +73,256 @@ class ApiTests(unittest.TestCase):
             for activity in track['activities']:
                 self.assertEqual(activity['source_operations'],{key:operations[key] for key in activity['source_keys']})
 
+    def test_saved_source_metadata_recovers_reason_from_exact_published_revision_only(self):
+        original = source(content='The nurse discussed the report during the follow-up call.')
+        original.sourcePayload.update(documentType='Nurse telephone note', amendmentReason='Clarify the report discussed.')
+        job = self.client.post('/api/ingest', json=request([original]).model_dump()).json()
+        self.assertEqual(self.wait_job(job['job_id'])['status'], 'completed')
+        self.confirm_pending('p')
+        saved = self.service.store.published_view('p')
+        saved['source_documents']['report'].pop('metadata_version', None)
+        saved['source_documents']['report'].pop('amendmentReason', None)
+        self.assertTrue(self.service.store.save_view('p', self.service.store.revision('p'), saved))
+        future = source(key='pending-note', revision='r2', predecessor='r1', operation='amend',
+                        content='A different discussion was recorded.')
+        future.sourcePayload.update(documentType='Nurse telephone note', amendmentReason='Pending reason must stay private.')
+        job = self.client.post('/api/ingest', json=request([future], delivery='next').model_dump()).json()
+        self.assertEqual(self.wait_job(job['job_id'])['status'], 'completed')
+        before = deepcopy(self.service.store.published_view('p'))
+        calls = len(self.extractor.calls)
+        refreshed = self.client.get('/api/patients/p/pathway').json()
+        self.assertEqual(refreshed['source_documents']['report']['amendmentReason'], 'Clarify the report discussed.')
+        self.assertEqual(refreshed['source_documents']['report']['source_revision'], 'r1')
+        self.assertNotIn('pending-note', refreshed['source_documents'])
+        self.assertEqual(len(self.extractor.calls), calls)
+        self.assertEqual(self.service.store.published_view('p'), before)
+
+    def test_saved_machine_time_copy_refreshes_without_ai_or_republishing(self):
+        timestamp = '2026-02-11T10:00:00Z'
+        original = 'A result was recorded at ' + timestamp + '.'
+        response = self.client.post('/api/ingest', json=request([source(content=original)]).model_dump())
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
+        self.confirm_pending('p')
+        view = self.service.store.published_view('p')
+        view['summary']['presentation_version'] = 'generic-patient-overview-2.9.0'
+        for track in view['tracks']:
+            for activity in track['activities']:
+                activity['patient_display']['facts_text'] = [original]
+                activity['patient_display']['fact_copy'] = {f['fact_id']: original for f in activity['facts']}
+        self.assertTrue(self.service.store.save_view('p', self.service.store.revision('p'), view))
+        stored = deepcopy(self.service.store.published_view('p'))
+        history = deepcopy(self.service.store.published_history('p'))
+        sources = deepcopy(self.service.store.source_history('p'))
+        calls = len(self.extractor.calls)
+
+        refreshed = self.client.get('/api/patients/p/pathway?audience=patient').json()
+
+        copies = [copy for track in refreshed['tracks'] for activity in track['activities']
+                  for copy in activity['patient_display']['fact_copy'].values()]
+        self.assertTrue(copies)
+        self.assertTrue(all('Wednesday 11 February 2026 at 12:00' in copy for copy in copies))
+        self.assertEqual(refreshed['version'], stored['version'])
+        self.assertEqual(refreshed['summary']['presentation_version'], PRESENTATION_VERSION)
+        self.assertEqual(len(self.extractor.calls), calls)
+        self.assertEqual(self.service.store.published_view('p'), stored)
+        self.assertEqual(self.service.store.published_history('p'), history)
+        self.assertEqual(self.service.store.source_history('p'), sources)
+
+    def test_published_reprojection_splits_only_confirmed_distinct_bookings(self):
+        case = load_cases()["type1-diabetes"]
+        source_records = [case.records[key] for key in (
+            "arr-t1d-annual-labs-original", "arr-t1d-annual-review-original")]
+        records = [record.model_copy(deep=True) for record in source_records]
+        for record in records:
+            record.identity.systemId = "synthetic"
+            record.identity.sourcePatientId = "t1d"
+        facts = []
+        for source_record in records:
+            extracted = structured_extraction(source_record)
+            for index, fact in enumerate(extracted.facts, 1):
+                facts.append(BoundFact(
+                    **fact.model_dump(), fact_id=f"{source_record.key}-{index}",
+                    source_key=source_record.key, source_revision=source_record.revisionId,
+                    source_identity=source_record.identity.token(), organization_id=source_record.organizationId,
+                    author_role=source_record.authorRole, authored_at=source_record.authoredAt,
+                    clinical_time=source_record.clinicalTime, received_at="2026-03-06T12:00:00+02:00",
+                    source_links=source_record.links))
+        patient = "published-reprojection-patient"
+        self.service.store.bind_patients(patient, [{"systemId": "synthetic", "sourcePatientId": "t1d", "patientId": patient}])
+        self.service.store.ingest(patient, "published", "2026-03-06T12:00:00+02:00", records)
+        published = add_care_steps(build_pathway(
+            patient, facts, records, as_of="2026-03-06T12:00:00+02:00", version=1,
+            knowledge_snapshot=load_published_knowledge_snapshot()))
+        lab = next(activity for track in published["tracks"] for activity in track["activities"]
+                   if any(f.get("scheduled_start") == "2026-03-05T07:30:00+02:00" for f in activity["facts"]))
+        review = next(activity for track in published["tracks"] for activity in track["activities"]
+                      if any(f.get("scheduled_start") == "2026-03-05T09:00:00+02:00" for f in activity["facts"]))
+        merged = deepcopy(review)
+        merged["facts"] = [*lab["facts"], *review["facts"]]
+        merged["source_keys"] = sorted(set(lab["source_keys"] + review["source_keys"]))
+        for track in published["tracks"]:
+            if lab in track["activities"]:
+                track["activities"].remove(lab)
+            if review in track["activities"]:
+                track["activities"].remove(review)
+            if merged["track_id"] == track["id"]:
+                track["activities"].append(merged)
+        published["summary"]["projection_version"] = "2.1.5"
+        published["source_state"] = {"current_keys": [record.key for record in records],
+                                      "received_keys": [record.key for record in records],
+                                      "received_count": len(records), "history_completeness": "full"}
+        self.assertTrue(self.service.store.save_view(patient, self.service.store.revision(patient), published))
+        before = deepcopy(self.service.store.published_view(patient))
+
+        pending = records[1].model_copy(deep=True)
+        pending.key = "pending-annual-labs-correction"
+        pending.revisionId = "pending-r2"
+        pending.operation = "correct"
+        pending.predecessorRevisionId = records[1].revisionId
+        self.service.store.ingest(patient, "pending", "2026-03-06T12:05:00+02:00", [pending], preserve_view=True)
+        self.service.store.save_proposal(patient, self.service.store.revision(patient), deepcopy(before))
+        response = self.client.get(f"/api/patients/{patient}/pathway?audience=patient")
+        self.assertEqual(response.status_code, 200, response.text)
+        rebuilt = response.json()
+        self.assertIsNotNone(rebuilt)
+        appointment_starts = sorted(
+            activity.get("planned_start") for track in rebuilt["tracks"]
+            for activity in track["activities"]
+            if any(f.get("fact_type") == "appointment" for f in activity.get("facts", [])))
+        self.assertIn("2026-03-05T07:30:00+02:00", appointment_starts)
+        self.assertIn("2026-03-05T09:00:00+02:00", appointment_starts)
+        self.assertNotIn("pending-annual-labs-correction", {
+            fact.get("source_key") for track in rebuilt["tracks"]
+            for activity in track["activities"] for fact in activity.get("facts", [])})
+        self.assertTrue(rebuilt["review_pending"])
+        self.assertEqual(self.service.store.published_view(patient), before)
+
+    def test_saved_result_wait_refreshes_without_borrowing_transfer_or_pending_contact(self):
+        transfer = "Ward staff will transfer you to the left-foot MRI at 10:40."
+        done = "The left-foot MRI was performed from 11:05 to 11:35."
+        record = source(content=transfer + " " + done)
+        self.service.store.bind_patients('p', request([record]).patient_bindings)
+        self.service.store.ingest('p', 'recorded-scan', '2026-05-01T11:40:00+03:00', [record])
+        rows = [Fact(fact_type="work_plan", activity_type="care", activity_name="Left-foot MRI transfer",
+                     care_track="foot", episode_id="foot-episode", phase="investigation", status="planned",
+                     text=transfer, responsible_party="care_team", responsibility_text=transfer,
+                     evidence_quotes=[transfer]),
+                Fact(fact_type="procedure", activity_type="test", activity_name="Left-foot MRI",
+                     care_track="foot", episode_id="foot-episode", phase="investigation", status="performed",
+                     text=done, performed_start="2026-05-01T11:05:00+03:00",
+                     performed_end="2026-05-01T11:35:00+03:00", evidence_quotes=[done])]
+        facts = [BoundFact(**row.model_dump(), fact_id=f"scan-fact-{index}", source_key=record.key,
+                           source_revision=record.revisionId, source_identity=record.identity.token(),
+                           organization_id=record.organizationId, author_role=record.authorRole,
+                           authored_at=record.authoredAt, clinical_time=record.clinicalTime,
+                           received_at='2026-05-01T11:40:00+03:00', source_links=[])
+                 for index, row in enumerate(rows)]
+        view = add_care_steps(build_pathway('p', facts, [record],
+            as_of='2026-05-01T11:40:00+03:00', version=1,
+            knowledge_snapshot=load_published_knowledge_snapshot()))
+        scan = next(a for t in view['tracks'] for a in t['activities'] if a['activity_type'] == 'test')
+        scan['title'] = 'My recorded MRI'
+        scan['patient_wording_overrides'] = {'title': scan['title']}
+        view['summary']['presentation_version'] = 'generic-patient-overview-2.13.0'
+        view['source_state'] = {'current_keys': [record.key], 'received_keys': [record.key],
+                                'received_count': 1, 'history_completeness': 'full'}
+        view['patient_summary']['home']['waiting'].update(
+            responsibility_text=transfer, responsible_party='care_team')
+        self.assertTrue(self.service.store.save_view('p', 1, view))
+        before = deepcopy(self.service.store.published_view('p'))
+
+        pending = record.model_copy(deep=True)
+        pending.key, pending.revisionId = 'pending-result-contact', 'r2'
+        pending.predecessorRevisionId, pending.operation = record.revisionId, 'correct'
+        pending.sourcePayload['content'] = 'The doctor will call you about the MRI result at 15:00.'
+        self.service.store.ingest('p', 'pending-result-contact', '2026-05-01T12:00:00+03:00',
+                                  [pending], preserve_view=True)
+        self.service.store.save_proposal('p', 2, deepcopy(view))
+        history = deepcopy(self.service.store.published_history('p'))
+
+        status = self.client.get('/api/patients/p/pathway-status').json()
+        refreshed = self.client.get('/api/patients/p/pathway?audience=patient').json()
+
+        self.assertEqual(status['presentation_version'], PRESENTATION_VERSION)
+        waiting = refreshed['patient_summary']['home']['waiting']
+        self.assertEqual(waiting['kind'], 'result')
+        self.assertEqual(waiting['responsible_party'], 'unknown')
+        self.assertNotIn(transfer, waiting['responsibility_text'])
+        self.assertNotIn('15:00', waiting['responsibility_text'])
+        self.assertTrue(refreshed['review_pending'])
+        self.assertEqual(refreshed['version'], before['version'])
+        self.assertEqual(refreshed['as_of'], before['as_of'])
+        refreshed_scan = next(a for t in refreshed['tracks'] for a in t['activities'] if a['id'] == scan['id'])
+        self.assertEqual(refreshed_scan['title'], 'My recorded MRI')
+        self.assertEqual(self.service.store.published_view('p'), before)
+        self.assertEqual(self.service.store.published_history('p'), history)
+        self.assertFalse(self.extractor.calls)
+
+    def test_published_reprojection_does_not_split_planned_and_completed_phone_facts(self):
+        """A planned call and its completed record remain one phone story."""
+        case = load_cases()["influenza"]
+        patient = "published-phone-reprojection-patient"
+        planned_source = case.records["arr-flu-follow-up-original"].model_copy(deep=True)
+        completed_source = case.records["arr-flu-follow-up-fulfilled"].model_copy(deep=True)
+        records = [planned_source, completed_source]
+        self.service.store.bind_patients(patient, [{
+            "systemId": planned_source.identity.systemId,
+            "sourcePatientId": planned_source.identity.sourcePatientId,
+            "patientId": patient,
+        }])
+        self.service.store.ingest(patient, "phone-reprojection", "2026-05-01T10:30:00+03:00", records)
+
+        def bound(record, fact):
+            return BoundFact(
+                **fact.model_dump(), fact_id=record.key, source_key=record.key,
+                source_revision=record.revisionId, source_identity=record.identity.token(),
+                organization_id=record.organizationId, author_role=record.authorRole,
+                authored_at=record.authoredAt, clinical_time=record.clinicalTime,
+                received_at=record.authoredAt, source_links=record.links,
+            )
+
+        planned = Fact(
+            fact_type="appointment", activity_type="contact", activity_name="Nurse follow-up call",
+            care_track="influenza", phase="recovery", status="booked",
+            text="A nurse follow-up call is booked.", evidence_quotes=[planned_source.sourcePayload["content"]],
+            scheduled_start="2026-02-10T10:00:00+02:00", scheduled_end="2026-02-10T11:00:00+02:00",
+            explicit_id="flu-follow-up",
+            patient_action=True,
+        )
+        completed = Fact(
+            fact_type="appointment", activity_type="contact", activity_name="Nurse follow-up call",
+            care_track="influenza", phase="recovery", status="completed",
+            text="The planned nurse follow-up call was completed.",
+            evidence_quotes=[completed_source.sourcePayload["content"]],
+            scheduled_start="2026-02-10T10:00:00+02:00", scheduled_end="2026-02-10T11:00:00+02:00",
+            explicit_id="flu-follow-up",
+        )
+        facts = [bound(planned_source, planned), bound(completed_source, completed)]
+        source_keys = [record.key for record in records]
+        old_view = {
+            "as_of": "2026-05-03T12:00:00+03:00",
+            "version": 1,
+            "issues": [],
+            "summary": {"projection_version": "2.1.5"},
+            "source_state": {
+            "current_keys": [record.key for record in records],
+            "received_keys": source_keys,
+            "received_count": len(records), "history_completeness": "full",
+            },
+            "next_actions": [],
+            "tracks": [{"id": "track", "activities": [{
+                "id": "old-phone-card", "track_id": "track", "title": "Nurse follow-up call",
+                "patient_explanation": "A nurse follow-up call is part of your care.",
+                "source_keys": source_keys,
+                "facts": [fact.model_dump(mode="json") for fact in facts],
+            }]}],
+        }
+        before = deepcopy(old_view)
+        self.assertIsNone(_reproject_published_view(
+            patient, old_view, self.service.store, load_published_knowledge_snapshot(),
+        ))
+        self.assertEqual(old_view, before)
+
     def test_key_absent_from_health_static_and_openapi(self):
         for endpoint in ['/api/health','/','/app.js','/styles.css','/openapi.json']:
             result=self.client.get(endpoint);self.assertEqual(result.status_code,200)
@@ -76,10 +337,10 @@ class ApiTests(unittest.TestCase):
     def test_explicit_reset_and_unknown_scenario(self):
         self.assertEqual(self.client.post('/api/patients/p/reset').status_code,200)
         self.assertEqual(self.client.get('/api/patients/p/pathway').json()['status'],'empty')
-        self.assertEqual(self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'missing'}).status_code,404)
+        self.assertEqual(self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'missing'}).status_code,404)
 
     def test_scenario_continues_one_delivery_at_a_time_and_rejects_external_ingest(self):
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-booking-cancel'})
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-booking-cancel'})
         job=self.wait_job(response.json()['job_id']);self.assertEqual(job['status'],'completed',job)
         review=self.client.get('/api/patients/syn-patient-flu-001/review').json()
         self.assertEqual(review['status'],'pending')
@@ -87,7 +348,7 @@ class ApiTests(unittest.TestCase):
         self.confirm_pending('syn-patient-flu-001')
         first=self.client.get('/api/patients/syn-patient-flu-001/pathway').json()
         self.assertEqual(first['scenario_progress']['completed'],1)
-        self.assertEqual(first['scenario_progress']['total'],7)
+        self.assertEqual(first['scenario_progress']['total'],14)
         # A generic delivery cannot be mixed into an active scenario branch.
         extra=request([source()]).model_dump();extra['patient_id']='syn-patient-flu-001'
         extra['patient_bindings'][0]['patientId']='syn-patient-flu-001'
@@ -111,8 +372,11 @@ class ApiTests(unittest.TestCase):
         before=self.client.get(f'/api/patients/{patient}/pathway').json()
         old_keys={source['key'] for source in self.service.store.source_history(patient)}
         self.assertEqual(len(old_keys),sum(len(item['recordKeys']) for item in case.baseline[:6]))
+        # 此测试明确建立新版运行检查点；旧数据本身不能自动冒充新版游标。
+        run = new_run(case, patient, 'baseline', index=case.source_baseline_prefix('influenza-booking-reschedule'))
+        self.assertTrue(self.service.store.save_demo_run(run))
 
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-booking-reschedule'})
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-booking-reschedule'})
         self.assertEqual(response.status_code,202,response.text)
         job=self.wait_job(response.json()['job_id'])
         self.assertEqual(job['status'],'completed',job)
@@ -120,10 +384,10 @@ class ApiTests(unittest.TestCase):
         still_published=self.client.get(f'/api/patients/{patient}/pathway').json()
         self.assertEqual(still_published['version'],before['version'])
         proposal=self.client.get(f'/api/patients/{patient}/review').json()['proposed']
-        self.assertEqual(proposal['scenario_progress']['completed'],7)
+        self.assertEqual(proposal['scenario_progress']['completed'],14)
         self.confirm_pending(patient)
         updated=self.client.get(f'/api/patients/{patient}/pathway').json()
-        self.assertEqual(updated['scenario_progress']['completed'],7)
+        self.assertEqual(updated['scenario_progress']['completed'],14)
         self.assertTrue(old_keys.issubset({source['key'] for source in self.service.store.source_history(patient)}))
 
     def test_scenario_cannot_start_while_an_update_is_awaiting_review(self):
@@ -135,6 +399,7 @@ class ApiTests(unittest.TestCase):
 
         # Starting a separate demo branch must not replace that proposal.
         response = self.client.post('/api/cases/influenza/scenario', json={
+            'catalog_signature': self.catalog_signature(),
             'patient_id': patient,
             'scenario_id': 'influenza-booking-reschedule',
         })
@@ -158,18 +423,18 @@ class ApiTests(unittest.TestCase):
         asyncio.run(self.service.ingest(case.request(case.baseline[0],patient)))
         before=self.client.get(f'/api/patients/{patient}/pathway').json()
         old_keys={source['key'] for source in self.service.store.source_history(patient)}
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-booking-reschedule'})
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-booking-reschedule'})
         self.assertEqual(response.status_code,409)
         after=self.client.get(f'/api/patients/{patient}/pathway').json()
         self.assertEqual(after['version'],before['version'])
         self.assertEqual({source['key'] for source in self.service.store.source_history(patient)},old_keys)
 
     def test_scenario_reaches_terminal_state_without_replaying_last_delivery(self):
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-booking-cancel'})
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-booking-cancel'})
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
         self.confirm_pending('syn-patient-flu-001')
         patient='/api/patients/syn-patient-flu-001/pathway'
-        for expected in range(2,8):
+        for expected in range(2,15):
             response=self.client.post('/api/cases/influenza/advance',json={})
             self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
             self.confirm_pending('syn-patient-flu-001')
@@ -177,29 +442,28 @@ class ApiTests(unittest.TestCase):
             self.assertEqual(view['scenario_progress']['completed'],expected)
         final=self.client.get(patient).json()
         response=self.client.post('/api/cases/influenza/advance',json={})
-        job=self.wait_job(response.json()['job_id'])
-        self.assertEqual(job['status'],'completed',job)
+        self.assertEqual(response.status_code,409,response.text)
         after=self.client.get(patient).json()
         self.assertEqual(after['version'],final['version'])
         self.assertEqual(after['source_state']['received_count'],final['source_state']['received_count'])
-        # Starting the same sequence is an explicit replay from its first step.
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-booking-cancel'})
+        # Replaying must be explicit; merely selecting the running option cannot reset it.
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-booking-cancel','reset':True})
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
         self.confirm_pending('syn-patient-flu-001')
         restarted=self.client.get(patient).json()
         self.assertEqual(restarted['scenario_progress']['completed'],1)
-        self.assertEqual(restarted['source_state']['received_count'],2)
+        self.assertEqual(restarted['source_state']['received_count'],1)
 
     def test_scenario_retries_a_failed_step_without_advancing_the_cursor(self):
         self.extractor.fail.add('doc-flu-001-triage')
-        response=self.client.post('/api/cases/influenza/scenario',json={'scenario_id':'influenza-sequential'})
-        self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
+        response=self.client.post('/api/cases/influenza/scenario',json={'catalog_signature':self.catalog_signature(),'scenario_id':'influenza-sequential'})
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'failed')
         proposed=self.client.get('/api/patients/syn-patient-flu-001/review').json()
-        self.assertEqual(proposed['status'],'pending')
-        self.assertTrue(any(i['code']=='extraction_failed' for i in proposed['proposed']['issues']))
-        self.confirm_pending('syn-patient-flu-001')
-        partial=self.client.get('/api/patients/syn-patient-flu-001/pathway').json()
-        self.assertEqual(partial['scenario_progress']['completed'],1)
+        self.assertEqual(proposed['status'],'none')
+        failed=self.client.get('/api/cases/influenza/demo-state').json()
+        self.assertEqual(failed['progress']['received'],0)
+        self.assertEqual(failed['progress']['inflight_step'],1)
+        self.assertIsNone(self.service.store.published_view('syn-patient-flu-001'))
         self.extractor.fail.clear()
         response=self.client.post('/api/cases/influenza/advance',json={})
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
@@ -209,8 +473,11 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(ready['scenario_progress']['completed'],1)
 
     def test_advance_retries_failed_final_extraction_after_full_import(self):
-        patient='syn-patient-flu-001';self.extractor.fail.add('doc-flu-007-follow-up')
-        response=self.client.post('/api/cases/influenza/import',json={})
+        case=__import__('pathway_generator.cases',fromlist=['load_cases']).load_cases()['influenza']
+        patient=case.patient_id
+        final_source=case.source_deliveries(case.baseline)[-1]['recordKeys'][-1]
+        self.extractor.fail.add(final_source)
+        response=self.client.post('/api/cases/influenza/import',json={'catalog_signature':self.catalog_signature()})
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
         proposed=self.client.get('/api/patients/'+patient+'/review').json()
         self.assertTrue(any(i['code']=='extraction_failed' for i in proposed['proposed']['issues']))
@@ -225,18 +492,19 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(second['status'],'ready')
         self.assertGreaterEqual(second['as_of'],first['as_of'])
         keys={f['source_key'] for t in second['tracks'] for a in t['activities'] for f in a['facts']}
-        self.assertIn('doc-flu-007-follow-up',keys)
+        self.assertIn(final_source,keys)
 
     def test_advance_retries_the_failed_baseline_update_before_moving_on(self):
         self.extractor.fail.add('doc-flu-001-triage')
         response=self.client.post('/api/cases/influenza/advance',json={})
-        self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'failed')
         proposed=self.client.get('/api/patients/syn-patient-flu-001/review').json()
-        self.assertEqual(proposed['status'],'pending')
-        self.assertTrue(any(i['code']=='extraction_failed' for i in proposed['proposed']['issues']))
-        self.confirm_pending('syn-patient-flu-001')
-        partial=self.client.get('/api/patients/syn-patient-flu-001/pathway').json()
-        self.assertEqual(partial['delivery_progress']['completed'],1)
+        self.assertEqual(proposed['status'],'none')
+        failed=self.client.get('/api/cases/influenza/demo-state').json()
+        self.assertEqual(failed['progress']['received'],0)
+        self.assertEqual(failed['progress']['inflight_step'],1)
+        self.assertIsNone(self.service.store.published_view('syn-patient-flu-001'))
+        received={s['key'] for s in self.service.store.source_history('syn-patient-flu-001')}
         self.extractor.fail.clear()
         response=self.client.post('/api/cases/influenza/advance',json={})
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
@@ -244,6 +512,7 @@ class ApiTests(unittest.TestCase):
         ready=self.client.get('/api/patients/syn-patient-flu-001/pathway').json()
         self.assertEqual(ready['status'],'ready')
         self.assertEqual(ready['delivery_progress']['completed'],1)
-        self.assertEqual(ready['source_state']['received_count'],partial['source_state']['received_count'])
+        self.assertEqual(ready['source_state']['received_count'],len(received))
+        self.assertEqual({s['key'] for s in self.service.store.source_history('syn-patient-flu-001')},received)
 
 if __name__=='__main__':unittest.main()

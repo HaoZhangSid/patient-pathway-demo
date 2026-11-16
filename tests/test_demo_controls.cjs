@@ -1,0 +1,546 @@
+/* 医护演示控制的实际 DOM 行为检查。只模拟接口，不启动第二个服务、浏览器或模型。
+ * 运行前通过 NODE_PATH 提供 jsdom；检查不替代独立患者网页体验验收。
+ */
+"use strict";
+
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const vm = require("node:vm");
+const { test } = require("node:test");
+const { JSDOM } = require("jsdom");
+
+const web = path.join(__dirname, "..", "pathway_generator", "web");
+const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
+const originalApp = fs.readFileSync(path.join(web, "app.js"), "utf8");
+assert.match(originalApp, /\binitialize\(\);\s*$/);
+const app = originalApp.replace(/\binitialize\(\);\s*$/, "");
+const clone = (value) => JSON.parse(JSON.stringify(value));
+
+function demo(overrides = {}) {
+  const value = {
+    patient_id: "demo-patient", case_id: "demo-case", run_id: "run-1",
+    mode: "baseline", scenario_id: "demo-sequential", status: "ready",
+    queue_unit: "source_record", requires_restart: false,
+    progress: { received: 5, total: 28, change_step: null, change_steps: [], source_count: 28 },
+    review: { status: "approved", step: 5, proposal_id: "proposal-5" },
+    last_receipt: { step: 5, outcome: "review_required", published: true },
+    actions: { advance: true, start: true, reset: true, import: true },
+    switch_options: [
+      { scenario_id: "demo-sequential", requires_reset: true, can_continue: false },
+      { scenario_id: "demo-correction", requires_reset: true, can_continue: false },
+    ],
+  };
+  const merged = { ...value, ...overrides };
+  const descriptions = [
+    { id: "demo-sequential", title: "Full care journey", kind: "first_contact_and_incremental", baseline_prefix: 28, change_step: null, total: 28 },
+    { id: "demo-correction", title: "Prescription correction", kind: "prescription_record_correction", baseline_prefix: 17, change_step: 18, total: 19 },
+  ];
+  if (!Object.prototype.hasOwnProperty.call(overrides, "scenario_catalog")) {
+    merged.scenario_catalog = { version: "demo-scenario-catalog-1", case_id: "demo-case", signature: "catalog-1",
+      queue_version: "source-records-v1", queue_unit: "source_record", baseline_source_count: 28,
+      options: descriptions.map((item) => ({ ...item, queue_version: "source-records-v1", queue_unit: "source_record",
+        ...merged.switch_options.find((option) => option.scenario_id === item.id) })) };
+  }
+  return merged;
+}
+
+function view(activities = []) {
+  return { patient_id: "demo-patient", version: 1, status: "ready", review_pending: false,
+    as_of: "2026-02-04T12:04:00+02:00", tracks: [{ id: "general", title: "Current care", activities }] };
+}
+
+function source(key, title) {
+  return { key, revisionId: `revision-${key}`, clinicalTime: "2026-02-04T12:00:00+02:00",
+    sourcePayload: { title, documentType: "Care note", content: title } };
+}
+
+function activity(id, title, sourceKey, text = title) {
+  return { id, title, status: "completed", activity_type: "contact", source_keys: [sourceKey],
+    facts: [{ fact_id: `fact-${id}`, source_key: sourceKey, text, details: [] }],
+    patient_explanation: text };
+}
+
+function runtime({ currentDemo = demo(), currentView = view(), review = null, sources = [], onPost = null } = {}) {
+  const dom = new JSDOM(html, { url: "http://localhost/clinician", runScripts: "outside-only", pretendToBeVisual: true });
+  const { window } = dom;
+  const context = dom.getInternalVMContext();
+  const requests = [];
+  const errors = [];
+  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources) };
+  const originalTimeout = window.setTimeout.bind(window);
+  window.setTimeout = (callback, milliseconds, ...args) => originalTimeout(callback, milliseconds === 850 ? 0 : milliseconds, ...args);
+  window.scrollTo = () => {};
+  window.HTMLDialogElement.prototype.showModal = function () { this.open = true; this.setAttribute("open", ""); };
+  window.HTMLDialogElement.prototype.close = function (returnValue = "") {
+    this.returnValue = returnValue; this.open = false; this.removeAttribute("open");
+    this.dispatchEvent(new window.Event("close"));
+  };
+  window.addEventListener("error", (event) => errors.push(event.error || event.message));
+  window.fetch = async (url, options = {}) => {
+    const endpoint = String(url);
+    const request = { endpoint, method: options.method || "GET", body: options.body ? JSON.parse(options.body) : null };
+    requests.push(request);
+    let payload;
+    if (request.method === "POST") {
+      if (!onPost) throw new Error(`Unexpected write: ${endpoint}`);
+      payload = await onPost(request, server);
+    } else if (endpoint.includes("/demo-state?")) payload = server.demo;
+    else if (endpoint.endsWith("/pathway")) payload = server.view;
+    else if (endpoint.endsWith("/sources")) payload = { sources: server.sources };
+    else if (endpoint.endsWith("/review")) payload = server.review;
+    else if (endpoint === "/api/record-trials") payload = { trials: [] };
+    else if (endpoint === "/api/record-imports") payload = { imports: [] };
+    else if (endpoint === "/api/patients") payload = { patients: [] };
+    else if (endpoint === "/api/jobs/job-1") payload = { job_id: "job-1", status: "completed", result: { patient_id: "demo-patient" } };
+    else throw new Error(`Unexpected mocked request: ${endpoint}`);
+    return { ok: true, status: 200, json: async () => clone(payload) };
+  };
+  vm.runInContext(app, context, { filename: "app.js" });
+  window.__initial = clone({
+    cases: [{ id: "demo-case", patient_id: "demo-patient", name: "Demo patient", delivery_count: 28,
+      scenarios: [{ id: "demo-sequential", title: "Full care journey" },
+        { id: "demo-correction", title: "Prescription correction", baseline_prefix: 17 }] }],
+    patientId: "demo-patient", demoReady: true, demo: currentDemo, view: currentView, review, sources,
+  });
+  vm.runInContext("Object.assign(state, __initial); state.selectedCase=state.cases[0]; renderStoryOptions(); renderCaseControls(); renderPathway(); updateControls();", context);
+  const $ = (id) => window.document.getElementById(id);
+  const render = () => vm.runInContext("renderCaseControls(); renderPathway(); updateControls();", context);
+  const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
+  return {
+    $, window, context, server, requests,
+    writes: () => requests.filter((request) => request.method === "POST"),
+    content: () => $("pathway-content").textContent,
+    patch: (patch) => { window.__patch = clone(patch); vm.runInContext("Object.assign(state,__patch)", context); render(); },
+    choose: (id) => { $("scenario-select").value = id; $("scenario-select").dispatchEvent(new window.Event("change")); },
+    run: (code) => vm.runInContext(code, context),
+    tick,
+    idle: async () => {
+      for (let attempt = 0; attempt < 100; attempt++) {
+        await tick();
+        if (!vm.runInContext("state.busy", context)) { assert.deepEqual(errors, []); return; }
+      }
+      assert.fail("The mocked operation did not finish");
+    },
+    close: () => window.close(),
+  };
+}
+
+test("source-record progress and the receive action use the saved run without silently resetting", async (t) => {
+  const r = runtime({ onPost: async (request, server) => {
+    assert.equal(request.endpoint, "/api/cases/demo-case/advance");
+    server.demo = demo({ status: "awaiting_review", progress: { received: 6, total: 28 },
+      review: { status: "pending", step: 6 }, actions: { advance: false, start: false, reset: true, import: false } });
+    return { job_id: "job-1", patient_id: "demo-patient" };
+  } }); t.after(r.close);
+  assert.equal(r.$("delivery-label").textContent, "Source records received");
+  assert.equal(r.$("delivery-count").textContent, "5 / 28");
+  assert.match(r.$("advance-button").textContent, /Receive next record/);
+  r.$("advance-button").click(); await r.idle();
+  assert.deepEqual(r.writes()[0].body, { patient_id: "demo-patient", run_id: "run-1", catalog_signature: "catalog-1", reset: false });
+  assert.equal(r.writes().length, 1);
+  assert.match(r.$("demo-run-status").textContent, /Record 6 of 28 is ready for review/);
+  assert.match(r.content(), /review is being retrieved/i);
+});
+
+test("an old batch queue is kept until the same demo is explicitly restarted and confirmed", async (t) => {
+  const r = runtime({ currentDemo: demo({ queue_unit: "delivery_batch", requires_restart: true,
+    progress: { received: 3, total: 7 }, actions: { advance: false, start: true, reset: true, import: true } }),
+  onPost: async (request, server) => {
+    server.demo = demo({ status: "awaiting_review", progress: { received: 1, total: 28 },
+      review: { status: "pending", step: 1 }, actions: { advance: false, start: false, reset: true, import: false } });
+    return { job_id: "job-1", patient_id: "demo-patient" };
+  } }); t.after(r.close);
+  assert.equal(r.$("delivery-label").textContent, "Earlier update batches received");
+  assert.equal(r.$("delivery-count").textContent, "3 / 7");
+  assert.equal(r.$("advance-button").disabled, true);
+  r.$("advance-button").click(); assert.equal(r.writes().length, 0);
+  assert.equal(r.$("scenario-button").disabled, false);
+  r.$("scenario-button").click(); await r.tick();
+  assert.equal(r.$("confirmation-dialog").open, true);
+  assert.match(r.$("confirmation-title").textContent, /Restart with individual records/);
+  assert.match(r.$("confirmation-message").textContent, /clears.*published pathway and saved versions/);
+  assert.equal(r.writes().length, 0);
+  r.$("confirmation-cancel").click(); await r.tick();
+  assert.equal(r.writes().length, 0);
+  assert.equal(r.$("delivery-count").textContent, "3 / 7");
+  r.$("scenario-button").click(); await r.tick();
+  r.$("confirmation-confirm").click(); await r.idle();
+  assert.deepEqual(r.writes().map((request) => request.body), [{ patient_id: "demo-patient", run_id: "run-1", catalog_signature: "catalog-1", reset: true, scenario_id: "demo-sequential" }]);
+  assert.equal(r.$("delivery-label").textContent, "Source records received");
+  assert.equal(r.$("delivery-count").textContent, "1 / 28");
+});
+
+test("failed legacy queues offer explicit restart and do not instruct an unavailable retry", (t) => {
+  for (const status of ["failed", "interrupted"]) {
+    const r = runtime({ currentDemo: demo({ status, queue_unit: "delivery_batch", requires_restart: true,
+      progress: { received: 3, total: 7, inflight_step: 4 }, actions: { advance: false, start: true, reset: true, import: true } }) });
+    t.after(r.close);
+    assert.match(r.content(), /earlier demo is kept/i);
+    assert.doesNotMatch(r.content(), /retry/i);
+    assert.doesNotMatch(r.$("demo-run-status").textContent, /retry/i);
+    assert.equal(r.$("advance-button").disabled, true);
+    assert.equal(r.$("scenario-button").disabled, false);
+    assert.match(r.$("scenario-button").textContent, /Restart with one record at a time/);
+  }
+});
+
+test("pending review and a resumed generation prevent receiving or switching demo scenarios", async (t) => {
+  for (const status of ["awaiting_review", "generating"]) {
+    const r = runtime({ currentDemo: demo({ status,
+      active_job: status === "generating" ? { job_id: "job-running", status: "running", progress: { message: "Reading one record" } } : null,
+      actions: { advance: false, start: false, reset: status !== "generating", import: false } }) }); t.after(r.close);
+    r.choose("demo-correction");
+    for (const id of ["advance-button", "scenario-select", "scenario-button", "import-button"]) assert.equal(r.$(id).disabled, true, `${status}: ${id}`);
+    r.$("scenario-button").click();
+    await r.run('startJob("scenario")');
+    assert.equal(r.writes().length, 0);
+    assert.equal(r.$("confirmation-dialog").open, false);
+    if (status === "generating") assert.match(r.content(), /being prepared/);
+    else assert.match(r.content(), /pending proposal/);
+  }
+});
+
+test("a duplicate without a proposal is never presented as a newly published record", (t) => {
+  for (const status of ["ready", "complete"]) {
+    const received = status === "complete" ? 28 : 5;
+    const r = runtime({ currentDemo: demo({ status, progress: { received, total: 28 }, review: { status: "none" },
+      last_receipt: { step: received, outcome: "duplicate", published: false },
+      actions: { advance: status !== "complete", start: true, reset: true, import: true } }) }); t.after(r.close);
+    assert.match(r.$("demo-run-status").textContent, /already received/);
+    assert.match(r.content(), /No new review or publication is needed/);
+    assert.doesNotMatch(r.$("demo-run-status").textContent, /has been published/);
+    assert.doesNotMatch(r.content(), /All records in this story are published/);
+  }
+});
+
+test("historical import counts baseline sources instead of pretending one batch is one source", (t) => {
+  const r = runtime({ currentDemo: demo({ mode: "historical_import", scenario_id: null, queue_unit: "history_import", status: "complete",
+    progress: { received: 1, total: 1, source_count: 104 }, last_receipt: null,
+    actions: { advance: false, start: true, reset: true, import: true } }) }); t.after(r.close);
+  assert.match(r.$("delivery-label").textContent, /^Baseline records (?:included|in this import)$/);
+  assert.equal(r.$("delivery-count").textContent, "104");
+  assert.match(r.$("sequence-progress").textContent, /Full-history import is separate/);
+  assert.match(r.$("demo-run-status").textContent, /baseline history has been received/i);
+  assert.equal(r.$("advance-button").disabled, true);
+});
+
+test("an incorrect prescription and its correction remain two visibly distinct change records", (t) => {
+  const r = runtime({ currentDemo: demo({ mode: "scenario", scenario_id: "demo-correction",
+    progress: { received: 18, total: 19, change_step: 18, change_steps: [
+      { step: 18, label: "Incorrect prescription recorded" }, { step: 19, label: "Prescription correction" },
+    ] } }) }); t.after(r.close);
+  assert.match(r.$("sequence-progress").textContent, /18 — Incorrect prescription recorded/);
+  assert.match(r.$("sequence-progress").textContent, /19 — Prescription correction/);
+  assert.equal(r.$("delivery-count").textContent, "18 / 19");
+  assert.doesNotMatch(r.$("sequence-progress").textContent, /already corrected|correction complete/i);
+});
+
+test("a received source without a new proposal does not claim it was reviewed or published", (t) => {
+  for (const status of ["ready", "complete"]) {
+    const received = status === "complete" ? 28 : 5;
+    const r = runtime({ currentDemo: demo({ status, progress: { received, total: 28 }, review: { status: "none" },
+      last_receipt: { step: received, outcome: "no_visible_change", proposal_id: null, published: false },
+      actions: { advance: status !== "complete", start: true, reset: true, import: true } }) }); t.after(r.close);
+    assert.doesNotMatch(r.$("demo-run-status").textContent, /has been reviewed|received and reviewed|has been published/);
+    assert.doesNotMatch(r.content(), /Every record has been reviewed/);
+    assert.match(r.$("demo-run-status").textContent, /no (?:new )?review|no visible change|unchanged|stays the same/i);
+  }
+});
+
+test("review separates the just-arrived source from earlier unpublished changes and shows both before publishing", (t) => {
+  const a = activity("a", "Already published call", "source-a");
+  const b = activity("b", "Earlier unpublished instruction", "source-b");
+  const c = activity("c", "New appointment", "source-c");
+  const sources = [source("source-a", "Published call source"), source("source-b", "Earlier unpublished source"), source("source-c", "Just arrived source")];
+  const proposed = view([a, b, c]);
+  // 更正证据也包含已发布原件；它不算这次新收到的第二份来源。
+  proposed.last_update = { source_keys: ["source-c"], documents: [{ key: "source-c" }, { key: "source-a" }],
+    patient_delta: { source_keys: ["source-b", "source-c"], changes: { added: ["b", "c"], updated: [], removed: [] } } };
+  const r = runtime({ currentDemo: demo({ status: "awaiting_review", actions: { advance: false, start: false, reset: true, import: false } }),
+    currentView: view([a]), sources,
+    review: { proposal: { proposal_id: "proposal-c", view: proposed, source_keys: ["source-c"] }, current: view([a]),
+      changes: { added: ["c"], updated: [], removed: [] }, source_records: [sources[2]],
+      publication_source_keys: ["source-b", "source-c"], publication_source_records: sources.slice(1) } }); t.after(r.close);
+  const document = r.window.document;
+  assert.match(document.querySelector(".review-intro h2").textContent, /^1 record received$/);
+  assert.match(document.querySelector(".review-intro").textContent, /earlier records that have not been published/);
+  assert.deepEqual([...document.querySelectorAll(".review-change h3")].map((item) => item.textContent), ["Earlier unpublished instruction", "New appointment"]);
+  const evidence = document.querySelector(".review-sources");
+  assert.equal(evidence.querySelector("h2").textContent, "Record received this time");
+  assert.match(evidence.querySelector(":scope > .review-source").textContent, /Just arrived source/);
+  assert.match(evidence.querySelector("details summary").textContent, /1 earlier record also included/);
+  assert.match(evidence.querySelector("details").textContent, /Earlier unpublished source/);
+  assert.doesNotMatch(evidence.textContent, /Published call source/);
+  assert.equal(r.$("advance-button").disabled, true);
+});
+
+test("a confirmation opened for an older run cannot reset the newly refreshed run", async (t) => {
+  const r = runtime({ currentDemo: demo({ queue_unit: "delivery_batch", requires_restart: true,
+    actions: { advance: false, start: true, reset: true, import: true } }) }); t.after(r.close);
+  r.$("scenario-button").click(); await r.tick();
+  assert.equal(r.$("confirmation-dialog").open, true);
+  r.patch({ demo: demo({ run_id: "run-new", queue_unit: "delivery_batch", requires_restart: true,
+    actions: { advance: false, start: true, reset: true, import: true } }) });
+  r.$("confirmation-confirm").click(); await r.tick();
+  assert.equal(r.writes().length, 0);
+  assert.match(r.$("notice-text").textContent, /current demo changed/);
+});
+
+test("refresh replaces stale case-menu counts with the same confirmed snapshot as progress", async (t) => {
+  const current = clone(demo().scenario_catalog);
+  current.signature = "current-source-catalog";
+  current.baseline_source_count = 78;
+  Object.assign(current.options[0], { baseline_prefix: 78, total: 78 });
+  Object.assign(current.options[1], { baseline_prefix: 50, change_step: 51, total: 52 });
+  const r = runtime({ currentDemo: demo({ status: "complete", progress: { received: 78, total: 78 },
+    scenario_catalog: current }) }); t.after(r.close);
+  r.run("state.selectedCase.delivery_count=36; state.selectedCase.scenarios[1].baseline_prefix=27; renderCaseControls()");
+  r.choose("demo-correction");
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("delivery-count").textContent, "78 / 78");
+  assert.match(r.$("scenario-select").selectedOptions[0].textContent, /after 50 earlier records/);
+  assert.match(r.$("scenario-help").textContent, /change record is 51/);
+  assert.doesNotMatch(r.$("scenario-help").textContent, /27|28/);
+  r.$("scenario-button").click(); await r.tick();
+  assert.equal(r.$("confirmation-dialog").open, true);
+  assert.match(r.$("confirmation-message").textContent, /record 51, after 50 earlier source records/);
+  assert.match(r.$("confirmation-message").textContent, /52 source records/);
+  r.$("confirmation-cancel").click(); await r.tick();
+  assert.equal(r.writes().length, 0);
+});
+
+test("a valid selected change remains selected when its current description is refreshed", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.choose("demo-correction");
+  const current = clone(r.server.demo.scenario_catalog);
+  current.signature = "catalog-renamed";
+  current.options[1].title = "Correct the prescription record";
+  r.server.demo.scenario_catalog = current;
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("scenario-select").value, "demo-correction");
+  assert.match(r.$("scenario-select").selectedOptions[0].textContent, /Correct the prescription record/);
+  assert.equal(r.writes().length, 0);
+});
+
+test("a removed selected demo is explained and never silently changes to the full journey", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.choose("demo-correction");
+  const current = clone(r.server.demo.scenario_catalog);
+  current.signature = "catalog-option-removed";
+  current.options = [current.options[0]];
+  r.server.demo.scenario_catalog = current;
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("scenario-select").value, "");
+  assert.match(r.$("scenario-help").textContent, /previously selected demo is no longer available/);
+  assert.equal(r.$("scenario-button").disabled, true);
+  await r.run('startJob("scenario")');
+  assert.equal(r.writes().length, 0);
+  r.choose("demo-sequential");
+  assert.doesNotMatch(r.$("scenario-help").textContent, /no longer available/);
+});
+
+test("polling updates a changed catalog even when the run and progress have not changed", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.choose("demo-correction");
+  const current = clone(r.server.demo.scenario_catalog);
+  current.signature = "catalog-only-update";
+  Object.assign(current.options[1], { baseline_prefix: 20, change_step: 21, total: 22 });
+  r.server.demo.scenario_catalog = current;
+  await r.run("pollDemoState()");
+  assert.equal(r.run("state.demo.run_id"), "run-1");
+  assert.equal(r.$("delivery-count").textContent, "5 / 28");
+  assert.match(r.$("scenario-select").selectedOptions[0].textContent, /20 earlier records/);
+  assert.match(r.$("scenario-help").textContent, /change record is 21/);
+  assert.equal(r.requests.filter((request) => request.endpoint.endsWith("/pathway")).length, 1);
+  assert.equal(r.writes().length, 0);
+});
+
+test("an absent or invalid catalog keeps the patient view but disables demo actions until refreshed", async (t) => {
+  for (const invalid of [null, { ...demo().scenario_catalog, case_id: "another-case" },
+    { ...demo().scenario_catalog, options: [{ ...demo().scenario_catalog.options[0], total: 1 }] }]) {
+    const r = runtime(); t.after(r.close);
+    r.server.demo.scenario_catalog = invalid;
+    await r.run("refreshPatient({quiet:true})");
+    assert.equal(r.run("state.demoReady"), false);
+    assert.equal(r.run("state.view.patient_id"), "demo-patient");
+    for (const id of ["scenario-select", "scenario-button", "advance-button", "import-button", "reset-button"]) {
+      assert.equal(r.$(id).disabled, true, id);
+    }
+    assert.match(r.$("scenario-help").textContent, /not confirmed.*Refresh/);
+    await r.run('startJob("scenario")');
+    assert.equal(r.writes().length, 0);
+    r.server.demo = demo();
+    await r.run("refreshPatient({quiet:true})");
+    assert.equal(r.run("state.demoReady"), true);
+    assert.equal(r.$("advance-button").disabled, false);
+  }
+});
+
+test("a late response from another case cannot replace current progress or options", async (t) => {
+  const r = runtime(); t.after(r.close);
+  const fetchBefore = r.window.fetch;
+  let release;
+  const blocked = new Promise((resolve) => { release = resolve; });
+  r.window.fetch = async (url, options) => {
+    const response = await fetchBefore(url, options);
+    if (String(url).includes("/demo-state?")) await blocked;
+    return response;
+  };
+  const pending = r.run("refreshPatient({quiet:true})");
+  await r.tick();
+  r.patch({ cases: [{ id: "other-case", patient_id: "other-patient", scenarios: [] }],
+    selectedCase: { id: "other-case", patient_id: "other-patient", scenarios: [] }, patientId: "other-patient",
+    demo: null, demoReady: false, view: null, sources: [], review: null, loadToken: 200 });
+  release(); await pending;
+  assert.equal(r.run("state.patientId"), "other-patient");
+  assert.equal(r.run("state.demo"), null);
+  assert.equal(r.run("state.view"), null);
+  assert.equal(r.$("delivery-count").textContent, "—");
+  assert.doesNotMatch(r.$("scenario-select").textContent, /Prescription correction/);
+  assert.equal(r.writes().length, 0);
+});
+
+test("a confirmation cannot start a demo using counts superseded while it was open", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.choose("demo-correction");
+  r.$("scenario-button").click(); await r.tick();
+  assert.equal(r.$("confirmation-dialog").open, true);
+  const current = clone(r.server.demo.scenario_catalog);
+  current.signature = "new-catalog-same-run";
+  Object.assign(current.options[1], { baseline_prefix: 20, change_step: 21, total: 22 });
+  r.server.demo.scenario_catalog = current;
+  await r.run("refreshPatient({quiet:true})");
+  r.$("confirmation-confirm").click(); await r.tick();
+  assert.equal(r.writes().length, 0);
+  assert.match(r.$("notice-text").textContent, /current demo changed/);
+});
+
+test("an earlier batch run and a new source-record option keep their units separate", async (t) => {
+  const r = runtime({ currentDemo: demo({ queue_unit: "delivery_batch", requires_restart: true,
+    progress: { received: 3, total: 7 }, actions: { advance: false, start: true, reset: true, import: true } }) });
+  t.after(r.close);
+  r.choose("demo-correction");
+  assert.equal(r.$("delivery-count").textContent, "3 / 7");
+  assert.match(r.$("delivery-label").textContent, /Earlier update batches/);
+  assert.match(r.$("scenario-help").textContent, /individual source records/);
+  assert.match(r.$("scenario-help").textContent, /change record is 18/);
+  r.$("scenario-button").click(); await r.tick();
+  assert.match(r.$("confirmation-message").textContent, /19 source records/);
+  r.$("confirmation-cancel").click(); await r.tick();
+  assert.equal(r.$("delivery-count").textContent, "3 / 7");
+  assert.equal(r.writes().length, 0);
+});
+
+test("the post-submit status path also rejects an unconfirmed demo catalog", async (t) => {
+  const r = runtime({ onPost: async (request, server) => {
+    assert.equal(request.body.catalog_signature, "catalog-1");
+    server.demo = demo({ scenario_catalog: null, status: "awaiting_review",
+      progress: { received: 6, total: 28 }, actions: { advance: false, start: false, reset: true, import: false } });
+    return { job_id: "job-1", patient_id: "demo-patient" };
+  } }); t.after(r.close);
+  r.$("advance-button").click(); await r.idle();
+  assert.equal(r.writes().length, 1);
+  assert.equal(r.run("state.demoReady"), false);
+  assert.equal(r.run("state.view.patient_id"), "demo-patient");
+  assert.equal(r.$("scenario-button").disabled, true);
+  assert.equal(r.$("advance-button").disabled, true);
+  assert.match(r.$("scenario-help").textContent, /not confirmed.*Refresh/);
+});
+
+test("rejecting the final record-trial proposal does not claim every received record was published", async (t) => {
+  const published = activity("published-call", "Earlier published call", "source-one");
+  const withheld = activity("withheld-note", "New care note", "source-two");
+  const confirmed = view([published]);
+  const proposed = view([published, withheld]);
+  const pending = { proposal: { proposal_id: "final-trial-proposal", view: proposed }, current: confirmed };
+  const r = runtime({ currentView: confirmed, review: pending,
+    onPost: async (request, server) => {
+      assert.equal(request.endpoint, "/api/patients/demo-patient/review/reject");
+      assert.equal(request.body.proposal_id, "final-trial-proposal");
+      server.review = { status: "none", proposal: null };
+      return { status: "rejected", pathway: confirmed };
+    } }); t.after(r.close);
+  const trial = { id: "hearing-example", patient_id: "demo-patient", name: "Hearing records",
+    _record_kind: "trial", progress: { completed: 2, total: 2 }, delivery_count: 2 };
+  r.patch({ cases: [], recordTrials: [trial], selectedCase: trial });
+  assert.match(r.content(), /New care note/);
+  r.window.document.querySelector(".button-reject").click(); await r.idle();
+  assert.match(r.content(), /All records in this story have arrived/);
+  assert.match(r.content(), /patient page shows only what you published/i);
+  assert.doesNotMatch(r.content(), /All records in this story are published|complete care story/);
+  assert.equal(r.run("state.view.version"), confirmed.version);
+  assert.equal(r.$("advance-button").disabled, true);
+});
+
+function wordingReviewRuntime(before, after) {
+  const current = view([before]);
+  const proposed = view([after]);
+  proposed.wording_review = { id: "clearer-copy-1", remaining_fact_count: 0 };
+  return runtime({ currentView: current,
+    review: { proposal: { proposal_id: "clearer-copy-proposal", view: proposed }, current } });
+}
+
+test("a wording proposal does not ask clinicians to approve cache metadata or reordered identical copy", (t) => {
+  const before = activity("scan", "Foot scan", "scan-source", "No bone infection was seen.");
+  before.facts.push({ fact_id: "second-fact", text: "The result was recorded.", details: [] });
+  before.patient_display = { patient_title: "Foot scan", patient_text: before.patient_explanation,
+    fact_copy: { "fact-scan": before.facts[0].text, "second-fact": "The result was recorded." },
+    language_status: { version: "old", status: "needs_review", issues: ["old-code"] } };
+  const after = clone(before);
+  after.patient_display.fact_copy = { "second-fact": "The result was recorded.", "fact-scan": before.facts[0].text };
+  after.patient_display.language_status = { version: "new", status: "checked", issues: [] };
+  after.patient_display.fact_language = { "fact-scan": { language_status: { version: "new", status: "checked" } } };
+  const r = wordingReviewRuntime(before, after); t.after(r.close);
+  assert.equal(r.window.document.querySelectorAll(".review-updated").length, 0);
+  assert.match(r.content(), /no visible differences/);
+  assert.match(r.content(), /Existing steps remain unchanged/);
+});
+
+test("a changed patient display fallback has a readable before and after even when extractor fields stay unchanged", (t) => {
+  const before = activity("wound", "Wound check", "wound-source", "The wound is fully epithelialized.");
+  before.patient_display = { patient_title: "Wound check", patient_text: "The wound was checked.",
+    fact_copy: { "fact-wound": "The wound is fully epithelialized." } };
+  const after = clone(before);
+  after.patient_display.fact_copy["fact-wound"] = "The wound is fully covered with new skin.";
+  const r = wordingReviewRuntime(before, after); t.after(r.close);
+  const cards = r.window.document.querySelectorAll(".review-updated");
+  assert.equal(cards.length, 1);
+  const columns = cards[0].querySelectorAll(".review-before-after > div");
+  assert.match(columns[0].textContent, /The wound is fully epithelialized\./);
+  assert.match(columns[1].textContent, /The wound is fully covered with new skin\./);
+  assert.notEqual(columns[0].querySelector("p").textContent, columns[1].querySelector("p").textContent);
+  assert.match(cards[0].querySelector(".review-evidence").textContent, /fully epithelialized/);
+});
+
+test("new word explanations and grounded responsibility are visible review changes", (t) => {
+  const before = activity("scan", "Foot scan", "scan-source", "An MRI scan was performed.");
+  before.patient_display = { patient_title: "Foot scan", patient_text: before.patient_explanation,
+    fact_copy: { "fact-scan": before.facts[0].text } };
+  const after = clone(before);
+  after.facts[0].responsible_party = "care_team";
+  after.facts[0].responsibility_text = "The radiology team performed the scan.";
+  after.patient_display.fact_language = { "fact-scan": { language_explanations: [{
+    term_id: "mri", term: "MRI", explanation: "A scan that uses a magnet and radio waves.",
+    source_title: "About MRI", source_url: "https://example.org/mri" }] } };
+  const r = wordingReviewRuntime(before, after); t.after(r.close);
+  const card = r.window.document.querySelector(".review-updated");
+  const columns = card.querySelectorAll(".review-before-after > div");
+  assert.match(columns[0].textContent, /Not previously shown/);
+  assert.match(columns[1].textContent, /The radiology team performed the scan/);
+  assert.match(columns[1].textContent, /Word explanation: MRI/);
+  assert.match(columns[1].textContent, /A scan that uses a magnet and radio waves/);
+  assert.match(columns[1].textContent, /https:\/\/example.org\/mri/);
+});
+
+test("normal clinical review still detects changed appointment timing", (t) => {
+  const before = activity("call", "Nurse call", "call-source", "The nurse will call you.");
+  before.planned_start = "2026-02-10T10:00:00+02:00";
+  const after = clone(before);
+  after.planned_start = "2026-02-11T10:00:00+02:00";
+  const current = view([before]), proposed = view([after]);
+  const r = runtime({ currentView: current,
+    review: { proposal: { proposal_id: "clinical-proposal", view: proposed }, current } }); t.after(r.close);
+  assert.equal(r.window.document.querySelectorAll(".review-updated").length, 1);
+  assert.doesNotMatch(r.content(), /Only patient wording is being updated/);
+});

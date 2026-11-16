@@ -1,10 +1,101 @@
 import unittest
 import re
+from unittest.mock import patch
 
-from pathway_generator.patient_copy import patient_text
+from pathway_generator.patient_copy import patient_text, patient_title, reuse_patient_text
 
 
 class PatientCopyTests(unittest.TestCase):
+    def test_identical_text_reused_only_within_one_build_and_scope_ends_after_error(self):
+        import pathway_generator.patient_copy as copy_rules
+        @reuse_patient_text
+        def build(fail=False):
+            result = [patient_text("No purulence"), patient_text("No purulence"), patient_text("Purulence is present")]
+            if fail:
+                raise RuntimeError("interrupted")
+            return result
+        with patch.object(copy_rules, "_patient_text", wraps=copy_rules._patient_text) as convert:
+            self.assertEqual(build()[:2], ["No pus", "No pus"])
+            self.assertEqual(convert.call_count, 2)
+            build()
+            self.assertEqual(convert.call_count, 4)
+            with self.assertRaises(RuntimeError):
+                build(fail=True)
+            patient_text("No purulence")
+            self.assertEqual(convert.call_count, 7)
+
+    def test_wound_recovery_heading_does_not_assert_healing_or_end_other_care(self):
+        source = 'The wound is not fully epithelialized. Type 1 diabetes care continues.'
+
+        self.assertEqual(patient_title('Plantar wound healing'), 'Your foot wound recovery')
+        result = patient_text(source)
+        self.assertIn('not fully covered with new skin', result)
+        self.assertIn('Type 1 diabetes care continues.', result)
+        self.assertNotIn('healed', result)
+        self.assertNotIn('ended', result)
+
+    def test_pcr_test_phrases_do_not_repeat_the_ordinary_word_test(self):
+        examples = {
+            'A nose and throat PCR test for influenza A, influenza B, and SARS-CoV-2 was requested.':
+                'A nose and throat test for influenza A, influenza B, and COVID-19 virus was requested.',
+            'Laboratory PCR test results are pending.': 'Laboratory test results are pending.',
+            'The PCR tests were not completed.': 'The tests were not completed.',
+            'PCR testing was requested only if symptoms continue.': 'Testing was requested only if symptoms continue.',
+            'A PCR panel was requested.': 'A test panel was requested.',
+            'A laboratory PCR panel was requested.': 'A laboratory test panel was requested.',
+        }
+        for source, expected in examples.items():
+            with self.subTest(source=source):
+                result = patient_text(source)
+                self.assertEqual(result, expected)
+                self.assertNotRegex(result.lower(), r'\btest test(?:s|ing)?\b')
+                self.assertEqual(patient_text(result), result)
+        self.assertEqual(patient_title('Laboratory PCR test'), 'Laboratory test')
+        self.assertEqual(patient_title('PCR panel'), 'Test panel')
+
+    def test_explained_viral_genetic_material_keeps_its_meaning_without_duplicate_virus(self):
+        examples = (
+            'Influenza A genetic material (RNA) was detected.',
+            'Influenza A virus genetic material (RNA) was detected.',
+            'SARS-CoV-2 virus genetic material (RNA) was not detected.',
+            'Genetic material (called RNA) from the SARS-CoV-2 virus was not detected.',
+        )
+        for source in examples:
+            with self.subTest(source=source):
+                result = patient_text(source)
+                self.assertIn('genetic material' if source.startswith('Influenza') or source.startswith('SARS') else 'Genetic material', result)
+                self.assertIn('RNA', result)
+                if 'not detected' in source:
+                    self.assertIn('not detected', result)
+                self.assertNotIn('virus virus', result.lower())
+                self.assertEqual(patient_text(result), result)
+
+    def test_shared_terms_work_in_unseen_sentences_and_keep_uncertainty(self):
+        sources = (
+            'The specialist said osteomyelitis remains possible in the right foot.',
+            'Early osteomyelitis cannot be excluded in the left foot.',
+            'No evidence of osteomyelitis was recorded after the scan.',
+        )
+        for source in sources:
+            with self.subTest(source=source):
+                result = patient_text(source)
+                self.assertIn('bone infection', result.lower())
+                self.assertNotIn('osteomyelitis', result.lower())
+                for phrase in ('remains possible', 'cannot be excluded', 'No evidence', 'right foot', 'left foot', 'after'):
+                    if phrase in source:
+                        self.assertIn(phrase, result)
+                self.assertEqual(patient_text(result), result)
+
+    def test_shared_term_rules_keep_number_condition_and_non_medical_words(self):
+        source = 'If osteomyelitis remains possible after 2 weeks, the left-foot review is only on 18 November 2026 at 09:40.'
+
+        result = patient_text(source)
+
+        self.assertIn('If bone infection remains possible after 2 weeks', result)
+        self.assertIn('only on 18 November 2026 at 09:40', result)
+        self.assertEqual(re.findall(r'\d+(?:[.,]\d+)*', result), re.findall(r'\d+(?:[.,]\d+)*', source))
+        self.assertEqual(patient_text('The computer was stable after its update.'), 'The computer was stable after its update.')
+
     def test_current_offloading_copy_keeps_the_review_limit_and_dressing_plan(self):
         source = "Continue off-loading and the nursing dressing plan until reassessment by the wound team."
         self.assertEqual(patient_text(source), "Continue reducing pressure on your foot and follow the nursing dressing plan until the wound team reviews it.")
@@ -186,11 +277,77 @@ class PatientCopyTests(unittest.TestCase):
 
         result = patient_text(source)
 
-        self.assertIn("The appointment was moved to 10 October 2025 at 14:00.", result)
+        self.assertIn("The appointment was moved to Friday 10 October 2025 at 14:00.", result)
         self.assertIn("The earlier time is no longer active.", result)
         self.assertIn("No additional medicine or fasting instruction was issued.", result)
         self.assertNotIn("2025-10-10T14:00:00+03:00", result)
-        self.assertIn("10 October 2025 at 14:00", result)
+        self.assertIn("Friday 10 October 2025 at 14:00", result)
+
+    def test_embedded_datetimes_are_shown_in_finnish_time_for_each_offset(self):
+        cases = {
+            "2026-02-11T10:00:00+02:00": "Wednesday 11 February 2026 at 10:00",
+            "2026-02-11T10:00:00+03:00": "Wednesday 11 February 2026 at 09:00",
+            "2026-07-01T14:00:00+03:00": "Wednesday 1 July 2026 at 14:00",
+            "2026-02-11T10:00:00Z": "Wednesday 11 February 2026 at 12:00",
+            "2026-02-11T10:00:00": "Wednesday 11 February 2026 at 10:00",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                result = patient_text("Your appointment is recorded for " + source + ".")
+                self.assertIn(expected, result)
+                self.assertNotIn(source, result)
+
+    def test_split_rescheduling_fact_is_readable_without_the_following_sentence(self):
+        source = (
+            "Rescheduling notice: The service and patient agreed to move the appointment to "
+            "2026-02-11T10:00:00+02:00. "
+        )
+
+        result = patient_text(source)
+
+        self.assertEqual(result, "The appointment was moved to Wednesday 11 February 2026 at 10:00.")
+        self.assertNotIn("2026-02-11T10:00:00+02:00", result)
+
+    def test_other_rescheduling_wording_still_localizes_embedded_datetime(self):
+        source = "The appointment was moved to 2026-02-11T10:00:00+03:00 after we spoke."
+
+        result = patient_text(source)
+
+        self.assertIn("Wednesday 11 February 2026 at 09:00", result)
+        self.assertNotIn("2026-02-11T10:00:00+03:00", result)
+
+    def test_date_and_month_keep_the_recorded_precision(self):
+        self.assertEqual(patient_text("Your visit is on 2026-02-11."), "Your visit is on 11 February 2026.")
+        self.assertEqual(patient_text("The next review is in 2026-09."), "The next review is in September 2026.")
+
+    def test_datetime_in_complex_medicine_text_is_formatted_without_rewriting_dose(self):
+        result = patient_text("Use the pump at 2026-02-11T10:00:00Z with 2 units as prescribed.")
+        self.assertEqual(result, "Use the pump on Wednesday 11 February 2026 at 12:00 with 2 units as prescribed.")
+
+    def test_invalid_iso_datetime_is_not_shown_as_a_machine_timestamp(self):
+        result = patient_text("The appointment is recorded for 2026-99-99T10:00:00+02:00.")
+        self.assertNotIn("2026-99-99T10:00:00+02:00", result)
+        self.assertIn("date and time need checking", result)
+
+    def test_time_formatting_keeps_numeric_and_conditional_fallback_protection(self):
+        source = "Contact the clinic by 2026-02-11T10:00:00Z if the value is 2."
+        unsafe = "Contact the clinic by 2026-02-11T10:00:00Z if the value is 3."
+        with patch.dict('pathway_generator.patient_copy._SENTENCES', {source: unsafe}):
+            result = patient_text(source)
+        self.assertEqual(result, "Contact the clinic by Wednesday 11 February 2026 at 12:00 if the value is 2.")
+        self.assertEqual(patient_text(result), result)
+
+    def test_iso_shaped_identifiers_links_and_measurement_ranges_are_not_dates(self):
+        for source in ("Read https://example.test/2026-02-11.", "Record ID ARR-2026-02-11 is unchanged.",
+                       "Dose limit 2026-09 mg."):
+            with self.subTest(source=source):
+                self.assertEqual(patient_text(source), source)
+
+    def test_time_window_keeps_both_endpoints_and_midnight_date_change(self):
+        source = "The call is planned from 2026-02-11T21:30:00Z to 2026-02-11T22:30:00Z."
+        result = patient_text(source)
+        self.assertIn("Wednesday 11 February 2026 at 23:30", result)
+        self.assertIn("Thursday 12 February 2026 at 00:30", result)
 
 
 if __name__ == "__main__":

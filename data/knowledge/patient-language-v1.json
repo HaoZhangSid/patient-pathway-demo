@@ -1,0 +1,412 @@
+{
+  "catalogId": "patient-language",
+  "version": "patient-language-1.0.3",
+  "language": "en",
+  "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
+  "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
+  "reviewedAt": "2026-11-15",
+  "sources": [
+    {
+      "sourceId": "medline-bacteria-culture",
+      "title": "Bacteria Culture Test",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/lab-tests/bacteria-culture-test/",
+      "evidenceExcerpts": ["Your sample will be sent to a lab where the bacteria cells will be put in a dish with a special substance that allows bacteria to grow."],
+      "supportNote": "只说明细菌培养如何识别样本中的细菌，不把培养检出直接解释为该患者感染或指定用药。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "medline-antibiotic-sensitivity",
+      "title": "Antibiotic Sensitivity Test",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/lab-tests/antibiotic-sensitivity-test/",
+      "evidenceExcerpts": ["Susceptible. The tested antibiotic stopped the growth or killed the bacteria or fungus causing your infection, so it may be a good choice for treatment."],
+      "supportNote": "说明实验室药敏词义；may 不改成确定有效，不据此选择药物或改处方。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "cdc-staphylococcus-aureus",
+      "title": "Staphylococcus aureus Basics",
+      "publisher": "US Centers for Disease Control and Prevention",
+      "url": "https://www.cdc.gov/staphylococcus-aureus/about/index.html",
+      "evidenceExcerpts": ["Staphylococcus aureus (staph) is a bacterium commonly found on the skin and in the nose of about 30% of individuals.", "Most of the time staph does not cause any harm, but it can sometimes cause infections."],
+      "supportNote": "只解释细菌名称；不从名称推出个人感染程度、传播风险或抗生素选择。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "medline-egfr",
+      "title": "Estimated Glomerular Filtration Rate (eGFR) and GFR Tests",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/lab-tests/estimated-glomerular-filtration-rate-egfr-and-gfr-tests/",
+      "evidenceExcerpts": ["Estimated glomerular filtration rate (eGFR) and GFR tests check how well your kidneys are working.", "These filters remove waste and extra water from your blood."],
+      "supportNote": "只解释检查目的和估算含义，不按结果数值判断肾病分期或正常与否。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-soft-tissue",
+      "title": "Soft tissue — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/soft-tissue",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/soft-tissue",
+      "evidenceExcerpts": ["Refers to muscle, fat, fibrous tissue, blood vessels, or other supporting tissue of the body."],
+      "supportNote": "只解释软组织这一解剖概念；不解释某张影像里组织缺损的原因、深度或严重程度。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-anesthesia",
+      "title": "Anesthesia — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/anesthesia",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/anesthesia",
+      "evidenceExcerpts": ["A loss of feeling or awareness caused by drugs or other substances. Anesthesia keeps patients from feeling pain during surgery or other procedures."],
+      "supportNote": "仅解释麻醉一词，不推断某个患者是否清醒、睡着或可自行操作设备。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-plantar-fasciitis",
+      "title": "Plantar fasciitis",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/conditions/plantar-fasciitis/",
+      "evidenceExcerpts": ["Plantar fasciitis is a condition that causes pain on the bottom of your foot, around your heel and arch.", "stretch the sole of your foot"],
+      "supportNote": "只使用 plantar 所指的脚底这一解剖位置；不把伤口诊断为足底筋膜炎，也不引入该病的护理建议。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-ketoacidosis",
+      "title": "Diabetic ketoacidosis",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/conditions/diabetic-ketoacidosis/",
+      "evidenceExcerpts": ["It's where a lack of insulin causes harmful substances called ketones to build up in the blood."],
+      "supportNote": "仅解释已有记录里的术语，不据此诊断、提供个人预警阈值或提出治疗。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-bone-marrow",
+      "title": "Bone marrow — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/bone-marrow",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/bone-marrow",
+      "evidenceExcerpts": ["The soft, spongy tissue that has many blood vessels and is found in the center of most bones."],
+      "supportNote": "只解释骨髓是什么，不从影像词语推断某个患者的感染、病变或治疗。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-osteomyelitis",
+      "title": "Osteomyelitis",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/conditions/osteomyelitis/",
+      "evidenceExcerpts": ["Osteomyelitis is a painful bone infection."],
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "medline-wound-healing",
+      "title": "How wounds heal",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000741.htm",
+      "evidenceExcerpts": ["New skin begins to form over this tissue.", "The wound starts to fill in with new tissue, called granulation tissue."],
+      "supportNote": "支持新皮肤覆盖伤口的普通词义，不证明任何患者已完全康复。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nlm-hemodynamics",
+      "title": "Hemodynamics — MeSH",
+      "publisher": "US National Library of Medicine",
+      "url": "https://www.ncbi.nlm.nih.gov/mesh/D006439",
+      "evidenceExcerpts": ["The movement and the forces involved in the movement of the blood through the CARDIOVASCULAR SYSTEM."],
+      "supportNote": "仅解释血液循环这一概念；stable 来自原记录，不推断具体血压、心率正常。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-erythema",
+      "title": "Erythema — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/erythema",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/erythema",
+      "evidenceExcerpts": ["Redness of the skin."],
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-low-blood-sugar",
+      "title": "Low blood sugar (hypoglycaemia)",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/conditions/low-blood-sugar-hypoglycaemia/",
+      "evidenceExcerpts": ["Low blood sugar (hypoglycaemia or a hypo) is usually where your blood sugar (glucose) is below 4mmol/L."],
+      "supportNote": "只使用低血糖这一词义，不把一般阈值加到个人护理计划。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-high-blood-sugar",
+      "title": "High blood sugar (hyperglycaemia)",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/conditions/high-blood-sugar-hyperglycaemia/",
+      "evidenceExcerpts": ["High blood sugar (hyperglycaemia) is where the level of sugar in your blood is too high.", "Test done by a health professional to check your blood sugar level over the last 2 or 3 months (HbA1c test)"],
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nice-debridement",
+      "title": "Diabetic foot ulcer",
+      "publisher": "NICE",
+      "url": "https://www.nice.org.uk/guidance/ng19/ifp/chapter/Diabetic-foot-ulcer",
+      "evidenceExcerpts": ["clearing away the dead, damaged and infected skin from the ulcer (the medical name for this is debridement)"],
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-intravenous",
+      "title": "Intravenous — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/intravenous",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/intravenous",
+      "evidenceExcerpts": ["Into or within a vein. Intravenous usually refers to a way of giving a drug or other substance through a needle or tube inserted into a vein. Also called IV."],
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nhs-insulin",
+      "title": "Insulin for type 1 diabetes",
+      "publisher": "NHS",
+      "url": "https://www.nhs.uk/medicines/insulin/insulin-for-type-1-diabetes/",
+      "evidenceExcerpts": ["a long-acting insulin (also called background or basal insulin)", "a rapid-acting insulin (also called mealtime or bolus insulin) before meals"],
+      "supportNote": "只解释背景与餐时胰岛素，不从知识库推出个人用量、注射次数或泵设置。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "diabetes-uk-insulin-pumps",
+      "title": "Insulin pumps",
+      "publisher": "Diabetes UK",
+      "url": "https://www.diabetes.org.uk/about-diabetes/looking-after-diabetes/treatments/insulin/insulin-pumps",
+      "evidenceExcerpts": ["You’ll need to tell the pump what bolus dose you want when you eat or to give yourself a correction dose if your blood sugar goes too high."],
+      "supportNote": "只说明 bolus 可能用于餐时或纠正血糖；不生成患者的泵操作或剂量要求。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nlm-suppuration",
+      "title": "Suppuration — MeSH",
+      "publisher": "US National Library of Medicine",
+      "url": "https://www.ncbi.nlm.nih.gov/mesh/D013492",
+      "evidenceExcerpts": ["A pathologic process consisting in the formation of pus."],
+      "supportNote": "支持脓这一概念，患者文案只将 purulence 换成 pus，不把所有渗出液当作脓。",
+      "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-paresthesia",
+      "title": "Paresthesia — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/paresthesia",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/paresthesia",
+      "evidenceExcerpts": ["An abnormal touch sensation, such as burning or prickling, that occurs without an outside stimulus."],
+      "checkedAt": "2026-11-15"
+    }
+  ],
+  "terms": [
+    {
+      "termId": "culture-test",
+      "pattern": "(?:(?:bacteri(?:a|al)|blood|urine|wound|tissue|deep[- ]tissue) )?cultures?(?: tests?| results?)?",
+      "contextPattern": "\\b(?:bacteri|blood|urine|wound|tissue|sample|laborator|susceptib)|\\bculture (?:test|result)",
+      "mode": "explain",
+      "plainHints": ["grow bacteria", "grows bacteria", "growing bacteria", "grow germs", "grows germs"],
+      "explanation": "In a bacterial culture test, the laboratory grows bacteria from a sample so it can identify them.",
+      "sourceId": "medline-bacteria-culture"
+    },
+    {
+      "termId": "antibiotic-susceptibility",
+      "pattern": "(?:[A-Za-z]+-)?susceptible|(?:antibiotic )?susceptibility",
+      "contextPattern": "antibiotic|bacteri|germs?|cultures?|laborator|methicillin|flucloxacillin|Staphylococcus",
+      "mode": "explain",
+      "plainHints": ["stopped the growth", "stopped growth", "killed the bacteria", "responded in the laboratory"],
+      "explanation": "In an antibiotic test, susceptible means the tested medicine stopped growth or killed the germ in the laboratory. It does not guarantee that treatment will work in a person.",
+      "sourceId": "medline-antibiotic-sensitivity"
+    },
+    {
+      "termId": "staphylococcus-aureus",
+      "pattern": "Staphylococcus aureus|S\\.? aureus",
+      "mode": "explain",
+      "plainHints": ["type of bacteria", "type of bacterium", "a bacterium", "bacteria called staph"],
+      "explanation": "Staphylococcus aureus, often called staph, is a type of bacterium. It can live on the skin or in the nose without causing harm, but it can also cause infections.",
+      "sourceId": "cdc-staphylococcus-aureus"
+    },
+    {
+      "termId": "glomerular-filtration-rate",
+      "pattern": "(?:estimated )?glomerular filtration rate|eGFR|GFR",
+      "mode": "explain",
+      "plainHints": ["kidneys filter", "kidneys are filtering", "kidney filtering", "kidney filtration"],
+      "explanation": "Glomerular filtration rate describes how well the kidneys filter waste and extra water from the blood. eGFR is an estimate of this rate.",
+      "sourceId": "medline-egfr"
+    },
+    {
+      "termId": "soft-tissue",
+      "pattern": "soft[- ]tissues?",
+      "mode": "explain",
+      "plainHints": ["muscle, fat", "muscle and fat", "supporting tissues", "soft tissue inside most bones"],
+      "explanation": "Soft tissue means tissues such as muscle, fat, blood vessels and other tissue that supports the body.",
+      "sourceId": "nci-soft-tissue"
+    },
+    {
+      "termId": "plantar",
+      "pattern": "plantar",
+      "mode": "explain",
+      "plainHints": ["bottom of the foot", "bottom of your foot", "bottom of your left foot", "bottom of your right foot", "sole of the foot", "sole of your foot"],
+      "explanation": "Plantar refers to the bottom, or sole, of the foot.",
+      "sourceId": "nhs-plantar-fasciitis"
+    },
+    {
+      "termId": "granulation",
+      "pattern": "granulating|granulation(?: tissue)?",
+      "mode": "explain",
+      "plainHints": ["new healing tissue", "new tissue growing", "new tissue filling", "new tissue, called granulation"],
+      "explanation": "Granulation is new healing tissue growing in a wound. A granulating wound has not necessarily closed.",
+      "sourceId": "medline-wound-healing"
+    },
+    {
+      "termId": "haemodynamic",
+      "pattern": "h(?:ae|e)modynamic(?:s)?",
+      "mode": "explain",
+      "plainHints": ["blood circulation", "movement of blood"],
+      "explanation": "Haemodynamic refers to blood circulation. The word alone does not say that blood pressure or pulse measurements are normal.",
+      "sourceId": "nlm-hemodynamics"
+    },
+    {
+      "termId": "ketoacidosis",
+      "pattern": "(?:diabetic )?ketoacidosis|DKA",
+      "mode": "explain",
+      "plainHints": ["ketones to build up", "build-up of ketones", "buildup of ketones", "ketones build up", "acid build-up", "acid buildup"],
+      "explanation": "In diabetes, ketoacidosis means too little insulin has allowed harmful substances called ketones to build up in the blood. This explains the term; it does not say you have this condition.",
+      "sourceId": "nhs-ketoacidosis"
+    },
+    {
+      "termId": "anaesthesia",
+      "pattern": "an(?:ae|e)sthesia",
+      "mode": "explain",
+      "plainHints": ["medicine to prevent pain", "medicines to prevent pain", "medicine that prevents pain", "numb an area", "loss of feeling"],
+      "explanation": "Anaesthesia means using medicine to prevent pain during surgery or another procedure. The type determines whether a person stays awake or is asleep.",
+      "sourceId": "nci-anesthesia"
+    },
+    {
+      "termId": "bone-marrow",
+      "pattern": "bone marrow",
+      "mode": "explain",
+      "plainHints": ["soft tissue inside", "soft, spongy tissue", "soft tissue in the centre", "soft tissue in the center"],
+      "explanation": "Bone marrow is the soft, spongy tissue inside most bones.",
+      "sourceId": "nci-bone-marrow"
+    },
+    {
+      "termId": "osteomyelitis",
+      "pattern": "osteomyelitis",
+      "mode": "replace",
+      "replacement": "bone infection",
+      "plainHints": ["bone infection"],
+      "explanation": "Osteomyelitis means an infection in a bone. The word alone does not say whether it has been confirmed or ruled out.",
+      "sourceId": "nhs-osteomyelitis"
+    },
+    {
+      "termId": "fully-epithelialized",
+      "pattern": "fully epitheliali[sz]ed",
+      "mode": "replace",
+      "replacement": "fully covered with new skin",
+      "plainHints": ["covered with new skin"],
+      "explanation": "Fully epithelialized means fully covered with new skin. It refers to a wound surface, not to whether another illness has ended.",
+      "sourceId": "medline-wound-healing"
+    },
+    {
+      "termId": "epithelialization",
+      "pattern": "(?<!fully )epitheliali[sz](?:ed|ation|ing)",
+      "mode": "explain",
+      "plainHints": ["new skin", "skin covering"],
+      "explanation": "Epithelialization means new skin growing over a wound surface. The word alone does not say that the whole wound has healed.",
+      "sourceId": "medline-wound-healing"
+    },
+    {
+      "termId": "haemodynamically-stable",
+      "pattern": "h(?:ae|e)modynamically stable",
+      "mode": "replace",
+      "replacement": "stable in terms of blood circulation",
+      "plainHints": ["blood circulation"],
+      "explanation": "Haemodynamically stable means stable in terms of blood circulation. It describes that assessment, not individual blood pressure or pulse measurements.",
+      "sourceId": "nlm-hemodynamics"
+    },
+    {
+      "termId": "erythema",
+      "pattern": "erythema",
+      "mode": "replace",
+      "replacement": "skin redness",
+      "plainHints": ["skin redness", "redness of the skin"],
+      "explanation": "Erythema means redness of the skin.",
+      "sourceId": "nci-erythema"
+    },
+    {
+      "termId": "purulence",
+      "pattern": "purulence",
+      "mode": "replace",
+      "replacement": "pus",
+      "plainHints": ["pus"],
+      "explanation": "Purulence means pus. The word does not refer to every kind of fluid from a wound.",
+      "sourceId": "nlm-suppuration"
+    },
+    {
+      "termId": "hypoglycaemia",
+      "pattern": "hypoglyc(?:ae|e)mia",
+      "mode": "replace",
+      "replacement": "low blood sugar",
+      "plainHints": ["low blood sugar"],
+      "explanation": "Hypoglycaemia means low blood sugar. Your own recorded plan gives any instructions that apply to you.",
+      "sourceId": "nhs-low-blood-sugar"
+    },
+    {
+      "termId": "hyperglycaemia",
+      "pattern": "hyperglyc(?:ae|e)mia",
+      "mode": "replace",
+      "replacement": "high blood sugar",
+      "plainHints": ["high blood sugar"],
+      "explanation": "Hyperglycaemia means high blood sugar. The word alone does not specify a personal treatment or dose.",
+      "sourceId": "nhs-high-blood-sugar"
+    },
+    {
+      "termId": "hba1c",
+      "pattern": "HbA1c",
+      "mode": "explain",
+      "plainHints": ["average blood sugar", "blood sugar over"],
+      "explanation": "HbA1c is a blood test that shows your average blood sugar over the past 2 to 3 months.",
+      "sourceId": "nhs-high-blood-sugar"
+    },
+    {
+      "termId": "debridement",
+      "pattern": "debridement",
+      "mode": "explain",
+      "plainHints": ["dead tissue", "damaged tissue", "clearing away", "cleaning the wound", "opened, drained and cleaned"],
+      "explanation": "Debridement means removing dead, damaged or infected tissue from a wound.",
+      "sourceId": "nice-debridement"
+    },
+    {
+      "termId": "intravenous",
+      "pattern": "intravenous|IV",
+      "mode": "explain",
+      "plainHints": ["into a vein", "through a vein", "within a vein"],
+      "explanation": "Intravenous, or IV, means into a vein. A medicine can be given through a needle or tube in a vein.",
+      "sourceId": "nci-intravenous"
+    },
+    {
+      "termId": "basal-insulin",
+      "pattern": "basal(?: insulin)?",
+      "contextPattern": "insulin|pump|NovoRapid|Lantus",
+      "mode": "explain",
+      "plainHints": ["background insulin"],
+      "explanation": "Basal insulin means background insulin. Your prescription or pump plan gives your personal settings.",
+      "sourceId": "nhs-insulin"
+    },
+    {
+      "termId": "bolus-insulin",
+      "pattern": "(?:meal(?:time)? )?bolus(?: insulin)?",
+      "contextPattern": "insulin|pump|NovoRapid|Lantus",
+      "mode": "explain",
+      "plainHints": ["mealtime insulin", "insulin for meals"],
+      "explanation": "A bolus is an insulin dose given at one time. It can be for a meal or to correct high blood sugar. The word does not tell you your own dose or when to give it.",
+      "sourceId": "diabetes-uk-insulin-pumps"
+    },
+    {
+      "termId": "paraesthesia",
+      "pattern": "par(?:ae|e)sthesia",
+      "mode": "explain",
+      "plainHints": ["unusual sensation", "tingling", "prickling", "pins and needles"],
+      "explanation": "Paraesthesia means an unusual feeling, such as tingling, prickling or burning, without something outside the body causing that feeling.",
+      "sourceId": "nci-paresthesia"
+    }
+  ]
+}

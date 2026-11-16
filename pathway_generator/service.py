@@ -1,15 +1,17 @@
 from __future__ import annotations
 
 import asyncio
+from copy import deepcopy
 from hashlib import sha256
 import time
-from datetime import datetime
+from datetime import datetime, timezone
+from uuid import uuid4
 
 from .config import Settings
 from . import instruction_applicability
 from .extraction import Extractor, canonical, PROMPT_VERSION, SCHEMA_VERSION, PREPARATION_VERSION, STRUCTURED_VERSION
 from . import projection
-from .models import BoundFact, IngestRequest, SourceEnvelope
+from .models import BoundFact, Extraction, Fact, IngestRequest, SourceEnvelope
 from .projection import build_pathway
 from .store import Store
 from .presentation import add_care_steps, PRESENTATION_VERSION
@@ -17,6 +19,14 @@ from .knowledge_publication import load_published_knowledge_snapshot
 from .knowledge_matching import knowledge_signature
 from .wording import PatientWording, PROMPT_VERSION as WORDING_VERSION
 from .temporal_instructions import VERSION as TEMPORAL_VERSION
+from .report_event_extraction import REPORT_EVENT_VERSION
+from .report_association import REPORT_ASSOCIATION_VERSION
+from .plain_language import LANGUAGE_VERSION
+from .wording_review import (DISPLAY_FIELDS, activities, wording_facts, approved_overrides,
+                             retain_overrides, apply_fact_wording)
+from .source_coverage import (recover_published_coverage, select_source_coverage,
+                              manifest_digest, fact_digest)
+from .publication_reads import VerifiedPublicationReads, published_identity_evidence
 
 
 def _update_details(previous: dict | None, view: dict, source_keys: list[str]) -> tuple[dict, list[dict]]:
@@ -72,12 +82,37 @@ def _update_document(source: dict, mode: str = "incremental") -> dict:
     return {"key": source["key"], "mode": mode, "title": payload.get("title") or payload.get("documentType") or source["key"],
             "operation": source.get("operation"), "received_at": source.get("received_at"),
             "correction_reason": payload.get("correctionReason"),
-            "change_reason": payload.get("correctionReason") or payload.get("changeReason"),
+            "change_reason": payload.get("correctionReason") or payload.get("changeReason") or payload.get("amendmentReason"),
             "event_source_key": payload.get("implementationEvidenceSourceId") or payload.get("completionSourceId") or source["key"],
             "completion_quote": payload.get("completionQuote"),
             "implementation_evidence": payload.get("implementationEvidence"),
             # These are verbatim source statements, not generated medical advice.
             "content": payload.get("content", "")}
+
+
+def _processing_demo_context(processing: dict, result: dict) -> tuple[dict | None, dict | None, dict | None]:
+    """由同一次读取的结果生成演示说明，与待审内容一起原子保存。"""
+    if not processing.get("run_id"):
+        return None, None, None
+    index = processing["step_index"]
+    complete = result.get("targets_complete") is True and result["status"] not in {"failed", "discarded"}
+    position = index + 1 if complete else index
+    context = {"kind": processing["mode"], "case_id": processing["case_id"],
+               "run_id": processing["run_id"], "attempt_id": processing["attempt_id"],
+               "next_delivery_index": position, "queue_version": processing["queue_version"],
+               "queue_fingerprint": processing["queue_fingerprint"]}
+    if processing.get("scenario_id"):
+        context["scenario_id"] = processing["scenario_id"]
+    progress = {"completed": position, "total": processing["total"],
+                "complete": complete and position >= processing["total"]}
+    error = None if complete else (result.get("error") or
+        "Some source records could not be read. The confirmed patient information has been kept. Retry this update.")
+    receipt = {"step": index + 1, "record_keys": processing["record_keys"],
+               "source_count": len(processing["record_keys"]),
+               "outcome": "review_required" if result["status"] == "reviewable" else
+                          "no_visible_change" if result["status"] == "no_patient_change" else "read_failed",
+               "error": error}
+    return context, progress, receipt
 
 
 class GeneratorService:
@@ -90,6 +125,7 @@ class GeneratorService:
         self.wording = wording if wording is not None else (
             PatientWording(settings, self.store) if isinstance(self.extractor, Extractor) else None)
         self._locks: dict[str, asyncio.Lock] = {}
+        self.publication_reads = VerifiedPublicationReads()
 
     def lock(self, patient_id):
         return self._locks.setdefault(patient_id, asyncio.Lock())
@@ -97,8 +133,9 @@ class GeneratorService:
     def pipeline_signature(self):
         catalog_hash = knowledge_signature()
         return sha256(canonical([self.settings.model, self.settings.api_base_url, PROMPT_VERSION, SCHEMA_VERSION,
-            PREPARATION_VERSION, STRUCTURED_VERSION, WORDING_VERSION, bool(self.wording), PRESENTATION_VERSION,
+            PREPARATION_VERSION, STRUCTURED_VERSION, WORDING_VERSION, LANGUAGE_VERSION, bool(self.wording), PRESENTATION_VERSION,
             instruction_applicability.VERSION, TEMPORAL_VERSION,
+            REPORT_EVENT_VERSION, REPORT_ASSOCIATION_VERSION,
             getattr(projection, "PROJECTION_VERSION", "projection-1.0"),
             catalog_hash]).encode()).hexdigest()[:20]
 
@@ -106,25 +143,49 @@ class GeneratorService:
         async with self.lock(patient_id):
             self.store.reset_patient(patient_id)
 
-    async def ingest(self, request: IngestRequest, progress=None, review: bool = False):
+    async def ingest(self, request: IngestRequest, progress=None, review: bool = False,
+                     *, processing_context: dict | None = None):
         async with self.lock(request.patient_id):
             started = time.perf_counter()
             patient_id = request.patient_id
             self.store.bind_patients(patient_id, request.patient_bindings)
-            pending = self.store.pending_proposal(patient_id) if review else None
-            published = self.store.published_view(patient_id)
-            previous = (pending or {}).get("view") if pending else (published or self.store.last_view(patient_id))
             receipt = self.store.ingest(patient_id, request.delivery_id, request.received_at, request.records,
-                mode=request.mode, history_completeness=request.history_completeness, preserve_view=review)
-            existing = self.store.latest_view(patient_id) or ((self.store.pending_proposal(patient_id) or {}).get("view") if review else None)
-            if receipt["no_op"] and existing and existing.get("generation", {}).get("pipeline_signature") == self.pipeline_signature() and not any(i["code"] == "extraction_failed" for i in existing["issues"]):
-                response = {"receipt": receipt, "pathway": existing, "metrics": {"seconds": round(time.perf_counter()-started, 4), "model_calls": 0, "no_op": True}}
-                if review and pending:
-                    response["proposal"] = {"proposal_id": pending["proposal_id"], "source_revision": pending["source_revision"], "status": "pending"}
-                return response
+                mode=request.mode, history_completeness=request.history_completeness, preserve_view=True,
+                processing_context=processing_context)
+            processing = receipt["processing"]
+            published_snapshot = self.store.published_snapshot(patient_id)
+            published = published_snapshot["view"]
+            published_wording = {fact.get("fact_id"): fact for fact in wording_facts(published or {})}
+            # 待审内容不是患者已经确认的基线；失败与重试也不能把它当历史。
+            previous = published
             revision = self.store.revision(patient_id)
-            sources = self.store.current_sources(patient_id)
+            sources = self.store.current_sources(patient_id, include_inactive=True)
             history = self.store.source_history(patient_id)
+            target_refs = {(ref["source_key"], tuple(ref["source_identity"]), ref["source_revision"])
+                           for ref in processing.get("target_refs", [])}
+            known_keys = {source.key for source in sources}
+            # 一次历史导入中被后续修订替代的原版也必须实际读取；只有
+            # 当前准入版本参与患者路径，不能把未读取的旧目标假称成功。
+            for row in history:
+                identity = row.get("identity") or {}
+                token = (row["key"], tuple(identity.get(key) for key in
+                         ("systemId", "sourcePatientId", "recordId")), row["revisionId"])
+                if token in target_refs and row["key"] not in known_keys:
+                    sources.append(SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row}))
+                    known_keys.add(row["key"])
+            baseline, historical_evidence = self.publication_reads.read(published, history,
+                publication_ref=processing.get("baseline_publication"),
+                history_loader=lambda: self.store.iter_published_evidence(patient_id, lazy=True))
+            if published is not None and baseline.complete:
+                # 第一次更正时，原预约仍在刚核验的基线里，还不是历史发布。
+                # 保存其身份证据，不把原预约事实混回本次current选择。
+                compact = published_identity_evidence({"view": published}, baseline)
+                if compact is not None:
+                    historical_evidence.append(compact)
+            reusable = {}
+            if baseline.complete and (published or {}).get("generation", {}).get("pipeline_signature") == self.pipeline_signature():
+                for fact in baseline.facts:
+                    reusable.setdefault((fact.source_key, fact.source_revision, tuple(fact.source_identity)), []).append(fact)
             receipt_modes = {}
             for attempt in self.store.deliveries(patient_id):
                 for key in attempt["result"].get("accepted_keys", []):
@@ -133,12 +194,29 @@ class GeneratorService:
             issues = self.store.current_issues(patient_id)
             metrics = []
             wording_metrics = []
-            facts = []
+            read_results = []
             done = 0
 
             async def extract_one(source):
                 nonlocal done
+                source_ref = {"source_key": source.key, "source_identity": list(source.identity.token()),
+                              "source_revision": source.revisionId}
+                result = {"source_ref": source_ref, "attempt_id": processing["attempt_id"]}
                 try:
+                    # 正式撤回是结构化控制，不需要让模型猜，也不等于整份文书的取消。
+                    if source.operation == "retract":
+                        result.update(outcome="control", primary_outcome="control", facts=[])
+                        return
+                    known = reusable.get((source.key, source.revisionId, source.identity.token()))
+                    if known:
+                        # 同一流水线已经成功发布的准确原版无需重新询问模型。
+                        # 这仍是一条有独立尝试身份的耐久读取结果，不能套用到新修订。
+                        result.update(outcome="facts", primary_outcome="facts", facts=deepcopy(known),
+                            fact_ids=[fact.fact_id for fact in known],
+                            appointment_fact_ids=[fact.fact_id for fact in known if fact.fact_type == "appointment"],
+                            fact_digests={fact.fact_id: fact_digest(fact) for fact in known}, reused_published=True)
+                        metrics.append({"mode": "published_reuse", "cache_hit": True})
+                        return
                     extraction, usage = await self.extractor.extract(source, patient_id)
                     metrics.append(usage)
                     cache_key = usage.get("cache_key")
@@ -153,59 +231,124 @@ class GeneratorService:
                                    f"The recorded handover or end point for {activity} could not be verified. It cannot close a related instruction.")
                         issues.append({"code": "scope_metadata_unverified", "source_key": source.key,
                                        "fact_index": fact_index, "message": message})
-                    if self.wording is not None:
+                    if self.wording is not None and extraction.facts:
                         try:
+                            # 来源事实未变时，复用医护已经发布的表达，避免
+                            # 接收下一条记录又退回旧临床措辞或无谓重复调用。
+                            extraction = extraction.model_copy(deep=True)
+                            for index, fact in enumerate(extraction.facts):
+                                identity = fact.model_dump(exclude={
+                                    "care_track_title", "concept_keys", "patient_title", "patient_text",
+                                    "episode_id", "responsible_party", "responsibility_text",
+                                    "instruction_scope", "scope_transition", "report_events", "report_events_verified",
+                                })
+                                token = canonical([source.identity.token(), source.revisionId, index, identity])
+                                prior = published_wording.get("fact-" + sha256(token.encode()).hexdigest()[:20])
+                                if prior:
+                                    for field in DISPLAY_FIELDS:
+                                        setattr(fact, field, prior.get(field, getattr(fact, field)))
                             extraction, wording_usage = await self.wording.enrich(extraction, source, patient_id)
                             wording_metrics.append(wording_usage)
                         except Exception as exc:
                             # Wording is optional: a failed rewrite must never
                             # erase the successfully extracted source facts.
                             wording_metrics.append({"status": "failed", "error_type": type(exc).__name__, "model_calls": 0})
+                    source_facts = []
                     for index, fact in enumerate(extraction.facts):
                         # Display/terminology enrichment must not rename the
                         # underlying source fact or invalidate its old links.
                         clinical_identity = fact.model_dump(exclude={
                             "care_track_title", "concept_keys", "patient_title", "patient_text",
                             "episode_id", "responsible_party", "responsibility_text",
-                            "instruction_scope", "scope_transition",
+                            "instruction_scope", "scope_transition", "report_events", "report_events_verified",
                         })
                         token = canonical([source.identity.token(), source.revisionId, index, clinical_identity])
-                        facts.append(BoundFact(**fact.model_dump(), fact_id="fact-"+sha256(token.encode()).hexdigest()[:20],
+                        source_facts.append(BoundFact(**fact.model_dump(), fact_id="fact-"+sha256(token.encode()).hexdigest()[:20],
                             source_key=source.key, source_revision=source.revisionId, source_identity=source.identity.token(),
                             organization_id=source.organizationId, author_role=source.authorRole,
                             authored_at=source.authoredAt, clinical_time=source.clinicalTime,
                             received_at=received[source.key], encounter_id=source.sourcePayload.get("encounterId"), source_links=source.links))
+                    outcome = getattr(extraction, "outcome", "facts")
+                    result.update(outcome=outcome, primary_outcome=outcome, facts=source_facts,
+                                  fact_ids=[fact.fact_id for fact in source_facts], cache_key=cache_key,
+                                  appointment_fact_ids=[fact.fact_id for fact in source_facts if fact.fact_type == "appointment"],
+                                  fact_digests={fact.fact_id: fact_digest(fact) for fact in source_facts})
+                    declaration = getattr(extraction, "no_relevant_facts", None)
+                    if declaration is not None:
+                        result["no_relevant_facts"] = declaration.model_dump(mode="json")
                 except Exception as exc:
-                    # Other current sources survive. Superseded/withdrawn facts never
-                    # return merely because extraction of the replacement failed.
-                    issues.append({"code": "extraction_failed", "source_key": source.key, "message": self.settings.redact(str(exc))[:700]})
+                    message = self.settings.redact(str(exc))[:700]
+                    result.update(outcome="failed", primary_outcome="failed", facts=[],
+                                  error_code=type(exc).__name__, error_message=message)
+                    issues.append({"code": "extraction_failed", "source_key": source.key, "message": message})
                 finally:
-                    done += 1
-                    if progress: progress(done, len(sources), "Reading current source records")
+                    # 中断尚无读取结论，不能由finally伪造失败并吞掉取消；
+                    # 保留耐久processing，让同一来源能够从中断恢复。
+                    if result.get("outcome"):
+                        read_results.append(result)
+                        saved_result = {key: value for key, value in result.items() if key != "facts"}
+                        if not self.store.record_processing_source_result(patient_id, receipt["delivery_attempt_id"],
+                                processing["attempt_id"], source_result=saved_result):
+                            raise RuntimeError("This processing attempt was replaced; its result was discarded.")
+                        done += 1
+                        if progress: progress(done, len(sources), "Reading current source records")
 
             await asyncio.gather(*(extract_one(source) for source in sources))
-            all_envelopes = [SourceEnvelope.model_validate({k: s[k] for k in SourceEnvelope.model_fields if k in s}) for s in history]
-            times = [request.received_at, *received.values()]
-            if previous and previous.get("as_of"): times.append(previous["as_of"])
-            as_of = max(times, key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")))
+            selection = select_source_coverage(source_rows=history, read_results=read_results,
+                baseline=baseline, processing=processing, source_revision=revision)
+            if not baseline.complete or selection.disposition != "reviewable":
+                processing_result = {"status": "failed" if not baseline.complete else selection.disposition,
+                    "read_results": [{key: value for key, value in row.items() if key != "facts"} for row in read_results],
+                    "manifest_digest": manifest_digest(selection.manifest),
+                    "targets_complete": selection.targets_complete,
+                    "failed_target_refs": selection.failed_target_refs,
+                    "error": "The previously confirmed information could not be safely reconstructed." if not baseline.complete else None}
+                _, _, demo_receipt = _processing_demo_context(processing, processing_result)
+                if demo_receipt is not None:
+                    demo_receipt["delivery_id"] = request.delivery_id
+                    if receipt.get("no_op") and processing_result["status"] == "no_patient_change":
+                        demo_receipt["outcome"] = "duplicate"
+                committed = self.store.commit_processing_attempt(patient_id, receipt["delivery_attempt_id"],
+                    processing["attempt_id"], expected_source_revision=revision,
+                    expected_publication_token=processing.get("baseline_publication"),
+                    proposed_view=None, processing_result=processing_result, demo_receipt=demo_receipt, review=review)
+                return {**committed,
+                    "metrics": {"seconds": round(time.perf_counter()-started, 4),
+                                "model_calls": sum(m.get("mode") == "model" and not m.get("cache_hit") for m in metrics)}}
+            all_envelopes = [SourceEnvelope.model_validate({k: s[k] for k in SourceEnvelope.model_fields if k in s})
+                             for s in selection.current_sources]
+            as_of = selection.clinical_as_of
             knowledge_snapshot = load_published_knowledge_snapshot()
-            view = build_pathway(patient_id, facts, all_envelopes, as_of=as_of, version=revision,
-                                 previous=previous, issues=issues, knowledge_snapshot=knowledge_snapshot)
+            view = build_pathway(patient_id, selection.facts, all_envelopes, as_of=as_of, version=revision,
+                                 previous=previous, issues=issues, knowledge_snapshot=knowledge_snapshot,
+                                 coverage=selection, historical_evidence=historical_evidence)
+            retain_overrides(view, approved_overrides(published, self.store, patient_id))
             if previous and previous.get("demo_context"):
                 view["demo_context"] = dict(previous["demo_context"])
             patient_state = next(p for p in self.store.list_patients() if p["patient_id"] == patient_id)
-            view["source_state"] = {"current_keys": sorted(s.key for s in sources), "received_keys": [s["key"] for s in history], "received_count": len(history),
-                "history_completeness": patient_state["history_completeness"]}
+            report_metrics = [m["report_events"] for m in metrics if m.get("report_events")]
+            view["source_state"] = {"current_keys": sorted(s["key"] for s in selection.current_sources),
+                "received_keys": [s["key"] for s in history], "received_count": len(history),
+                "history_completeness": patient_state["history_completeness"], "manifest": selection.manifest,
+                "historical_appointment_facts": [fact.model_dump(mode="json") for fact in selection.historical_appointment_facts]}
             usage_summary = {"seconds": round(time.perf_counter()-started, 4), "sources": len(sources),
                 "pipeline_signature": self.pipeline_signature(), "prompt_version": PROMPT_VERSION,
                 "schema_version": SCHEMA_VERSION, "preparation_version": PREPARATION_VERSION,
                 "presentation_version": PRESENTATION_VERSION,
+                "report_event_version": REPORT_EVENT_VERSION,
+                "report_association_version": REPORT_ASSOCIATION_VERSION,
                 "projection_version": getattr(projection, "PROJECTION_VERSION", "projection-1.0"),
                 "cache_hits": sum(bool(m.get("cache_hit")) for m in metrics),
-                "model_calls": sum(m.get("mode") == "model" and not m.get("cache_hit") for m in metrics) + sum(m.get("model_calls", 0) for m in wording_metrics),
-                "prompt_tokens": sum(m.get("prompt_tokens", 0) for m in metrics + wording_metrics),
-                "completion_tokens": sum(m.get("completion_tokens", 0) for m in metrics + wording_metrics),
+                "model_calls": sum(m.get("mode") == "model" and not m.get("cache_hit") for m in metrics) + sum(m.get("model_calls", 0) for m in wording_metrics + report_metrics),
+                "prompt_tokens": sum(m.get("prompt_tokens", 0) for m in metrics + wording_metrics + report_metrics),
+                "completion_tokens": sum(m.get("completion_tokens", 0) for m in metrics + wording_metrics + report_metrics),
+                "report_events": {"sources": len(report_metrics),
+                    "cache_hits": sum(bool(m.get("cache_hit")) for m in report_metrics),
+                    "model_calls": sum(m.get("model_calls", 0) for m in report_metrics),
+                    "failed_sources": sum(m.get("status") in {"failed", "invalid_cache", "not_configured"} for m in report_metrics),
+                    "rejected_events": sum(m.get("rejected_events", 0) for m in report_metrics)},
                 "wording_version": WORDING_VERSION,
+                "language_version": LANGUAGE_VERSION,
                 "wording": {"sources": len(wording_metrics),
                     "cache_hits": sum(bool(m.get("cache_hit")) for m in wording_metrics),
                     "model_calls": sum(m.get("model_calls", 0) for m in wording_metrics),
@@ -213,18 +356,11 @@ class GeneratorService:
                     "failed_sources": sum(m.get("status") in {"failed", "invalid_cache"} for m in wording_metrics)},
                 "failed_sources": sum(i["code"] == "extraction_failed" for i in issues)}
             view["generation"] = usage_summary
-            accepted_keys = list(receipt.get("accepted_keys", []))
+            accepted_keys = [ref["source_key"] for ref in selection.changed_source_refs]
             source_by_key = {source["key"]: source for source in history}
             changes, change_details = _update_details(previous, view, accepted_keys)
             documents = [_update_document(source_by_key[key], receipt_modes.get(key, request.mode)) for key in accepted_keys if key in source_by_key]
-            published_state = (published or {}).get("source_state", {})
-            if "received_keys" in published_state:
-                published_keys = set(published_state["received_keys"])
-            else:
-                # Older published snapshots record the count but not the keys.
-                # Store history is in stable receipt/insertion order.
-                published_keys = {s["key"] for s in history[:published_state.get("received_count", 0)]}
-            patient_keys = [s["key"] for s in history if s["key"] not in published_keys]
+            patient_keys = accepted_keys
             patient_changes, patient_details = _update_details(published, view, patient_keys)
             view["last_update"] = {
                 "delivery_id": request.delivery_id,
@@ -245,12 +381,106 @@ class GeneratorService:
             # Patient change messages need this delivery's metadata. Building
             # them before last_update silently omitted generic reschedules.
             add_care_steps(view, knowledge_snapshot)
-            if review:
-                proposal_id = self.store.save_proposal(patient_id, revision, view)
-                return {"receipt": receipt, "pathway": view, "proposal": {"proposal_id": proposal_id, "source_revision": revision, "status": "pending"}, "metrics": usage_summary}
-            if not self.store.save_view(patient_id, revision, view):
-                raise RuntimeError("Source records changed before publication; this generated version was discarded.")
-            return {"receipt": receipt, "pathway": view, "metrics": usage_summary}
+            processing_result = {"status": "reviewable", "targets_complete": selection.targets_complete,
+                "failed_target_refs": selection.failed_target_refs,
+                "read_results": [{key: value for key, value in row.items() if key != "facts"} for row in read_results],
+                "manifest_digest": manifest_digest(selection.manifest)}
+            context, demo_progress, demo_receipt = _processing_demo_context(processing, processing_result)
+            if context is not None:
+                view["demo_context"] = context
+                view["scenario_progress"] = demo_progress
+                demo_receipt["delivery_id"] = request.delivery_id
+            committed = self.store.commit_processing_attempt(patient_id, receipt["delivery_attempt_id"],
+                processing["attempt_id"], expected_source_revision=revision,
+                expected_publication_token=processing.get("baseline_publication"), proposed_view=view,
+                processing_result=processing_result, demo_receipt=demo_receipt, review=review)
+            return {**committed, "metrics": usage_summary}
+
+    async def refresh_patient_wording(self, patient_id: str, progress=None):
+        """只重整已经发布的事实；新的患者表达仍须走正常审核。"""
+        async with self.lock(patient_id):
+            if self.store.pending_proposal(patient_id):
+                raise ValueError("Review the waiting update before simplifying existing patient wording.")
+            published_snapshot = self.store.published_snapshot(patient_id)
+            published = published_snapshot["view"]
+            if not published:
+                raise ValueError("Publish a pathway before simplifying its patient wording.")
+            revision = self.store.revision(patient_id)
+            if revision != published.get("version"):
+                raise ValueError("Review the newly received records first. The published care plan has been kept unchanged.")
+            if self.wording is None:
+                raise ValueError("Patient wording is not configured. The published pathway is unchanged.")
+            view = deepcopy(published)
+            view.setdefault("source_state", {})["publication_base"] = published_snapshot["publication_ref"]
+            overrides = approved_overrides(published, self.store, patient_id)
+            retain_overrides(view, overrides)
+            unique = {}
+            for raw in wording_facts(view):
+                fact_id = raw.get("fact_id")
+                if not fact_id:
+                    continue
+                previous = unique.get(fact_id)
+                if previous and {k: v for k, v in previous.items() if k not in DISPLAY_FIELDS} != {
+                        k: v for k, v in raw.items() if k not in DISPLAY_FIELDS}:
+                    raise ValueError("Two saved facts share an identity but differ. Patient wording was not changed.")
+                unique[fact_id] = raw
+            sources = {row["key"]: row for row in self.store.source_history(patient_id)}
+            groups = {}
+            for fact_id, raw in unique.items():
+                source = sources.get(raw.get("source_key"))
+                if (source is None or source.get("revisionId") != raw.get("source_revision")
+                        or tuple((source.get("identity") or {}).get(key) for key in
+                                 ("systemId", "sourcePatientId", "recordId")) != tuple(raw.get("source_identity") or ())):
+                    raise ValueError("The exact original record for this wording could not be found. The published pathway is unchanged.")
+                groups.setdefault(raw["source_key"], []).append((fact_id, raw))
+            replacements, metrics = {}, []
+            done = 0
+
+            async def rewrite(source_key, rows):
+                nonlocal done
+                envelope = SourceEnvelope.model_validate({k: v for k, v in sources[source_key].items()
+                                                         if k in SourceEnvelope.model_fields})
+                extraction = Extraction(document_kind="published_facts", title="Published care facts",
+                    facts=[Fact.model_validate({k: v for k, v in raw.items() if k in Fact.model_fields})
+                           for _, raw in rows])
+                try:
+                    enriched, usage = await self.wording.enrich(extraction, envelope, patient_id)
+                    metrics.append(usage)
+                    # 只接受同一批、同一顺序事实的表达字段；不接纳模型层以外的结构变化。
+                    if len(enriched.facts) != len(rows):
+                        raise ValueError("The wording result changed the fact count.")
+                    local_replacements = {}
+                    for (fact_id, raw), old, fact in zip(rows, extraction.facts, enriched.facts):
+                        if old.model_dump(exclude=set(DISPLAY_FIELDS)) != fact.model_dump(exclude=set(DISPLAY_FIELDS)):
+                            raise ValueError("The wording result changed a clinical fact.")
+                        values = {field: getattr(fact, field) for field in DISPLAY_FIELDS}
+                        if any(raw.get(field) != value for field, value in values.items()):
+                            local_replacements[fact_id] = values
+                    replacements.update(local_replacements)
+                except Exception as exc:
+                    metrics.append({"status": "failed", "error_type": type(exc).__name__, "model_calls": 0})
+                finally:
+                    done += 1
+                    if progress:
+                        progress(done, len(groups), "Making existing patient wording easier to read")
+
+            await asyncio.gather(*(rewrite(key, rows) for key, rows in groups.items()))
+            if not replacements:
+                return {"patient_id": patient_id, "status": "unchanged", "metrics": metrics,
+                        "message": "No clearer wording was ready to publish. The existing pathway is unchanged."}
+            apply_fact_wording(view, replacements)
+            retain_overrides(view, overrides)
+            review_id = str(uuid4())
+            view["wording_review"] = {"id": review_id, "version": WORDING_VERSION,
+                "created_at": datetime.now(timezone.utc).isoformat(),
+                "changed_fact_ids": sorted(replacements),
+                "remaining_fact_count": sum(row.get("remaining_fact_count", 0) for row in metrics),
+                "failed_sources": sum(row.get("status") in {"failed", "invalid_cache", "not_configured"} for row in metrics)}
+            add_care_steps(view, load_published_knowledge_snapshot())
+            proposal_id = self.store.save_proposal(patient_id, revision, view)
+            return {"patient_id": patient_id, "status": "pending", "metrics": metrics,
+                    "proposal": {"proposal_id": proposal_id, "source_revision": revision, "status": "pending"},
+                    "message": "Clearer patient wording is ready to review. No new clinical records were received."}
 
     async def close(self):
         if self.wording is not None:

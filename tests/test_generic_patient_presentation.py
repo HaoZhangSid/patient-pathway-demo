@@ -166,11 +166,12 @@ class GenericPatientPresentationTests(unittest.TestCase):
         # A discharge summary may be signed after the discharge sentence and
         # still repeat an earlier result. The patient should first see the
         # home-care instructions, while the report remains available below.
+        discharge_time = "2026-03-11T10:00:00+02:00"
         discharge = {"id": "discharge", "title": "Hospital discharge home",
             "track_id": "foot", "activity_type": "care", "phase": "recovery",
-            "status": "completed", "clinical_time": WHEN, "source_keys": ["discharge-note"],
+            "status": "completed", "clinical_time": discharge_time, "source_keys": ["discharge-note"],
             "facts": [{"fact_id": "home", "fact_type": "care_transition", "status": "completed",
-                "source_key": "discharge-note", "clinical_time": WHEN, "occurred_at": WHEN,
+                "source_key": "discharge-note", "clinical_time": discharge_time, "occurred_at": discharge_time,
                 "text": "The patient was discharged home with wound-care instructions."}]}
         report = {"id": "report", "title": "Foot MRI report", "track_id": "foot",
             "activity_type": "test", "phase": "investigation", "status": "reported",
@@ -245,6 +246,45 @@ class GenericPatientPresentationTests(unittest.TestCase):
         self.assertIn("Bring your current medicine list to the hearing review.", display["preparation"])
         self.assertIn("bring-medicines", display["fact_ids"])
         self.assertEqual(view["patient_summary"]["next_arrangement"]["preparation"], display["preparation"])
+
+    def test_named_preparation_binds_only_to_the_unique_matching_booking(self):
+        hearing = arrangement("hearing-booking", status="booked")
+        wound = arrangement("wound-booking", name="Wound review", status="booked",
+                            start="2026-03-19T10:00:00+02:00")
+        preparation = {"id": "hearing-preparation", "title": "Hearing review preparation",
+            "track_id": "hearing-assessment", "activity_type": "care", "phase": "investigation",
+            "display_kind": "activity", "status": "planned", "clinical_time": WHEN,
+            "source_keys": ["assessment"], "facts": [{"fact_id": "bring-medicines",
+                "fact_type": "instruction", "status": "planned", "patient_action": True,
+                "source_key": "assessment", "activity_name": "Hearing review preparation",
+                "text": "Bring your current medicine list to the hearing review."}]}
+        view = add_care_steps({"patient_id": "technical-patient", "as_of": WHEN,
+            "summary": {}, "next_actions": [], "tracks": [{"id": "hearing-assessment",
+                "title": "Hearing assessment", "current_stage": "investigation", "status": "active",
+                "activities": [hearing, wound, preparation]}]})
+        self.assertIn("Bring your current medicine list to the hearing review.", hearing["patient_display"]["preparation"])
+        self.assertIn("bring-medicines", hearing["patient_display"]["fact_ids"])
+        self.assertNotIn("Bring your current medicine list to the hearing review.", wound["patient_display"]["preparation"])
+        self.assertNotIn("bring-medicines", wound["patient_display"]["fact_ids"])
+
+    def test_same_source_without_a_unique_named_booking_does_not_bind_preparation(self):
+        first = arrangement("first-review", status="booked")
+        second = arrangement("second-review", status="booked", start="2026-03-19T10:00:00+02:00")
+        preparation = {"id": "preparation", "title": "Appointment preparation",
+            "track_id": "hearing-assessment", "activity_type": "care", "phase": "investigation",
+            "display_kind": "activity", "status": "planned", "clinical_time": WHEN,
+            "source_keys": ["assessment"], "facts": [{"fact_id": "bring-medicines",
+                "fact_type": "instruction", "status": "planned", "patient_action": True,
+                "source_key": "assessment", "activity_name": "Appointment preparation",
+                "text": "Bring your current medicine list to your appointment."}]}
+        view = add_care_steps({"patient_id": "technical-patient", "as_of": WHEN,
+            "summary": {}, "next_actions": [], "tracks": [{"id": "hearing-assessment",
+                "title": "Hearing assessment", "current_stage": "investigation", "status": "active",
+                "activities": [first, second, preparation]}]})
+        for booking in (first, second):
+            self.assertNotIn("Bring your current medicine list to your appointment.", booking["patient_display"]["preparation"])
+            self.assertNotIn("bring-medicines", booking["patient_display"]["fact_ids"])
+        self.assertIsNone(view["patient_summary"]["next_arrangement"])
 
     def test_saved_view_rebuild_refreshes_preparation_in_the_nested_summary(self):
         booking = arrangement("hearing-booking", status="booked")

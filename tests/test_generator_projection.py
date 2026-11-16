@@ -5,7 +5,9 @@ import json
 from pathlib import Path
 import unittest
 
-from pathway_generator.models import BoundFact, SourceEnvelope
+from pathway_generator.cases import load_cases
+from pathway_generator.extraction import structured_extraction
+from pathway_generator.models import BoundFact, Fact, SourceEnvelope
 from pathway_generator.presentation import add_care_steps
 from pathway_generator.projection import build_pathway
 
@@ -57,6 +59,7 @@ class ProjectionTests(unittest.TestCase):
     def test_parallel_chronic_course_survives_foot_recovery(self):
         diabetes = source("diabetes")
         healing = source("healing", clinical="2026-05-15T10:00:00+03:00")
+        healing.sourcePayload["content"] = "The wound has healed and dressing care is completed."
         facts = [
             fact(diabetes, fact_type="diagnosis", activity_type="diagnosis", activity_name="Type 1 diabetes", care_track="diabetes", phase="ongoing", status="active", text="Type 1 diabetes remains under ongoing care."),
             fact(healing, fact_type="outcome", activity_type="care", activity_name="Wound recovery", status="completed", text="The wound has healed and dressing care is completed.", occurred_at=healing.clinicalTime),
@@ -148,6 +151,100 @@ class ProjectionTests(unittest.TestCase):
         view = self.build(facts, [src])
         self.assertEqual(len(cards(view)), 2)
         self.assertEqual(len({a["id"] for a in cards(view)}), 2)
+
+    def test_real_type1_diabetes_bookings_keep_sampling_and_review_separate(self):
+        case = load_cases()["type1-diabetes"]
+        note = case.records["doc-t1d-021-wound-healed"]
+        labs = case.records["arr-t1d-annual-labs-original"]
+        review = case.records["arr-t1d-annual-review-original"]
+        quote = next(line for line in note.sourcePayload["content"].splitlines() if line.startswith("Continuing-care booking:"))
+
+        note_facts = []
+        for index, name, activity_type, start, arrival in (
+            (1, "Laboratory collection", "test", "2026-03-05T07:30:00+02:00", "2026-03-05T07:20:00+02:00"),
+            (2, "Diabetes review", "contact", "2026-03-05T09:00:00+02:00", "2026-03-05T08:50:00+02:00"),
+        ):
+            row = Fact(
+                fact_type="appointment", activity_type=activity_type, activity_name=name,
+                care_track="foot", phase="investigation" if activity_type == "test" else "assessment",
+                status="booked", text=quote, evidence_quotes=[quote], scheduled_start=start,
+                arrival_time=arrival, patient_action=True,
+            )
+            note_facts.append(BoundFact(
+                **row.model_dump(), fact_id=f"note-{index}", source_key=note.key,
+                source_revision=note.revisionId, source_identity=note.identity.token(),
+                organization_id=note.organizationId, author_role=note.authorRole,
+                authored_at=note.authoredAt, clinical_time=note.clinicalTime,
+                received_at="2025-11-14T09:15:00+02:00", source_links=note.links,
+            ))
+
+        shared_preparation = Fact(
+            fact_type="instruction", activity_type="care", activity_name="Diabetes appointment preparation",
+            care_track="foot", phase="assessment", status="active",
+            text="Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
+            evidence_quotes=[quote], patient_action=True,
+        )
+        note_facts.append(BoundFact(
+            **shared_preparation.model_dump(), fact_id="note-preparation", source_key=note.key,
+            source_revision=note.revisionId, source_identity=note.identity.token(),
+            organization_id=note.organizationId, author_role=note.authorRole,
+            authored_at=note.authoredAt, clinical_time=note.clinicalTime,
+            received_at="2025-11-14T09:15:00+02:00", source_links=note.links,
+        ))
+
+        def bind_arrangement(source_record):
+            extracted = structured_extraction(source_record)
+            rows = []
+            for index, row in enumerate(extracted.facts, 1):
+                rows.append(BoundFact(
+                    **row.model_dump(), fact_id=f"{source_record.key}-{index}",
+                    source_key=source_record.key, source_revision=source_record.revisionId,
+                    source_identity=source_record.identity.token(),
+                    organization_id=source_record.organizationId, author_role=source_record.authorRole,
+                    authored_at=source_record.authoredAt, clinical_time=source_record.clinicalTime,
+                    received_at="2025-11-14T09:15:00+02:00", source_links=source_record.links,
+                ))
+            return rows
+
+        view = self.build(note_facts, [note], as_of="2025-11-15T12:00:00+02:00")
+        view = self.build(note_facts + bind_arrangement(labs), [note, labs], previous=view, version=2,
+                          as_of="2025-11-15T12:00:00+02:00")
+        view = self.build(note_facts + bind_arrangement(labs) + bind_arrangement(review), [note, labs, review],
+                          previous=view, version=3, as_of="2025-11-15T12:00:00+02:00")
+        appointment_cards = [activity for activity in cards(view) if any(
+            row["fact_type"] == "appointment" for row in activity["facts"])]
+        self.assertEqual(len(appointment_cards), 2)
+        by_start = {activity["planned_start"]: activity for activity in appointment_cards}
+        self.assertEqual(set(by_start), {
+            "2026-03-05T07:30:00+02:00", "2026-03-05T09:00:00+02:00"})
+        self.assertEqual(by_start["2026-03-05T07:30:00+02:00"]["arrival_time"], "2026-03-05T07:20:00+02:00")
+        self.assertEqual(by_start["2026-03-05T09:00:00+02:00"]["arrival_time"], "2026-03-05T08:50:00+02:00")
+        lab = by_start["2026-03-05T07:30:00+02:00"]
+        review_visit = by_start["2026-03-05T09:00:00+02:00"]
+        lab_ids = {row.get("explicit_id") for row in lab["facts"]}
+        review_ids = {row.get("explicit_id") for row in review_visit["facts"]}
+        self.assertIn("t1d-annual-labs", lab_ids)
+        self.assertNotIn("t1d-annual-review", lab_ids)
+        self.assertIn("t1d-annual-review", review_ids)
+        self.assertNotIn("t1d-annual-labs", review_ids)
+
+        snapshot = {"snapshot_id": "offline", "links": {"version": "offline", "sources": [], "entries": []},
+                    "explanations": {"catalogId": "offline", "version": "offline", "sources": [], "entries": []}}
+        patient_view = add_care_steps(view, snapshot)
+        display = {activity["planned_start"]: activity["patient_display"]
+                   for activity in cards(patient_view) if any(row["fact_type"] == "appointment" for row in activity["facts"])}
+        lab_display = display["2026-03-05T07:30:00+02:00"]
+        review_display = display["2026-03-05T09:00:00+02:00"]
+        self.assertIn("ground-floor sampling reception", lab_display["location"])
+        self.assertNotIn("Diabetes Clinic reception 3", lab_display["location"])
+        self.assertIn("Diabetes Clinic reception 3", review_display["location"])
+        self.assertNotIn("ground-floor sampling reception", review_display["location"])
+        self.assertEqual(set(action["activity_id"] for action in patient_view["next_actions"]),
+                         {lab["id"], review_visit["id"]})
+        self.assertFalse(any("09:00" in line or "Diabetes Clinic reception 3" in line
+                             for line in lab_display["preparation"]))
+        self.assertFalse(any("07:30" in line or "ground-floor sampling" in line or "No fasting" in line
+                             for line in review_display["preparation"]))
 
     def test_split_activity_keeps_ids_unique_and_precise_child_keeps_parent_id(self):
         preparation_source = source("preparation", record_id="shared-record")
@@ -387,6 +484,7 @@ class ProjectionTests(unittest.TestCase):
 
     def test_confirmed_resolution_closes_episode_and_retires_earlier_tasks(self):
         early, final = source("early"), source("final", clinical="2026-05-12T10:00:00+03:00")
+        final.sourcePayload["content"] = "The acute illness episode is resolved. Contact the health centre if symptoms return."
         facts = [
             fact(early, activity_type="communication", fact_type="instruction", activity_name="Visit preparation", care_track="respiratory", status="active", patient_action=True, phase="assessment"),
             fact(final, index=1, activity_type="diagnosis", fact_type="outcome", activity_name="Respiratory episode resolution", care_track="respiratory", status="confirmed", phase="recovery", text="The acute illness episode is resolved."),
@@ -407,6 +505,7 @@ class ProjectionTests(unittest.TestCase):
         healed = source("healed", clinical="2026-05-15T10:00:00+03:00")
         perioperative.sourcePayload["conditionEpisodeId"] = "acute-foot"
         healed.sourcePayload["conditionEpisodeId"] = "acute-foot"
+        healed.sourcePayload["content"] = "The wound episode has resolved."
         chronic.sourcePayload["conditionEpisodeId"] = "long-term-diabetes"
         facts = [
             fact(perioperative, activity_type="care", fact_type="instruction", activity_name="Perioperative fasting", care_track="diabetes", status="active", phase="treatment", patient_action=True, text="Follow the prescribed fasting instructions for this operation."),

@@ -4,8 +4,90 @@ These rules rephrase recorded statements. They do not add medical education,
 interpret test values, decide treatment, or summarize an insulin prescription.
 Unknown wording is preserved, with its full source fact still available.
 """
-from datetime import datetime
+from datetime import date, datetime
+from contextvars import ContextVar
+from functools import wraps
 import re
+from zoneinfo import ZoneInfo
+from .plain_language import plain_terms
+
+
+_TEXT_SCOPE = ContextVar("patient_text_scope", default=None)
+
+
+def reuse_patient_text(function):
+    """一次展示重建中复用相同短句，结束即释放，不跨患者或规则更新。"""
+    @wraps(function)
+    def wrapped(*args, **kwargs):
+        if _TEXT_SCOPE.get() is not None:
+            return function(*args, **kwargs)
+        token = _TEXT_SCOPE.set({"values": {}, "bytes": 0})
+        try:
+            return function(*args, **kwargs)
+        finally:
+            _TEXT_SCOPE.reset(token)
+    return wrapped
+
+
+_HELSINKI = ZoneInfo("Europe/Helsinki")
+_WEEKDAYS = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+_MONTHS = ("January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December")
+_ISO_DATE_TOKEN = re.compile(
+    r"(?<![\w/#=+-])(?P<value>\d{4}-\d{2}(?:-\d{2}"
+    r"(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})?)?)?)(?![\w/+:-])"
+)
+
+
+def _patient_datetime(value: str) -> str:
+    """Format a source timestamp for a patient in Finnish local time."""
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return "date and time need checking"
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=_HELSINKI)
+    else:
+        parsed = parsed.astimezone(_HELSINKI)
+    seconds = f":{parsed.second:02d}" if parsed.second or parsed.microsecond else ""
+    if parsed.microsecond:
+        seconds += f".{parsed.microsecond:06d}".rstrip("0")
+    return (f"{_WEEKDAYS[parsed.weekday()]} {parsed.day} "
+            f"{_MONTHS[parsed.month - 1]} {parsed.year} at {parsed:%H:%M}{seconds}")
+
+
+def _patient_date(value: str) -> str:
+    try:
+        parsed = date.fromisoformat(value)
+    except ValueError:
+        return "date needs checking"
+    return f"{parsed.day} {_MONTHS[parsed.month - 1]} {parsed.year}"
+
+
+def _patient_month(value: str) -> str:
+    try:
+        year, month = (int(part) for part in value.split("-", 1))
+        date(year, month, 1)
+    except (ValueError, OverflowError):
+        return "month needs checking"
+    return f"{_MONTHS[month - 1]} {year}"
+
+
+def _format_patient_times(value: str) -> str:
+    """Replace embedded ISO dates and timestamps without changing source records."""
+    def readable(match: re.Match) -> str:
+        raw = match.group("value")
+        # A numeric range followed by a medicine/measurement unit is not a
+        # date. URLs and record identifiers are excluded by the boundaries.
+        if re.match(r"\s*(?:mg|mcg|µg|g|kg|ml|mmol/l|mmhg|units?)\b", value[match.end():], re.I):
+            return raw
+        if "T" in raw:
+            return _patient_datetime(raw)
+        return _patient_date(raw) if len(raw) == 10 else _patient_month(raw)
+    formatted = _ISO_DATE_TOKEN.sub(readable, value)
+    # An embedded timestamp commonly follows "at". Its expanded date needs
+    # "on Wednesday ... at 10:00", rather than "at Wednesday ... at 10:00".
+    return re.sub(r"\bat (?=(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday) \d{1,2} [A-Za-z]+ \d{4} at )",
+                  "on ", formatted)
 
 
 _TITLES = {
@@ -47,7 +129,7 @@ _TITLES = {
     "wound dressing care": "Wound dressing changes",
     "daily wound dressing care": "Daily wound dressing changes",
     "flucloxacillin course completion": "Finishing your antibiotic course",
-    "plantar wound healing": "Your foot wound healed",
+    "plantar wound healing": "Your foot wound recovery",
     "diabetes review and sampling preparation": "Preparing for your diabetes visit and tests",
     "regular medication reconciliation": "Checking your regular medicines",
     "insulin and device review": "Review of your insulin and devices",
@@ -130,7 +212,7 @@ def patient_title(value: str) -> str:
         "influenza b rna pcr": "Influenza B test",
         "sars-cov-2 rna pcr": "COVID-19 virus test",
     }
-    return _plain_shoe_words(_plain_test_words(simple_tests.get((title or "").casefold(), title)))
+    return _format_patient_times(plain_terms(_plain_shoe_words(_plain_test_words(simple_tests.get((title or "").casefold(), title)))))
 
 
 def _plain_shoe_words(value: str) -> str:
@@ -138,11 +220,16 @@ def _plain_shoe_words(value: str) -> str:
 
 
 def _plain_test_words(value: str) -> str:
-    value = re.sub(r"\bSARS-CoV-2(?: RNA)?\b", "COVID-19 virus", value, flags=re.I)
+    value = re.sub(r"\bSARS-CoV-2(?: virus)?(?: RNA)?\b", "COVID-19 virus", value, flags=re.I)
     value = re.sub(r"\b(influenza [AB]) RNA\b", r"\1 virus", value, flags=re.I)
     value = re.sub(r"\bNasopharyngeal(?: laboratory)? PCR panel\b", "Nose swab test", value, flags=re.I)
-    value = re.sub(r"\bLaboratory PCR\b", "Laboratory test", value, flags=re.I)
-    value = re.sub(r"\bPCR\b", "test", value)
+    # 先识别完整检查名称。“PCR test”中的 test 已经是普通词，
+    # 单独替换 PCR 会变成 test test；复数和 testing 也保留原语法。
+    value = re.sub(r"\bPCR[ -]+(?P<noun>tests?|testing)\b",
+                   lambda match: match.group("noun").capitalize() if match.start() == 0 else match.group("noun"), value, flags=re.I)
+    value = re.sub(r"\bLaboratory PCR\b",
+                   lambda match: "Laboratory test" if match.group(0)[0].isupper() else "laboratory test", value, flags=re.I)
+    value = re.sub(r"\bPCR\b", lambda match: "Test" if match.start() == 0 else "test", value, flags=re.I)
     return value
 
 
@@ -179,31 +266,44 @@ def _preparation_text(value: str) -> str:
 
 
 def _rescheduling_text(value: str) -> str:
-    """Turn an authored ISO booking notice into a patient-readable sentence."""
+    """Turn an authored booking notice into a patient-readable sentence."""
     match = re.match(
         r"^Rescheduling notice:\s*The service and patient agreed to move the appointment to "
-        r"(?P<when>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2})?(?:Z|[+-]\d{2}:\d{2})). "
-        r"The old slot is replaced\.?(?P<rest>.*)$",
+        r"(?P<when>\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2}))(?:\.\s*)?"
+        r"(?P<rest>.*)$",
         value,
         re.I,
     )
     if not match:
         return value
-    try:
-        recorded = datetime.fromisoformat(match.group("when").replace("Z", "+00:00"))
-    except ValueError:
-        return value
-    time_format = "%d %B %Y at %H:%M:%S" if recorded.second else "%d %B %Y at %H:%M"
     rest = match.group("rest").strip()
-    text = f"The appointment was moved to {recorded.strftime(time_format)}. The earlier time is no longer active."
+    # Keep the source timestamp unchanged until the final display pass. This
+    # lets the existing numeric checks validate all factual wording first.
+    text = f"The appointment was moved to {match.group('when')}."
+    replaced = re.match(r"The old slot is replaced\.?\s*", rest, re.I)
+    if replaced:
+        text += " The earlier time is no longer active."
+        rest = rest[replaced.end():]
     return f"{text} {rest}".strip()
 
 
 def patient_text(value: str) -> str:
+    scope = _TEXT_SCOPE.get()
+    if scope is not None and value in scope["values"]:
+        return scope["values"][value]
+    result = _patient_text(value)
+    if scope is not None and isinstance(value, str) and isinstance(result, str):
+        size = len(value.encode("utf-8")) + len(result.encode("utf-8"))
+        if size <= 16 * 1024 and len(scope["values"]) < 4096 and scope["bytes"] + size <= 2 * 1024 * 1024:
+            scope["values"][value] = result
+            scope["bytes"] += size
+    return result
+
+
+def _patient_text(value: str) -> str:
     if not value:
         return value
     original = value
-    schedule_rewritten = False
     # Keep complex insulin instructions source-bound, but address the patient
     # directly when the source itself contains this exact safety restriction.
     # No dose, condition, timing, or escalation rule is changed.
@@ -228,10 +328,8 @@ def patient_text(value: str) -> str:
     value = re.sub(r"\bIf the patient has not heard from the clinic\b", "If you have not heard from the clinic", value)
     value = re.sub(r"\bThe diabetes clinic will contact the patient\b", "The diabetes clinic will contact you", value)
     if _complex_insulin(value):
-        return value
-    rewritten = _rescheduling_text(value)
-    schedule_rewritten = rewritten != value
-    value = rewritten
+        return _format_patient_times(value)
+    value = _rescheduling_text(value)
     value = _preparation_text(value)
     value = re.sub(r"^(?:Review|Plan|Decision|Assessment|Transfer instructions|Continuing follow-up|Recall responsibility|Communication):\s*", "", value, flags=re.I)
     value = _SENTENCES.get(value, value)
@@ -289,17 +387,14 @@ def patient_text(value: str) -> str:
     def clinical_numbers(text):
         text = re.sub(r"\bSARS-CoV-2\b|\bCOVID-19\b", "virus", text, flags=re.I)
         return re.findall(r"\d+(?:[.,]\d+)*", text)
-    # A parsed ISO appointment notice intentionally turns the numeric month
-    # and timezone offset into a Finnish-local date and a readable clock.
-    # Other clinical numbers still use the strict no-loss check below.
-    if not schedule_rewritten and clinical_numbers(original) != clinical_numbers(value):
-        return original
+    if clinical_numbers(original) != clinical_numbers(value):
+        return _format_patient_times(plain_terms(original))
     # Conditions and absolute restrictions remain present even when a rule
     # above changes the subject from "the patient" to "you".
     for token in ("if", "unless", "only", "never", "without"):
         if len(re.findall(r"\b" + token + r"\b", original, re.I)) > len(re.findall(r"\b" + token + r"\b", value, re.I)):
-            return original
-    return value
+            return _format_patient_times(plain_terms(original))
+    return _format_patient_times(plain_terms(value))
 
 
 def source_responsibility(facts: list[dict]) -> tuple[str | None, str | None]:

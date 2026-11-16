@@ -7,7 +7,7 @@
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
-  "providerDirectorySha256": "f1abeb7674b3521820fd60b092147d37ddd207427744fbf76c09c4aa2305e45d",
+  "providerDirectorySha256": "6e9c801ef528213794e62961703519eaf3c13a36db5d1ca414a3be868413d3d5",
   "patientBindings": [
     {
       "systemId": "system-north-health-centre",
@@ -199,7 +199,19 @@
       "authorRole": "Registered nurse",
       "authoredAt": "2026-02-10T10:20:00+02:00",
       "clinicalTime": "2026-02-10T10:15:00+02:00",
-      "links": [],
+      "links": [
+        {
+          "relation": "fulfills-arrangement",
+          "recordKey": "arr-flu-follow-up-original",
+          "targetSystemId": "system-north-health-centre",
+          "targetSourcePatientId": "influenza-local-001",
+          "targetRecordId": "ARR-flu-follow-up",
+          "revisionId": "original",
+          "targetArrangementId": "flu-follow-up",
+          "ownQuote": "Planned nurse follow-up call completed on 10 February 2026.",
+          "targetText": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
+        }
+      ],
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-007-follow-up",
@@ -1629,6 +1641,286 @@
       },
       "payloadHash": "4d5ca538f659e4adc36f227ca96ec935e33ec87d8ba8f1cb2192a201981cdd44",
       "revisionEffectiveAt": "2026-02-10T10:20:00+02:00",
+      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
+    },
+    {
+      "key": "flu-medication-clarification",
+      "identity": {
+        "systemId": "system-north-health-centre",
+        "sourcePatientId": "influenza-local-001",
+        "recordId": "SYN-FLU-MED-CLARIFICATION-001"
+      },
+      "revisionId": "original",
+      "predecessorRevisionId": null,
+      "operation": "create",
+      "organizationId": "org-demo-north-health-centre",
+      "unitId": "unit-north-health-centre",
+      "authorRole": "Physician",
+      "authoredAt": "2026-02-04T12:57:00+02:00",
+      "clinicalTime": "2026-02-04T12:55:00+02:00",
+      "links": [
+        {
+          "relation": "replaces-instruction",
+          "recordKey": "doc-flu-005-physician-result-note",
+          "targetSystemId": "system-north-health-centre",
+          "targetSourcePatientId": "influenza-local-001",
+          "targetRecordId": "SYN-FLU-SRC-005",
+          "revisionId": "original",
+          "targetText": "use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+          "targetObject": "symptom-relief medicine",
+          "replacementQuote": "Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.",
+          "replacementObject": "Paracetamol"
+        },
+        {
+          "relation": "replaces-instruction",
+          "recordKey": "doc-flu-006-patient-message",
+          "targetSystemId": "system-north-health-centre",
+          "targetSourcePatientId": "influenza-local-001",
+          "targetRecordId": "SYN-FLU-SRC-006",
+          "revisionId": "original",
+          "targetText": "symptom relief as discussed with the clinician.",
+          "targetObject": "symptom relief",
+          "replacementQuote": "Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.",
+          "replacementObject": "Paracetamol"
+        }
+      ],
+      "coverage": [
+        {
+          "pointer": "/recordType",
+          "value": "ClinicalDocument",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        },
+        {
+          "pointer": "/documentType",
+          "value": "Physician written symptom-relief medication clarification",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/patientId",
+          "value": "syn-patient-flu-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/conditionEpisodeId",
+          "value": "episode-syn-flu-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/encounterId",
+          "value": "enc-flu-result-contact-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/language",
+          "value": "en",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/organizationContext",
+          "value": "Finnish public health centre",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/dataOrigin",
+          "value": "synthetic",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        },
+        {
+          "pointer": "/content",
+          "value": "Written physician clarification at 12:55 on 4 February 2026 following the result review and secure patient message; this is a written instruction, not a new telephone contact.\nMedication instruction: Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.\nUse window: This instruction applies only from 4 February 2026 at 13:00 until 6 February 2026 at 23:59, Finnish local time. Take it only when needed; there are no fixed dose times, and no dose is required when there is no fever or pain.\nMedicine safety: Do not take another product containing paracetamol at the same time. If fever or pain still needs medicine after this window, or if you are unsure about these instructions, request a health-centre nurse callback through this care record before taking further medicine under this instruction.\nScope of clarification: This instruction replaces only the incomplete symptom-relief medicine instruction in the physician result note (source doc-flu-005-physician-result-note, revision original) and the symptom relief recap in the secure patient message (source doc-flu-006-patient-message, revision original). The original notes remain part of the record; their unspecified medicine wording is no longer the current medication instruction.\nOther care: The existing rest, fluids, worsening-symptom contact advice and 10 February 10:00-11:00 nurse follow-up arrangements are unchanged. The physician's recorded decisions not to prescribe an antiviral or antibiotic are unchanged; this clarification adds neither medicine.\nSupply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient.",
+          "disposition": "source_text_in_fact_ledger",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ]
+        }
+      ],
+      "sourcePayload": {
+        "recordType": "ClinicalDocument",
+        "documentType": "Physician written symptom-relief medication clarification",
+        "patientId": "syn-patient-flu-001",
+        "conditionEpisodeId": "episode-syn-flu-001",
+        "encounterId": "enc-flu-result-contact-001",
+        "language": "en",
+        "organizationContext": "Finnish public health centre",
+        "dataOrigin": "synthetic",
+        "content": "Written physician clarification at 12:55 on 4 February 2026 following the result review and secure patient message; this is a written instruction, not a new telephone contact.\nMedication instruction: Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.\nUse window: This instruction applies only from 4 February 2026 at 13:00 until 6 February 2026 at 23:59, Finnish local time. Take it only when needed; there are no fixed dose times, and no dose is required when there is no fever or pain.\nMedicine safety: Do not take another product containing paracetamol at the same time. If fever or pain still needs medicine after this window, or if you are unsure about these instructions, request a health-centre nurse callback through this care record before taking further medicine under this instruction.\nScope of clarification: This instruction replaces only the incomplete symptom-relief medicine instruction in the physician result note (source doc-flu-005-physician-result-note, revision original) and the symptom relief recap in the secure patient message (source doc-flu-006-patient-message, revision original). The original notes remain part of the record; their unspecified medicine wording is no longer the current medication instruction.\nOther care: The existing rest, fluids, worsening-symptom contact advice and 10 February 10:00-11:00 nurse follow-up arrangements are unchanged. The physician's recorded decisions not to prescribe an antiviral or antibiotic are unchanged; this clarification adds neither medicine.\nSupply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient."
+      },
+      "payloadHash": "d6fc046c72b4807b27c4e0bde4ebf515947c7b17523f5b00369b79a7dc2db6a0",
+      "clinicalTimeMeaning": "time_of_written_medication_clarification_not_a_new_patient_contact",
+      "authoringOrigin": "new_fictional_individual_medication_instruction_not_recovered_hospital_data_or_model_output",
+      "authoringReferences": [
+        {
+          "title": "Panadol 500 mg tablets: Finnish patient leaflet",
+          "publisher": "Lääkeinfo.fi",
+          "url": "https://laakeinfo.fi/api/v1/documents/93283238",
+          "leafletDate": "2026-01-19",
+          "authoringUse": "Product, strength and dose-spacing reference only. This fictional individual instruction uses a lower maximum of 1500 mg per 24 hours; it is not a patient-specific fact supplied by the reference."
+        }
+      ]
+    },
+    {
+      "key": "flu-follow-up-report-clarification",
+      "identity": {
+        "systemId": "system-north-health-centre",
+        "sourcePatientId": "influenza-local-001",
+        "recordId": "SYN-FLU-SRC-007"
+      },
+      "revisionId": "report-clarification",
+      "predecessorRevisionId": "original",
+      "operation": "amend",
+      "organizationId": "org-demo-north-health-centre",
+      "unitId": "unit-north-health-centre",
+      "authorRole": "Registered nurse",
+      "authoredAt": "2026-02-10T10:25:00+02:00",
+      "clinicalTime": "2026-02-10T10:15:00+02:00",
+      "links": [
+        {
+          "relation": "fulfills-arrangement",
+          "recordKey": "arr-flu-follow-up-original",
+          "targetSystemId": "system-north-health-centre",
+          "targetSourcePatientId": "influenza-local-001",
+          "targetRecordId": "ARR-flu-follow-up",
+          "revisionId": "original",
+          "targetArrangementId": "flu-follow-up",
+          "ownQuote": "Planned nurse follow-up call completed on 10 February 2026.",
+          "targetText": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
+        },
+        {
+          "relation": "discusses-report",
+          "recordKey": "doc-flu-004-pcr-report",
+          "revisionId": "original"
+        }
+      ],
+      "coverage": [
+        {
+          "pointer": "/recordType",
+          "value": "ClinicalDocument",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        },
+        {
+          "pointer": "/documentType",
+          "value": "Nurse follow-up telephone note",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/content",
+          "value": "Planned nurse follow-up call completed on 10 February 2026.\nThe patient reports that fever resolved on 6 February. Her energy is returning; a mild dry cough remains but is improving.\nShe denies fever recurrence, shortness of breath, chest pain, confusion, and difficulty drinking.\nThe nurse discussed the 4 February 2026 final respiratory-virus PCR report (source doc-flu-004-pcr-report, revision original) with the patient: influenza A RNA was detected; influenza B RNA and SARS-CoV-2 RNA were not detected. The nurse reviewed the prior plan with the patient and discussed the recovery with the physician. The physician records the acute influenza episode as resolved; no further appointment is arranged.\nThe patient is reminded to contact the health centre if symptoms worsen or return.",
+          "disposition": "source_text_in_fact_ledger",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/encounterId",
+          "value": "enc-flu-follow-up-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/conditionEpisodeId",
+          "value": "episode-syn-flu-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/patientId",
+          "value": "syn-patient-flu-001",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/language",
+          "value": "en",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/organizationContext",
+          "value": "Finnish public health centre",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/dataOrigin",
+          "value": "synthetic",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/originalSourceRecordKey",
+          "value": "doc-flu-007-follow-up",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        },
+        {
+          "pointer": "/amendmentReason",
+          "value": "Clarify the exact report and three results discussed during the original follow-up call; the call, recovery assessment and plan are unchanged.",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/authoringOrigin",
+          "value": "new_fictional_amendment_not_recovered_hospital_data_or_model_output",
+          "disposition": "identity_or_audit",
+          "pathwayTargets": []
+        }
+      ],
+      "sourcePayload": {
+        "recordType": "ClinicalDocument",
+        "documentType": "Nurse follow-up telephone note",
+        "content": "Planned nurse follow-up call completed on 10 February 2026.\nThe patient reports that fever resolved on 6 February. Her energy is returning; a mild dry cough remains but is improving.\nShe denies fever recurrence, shortness of breath, chest pain, confusion, and difficulty drinking.\nThe nurse discussed the 4 February 2026 final respiratory-virus PCR report (source doc-flu-004-pcr-report, revision original) with the patient: influenza A RNA was detected; influenza B RNA and SARS-CoV-2 RNA were not detected. The nurse reviewed the prior plan with the patient and discussed the recovery with the physician. The physician records the acute influenza episode as resolved; no further appointment is arranged.\nThe patient is reminded to contact the health centre if symptoms worsen or return.",
+        "encounterId": "enc-flu-follow-up-001",
+        "conditionEpisodeId": "episode-syn-flu-001",
+        "patientId": "syn-patient-flu-001",
+        "language": "en",
+        "organizationContext": "Finnish public health centre",
+        "dataOrigin": "synthetic",
+        "originalSourceRecordKey": "doc-flu-007-follow-up",
+        "amendmentReason": "Clarify the exact report and three results discussed during the original follow-up call; the call, recovery assessment and plan are unchanged.",
+        "authoringOrigin": "new_fictional_amendment_not_recovered_hospital_data_or_model_output"
+      },
+      "payloadHash": "a35288b93b4c9cd17a959f3dba1f59f1211ca841605a435402a09b37c50f7c7d",
+      "revisionEffectiveAt": "2026-02-10T10:25:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
     {
@@ -3402,11 +3694,29 @@
       "historyCompleteness": "full"
     },
     {
+      "deliveryId": "flu-medication-clarification-delivery",
+      "receivedAt": "2026-02-04T12:57:00+02:00",
+      "recordKeys": [
+        "flu-medication-clarification"
+      ],
+      "mode": "incremental",
+      "historyCompleteness": "full"
+    },
+    {
       "deliveryId": "flu-run-007",
       "receivedAt": "2026-02-10T10:22:00+02:00",
       "recordKeys": [
         "doc-flu-007-follow-up",
         "arr-flu-follow-up-fulfilled"
+      ],
+      "mode": "incremental",
+      "historyCompleteness": "full"
+    },
+    {
+      "deliveryId": "flu-follow-up-report-clarification-delivery",
+      "receivedAt": "2026-02-10T10:27:00+02:00",
+      "recordKeys": [
+        "flu-follow-up-report-clarification"
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
@@ -3416,7 +3726,7 @@
     {
       "scenarioId": "influenza-sequential",
       "kind": "first_contact_and_incremental",
-      "baselinePrefix": 7,
+      "baselinePrefix": 9,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": "influenza-full-history"
@@ -3429,7 +3739,7 @@
       "deliveries": [
         {
           "deliveryId": "influenza-bulk",
-          "receivedAt": "2026-02-10T10:27:00+02:00",
+          "receivedAt": "2026-02-10T10:32:00+02:00",
           "recordKeys": [
             "doc-flu-001-triage",
             "arr-flu-physician-original",
@@ -3444,8 +3754,10 @@
             "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
+            "flu-medication-clarification",
             "doc-flu-007-follow-up",
-            "arr-flu-follow-up-fulfilled"
+            "arr-flu-follow-up-fulfilled",
+            "flu-follow-up-report-clarification"
           ],
           "mode": "historical_import",
           "historyCompleteness": "full"
@@ -3461,7 +3773,7 @@
       "deliveries": [
         {
           "deliveryId": "influenza-latest",
-          "receivedAt": "2026-02-10T10:27:00+02:00",
+          "receivedAt": "2026-02-10T10:32:00+02:00",
           "recordKeys": [
             "arr-flu-follow-up-fulfilled",
             "arr-flu-physician-fulfilled",
@@ -3473,7 +3785,8 @@
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
             "doc-flu-006-patient-message",
-            "doc-flu-007-follow-up"
+            "flu-follow-up-report-clarification",
+            "flu-medication-clarification"
           ],
           "mode": "historical_import",
           "historyCompleteness": "latest_only"

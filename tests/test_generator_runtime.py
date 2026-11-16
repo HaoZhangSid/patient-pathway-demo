@@ -8,6 +8,7 @@ from pathway_generator.cases import load_cases, _check_boundary
 from pathway_generator.config import Settings
 from pathway_generator.extraction import Extractor, validate_extraction, source_material, structured_extraction, prepare_extraction
 from pathway_generator.models import Extraction, Fact, IngestRequest, InstructionScope, SourceEnvelope
+from pathway_generator.report_event_extraction import ReportEventBatch, ReportEventItem
 from pathway_generator.service import GeneratorService
 from pathway_generator.store import Store
 
@@ -63,8 +64,9 @@ class ExtractionTests(unittest.TestCase):
         with self.assertRaises(ValueError): validate_extraction(value,src)
 
     def test_model_material_has_no_authored_answers(self):
-        cases=load_cases();self.assertEqual(sum(len(c.records) for c in cases.values()),125)
+        cases=load_cases();self.assertEqual(set(cases), {'influenza', 'type1-diabetes'})
         for case in cases.values():
+            self.assertTrue(case.records)
             for src in case.records.values(): _check_boundary(source_material(src))
         with self.assertRaises(ValueError): _check_boundary({"expectedPathway":{"ready":True}})
 
@@ -148,27 +150,37 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(first['pathway']['version'],1)
         self.assertEqual(len(self.store.view_history('p')),2)
 
-    async def test_retraction_is_immediate_and_extraction_failure_keeps_other_sources(self):
+    async def test_retraction_and_read_failure_preserve_unrelated_confirmed_source(self):
         other=source("nursing",content="Dressing changed.").model_copy(deep=True)
         other.identity.recordId="NURSING-2"
         await self.service.ingest(request([source(),other]))
+        before=deepcopy(self.store.published_view('p'))
+        # 新流水线确实重新读取旧来源，才触发本检查的受控读取失败。
+        signature=self.service.pipeline_signature()
+        self.service.pipeline_signature=lambda: signature + '-reread'
         self.extractor.fail.add("nursing")
         self.extractor.release=asyncio.Event();self.extractor.entered.clear()
         withdrawn=source("withdrawn","removed","r1","retract","Wrong-patient report withdrawn.")
         task=asyncio.create_task(self.service.ingest(request([withdrawn],"d2")))
         await self.extractor.entered.wait()
         self.assertIsNone(self.store.latest_view('p'))
+        self.assertEqual(self.store.published_view('p'),before)
         self.assertNotIn("report",{s.key for s in self.store.current_sources('p')})
         self.extractor.release.set();updated=await task
-        self.assertFalse(facts(updated['pathway']))
+        self.assertEqual({f['source_key'] for f in facts(updated['pathway'])},{'nursing'})
+        self.assertEqual(facts(updated['pathway']),[f for f in facts(before) if f['source_key']=='nursing'])
         self.assertIn("extraction_failed",{i['code'] for i in updated['pathway']['issues']})
 
     async def test_failed_new_source_does_not_remove_valid_current_source(self):
         await self.service.ingest(request([source()]))
         second=source('bad').model_copy(deep=True);second.identity.recordId='new-record'
         self.extractor.fail.add('bad')
-        view=(await self.service.ingest(request([second],'d2')))['pathway']
-        self.assertEqual({f['source_key'] for f in facts(view)},{'report'})
+        before=deepcopy(self.store.published_view('p'))
+        outcome=await self.service.ingest(request([second],'d2'))
+        self.assertIsNone(outcome['pathway'])
+        self.assertEqual(outcome['processing']['status'],'failed')
+        self.assertEqual(self.store.published_view('p'),before)
+        self.assertIsNone(self.store.pending_proposal('p'))
 
     async def test_unverified_scope_is_shown_to_clinician_as_a_record_item(self):
         self.service.extractor=ScopeWarningExtractor()
@@ -181,7 +193,10 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         req=request([source()]);first=await self.service.ingest(req);count=len(self.extractor.calls)
         second=await self.service.ingest(req)
         self.assertTrue(second['receipt']['no_op']);self.assertEqual(len(self.extractor.calls),count)
-        self.assertEqual(first['pathway'],second['pathway'])
+        self.assertIsNone(second['pathway'])
+        self.assertEqual(second['processing']['status'],'no_patient_change')
+        self.assertEqual(first['pathway'],self.store.published_view('p'))
+        self.assertEqual(len(self.store.view_history('p')),1)
 
     async def test_reset_waits_for_running_generation(self):
         self.extractor.release=asyncio.Event()
@@ -195,9 +210,12 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unmapped_patient_is_not_extracted(self):
         req=request([source()]);req.patient_bindings=[]
-        view=(await self.service.ingest(req))['pathway']
-        self.assertEqual(self.extractor.calls,[]);self.assertFalse(facts(view))
-        self.assertIn('unmapped_patient',{i['code'] for i in view['issues']})
+        outcome=await self.service.ingest(req)
+        self.assertEqual(self.extractor.calls,[])
+        self.assertIsNone(outcome['pathway'])
+        self.assertIsNone(self.store.published_view('p'))
+        self.assertIsNone(self.store.pending_proposal('p'))
+        self.assertIn('unmapped_patient',{i['code'] for i in self.store.current_issues('p')})
 
 
 class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
@@ -216,24 +234,33 @@ class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=extraction))])
 
     async def test_concurrent_duplicate_extractions_share_one_provider_call(self):
-        calls=[]
+        calls=[];event_calls=[]
         async def parse(**kwargs):
+            if kwargs["response_format"] is ReportEventBatch:
+                event_calls.append(kwargs);await asyncio.sleep(0)
+                return self.response(ReportEventBatch(items=[ReportEventItem(fact_index=0)]))
             calls.append(kwargs);await asyncio.sleep(0);return self.response(result(source()))
         self.fake_client(parse)
         values=await asyncio.gather(*(self.extractor.extract(source()) for _ in range(5)))
-        self.assertEqual(len(calls),1);self.assertEqual(len(self.store.get_calls()),1)
+        self.assertEqual(len(calls),1);self.assertEqual(len(event_calls),1)
+        self.assertEqual(len([row for row in self.store.get_calls() if row['mode']=='model']),1)
+        self.assertEqual(sum(value[1]['report_events']['model_calls'] for value in values),1)
         self.assertTrue((await self.extractor.extract(source()))[1]['cache_hit'])
+        self.assertEqual(len(event_calls),1)
 
     async def test_failed_evidence_retries_without_caching_unverified_claim(self):
-        calls=[]
+        calls=[];event_calls=[]
         async def parse(**kwargs):
+            if kwargs["response_format"] is ReportEventBatch:
+                event_calls.append(kwargs)
+                return self.response(ReportEventBatch(items=[ReportEventItem(fact_index=0)]))
             calls.append(kwargs);value=result(source())
             if len(calls)==1:value.facts[0].evidence_quotes=['Unsupported source statement']
             return self.response(value)
         self.fake_client(parse)
         value,_=await self.extractor.extract(source())
-        self.assertEqual(len(calls),2)
-        self.assertEqual([r['status'] for r in self.store.get_calls()],['failed','completed'])
+        self.assertEqual(len(calls),2);self.assertEqual(len(event_calls),1)
+        self.assertEqual([r['status'] for r in self.store.get_calls() if r['mode']=='model'],['failed','completed'])
         self.assertNotIn('Unsupported',str(self.store.get_cached(self.extractor.cache_key(source()))))
 
     async def test_shutdown_cancels_inflight_work_before_closing_store(self):

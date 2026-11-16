@@ -8,6 +8,7 @@ from hashlib import sha256
 import re
 
 from .temporal_instructions import unique_instant, local_day
+from .medication_questions import decorate_medication_gaps
 
 
 def details(fact):
@@ -177,10 +178,10 @@ def current_gaps(items, current_items, activities, eligible_fact_ids=(), documen
                 target[key] = list(dict.fromkeys(target[key] + gap[key]))
         else:
             merged.append(gap)
-    return merged
+    return decorate_medication_gaps(merged, activities, documents)
 
 
-def unresolved_medication_gaps(items, activities):
+def unresolved_medication_gaps(items, activities, documents=None):
     """Expose an explicit incomplete medicine note without making it current."""
     gaps, seen = [], set()
     for item in items:
@@ -226,7 +227,7 @@ def unresolved_medication_gaps(items, activities):
                     "source_revision": fact.get("source_revision"), "recorded_at": fact.get("authored_at"),
                     "recorded_time_label": "Recorded", "evidence_quotes": list(fact.get("evidence_quotes", []))})
                 seen.add(identifier)
-    return gaps
+    return decorate_medication_gaps(gaps, activities, documents)
 
 
 def preparation_binding(fact, activities):
