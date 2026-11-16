@@ -160,6 +160,13 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
   return {
     window, dialog, posts, requests, click, settle,
     body: () => window.document.getElementById("drawer-body"),
+    showPatient: async (next) => {
+      serverView = clone(next); serverSources = sourcesFor(next);
+      window.__nextPatientView = clone(next); window.__nextPatientSources = clone(serverSources);
+      window.history.replaceState(null, "", `/patient/${encodeURIComponent(next.patient_id)}`);
+      vm.runInContext('state.patientId=__nextPatientView.patient_id; state.view=__nextPatientView; state.sources=__nextPatientSources; renderPathway();', context);
+      await settle();
+    },
     publish: async (next, options = {}) => { serverView = clone(next); serverSources = clone(options.sources || sourcesFor(next)); await vm.runInContext('refreshPatient({quiet:true, automatic:true})', context); await settle(); },
     poll: async (next) => {
       serverView = clone(next); serverSources = sourcesFor(next);
@@ -174,6 +181,50 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     releaseCallback: () => { callbackResolver?.(); },
     close: () => window.close(),
   };
+}
+
+function storyCard(r, title) {
+  const cards = [...r.window.document.querySelectorAll("li.patient-story-event > article.patient-story-card")];
+  const card = title ? cards.find((item) => item.querySelector("h3")?.textContent === title) : cards[0];
+  assert.ok(card, `Cannot find pathway event: ${title || "first event"}`);
+  return card;
+}
+
+function storyDisclosure(card) {
+  const disclosure = card.querySelector("details.patient-story-disclosure");
+  assert.ok(disclosure, "路径概要必须有可真实操作的展开控件");
+  const summary = disclosure.querySelector(":scope > summary.patient-story-summary");
+  assert.ok(summary);
+  assert.equal(summary.querySelectorAll("button,a,details").length, 0, "概要开关内不能嵌套其它操作");
+  return disclosure;
+}
+
+function isAvailableOutsideClosedDetails(element) {
+  for (let ancestor = element.parentElement; ancestor; ancestor = ancestor.parentElement) {
+    if (ancestor.matches("details:not([open])")) {
+      const summary = ancestor.querySelector(":scope > summary");
+      if (!summary?.contains(element)) return false;
+    }
+  }
+  return true;
+}
+
+async function expandStory(r, title) {
+  const card = storyCard(r, title), disclosure = storyDisclosure(card);
+  if (!disclosure.open) {
+    disclosure.querySelector(":scope > summary").click();
+    await r.settle();
+  }
+  assert.equal(disclosure.open, true);
+  return card;
+}
+
+async function openStoryDetails(r, title) {
+  const card = await expandStory(r, title);
+  const action = [...card.querySelectorAll("button")].find((item) => item.textContent === "View details");
+  assert.ok(action && isAvailableOutsideClosedDetails(action), "患者展开以后才能使用真实可见的详情入口");
+  action.click(); await r.settle();
+  assert.equal(r.dialog.open, true);
 }
 
 test("患者使用纯患者模板真实启动，只请求本人资料，刷新及详情不依赖医护控件", async (t) => {
@@ -707,7 +758,7 @@ test("明确完成关系合并后，已打开的实际电话按精确身份继�
 
 test("已打开的单项预约历史在明确完成后显示完成详情", async (t) => {
   const r = await runtime(arrangementSnapshot()); t.after(r.close);
-  r.click("View details");
+  await openStoryDetails(r, "Results call");
   await r.publish(makeView({version:2, completed:true}));
   assert.match(r.body().textContent, /The results call took place/);
   assert.doesNotMatch(r.body().textContent, /cannot be shown|no longer available/);
@@ -747,6 +798,184 @@ function arrangementSnapshot({ past = false, version = 1 } = {}) {
     view.patient_summary.results[0].care_context.actions = [];
   }
   return view;
+}
+
+test("路径卡默认只显示完整概要，患者真实展开后再查看事实和详情", async (t) => {
+  const view = arrangementSnapshot();
+  const explanation = "If the report is available, the doctor will call you. This does not confirm that a call has already taken place.";
+  view.tracks[0].journey[0].highlights[0].text = explanation;
+  const r = await runtime(view); t.after(r.close);
+  const card = storyCard(r, "Results call"), disclosure = storyDisclosure(card);
+  assert.equal(disclosure.open, false);
+  const summary = disclosure.querySelector(":scope > summary");
+  assert.ok(summary.textContent.includes(explanation), "收起概要不能截掉条件、否定或是否已完成的说明");
+  const action = [...card.querySelectorAll("button")].find((item) => item.textContent === "View details");
+  assert.ok(action);
+  assert.equal(isAvailableOutsideClosedDetails(action), false, "不能绕过真实展开操作点击隐藏入口");
+  await openStoryDetails(r, "Results call");
+  assert.match(r.body().textContent, /The doctor will call between noon and two/);
+});
+
+test("路径展开按事件身份保留，不受刷新、患者文案、来源版本或计划转历史影响", async (t) => {
+  const initial = arrangementSnapshot();
+  initial.tracks[0].journey[0].highlights[0].kind = "appointment";
+  initial.source_documents["call-source"] = {source_revision:"call-v1"};
+  const r = await runtime(initial); t.after(r.close);
+  await expandStory(r, "Results call");
+  const refreshed = clone(initial); refreshed.version = 2;
+  await r.publish(refreshed);
+  assert.equal(storyDisclosure(storyCard(r, "Results call")).open, true, "普通刷新保留正在阅读的事项");
+  const rewritten = clone(refreshed); rewritten.publication_id = "call-clearer-wording";
+  rewritten.tracks[0].journey[0].title = "Your doctor will call";
+  rewritten.tracks[0].journey[0].highlights[0].text = "Keep your phone nearby for your doctor's call.";
+  await r.publish(rewritten);
+  assert.equal(storyDisclosure(storyCard(r, "Your doctor will call")).open, true, "标题与摘要不作为展开身份");
+  const corrected = clone(rewritten); corrected.version = 3;
+  corrected.source_documents["call-corrected"] = {source_revision:"call-v2"};
+  corrected.tracks[0].journey[0].source_keys = ["call-corrected"];
+  corrected.tracks[0].journey[0].highlights[0].source_keys = ["call-corrected"];
+  const activity = corrected.tracks[0].activities.find((item) => item.id === "results-call");
+  activity.source_keys = ["call-corrected"]; activity.facts[0].source_key = "call-corrected";
+  await r.publish(corrected);
+  assert.equal(storyDisclosure(storyCard(r, "Your doctor will call")).open, true, "来源及版本更新不能重置同一事件");
+  const past = arrangementSnapshot({past:true, version:4});
+  await r.publish(past);
+  let card = storyCard(r, "Results call"), disclosure = storyDisclosure(card);
+  assert.equal(disclosure.open, true, "同一预约成为历史仍是同一事件");
+  disclosure.querySelector(":scope > summary").click(); await r.settle();
+  await r.publish({...clone(past), version:5});
+  card = storyCard(r, "Results call"); disclosure = storyDisclosure(card);
+  assert.equal(disclosure.open, false, "患者自己收起后刷新不能重新展开");
+  const historicalNote = [...card.querySelectorAll("p")].find((item) => item.textContent === past.tracks[0].journey[0].status_note);
+  assert.ok(historicalNote && isAvailableOutsideClosedDetails(historicalNote), "收起时仍须看见旧安排未确认完成的说明");
+});
+
+test("同一活动的不同事件分别记住展开，列表重排不会串到相邻事项", async (t) => {
+  const view = arrangementSnapshot();
+  const call = view.tracks[0].activities.find((item) => item.id === "results-call");
+  call.facts.push({fact_id:"separate-call-note", source_key:"call-source", fact_type:"communication", status:"completed",
+    text:"The nurse recorded a separate message about your call."});
+  const second = {...clone(view.tracks[0].journey[0]), id:"separate-call-event", title:"A separate message",
+    kind:"completed", status_label:"Completed", fact_ids:["separate-call-note"],
+    highlights:[{activity_id:call.id, fact_ids:["separate-call-note"], text:call.facts[1].text}]};
+  view.tracks[0].journey.push(second);
+  const r = await runtime(view); t.after(r.close);
+  let firstCard = await expandStory(r, "Results call");
+  assert.equal(storyDisclosure(storyCard(r, "A separate message")).open, false, "activity_id 相同不能共享展开状态");
+  storyDisclosure(firstCard).querySelector(":scope > summary").click(); await r.settle();
+  await expandStory(r, "A separate message");
+  const next = clone(view); next.version = 2; next.tracks[0].journey.reverse();
+  next.tracks[0].journey[0].clinical_time = "2026-02-05T09:00:00+02:00";
+  await r.publish(next);
+  assert.equal(storyDisclosure(storyCard(r, "Results call")).open, false);
+  assert.equal(storyDisclosure(storyCard(r, "A separate message")).open, true, "顺序和日期不作为事件身份");
+  next.version = 3; next.tracks[0].journey[0].id = "different-event-with-the-same-title";
+  await r.publish(next);
+  assert.equal(storyDisclosure(storyCard(r, "A separate message")).open, false, "标题相同的新事件不能继承旧事件展开");
+});
+
+test("两个病程使用相同事件编号时，展开与收起各自保留", async (t) => {
+  const view = arrangementSnapshot();
+  const other = clone(view.tracks[0]); other.id = "wound-care"; other.title = "Wound care";
+  other.activities.forEach((activity) => {activity.id = `wound-${activity.id}`; activity.track_id = other.id;});
+  other.journey[0].title = "Wound follow-up call";
+  other.journey[0].activity_ids = ["wound-results-call"];
+  other.journey[0].primary_activity_ids = ["wound-results-call"];
+  other.journey[0].highlights[0].activity_id = "wound-results-call";
+  other.journey[0].activity_states = {"wound-results-call":{status:"booked", status_label:"Booked"}};
+  view.tracks.push(other);
+  const r = await runtime(view); t.after(r.close);
+  await expandStory(r, "Results call");
+  r.click("Wound care", r.window.document.querySelector(".patient-care-tabs")); await r.settle();
+  assert.equal(storyDisclosure(storyCard(r, "Wound follow-up call")).open, false, "另一病程同编号事件初次仍收起");
+  await expandStory(r, "Wound follow-up call");
+  r.click("Respiratory care", r.window.document.querySelector(".patient-care-tabs")); await r.settle();
+  const first = storyDisclosure(storyCard(r, "Results call"));
+  assert.equal(first.open, true);
+  first.querySelector(":scope > summary").click(); await r.settle();
+  r.click("Wound care", r.window.document.querySelector(".patient-care-tabs")); await r.settle();
+  assert.equal(storyDisclosure(storyCard(r, "Wound follow-up call")).open, true, "收起一个病程不会收起另一个病程");
+  await r.publish({...clone(view), version:2});
+  assert.equal(storyDisclosure(storyCard(r, "Wound follow-up call")).open, true);
+});
+
+test("同编号病程和事件在不同患者之间不共享展开状态", async (t) => {
+  const initial = arrangementSnapshot();
+  const r = await runtime(initial); t.after(r.close);
+  await expandStory(r, "Results call");
+  const other = clone(initial); other.patient_id = "another-patient"; other.patient_name = "Another Patient";
+  other.tracks[0].journey[0].title = "Another patient's call";
+  await r.showPatient(other);
+  assert.equal(storyDisclosure(storyCard(r, "Another patient's call")).open, false, "另一患者不能继承上一个人的阅读状态");
+  await expandStory(r, "Another patient's call");
+  await r.showPatient(initial);
+  const first = storyDisclosure(storyCard(r, "Results call"));
+  assert.equal(first.open, true, "返回本人仍保留本人的展开选择");
+  first.querySelector(":scope > summary").click(); await r.settle();
+  await r.showPatient(other);
+  assert.equal(storyDisclosure(storyCard(r, "Another patient's call")).open, true, "收起第一患者不改变第二患者的选择");
+});
+
+test("旧判断和更正后的未审核提醒在收起的路径卡中仍直接可见", async (t) => {
+  const view = arrangementSnapshot();
+  const event = view.tracks[0].journey[0];
+  event.status_note = "Your doctor later withdrew an assessment recorded at this contact. The earlier judgment is kept as history.";
+  view.summary.current_diagnoses = [{activity_id:"results-call"}];
+  view.patient_summary.assessment_alerts = [{kind:"corrected_report_pending_clinician_assessment", activity_id:"results-call"}];
+  const r = await runtime(view); t.after(r.close);
+  const card = storyCard(r, "Results call"), disclosure = storyDisclosure(card);
+  assert.equal(disclosure.open, false);
+  const notes = [...card.querySelectorAll("p")].filter(isAvailableOutsideClosedDetails).map((item) => item.textContent).join(" ");
+  assert.match(notes, /later withdrew an assessment/);
+  assert.match(notes, /recorded before the test report was corrected/);
+  assert.match(notes, /review of the corrected report is not yet recorded/);
+});
+
+test("已完成预约的事件摘要不被事实副本中的旧回拨要求覆盖", async (t) => {
+  const view = makeView({completed:true});
+  const activity = view.tracks[0].activities.find((item) => item.id === "results-call");
+  const earlier = "A nurse will call between 10:00 and 11:00. If no call arrives by 11:00, request a callback.";
+  const completion = "Planned nurse follow-up call completed on 10 February 2026.";
+  Object.assign(activity.facts[0], {fact_type:"appointment", status:"completed", text:`${earlier}\nCompletion record: ${completion}`});
+  activity.patient_display.fact_copy = {"call-fact":`${earlier} Completion record: ${completion}`};
+  view.tracks[0].journey = [{id:"completed-nurse-call", title:"Nurse follow-up call completed", kind:"completed", status_label:"Completed",
+    activity_ids:[activity.id], primary_activity_ids:[activity.id], activity_states:{[activity.id]:{status:"completed",status_label:"Completed"}},
+    fact_ids:["call-fact"], source_keys:["call-source"], highlights:[{activity_id:activity.id, kind:"appointment",
+      fact_ids:["call-fact"], source_keys:["call-source"], text:completion, status_label:"Completed"}]}];
+  const r = await runtime(view); t.after(r.close);
+  const card = storyCard(r, "Nurse follow-up call completed");
+  const summary = storyDisclosure(card).querySelector(":scope > summary");
+  assert.equal(storyDisclosure(card).open, false);
+  assert.match(summary.textContent, /follow-up call completed/);
+  assert.doesNotMatch(summary.textContent, /If no call arrives|request a callback|will call between/,
+    "已完成事件使用事件专属摘要，不能重新要求患者等待过去的来电");
+});
+
+for (const referenceField of ["recorded_arrangement_references", "recorded_assessment_references"]) {
+  test(`${referenceField} 的历史关系摘要优先，普通单事实仍使用已确认患者表达`, async (t) => {
+    const view = arrangementSnapshot();
+    const activity = view.tracks[0].activities.find((item) => item.id === "results-call");
+    activity.facts[0].fact_type = "communication";
+    activity.patient_display.fact_copy = {"call-fact":"The nurse recorded a message for you."};
+    const event = view.tracks[0].journey[0];
+    event.highlights[0].kind = "communication";
+    event.highlights[0].text = "Original medical record wording.";
+    const r = await runtime(view); t.after(r.close);
+    let summary = storyDisclosure(storyCard(r, "Results call")).querySelector(":scope > summary");
+    assert.match(summary.textContent, /The nurse recorded a message for you/);
+    assert.doesNotMatch(summary.textContent, /Original medical record wording/);
+    const next = clone(view); next.version = 2;
+    const notice = referenceField === "recorded_arrangement_references"
+      ? "This message referred to an earlier appointment; use the updated arrangement."
+      : "This message recorded an earlier assessment that your doctor later withdrew.";
+    next.tracks[0].activities.find((item) => item.id === activity.id)[referenceField] = {"call-fact":{notice}};
+    next.tracks[0].journey[0].highlights[0].text = notice;
+    await r.publish(next);
+    summary = storyDisclosure(storyCard(r, "Results call")).querySelector(":scope > summary");
+    assert.ok(summary.textContent.includes(notice), "有确切历史关系时保留服务端整理的事件说明");
+    assert.doesNotMatch(summary.textContent, /The nurse recorded a message for you|Original medical record wording/,
+      "同一事实的一般患者表达不能盖住已经确认的历史关系");
+  });
 }
 
 function correctedPreparationSnapshot({verified = true, status = "booked", ongoing = false, version = 1} = {}) {
@@ -919,7 +1148,7 @@ test("过时但未确认的预约详情刷新后保留未知，旧准备不再�
 
 test("已打开的预约历史随新发布变成过去安排，仍可查原来的记录", async (t) => {
   const r = await runtime(arrangementSnapshot()); t.after(r.close);
-  r.click("View details");
+  await openStoryDetails(r, "Results call");
   await r.publish(arrangementSnapshot({ past: true, version: 2 }));
   assert.doesNotMatch(r.body().textContent, /This step has changed and cannot be shown/);
   assert.match(r.body().textContent, /Earlier plan/);
@@ -1138,7 +1367,7 @@ test("an open pathway event resolves its current event and activity facts", asyn
     return view;
   };
   const r = await runtime(withEvent(1, "OLD EVENT: a results call is planned.")); t.after(r.close);
-  r.click("View details"); assert.match(r.body().textContent, /OLD EVENT/);
+  await openStoryDetails(r, "Results call event"); assert.match(r.body().textContent, /OLD EVENT/);
   await r.publish(withEvent(2, "UPDATED EVENT: the recorded call details were corrected."));
   assert.match(r.body().textContent, /UPDATED EVENT/); assert.doesNotMatch(r.body().textContent, /OLD EVENT/);
 });
@@ -1728,20 +1957,22 @@ test("历史卡片在实际出现的医学词旁提供折叠解释，刷新后�
       text:"The scan could not rule out osteomyelitis.", language_explanations:[languageTerm()],
     }] }];
   const r = await runtime(view); t.after(r.close);
-  let row = r.window.document.querySelector(".patient-story-highlight");
-  let toggle = row.querySelector(".patient-word-help-toggle");
+  let card = storyCard(r, "Foot scan");
+  let toggle = card.querySelector(".patient-word-help-toggle");
   assert.ok(toggle, "无需进入详情便能解释眼前的词");
+  assert.equal(storyDisclosure(card).open, false);
+  assert.ok(isAvailableOutsideClosedDetails(toggle.querySelector("summary")), "收起路径事项时也能解释概要里的医学词");
   assert.equal(toggle.open, false, "默认不拉长历史卡片");
   assert.equal(toggle.querySelector("summary").textContent, "Explain these words");
   assert.equal(toggle.querySelectorAll("dt").length, 1);
   assert.doesNotMatch(toggle.textContent, /Bone marrow|Soft tissue inside your bones/);
-  r.click("Explain these words", row); await r.settle();
+  r.click("Explain these words", card); await r.settle();
   assert.equal(toggle.open, true);
   assert.match(toggle.textContent, /An infection in a bone/);
   const next = clone(view); next.publication_id = "word-help-refreshed";
   await r.publish(next);
-  row = r.window.document.querySelector(".patient-story-highlight");
-  toggle = row.querySelector(".patient-word-help-toggle");
+  card = storyCard(r, "Foot scan");
+  toggle = card.querySelector(".patient-word-help-toggle");
   assert.equal(toggle.open, true, "已展开词义不因普通页面刷新收起");
   assert.equal(toggle.querySelector("a").href, languageTerm().source_url);
 });
@@ -1755,10 +1986,10 @@ test("历史使用已确认的普通表达后不再显示旧专业词的解释�
     language_explanations:[languageTerm()],
   }] }];
   const r = await runtime(view); t.after(r.close);
-  const row = r.window.document.querySelector(".patient-story-highlight");
-  assert.match(row.textContent, /could not rule out a bone infection/);
-  assert.equal(row.querySelector(".patient-word-help-toggle"), null);
-  assert.doesNotMatch(row.textContent, /osteomyelitis/i);
+  const card = storyCard(r, "Foot scan");
+  assert.match(storyDisclosure(card).querySelector(":scope > summary").textContent, /could not rule out a bone infection/);
+  assert.equal(card.querySelector(".patient-word-help-toggle"), null);
+  assert.doesNotMatch(card.textContent, /osteomyelitis/i);
 });
 
 test("报告列表就地解释摘要中的词，不带入隐藏报告明细中的词", async (t) => {

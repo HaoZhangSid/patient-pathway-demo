@@ -25,6 +25,7 @@ const PatientUI = (() => {
   let queuedExplanationVersion = null;
   let lastExplanationAttempt = 0;
   const expanded = new Set();
+  const selectedCareTracks = new Map();
 
   // Current details keep an address into the published view, never a second
   // clinical snapshot. Original documents are deliberately pinned history.
@@ -146,8 +147,8 @@ const PatientUI = (() => {
       }
       if (route.type === "journey") {
         const track = list(state.view?.tracks).find((entry) => entry.id === route.trackId);
-        const event = list(track?.journey).find((entry) => entry.id === route.eventId);
-        if (event) { renderJourneyDetails(event, new Map(activeActivities().map((item) => [item.id, item])), trigger); return; }
+        const event = journeyEvents(track).find((entry) => entry.id === route.eventId);
+        if (event) { renderJourneyDetails(event, new Map(activeActivities().map((item) => [item.id, item])), trigger, track.id); return; }
         if (activity) { renderActivity(activity, trigger); return; }
       }
       if (route.type === "care-team" && activity) {
@@ -238,11 +239,14 @@ const PatientUI = (() => {
   function openActivity(activity, trigger) { openDetail({type:"activity", activityId:activity.id, activityAliases:list(activity.identity_aliases)}, trigger); }
   function openAction(item, trigger) { openDetail({type:"action", identity:itemIdentity(item)}, trigger); }
   function openCareNoteDate(item, trigger) { openDetail({type:"care-note", activityId:item.activity_id || item.id}, trigger); }
-  function openJourney(event, byId, trigger) {
-    const track = list(state.view?.tracks).find((entry) => list(entry.journey).some((item) => item.id === event.id));
+  function openJourney(event, byId, trigger, trackId) {
+    const matches = list(state.view?.tracks).filter((entry) => (!trackId || entry.id === trackId)
+      && event.id && journeyEvents(entry).some((item) => item.id === event.id));
+    const track = matches.length === 1 ? matches[0] : null;
     const ids = list(event.activity_ids);
     const activity = ids.length === 1 ? byId.get(ids[0]) : null;
-    openDetail({type:"journey", trackId:track?.id, eventId:event.id,
+    if (!track) { if (activity) openActivity(activity, trigger); return; }
+    openDetail({type:"journey", trackId:track.id, eventId:event.id,
       activityId:activity?.id, activityAliases:list(activity?.identity_aliases)}, trigger);
   }
   function openCareTeamRecord(record, trigger, options = {}) {
@@ -1195,27 +1199,35 @@ const PatientUI = (() => {
     if (time) b.append(node("span", "patient-event-time", time));
     b.append(icon("chevron", 18)); li.append(b); return li;
   }
+  function journeyEvents(track) {
+    if (!track) return [];
+    if (Array.isArray(track.journey)) return track.journey;
+    const byId = new Map(list(track.activities).map((activity) => [activity.id, activity]));
+    return list(track.steps).map((step) => ({...step, title:step.patient_title || step.title,
+      highlights:list(step.activity_ids).flatMap((id) => list(byId.get(id)?.facts)
+        .map((fact) => ({text:fact.text, activity_id:id, fact_ids:[fact.fact_id]}))).slice(0, 2)}));
+  }
   function renderJourney(tracks) {
     const section = node("section", "patient-journey"); section.id = "patient-journey";
-    section.append(node("h2", "", "Your care pathway"), node("p", "patient-section-intro", "What happened, what your care team found, and what is planned next."));
+    section.append(node("p", "patient-card-eyebrow", "Your journey"), node("h2", "", "Your care pathway"),
+      node("p", "patient-section-intro", "See what happened in your care. Open a step to read more."));
     const useful = tracks.filter((t) => t.id !== "general");
     const ordered = [...useful, ...tracks.filter((t) => t.id === "general")];
-    if (!ordered.some((t) => t.id === state.activeTrack)) state.activeTrack = state.view?.patient_summary?.home?.track_id || state.view?.patient_summary?.current_stage?.track_id || ordered[0]?.id;
+    const patientKey = state.view?.patient_id || state.patientId;
+    const current = currentSummary(state.view?.patient_summary || {});
+    state.activeTrack = selectedCareTracks.get(patientKey) || current.home.track_id || current.current_stage?.track_id || ordered[0]?.id;
     if (!ordered.some((t) => t.id === state.activeTrack)) state.activeTrack = ordered[0]?.id;
     const tabs = node("div", "patient-care-tabs"); tabs.setAttribute("role", "tablist"); tabs.setAttribute("aria-label", "Your care pathways");
     const panel = node("div", "patient-journey-panel"); panel.setAttribute("role", "tabpanel"); panel.id = "patient-journey-panel";
     function selectTrack(track) {
-      state.activeTrack = track.id; panel.replaceChildren();
+      state.activeTrack = track.id; selectedCareTracks.set(patientKey, track.id); panel.replaceChildren();
       [...tabs.children].forEach((tab) => { const active = tab.dataset.track === track.id; tab.setAttribute("aria-selected", String(active)); tab.tabIndex = active ? 0 : -1; if (active) panel.setAttribute("aria-labelledby", tab.id); });
       if (track.id === "general") panel.append(node("p", "patient-section-intro", "Background information recorded by your care team."));
       const byId = new Map(list(track.activities).map((a) => [a.id, a]));
-      const events = Array.isArray(track.journey) ? track.journey : list(track.steps).map((step) => ({
-        ...step, title:step.patient_title || step.title,
-        highlights:list(step.activity_ids).flatMap((id) => list(byId.get(id)?.facts).map((fact) => ({text:fact.text, activity_id:id, fact_ids:[fact.fact_id]}))).slice(0, 2),
-      }));
+      const events = journeyEvents(track);
       const timeline = node("ol", "patient-story-list");
       const shownExplanations = new Set();
-      events.forEach((event) => timeline.append(journeyCard(event, byId, shownExplanations)));
+      events.forEach((event) => timeline.append(journeyCard(event, byId, shownExplanations, track.id)));
       if (events.length) panel.append(timeline);
       else { const ul = node("ol", "patient-event-list"); list(track.activities).forEach((a) => ul.append(activityRow(a))); panel.append(ul); }
     }
@@ -1231,25 +1243,48 @@ const PatientUI = (() => {
     selectTrack(ordered.find((t) => t.id === state.activeTrack));
     section.append(tabs, panel); return section;
   }
-  function journeyCard(event, byId, shownExplanations) {
+  function journeyCard(event, byId, shownExplanations, trackId) {
     const li = node("li", `patient-story-event${event.kind ? ` patient-story-${event.kind}` : ""}`);
     const card = node("article", "patient-story-card");
+    const disclosure = node("details", "patient-story-disclosure");
+    const stableKey = event.id ? JSON.stringify([state.view?.patient_id || state.patientId, "journey", trackId, event.id]) : null;
+    if (stableKey) {
+      disclosure.dataset.patientSection = stableKey;
+      disclosure.open = expanded.has(stableKey);
+      disclosure.addEventListener("toggle", () => {
+        // Detached cards can emit a delayed toggle after a fresh render. They
+        // must not overwrite the patient's latest choice for the same event.
+        if (!disclosure.isConnected) return;
+        if (disclosure.open) expanded.add(stableKey); else expanded.delete(stableKey);
+      });
+    }
+    const summary = node("summary", "patient-story-summary");
     const top = node("div", "patient-story-top");
     const when = journeyTiming(event);
-    if (when) top.append(node("span", "patient-story-date", when));
     const assessmentNote = journeyAssessmentNote(event, byId);
     const teamContext = careTeamEventContext(event, byId);
-    if (teamContext.state || event.status_label) top.append(node("span", "patient-status", teamContext.state || (assessmentNote ? "Earlier assessment" : event.status_label)));
-    card.append(top, node("h3", "", event.title || event.patient_title || "Your care"));
-    if (assessmentNote) card.append(node("p", "patient-detail-note", assessmentNote));
-    if (event.status_note) card.append(node("p", "patient-detail-note", event.status_note));
+    const status = teamContext.state || (assessmentNote ? "Earlier assessment" : event.status_label);
+    const completed = !teamContext.state && !assessmentNote && event.kind === "completed";
+    const planned = !teamContext.state && !assessmentNote && ["planned", "scheduled"].includes(event.kind);
+    const tone = completed ? "complete" : planned ? "planned" : "recorded";
+    const marker = node("span", `patient-story-marker patient-story-marker-${tone}`); marker.setAttribute("aria-hidden", "true");
+    marker.append(icon(completed ? "check" : planned ? "calendar" : "report", 18));
+    const badge = node("span", `patient-story-status patient-story-status-${tone}`, status || "Care record");
+    if (completed) badge.prepend(icon("check", 14));
+    top.append(badge);
+    if (when) { const date = node("span", "patient-story-date"); date.append(icon("calendar", 15), node("span", "", when)); top.append(date); }
+    summary.append(top, node("h3", "", event.title || event.patient_title || "Your care"));
+    if (assessmentNote) summary.append(node("p", "patient-story-notice", assessmentNote));
+    if (event.status_note && event.status_note !== assessmentNote) summary.append(node("p", "patient-story-notice", event.status_note));
     const highlights = list(event.highlights).filter((item) => item.text).filter((item) => {
       // The relationship note already explains the old suspicion without
       // presenting that assessment as the current result or diagnosis.
       return !(event.status_note && /later (?:assessment confirmed it|test)/i.test(event.status_note) && item.kind === "diagnosis");
     });
-    const body = node("div", "patient-story-highlights");
-    highlights.slice(0, 3).forEach((item) => {
+    const body = node("div", "patient-story-content");
+    const remaining = node("div", "patient-story-highlights");
+    let summaryWords = null;
+    highlights.slice(0, 3).forEach((item, index) => {
       const row = node("div", "patient-story-highlight");
       const factIds = list(item.fact_ids);
       const activity = byId.get(item.activity_id);
@@ -1260,30 +1295,46 @@ const PatientUI = (() => {
         if (item.title && item.title !== event.title) row.append(node("p", "", item.title));
         const words = compactLanguageHelp(item, `journey-${entityKey(event)}-${entityKey(item)}-${sortedIds(factIds).join("|")}`,
           [item.title && item.title !== event.title ? item.title : ""]);
-        if (words) row.append(words);
+        if (words) { if (index === 0) summaryWords = words; else row.append(words); }
         row.append(node("span", "patient-story-item-status", careTeamState(activity, factIds) || "Care record"));
-        row.append(button("View care-team record", (b) => openCareTeamRecord(record, b)));
-        body.append(row); return;
+        if (index === 0) { summary.append(row); body.append(button("View care-team record", (b) => openCareTeamRecord(record, b))); }
+        else { row.append(button("View care-team record", (b) => openCareTeamRecord(record, b))); remaining.append(row); }
+        return;
       }
-      const checkedCopy = factIds.length === 1 ? byId.get(item.activity_id)?.patient_display?.fact_copy?.[factIds[0]] : null;
+      const factId = factIds.length === 1 ? factIds[0] : null;
+      const fact = list(activity?.facts).find((entry) => entry.fact_id === factId);
+      // The event may describe a completed/replaced arrangement or an earlier
+      // assessment. Its scoped wording must not be overwritten by the owning
+      // activity's broader, current wording.
+      const eventCopy = item.kind === "appointment" || activity?.recorded_arrangement_references?.[factId]
+        || activity?.recorded_assessment_references?.[factId] || /Completion record:/i.test(fact?.text || "");
+      const checkedCopy = !eventCopy && factId ? activity?.patient_display?.fact_copy?.[factId] : null;
       row.append(node("p", "", checkedCopy || item.text));
       const words = compactLanguageHelp(item, `journey-${entityKey(event)}-${entityKey(item)}-${sortedIds(factIds).join("|")}`,
         [checkedCopy || item.text]);
-      if (words) row.append(words);
+      if (words) { if (index === 0) summaryWords = words; else row.append(words); }
       const itemStatus = careTeamRecordsFor(activity).length ? "Recorded information" : item.status_label;
       const repeatedReportStatus = itemStatus === "Report available";
-      if (itemStatus && !repeatedReportStatus && itemStatus !== event.status_label && !["Recorded", "Recorded by your care team"].includes(itemStatus)) row.append(node("span", "patient-story-item-status", assessmentNote && /diagnosis/i.test(itemStatus) ? "Assessment recorded at the time" : itemStatus));
-      body.append(row);
+      if (itemStatus && !repeatedReportStatus && itemStatus !== event.status_label && !["Recorded", "Recorded by your care team"].includes(itemStatus)) {
+        const oldInstruction = itemStatus === "No longer current" && item.kind === "instruction";
+        row.prepend(node("span", `patient-story-item-status${oldInstruction ? " patient-story-item-status-history" : ""}`,
+          oldInstruction ? "Earlier instruction · No longer current" : assessmentNote && /diagnosis/i.test(itemStatus) ? "Assessment recorded at the time" : itemStatus));
+      }
+      (index === 0 ? summary : remaining).append(row);
     });
-    card.append(body);
-    if (event.timing_note && event.kind !== "reported_history") card.append(node("p", "patient-story-timing-note", event.timing_note));
+    if (remaining.childNodes.length) body.append(remaining);
+    if (event.timing_note && event.kind !== "reported_history") summary.append(node("p", "patient-story-timing-note", event.timing_note));
     if (["planned", "earlier_plan"].includes(event.kind)) {
-      if (event.contact?.who_contacts_whom) card.append(node("p", "patient-story-arrangement", event.contact.who_contacts_whom));
-      if (event.location && !/^telephone\s*$/i.test(event.location)) card.append(node("p", "patient-story-arrangement", event.location));
+      if (event.contact?.who_contacts_whom) summary.append(node("p", "patient-story-arrangement", event.contact.who_contacts_whom));
+      if (event.location && !/^telephone\s*$/i.test(event.location)) summary.append(node("p", "patient-story-arrangement", event.location));
     }
-    card.append(button("View details", (trigger) => openJourney(event, byId, trigger)));
-    const explanation = knowledgeSlot(event, true, shownExplanations); if (explanation) card.append(explanation);
-    li.append(card); return li;
+    const toggle = node("span", "patient-story-toggle");
+    toggle.append(node("span", "patient-story-show", "More about this step"), node("span", "patient-story-hide", "Show less"), icon("chevron", 18)); summary.append(toggle);
+    body.append(button("View details", (trigger) => openJourney(event, byId, trigger, trackId)));
+    const explanation = knowledgeSlot(event, true, shownExplanations); if (explanation) body.append(explanation);
+    disclosure.append(summary, body); card.append(disclosure);
+    if (summaryWords) card.append(summaryWords);
+    li.append(marker, card); return li;
   }
   function journeyTiming(event) {
     if (event.scheduled_start) return timeLabel(event);
@@ -1451,7 +1502,7 @@ const PatientUI = (() => {
   function appendRescheduledBookingFacts(section, activity, facts) {
     return appendChangedBookingFacts(section, activity, facts);
   }
-  function renderJourneyDetails(event, byId, trigger) {
+  function renderJourneyDetails(event, byId, trigger, trackId) {
     const teamContext = careTeamEventContext(event, byId);
     const teamActivityIds = [...new Set(teamContext.records.map((record) => record.activity_id))];
     if (teamContext.only && teamActivityIds.length === 1) {
@@ -1487,14 +1538,14 @@ const PatientUI = (() => {
       if (status && status !== event.status_label) section.prepend(node("span", "patient-status", assessmentNote && /diagnosis/i.test(status) ? "Assessment recorded at the time" : status));
       body.append(section);
     });
-    appendCareTeamRecordLinks(body, teamContext.records, () => openJourney(event, byId));
+    appendCareTeamRecordLinks(body, teamContext.records, () => openJourney(event, byId, undefined, trackId));
     list(event.related_records).forEach((record) => {
       const activity = byId.get(record.activity_id);
       if (!activity) return;
       const included = new Set(list(record.fact_ids));
       const records = careTeamRecordsFor(activity, record.fact_ids);
       const staffIds = new Set(records.flatMap((item) => item.fact_ids));
-      appendCareTeamRecordLinks(body, records, () => openJourney(event, byId));
+      appendCareTeamRecordLinks(body, records, () => openJourney(event, byId, undefined, trackId));
       const facts = list(activity.facts).filter((fact) => included.has(fact.fact_id) && !staffIds.has(fact.fact_id) && fact.text);
       if (!facts.length) return;
       const section = drawerSection("Later update");
@@ -1502,7 +1553,7 @@ const PatientUI = (() => {
       if (record.clinical_time) section.append(row("calendar", "When", formatDate(record.clinical_time)));
       if (record.status_label) section.append(node("span", "patient-status", careTeamRecordsFor(activity).length ? "Care record" : record.status_label));
       appendRecordedFacts(section, {...activity, facts, status: record.status}, facts);
-      section.append(sourceDisclosure(record.source_keys, () => openJourney(event, byId)));
+      section.append(sourceDisclosure(record.source_keys, () => openJourney(event, byId, undefined, trackId)));
       body.append(section);
     });
     const explanation = knowledgeSlot(event); if (explanation) body.append(explanation);
@@ -1516,7 +1567,7 @@ const PatientUI = (() => {
     const applicabilitySources = activities.flatMap((activity) => list(activity.facts)
       .filter((fact) => !included.size || included.has(fact.fact_id))
       .flatMap((fact) => list(activity.instruction_applicability?.[fact.fact_id]?.source_keys)));
-    body.append(sourceDisclosure([...new Set([...list(event.source_keys), ...applicabilitySources])], () => openJourney(event, byId)));
+    body.append(sourceDisclosure([...new Set([...list(event.source_keys), ...applicabilitySources])], () => openJourney(event, byId, undefined, trackId)));
     if (activities.length && contactData?.routes?.length) body.append(button("Ask about this part of your care", () => showContact(activities[0])));
   }
   function render() {
