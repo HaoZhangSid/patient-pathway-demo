@@ -10,6 +10,7 @@
     <link rel="stylesheet" href="/ui/base.css">
     <link rel="stylesheet" href="/ui/shell.css">
     <link rel="stylesheet" href="/patient.css">
+    <link rel="stylesheet" href="/ui/patient-home.css">
     <script src="/ui/format.js" defer></script>
     <script src="/patient-ui.js" defer></script>
     <script src="/app.js" defer></script>
@@ -19,6 +20,8 @@
     <div class="app-shell patient-mode patient-shell">
       <div class="patient-brand-bar"><div class="patient-brand-inner">
         <a class="brand product-brand" href="/patient" aria-label="Your care home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a>
+        <div id="patient-navigation"></div>
+        <div class="patient-identity"><span class="patient-avatar" id="patient-initials" aria-hidden="true"></span><span id="patient-name">Your care</span></div>
       </div></div>
       <main class="main-content" id="main-content" tabindex="-1">
         <header class="page-header">

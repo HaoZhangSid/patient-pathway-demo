@@ -183,7 +183,7 @@ test("患者使用纯患者模板真实启动，只请求本人资料，刷新�
     assert.equal(document.getElementById(id), null, `${id} must not be present in the patient page`);
   }
   assert.equal(document.body.dataset.role, "patient");
-  assert.equal(document.getElementById("page-title").textContent, "Demo Patient");
+  assert.equal(document.getElementById("page-title").textContent, "Hello, Demo Patient");
   assert.ok(r.requests.includes("/api/patients/demo-patient/pathway?audience=patient"));
   assert.ok(r.requests.includes("/api/patients/demo-patient/published-sources"));
   const allowed = (endpoint) => endpoint.startsWith("/api/patients/demo-patient/") || endpoint.startsWith("/api/patient-explanations");
@@ -257,8 +257,8 @@ test("长历史默认收起，但展开后仍保留全部记录", async (t) => {
   assert.equal(sections[0].open, false);
   assert.equal(sections[1].open, false);
   const pageText = r.window.document.body.textContent;
-  assert.ok(pageText.indexOf("Your next step") >= 0);
-  assert.ok(pageText.indexOf("Your next step") < pageText.indexOf("Past instructions that have ended (2)"),
+  assert.ok(pageText.indexOf("What's next?") >= 0);
+  assert.ok(pageText.indexOf("What's next?") < pageText.indexOf("Past instructions that have ended (2)"),
     "current information stays before the collapsed history");
 
   r.click("Past instructions that have ended (2)", history);
@@ -1408,7 +1408,7 @@ test("患者预约卡和详情显示同一天完整时间段，不重复日期�
   const view = timedAppointmentSnapshot("2026-02-11T10:00:00+02:00", "2026-02-11T11:00:00+02:00");
   const r = await runtime(view); t.after(r.close);
   const card = r.window.document.querySelector(".patient-arrangement");
-  assert.equal(visibleTime(card, "Call window"), "Wed 11 Feb · 10:00–11:00");
+  assert.equal(visibleTime(card, "Call window"), "Wednesday 11 February 2026 at 10:00–11:00");
   openTimedAppointment(r, view);
   assert.equal(visibleTime(r.body(), "Call window"), "Wednesday 11 February 2026 at 10:00–11:00");
   assert.doesNotMatch(r.body().textContent, /at 11:00 at 11:00|T10:00|\+02:00/);
@@ -1427,7 +1427,7 @@ test("时间段按芬兰当地日期判断跨日，不按来源日期或时区�
     await t.test(example.full, async (subtest) => {
       const view = timedAppointmentSnapshot(example.start, example.end);
       const r = await runtime(view); subtest.after(r.close);
-      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Call window"), example.compact);
+      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Call window"), example.full);
       openTimedAppointment(r, view);
       assert.equal(visibleTime(r.body(), "Call window"), example.full);
     });
@@ -1437,7 +1437,7 @@ test("时间段按芬兰当地日期判断跨日，不按来源日期或时区�
 test("准确预约只显示一个芬兰时间，不捏造时间段", async (t) => {
   const view = timedAppointmentSnapshot("2026-02-11T08:00:00Z");
   const r = await runtime(view); t.after(r.close);
-  assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), "Wed 11 Feb · 10:00");
+  assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), "Wednesday 11 February 2026 at 10:00");
   openTimedAppointment(r, view);
   assert.equal(visibleTime(r.body(), "Start time"), "Wednesday 11 February 2026 at 10:00");
   assert.doesNotMatch(visibleTime(r.body(), "Start time"), /–/);
@@ -1453,7 +1453,7 @@ test("没有时区的预约按芬兰本地钟点显示，不随浏览器默认�
     const r = await runtime(view);
     try {
       browserOffsets.push(new r.window.Date("2026-02-11T00:00:00Z").getTimezoneOffset());
-      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Call window"), "Wed 11 Feb · 10:00–11:00");
+      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Call window"), "Wednesday 11 February 2026 at 10:00–11:00");
       openTimedAppointment(r, view);
       assert.equal(visibleTime(r.body(), "Call window"), "Wednesday 11 February 2026 at 10:00–11:00");
     } finally { r.close(); }
@@ -1469,7 +1469,7 @@ test("仅日期和仅月份的预约保留原精度，不补出午夜或具体�
     await t.test(example.source, async (subtest) => {
       const view = timedAppointmentSnapshot(example.source);
       const r = await runtime(view); subtest.after(r.close);
-      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), example.compact);
+      assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), example.full);
       openTimedAppointment(r, view);
       const shown = visibleTime(r.body(), "Start time");
       assert.equal(shown, example.full);
@@ -1569,7 +1569,7 @@ test("发布版本不变而显示版本更新时，已打开详情和预约卡�
   assert.equal(r.dialog.open, true);
   assert.match(r.body().textContent, /The appointment is at Wednesday 11 February 2026 at 10:00/);
   assert.doesNotMatch(r.body().textContent, /2026-02-11T10:00:00\+02:00/);
-  assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), "Wed 11 Feb · 10:00");
+  assert.equal(visibleTime(r.window.document.querySelector(".patient-arrangement"), "Start time"), "Wednesday 11 February 2026 at 10:00");
 });
 
 const languageTerm = (id = "bone-infection") => ({ term_id:id, term:id === "bone-infection" ? "Osteomyelitis" : "Bone marrow",

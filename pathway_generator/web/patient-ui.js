@@ -264,6 +264,7 @@ const PatientUI = (() => {
       check: ["m5 12 4 4L19 6"], clock: ["M12 8v4l3 2", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
       calendar: ["M5 5h14v15H5z", "M8 3v4m8-4v4M5 10h14"], pin: ["M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z", "M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0"],
       phone: ["M7 3H4c-1 0-1 3-1 4 1 7 7 13 14 14 1 0 4 0 4-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2Z"],
+      pulse: ["M3 12h4l3-8 4 16 3-8h4"],
       report: ["M6 3h8l4 4v14H6z", "M14 3v5h4M9 12h6m-6 4h6"], arrow: ["M5 12h14m-5-5 5 5-5 5"], chevron: ["m9 5 7 7-7 7"],
       info: ["M12 11v6m0-10v.1", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"], care: ["M4 6h5l3 6 3-6h5M4 18h5l3-6 3 6h5", "M4 6v12m16-12v12"],
     };
@@ -590,14 +591,19 @@ const PatientUI = (() => {
   function appointmentCard(raw, heading = "Next arrangement", primary = false, options = {}) {
     const item = display(raw);
     const activity = findActivity(item.activity_id);
-    const card = node("section", "patient-arrangement");
-    if (heading) { const top = node("div", "patient-section-title"); top.append(icon("calendar"), node(primary ? "h2" : "h3", "", heading)); card.append(top); }
+    const card = node("section", `patient-arrangement${options.featured ? " patient-next-card" : ""}`);
+    if (options.featured) {
+      card.append(node("p", "patient-card-eyebrow", heading));
+      const tile = node("span", "patient-icon-tile"); tile.append(icon(item.contact?.mode === "phone" ? "phone" : "calendar", 26)); card.append(tile);
+    } else if (heading) { const top = node("div", "patient-section-title"); top.append(icon("calendar"), node(primary ? "h2" : "h3", "", heading)); card.append(top); }
     card.append(node(primary ? "h3" : "h4", "patient-action-title", item.patient_title || "Care appointment"));
-    const timing = timeLabel(item, true);
+    const timing = timeLabel(item, !options.featured);
     if (timing) card.append(row("clock", item.contact.period_label || "When", timing));
     if (item.arrival_time || item.local_arrival_time) card.append(row("clock", "Please arrive", clock(item.arrival_time) || item.local_arrival_time || formatDate(item.arrival_time)));
     const who = item.contact.who_contacts_whom;
     if (who) card.append(row("phone", "How it happens", who));
+    if (options.featured && options.context && options.context !== who) card.append(node("p", "patient-next-context", options.context));
+    if (options.featured && item.responsibility_text && item.responsibility_text !== who && !options.responsibilityShown && !options.context?.toLowerCase().includes(item.responsibility_text.toLowerCase())) card.append(row("info", "Who is arranging this", item.responsibility_text));
     if (item.contact.modality_note) card.append(row("info", "To be confirmed", item.contact.modality_note));
     if (item.location && !/^telephone\s*$/i.test(item.location)) card.append(row("pin", "Where", item.location));
     else if (item.contact?.mode === "in_person") card.append(row("pin", "Where", "The care record does not include a location."));
@@ -619,8 +625,10 @@ const PatientUI = (() => {
       card.append(inlineContact);
     }
     if (!timing && item.patient_text) card.append(node("p", "patient-body", item.patient_text));
-    if (activity) card.append(button("View appointment details", (b) => openActivity(activity, b)));
-    const explanation = knowledgeSlot(item, true, null, !primary); if (explanation) card.append(explanation);
+    if (activity) {
+      const link = button("View appointment details", (b) => openActivity(activity, b), options.featured ? "patient-next-details" : "patient-link"); link.append(icon("arrow", 18)); card.append(link);
+    }
+    if (!options.featured) { const explanation = knowledgeSlot(item, true, null, !primary); if (explanation) card.append(explanation); }
     return card;
   }
   function publishedMedicineSummary(activity) {
@@ -1001,30 +1009,6 @@ const PatientUI = (() => {
     return group.childNodes.length ? group : null;
   }
 
-  function nextContactSummary(arrangement) {
-    const item = display(arrangement);
-    if (item.contact?.mode !== "phone" || !timeLabel(item)) return null;
-    const box = node("div", "patient-home-next-contact");
-    // Say "call" explicitly so a tired patient does not have to infer the
-    // contact method from the sentence below.
-    box.append(node("strong", "", "Next call"));
-    const who = item.contact.who_contacts_whom || "Your care team will call you.";
-    box.append(node("p", "", `${who} ${timeLabel(item)}.`));
-    if (item.patient_missed_call_text) box.append(node("p", "patient-home-next-contact-help", item.patient_missed_call_text));
-    // Keep the recovery route beside the call window on short screens. The
-    // existing contact loader fills this slot with the real, source-backed
-    // callback route; it stays empty when no route was shared.
-    const callback = node("div", "patient-home-next-contact-action");
-    callback.dataset.inlineContact = "true";
-    callback.dataset.activityId = item.activity_id || "";
-    // The call-window sentence above already explains when to ask for help;
-    // add only the actionable button here, so the same instruction is not
-    // repeated on a small screen.
-    callback.dataset.message = "";
-    box.append(callback);
-    return box;
-  }
-
   function appendArrangementNotes(container, notes) {
     list(notes).forEach((note) => {
       if (!note.notice) return;
@@ -1036,84 +1020,68 @@ const PatientUI = (() => {
     });
   }
   function renderHome(summary, tracks) {
-    const home = summary.overview || summary.home || {};
-    const label = node("div", "patient-now-label"); label.append(node("span", "", "Your care now"));
+    const home = summary.home || {};
     const focus = tracks.find((t) => t.id === (home.track_id || summary.current_stage?.track_id));
-    if (focus || home.stage_label) {
-      const stage = home.stage_label || ({preparation:"Preparing for your procedure", procedure_complete:"After your procedure", home_care:"Care at home"}[home.kind] || stageLabel(focus));
-      const short = (value) => String(value || "").replace(/^Your\s+/i, "").toLowerCase();
-      if (short(stage) !== short(home.headline)) label.append(node("span", "patient-stage-tag", stage));
-    }
-    if (home.kind === "arranged" && summary.next_arrangement) {
-      const arranged = appointmentCard(summary.next_arrangement, "Your next step", true);
-      arranged.classList.add("patient-next-step"); arranged.id = "patient-next-arrangement";
-      arranged.prepend(label);
-      // A booked call does not mean a pending test result has arrived. Keep
-      // the source-backed waiting state visible beside the next arrangement.
-      if (home.waiting?.text) {
-        const waiting = node("p", "patient-now-description patient-arrangement-waiting", home.waiting.text);
-        label.after(waiting);
-      }
-      appendArrangementNotes(arranged, home.arrangement_notes || summary.arrangement_notes);
-      return arranged;
-    }
     const panel = node("section", "patient-now");
-    panel.append(label, node("h2", "", home.headline || (focus ? `Your care: ${stageLabel(focus).toLowerCase()}` : "Your care pathway")));
-    if (home.kind === "corrected") {
-      // A change notice is only useful when the patient can immediately read
-      // what the corrected report now says. This is the published report text.
-      const correctedResult = list(summary.assessment_alerts).find((alert) => alert.current_result)?.current_result;
-      if (correctedResult) panel.append(node("p", "patient-now-result", correctedResult));
-      panel.append(node("p", "patient-now-description", "A doctor needs to review this corrected report. No new care decision is recorded yet."));
+    const header = node("div", "patient-now-heading");
+    const tile = node("span", "patient-icon-tile"); tile.append(icon(home.kind === "complete" ? "check" : "pulse", 26));
+    const title = node("div");
+    const label = node("div", "patient-now-label"); label.append(node("span", "", "Your health situation"));
+    const stage = home.stage_label || ({preparation:"Preparing for your procedure", procedure_complete:"After your procedure", home_care:"Care at home"}[home.kind] || (focus ? stageLabel(focus) : ""));
+    if (stage && String(stage).toLowerCase() !== String(home.headline).toLowerCase()) {
+      label.append(node("span", "patient-stage-tag", stage));
     }
+    title.append(label, node("h2", "", (home.kind === "arranged" && focus?.title) || home.headline || (focus ? `Your care: ${stageLabel(focus).toLowerCase()}` : "Your care pathway")));
+    header.append(tile, title); panel.append(header);
+    const contents = node("div", "patient-now-content");
     let shownResultText = "";
+    if (home.kind === "corrected") {
+      const correctedResult = list(summary.assessment_alerts).find((alert) => alert.current_result)?.current_result;
+      if (correctedResult) contents.append(node("p", "patient-now-result", correctedResult));
+      contents.append(node("p", "patient-now-description", "A doctor needs to review this corrected report. No new care decision is recorded yet."));
+    }
     if (home.kind === "result") {
       const result = reportForActivity(home.activity_id, home.report_id);
       if (result) {
-        if (result.patient_text) { shownResultText = result.patient_text; panel.append(node("p", "patient-now-result", result.patient_text)); }
-        panel.append(button("View test result", (b) => openReport(result, b), "patient-link patient-home-result-link"));
+        if (result.patient_text) { shownResultText = result.patient_text; contents.append(node("p", "patient-now-result", result.patient_text)); }
         const review = resultReviewText(result);
-        if (review) panel.append(node("p", "patient-result-review", review));
+        if (review) contents.append(node("p", "patient-result-review", review));
+        const link = button("View test result", (b) => openReport(result, b), "patient-link patient-home-result-link"); link.append(icon("arrow", 18)); contents.append(link);
       }
     }
-    // Keep the patient's recorded action ahead of secondary waiting and
-    // contact information. The server still chooses what that action is.
-    const nextContact = nextContactSummary(summary.next_arrangement);
-    if (home.description && home.description !== shownResultText) panel.append(node("p", "patient-now-description", home.description));
-    const responsibility = home.kind === "corrected" ? null : overviewResponsibility(home, summary);
-    if (responsibility) panel.append(responsibility);
-    // A corrected report still leaves the patient waiting for the next
-    // clinician decision. Keep the recorded call beside that explanation so
-    // a short phone screen does not hide who will move the care forward.
-    const contactSummaryKinds = ["assessment", "care", "waiting", "corrected"];
-    if (nextContact && (contactSummaryKinds.includes(home.kind) || home.kind === "result")) panel.append(nextContact);
-    appendArrangementNotes(panel, home.arrangement_notes || summary.arrangement_notes);
+    const description = home.kind === "arranged" && summary.next_arrangement ? home.action?.text || home.headline : home.description;
+    if (description && description !== shownResultText) contents.append(node("p", "patient-now-description", description));
+    const responsibility = home.kind === "corrected" ? null : overviewResponsibility({...home, description}, summary);
+    if (responsibility) contents.append(responsibility);
+    appendArrangementNotes(contents, home.arrangement_notes || summary.arrangement_notes);
     if (home.kind === "corrected") {
-      const report = home.report_id ? reportForActivity(home.activity_id, home.report_id)
-        : list(summary.results).find((r) => r.corrected);
-      if (report) panel.append(button("View corrected test result", (b) => openReport(report, b), "patient-link patient-home-result-link"));
+      const report = home.report_id ? reportForActivity(home.activity_id, home.report_id) : list(summary.results).find((r) => r.corrected);
+      if (report) contents.append(button("View corrected test result", (b) => openReport(report, b), "patient-link patient-home-result-link"));
     }
-    // The detailed arrangement card is rendered beside the action list below.
-    // Keeping a second compact link here made discharge pages show the same
-    // nurse visit twice, forcing a patient to decide whether they were two
-    // appointments. The exceptional `arranged` state returns earlier with its
-    // appointment as the whole current-care panel.
-    const otherCare = tracks.filter((t) => t.id !== "general" && t.id !== focus?.id && list(t.activities).length);
-    if (otherCare.length) {
-      const links = node("div", "patient-other-care");
-      links.append(node("span", "", "Also part of your care:"));
-      otherCare.forEach((track) => links.append(button(track.title || human(track.id), () => {
-        const tab = [...document.querySelectorAll(".patient-care-tabs [role=tab]")].find((el) => el.dataset.track === track.id);
-        tab?.click(); document.getElementById("patient-journey")?.scrollIntoView(); tab?.focus({preventScroll:true});
-      })));
-      panel.append(links);
-    }
-    const alerts = list(summary.assessment_alerts);
-    alerts.forEach((alert) => {
+    list(summary.assessment_alerts).forEach((alert) => {
       const box = node("aside", "patient-correction"); box.append(icon("info"));
-      const text = node("div"); if (alert.title !== home.headline) text.append(node("strong", "", alert.title)); text.append(node("p", "", alert.message)); box.append(text); panel.append(box);
+      const text = node("div"); if (alert.title !== home.headline) text.append(node("strong", "", alert.title)); text.append(node("p", "", alert.message)); box.append(text); contents.append(box);
     });
-    return panel;
+    panel.append(contents); return panel;
+  }
+  function currentSummary(raw) {
+    const home = raw.overview || raw.home || {};
+    // 当前概览中的空值也是结论；不能混入另一套旧安排。
+    const currentArrangements = Boolean(raw.overview) || Object.hasOwn(home, "next_arrangement") || Object.hasOwn(home, "arrangements");
+    return {...raw, home,
+      next_arrangement: currentArrangements ? home.next_arrangement || null : raw.next_arrangement,
+      arrangements: currentArrangements ? list(home.arrangements).length ? home.arrangements : home.next_arrangement ? [home.next_arrangement] : [] : raw.arrangements};
+  }
+  function noNextArrangement(home) {
+    const card = node("section", "patient-next-card patient-next-empty");
+    card.append(node("p", "patient-card-eyebrow", "What's next?"));
+    const tile = node("span", "patient-icon-tile"); tile.append(icon(home.kind === "complete" ? "check" : "calendar", 26)); card.append(tile);
+    card.append(node("h3", "patient-action-title", home.kind === "complete" ? "No further arrangement recorded" : "No appointment shared here"));
+    card.append(node("p", "patient-body", home.kind === "complete"
+      ? "You can still read your completed care steps and results below."
+      : "This page does not include a next appointment. Keep following your recorded care instructions."));
+    const link = node("a", "patient-link", "Questions about your care?"); link.href = "#patient-contact"; link.append(icon("arrow", 18)); card.append(link);
+    return card;
   }
   function renderUpdates(summary) {
     const updates = list(summary.updates);
@@ -1559,17 +1527,22 @@ const PatientUI = (() => {
     const focusLabel = content.contains(focused) ? focused?.textContent : null;
     const wrapper = node("div", "patient-page");
     const tracks = list(state.view?.tracks);
-    const summary = state.view?.patient_summary || {};
+    const summary = currentSummary(state.view?.patient_summary || {});
     const knownPatientId = state.selectedCase?.patient_id || state.selectedCase?.patientId;
     const patientName = state.view?.patient_name || (knownPatientId === state.patientId ? state.selectedCase.name : "") || "Your care";
-    elements["page-title"].textContent = patientName;
+    elements["page-title"].textContent = patientName === "Your care" ? "Your care" : `Hello, ${patientName}`;
+    const identity = document.getElementById("patient-name");
+    if (identity) identity.textContent = patientName;
+    const initials = document.getElementById("patient-initials");
+    if (initials) initials.textContent = patientName === "Your care" ? "" : patientName.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
     elements["page-meta"].textContent = state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information";
     elements["record-version"].textContent = "All times are local to Finland.";
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "On this page");
     [["Overview", "patient-overview"], ["Care pathway", "patient-journey"], ["Contact", "patient-contact"]].forEach(([label, id]) => { const a = node("a", "", label); a.href = `#${id}`; nav.append(a); });
-    wrapper.append(nav);
+    const navigation = document.getElementById("patient-navigation");
+    if (navigation) navigation.replaceChildren(nav); else wrapper.append(nav);
     if (!tracks.some((t) => list(t.activities).length)) {
       const pending = state.view?.review_pending || state.view?.status === "awaiting_review";
       const processing = state.view?.status === "updating";
@@ -1591,8 +1564,13 @@ const PatientUI = (() => {
       if (state.view?.review_pending || state.view?.update_status === "under_review") overview.append(node("p", "patient-pending", state.view?.review_kind === "wording"
         ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
         : "Your care team is checking new information. The confirmed arrangements below still apply."));
+      const dashboard = node("div", "patient-dashboard");
       overview.append(renderHome(summary, tracks));
-      const gaps = currentInformationGaps(summary); if (gaps) overview.append(gaps);
+      dashboard.append(overview);
+      const details = node("div", "patient-current-details");
+      const records = node("section", "patient-records"); records.id = "patient-records";
+      records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
+      const gaps = currentInformationGaps(summary); if (gaps) details.append(gaps);
       const main = node("div", "patient-priority-grid");
       const todayColumn = node("div", "patient-today-column");
       const results = list(summary.results);
@@ -1631,37 +1609,26 @@ const PatientUI = (() => {
         .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
       const next = summary.next_arrangement && display(summary.next_arrangement).schedule_role !== "care_note_date"
         ? summary.next_arrangement : bookedArrangements[0];
-      const nextIsInHome = summary.home?.kind === "arranged" && summary.next_arrangement;
-      if (!todayColumn.childNodes.length && next) overview.classList.add("patient-overview-split");
-      if (next && !nextIsInHome) {
-        const nextItem = display(next);
-        // The compact next-call summary is only rendered for these home states.
-        // In correction, discharge, and other states the appointment card is
-        // the only nearby place where the patient can ask for a callback, so
-        // suppressing its inline action would leave the call without a usable
-        // recovery route on a short screen.
-        const hasVisibleContactSummary = ["result", "assessment", "care", "waiting", "corrected"].includes(summary.home?.kind)
-          && nextItem.contact?.mode === "phone" && Boolean(timeLabel(nextItem));
-        const appointment = appointmentCard(next, "Next arrangement", false, {suppressInlineContact: hasVisibleContactSummary});
-        appointment.id = "patient-next-arrangement"; main.append(appointment);
-      }
-      // DOM, keyboard and phone reading order all reach the next arrangement
-      // before the longer instruction list. Desktop columns use this order too.
+      const nextColumn = node("aside", "patient-next-column"); nextColumn.setAttribute("aria-label", "Your next arrangement");
+      const appointment = next ? appointmentCard(next, "What's next?", true, {featured:true, context:summary.home.kind === "arranged" ? summary.home.description : null, responsibilityShown:summary.home.kind === "arranged" && summary.home.action?.text === display(next).responsibility_text}) : noNextArrangement(summary.home);
+      appointment.id = "patient-next-arrangement"; nextColumn.append(appointment); dashboard.append(nextColumn);
       if (todayColumn.childNodes.length) main.append(todayColumn);
-      if (nextIsInHome) overview.classList.remove("patient-overview-split");
-      if (main.childNodes.length) overview.append(main);
+      if (main.childNodes.length) details.append(main);
       const unresolvedGaps = currentInformationGaps(summary, "unresolved_information_gaps", "Medicine instructions to check");
-      if (unresolvedGaps) overview.append(unresolvedGaps);
-      const updates = renderUpdates(summary); if (updates) overview.append(updates);
-      const recent = renderCompleted(summary); if (recent) overview.append(recent);
-      const resultConversations = renderResultConversations(summary); if (resultConversations) overview.append(resultConversations);
-      const teamRecords = renderCareTeamRecords(summary); if (teamRecords) overview.append(teamRecords);
+      if (unresolvedGaps) details.append(unresolvedGaps);
+      if (details.childNodes.length) dashboard.append(details);
+      const recentCare = node("div", "patient-recent-care");
+      const updates = renderUpdates(summary); if (updates) recentCare.append(updates);
+      const recent = renderCompleted(summary); if (recent) recentCare.append(recent);
+      if (recentCare.childNodes.length) dashboard.append(recentCare);
+      const resultConversations = renderResultConversations(summary); if (resultConversations) records.append(resultConversations);
+      const teamRecords = renderCareTeamRecords(summary); if (teamRecords) records.append(teamRecords);
       const later = bookedArrangements.filter((x) => x.activity_id !== next?.activity_id);
       if (later.length) {
         const section = node("section", "patient-later-arrangements"); section.append(node("h3", "", "Later arrangements"));
         later.slice(0, 2).forEach((item) => section.append(appointmentCard(item, "")));
         if (later.length > 2) { const rest = node("div"); later.slice(2).forEach((item) => rest.append(appointmentCard(item, ""))); section.append(rememberedDetails("later-arrangements", "Other planned appointments", rest)); }
-        overview.append(section);
+        nextColumn.append(section);
       }
       if (careNoteDates.length) {
         const notes = node("div");
@@ -1674,15 +1641,15 @@ const PatientUI = (() => {
           entry.append(button("Read this care note", (b) => openCareNoteDate(raw, b)));
           notes.append(entry);
         });
-        overview.append(rememberedDetails("care-note-dates", "Follow-up dates in care notes", notes));
+        records.append(rememberedDetails("care-note-dates", "Follow-up dates in care notes", notes));
       }
       const followUpNotes = list(summary.follow_up_information);
       if (followUpNotes.length) {
         const notes = actionList(followUpNotes, "Follow-up notes", "", 2);
         notes.prepend(node("p", "patient-body", "Booked appointments are listed above. These are additional notes from your care records."));
-        overview.append(rememberedDetails("follow-up-notes", "Follow-up notes from your care records", notes));
+        records.append(rememberedDetails("follow-up-notes", "Follow-up notes from your care records", notes));
       }
-      const information = recordedInformation(summary); if (information) overview.append(information);
+      const information = recordedInformation(summary); if (information) records.append(information);
       const availableReports = results.filter((result, index) => !result.report_id || results.findIndex((other) => other.report_id === result.report_id && other.report_revision === result.report_revision) === index);
       if (availableReports.length) {
         const body = node("div"); availableReports.slice(0, 4).forEach((r) => body.append(resultCard(r)));
@@ -1690,7 +1657,7 @@ const PatientUI = (() => {
           const earlier = node("div"); availableReports.slice(4).forEach((r) => earlier.append(resultCard(r)));
           body.append(rememberedDetails("earlier-reports", "View earlier reports", earlier));
         }
-        overview.append(rememberedDetails("results", "Your results", body));
+        records.append(rememberedDetails("results", "Your results", body));
       }
       const ongoing = list(summary.sections?.ongoing).filter((x) => !today.some((a) => a.activity_id === x.activity_id));
       if (ongoing.length) {
@@ -1703,7 +1670,7 @@ const PatientUI = (() => {
           const track = tracks.find((t) => t.id === trackId);
           const title = trackId !== "general" && track?.title ? `Ongoing ${track.title.toLowerCase()}` : "Other ongoing care";
           const panel = actionList(items, title, "", 3, {heading:false});
-          overview.append(rememberedDetails(`ongoing-${trackId}`, title, panel));
+          records.append(rememberedDetails(`ongoing-${trackId}`, title, panel));
         });
       }
       const visibleInstructionIds = new Set([...conditionalMedicines, ...list(summary.upcoming_instructions)].flatMap((item) => [
@@ -1713,8 +1680,10 @@ const PatientUI = (() => {
         || !item.fact_ids.every((id) => visibleInstructionIds.has(id)));
       const conditions = actionList(otherConditions, "Instructions for specific situations", "", 3,
         {intro:"Each instruction applies only in the situation described below."});
-      if (conditions) overview.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
-      wrapper.append(overview, renderJourney(tracks));
+      if (conditions) records.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
+      dashboard.append(renderJourney(tracks));
+      wrapper.append(dashboard);
+      if (records.children.length > 2) wrapper.append(records);
     }
     wrapper.append(contactSection());
     content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");

@@ -29,16 +29,22 @@
 .workspace-link { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .625rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); color: var(--color-action); background: var(--color-surface); font-size: 1rem; line-height: 1.4; text-decoration: none; }
 .workspace-link:hover { border-color: var(--color-action); background: var(--color-info-surface); }
 .patient-shell { min-height: 100dvh; }
-.patient-brand-bar { background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
-.patient-brand-inner { max-width: 78rem; margin: auto; padding: 1.25rem 1.5rem; }
-.patient-shell .main-content { max-width: 78rem; margin: auto; padding: 1.5rem; }
-.patient-shell .page-header { align-items: center; margin-bottom: 1rem; }
-.patient-shell .page-header h1 { font-size: 1.5rem; margin-bottom: .25rem; }
+/* 患者外壳采用Figma的横向品牌与导航；不提供跨患者选择。 */
+.patient-brand-bar { position: sticky; top: 0; z-index: 20; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
+.patient-brand-inner { max-width: 86rem; min-height: 4.75rem; margin: auto; padding: 0 2rem; display: flex; align-items: center; gap: 2.5rem; }
+.patient-shell .product-brand { gap: .625rem; font-size: 1.125rem; white-space: nowrap; }
+.patient-shell .product-brand span span { display: inline; font-size: inherit; font-weight: inherit; letter-spacing: inherit; margin: 0; }
+.patient-shell .main-content { max-width: 80.5rem; margin: auto; padding: 2rem 1.5rem 3rem; }
+.patient-shell .page-header { align-items: center; margin-bottom: 1.5rem; }
+.patient-shell .page-header h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.04em; margin-bottom: .375rem; }
 .patient-shell .page-meta { font-size: .875rem; }
-.patient-page-nav { display: flex; flex-wrap: wrap; gap: 0 2rem; border-bottom: 1px solid var(--color-line); margin-bottom: 1.5rem; }
-.patient-page-nav a { display: flex; align-items: center; min-height: 3rem; padding: .5rem 0 .75rem; border-bottom: 3px solid transparent; color: var(--color-action); font-size: 1rem; font-weight: 600; text-decoration: none; }
-.patient-page-nav a[aria-current="location"] { color: var(--color-ink); border-color: var(--color-action); }
-.patient-page-nav a:hover { text-decoration: underline; text-underline-offset: .25em; }
+#patient-navigation { margin-left: auto; }
+.patient-page-nav { display: flex; gap: 1.5rem; }
+.patient-page-nav a { display: flex; align-items: center; min-height: 4.75rem; padding: .5rem 0; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: 1rem; font-weight: 600; text-decoration: none; }
+.patient-page-nav a[aria-current="location"] { color: var(--color-action); border-color: var(--color-action); }
+.patient-page-nav a:hover { color: var(--color-action); }
+.patient-identity { display: flex; align-items: center; gap: .625rem; color: var(--color-ink); font-size: .875rem; font-weight: 600; }
+.patient-avatar { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 50%; color: var(--color-brand-ink); background: var(--color-brand-surface); font-size: .875rem; }
 @media (max-width: 64rem) {
   .professional-shell { grid-template-columns: 12rem minmax(0, 1fr); }
   .professional-sidebar { padding-inline: .75rem; }
@@ -56,11 +62,21 @@
   .main-content { padding: 1.5rem 1rem; }
   .page-header { margin-bottom: 1.5rem; gap: 1rem; }
   .header-actions { width: 100%; }
-  .patient-brand-inner { padding: .875rem 1rem; }
-  .patient-shell .main-content { padding: 1.25rem 1rem; }
-  .patient-shell .page-header { flex-wrap: nowrap; gap: .75rem; }
+  .patient-brand-inner { padding: 0 1rem; min-height: 0; gap: 0 1rem; flex-wrap: wrap; }
+  .patient-shell .product-brand { min-height: 3.5rem; font-size: 1rem; gap: .5rem; }
+  .patient-shell .product-brand img { width: 2rem; height: 2rem; }
+  .patient-identity { margin-left: auto; }
+  .patient-avatar { width: 2rem; height: 2rem; }
+  .patient-identity #patient-name { display: none; }
+  #patient-navigation { order: 3; width: 100%; margin: 0; }
+  .patient-page-nav { justify-content: space-between; gap: 1rem; }
+  .patient-page-nav a { min-height: 2.75rem; font-size: .875rem; padding: .5rem 0; }
+  .patient-shell .main-content { padding: 1rem 1rem 2rem; }
+  .patient-shell .page-header { flex-wrap: nowrap; gap: .75rem; margin-bottom: 1rem; }
   .patient-shell .header-actions { width: auto; flex: none; }
-  .patient-shell .page-header h1 { font-size: 1.25rem; }
-  .patient-page-nav { justify-content: space-between; gap: 0 .75rem; margin-bottom: 1rem; }
-  .patient-page-nav a { min-height: 2.75rem; font-size: .875rem; padding-bottom: .5rem; }
+  .patient-shell .page-header h1 { font-size: 1.5rem; }
+}
+@media (min-width: 48.001rem) and (max-width: 70rem) {
+  .patient-brand-inner { gap: 1.5rem; padding-inline: 1.5rem; }
+  .patient-identity #patient-name { display: none; }
 }
