@@ -1107,19 +1107,34 @@ const PatientUI = (() => {
     });
     body.append(section);
   }
+  function reportMetadata(result) {
+    const meta = node("div", "patient-report-meta");
+    const title = result.patient_title || result.title;
+    if (result.source_label && result.source_label !== title) meta.append(node("p", "patient-result-source", result.source_label));
+    if (result.report_time || result.clinical_time) meta.append(node("p", "patient-completed-date", `${result.report_time_label || "Recorded"}: ${formatDate(result.report_time || result.clinical_time)}`));
+    if (result.corrected_at) meta.append(node("p", "patient-completed-date", `${result.correction_kind === "amendment" ? "Updated" : "Corrected"}: ${formatDate(result.corrected_at)}`));
+    if (result.status === "reported") meta.append(node("span", "patient-status", result.status_label || "Result recorded"));
+    return meta;
+  }
   function resultCard(result, prominent = false) {
     const card = node("section", `patient-result${prominent ? " patient-result-prominent" : ""}`);
-    const head = node("div", "patient-section-title"); head.append(icon("report"), node("h3", "", result.patient_title || result.title || "Your test result"));
+    const head = node("div", "patient-result-heading");
+    const mark = node("span", "patient-result-icon"); mark.append(icon("report"));
+    const title = node("div");
+    title.append(node("p", "patient-result-kind", result.source_kind === "formal_report" ? "Test report" : "Result in a care record"), node("h3", "", result.patient_title || result.title || "Your test result"));
+    head.append(mark, title);
     card.append(head);
-    if (result.source_label) card.append(node("p", "patient-result-source", result.source_label));
-    if (result.report_time || result.clinical_time) card.append(node("p", "patient-completed-date", `${result.report_time_label || "Recorded"}: ${formatDate(result.report_time || result.clinical_time)}`));
-    if (result.status === "reported") card.append(node("p", "patient-result-review", result.status_label || "Result recorded"));
+    card.append(reportMetadata(result));
+    if (result.corrected) card.append(node("p", "patient-report-card-notice", result.correction_kind === "amendment" ? "Updated report — current result below" : "Corrected report — current result below"));
     // Lead with the checked plain-language summary. The report's technical
     // lines remain available in the details drawer, where they cannot be
     // mistaken for a second result.
-    if (result.patient_text) card.append(node("p", "patient-body", result.patient_text));
+    if (result.patient_text) card.append(node("p", "patient-body patient-result-copy", result.patient_text));
     const review = resultReviewText(result);
-    if (review) card.append(node("p", "patient-result-review", review));
+    if (review) {
+      const recorded = node("div", "patient-result-review");
+      recorded.append(node("p", "patient-result-review-label", "Review and explanation"), node("p", "", review)); card.append(recorded);
+    }
     const words = compactLanguageHelp(result, `result-${entityKey(result)}`,
       [result.patient_title || result.title, result.patient_text, review]);
     if (words) card.append(words);
@@ -1201,7 +1216,7 @@ const PatientUI = (() => {
       if (result) {
         if (result.patient_text) { shownResultText = result.patient_text; contents.append(node("p", "patient-now-result", result.patient_text)); }
         const review = resultReviewText(result);
-        if (review) contents.append(node("p", "patient-result-review", review));
+        if (review) contents.append(node("p", "patient-now-review", review));
         const link = navigationButton("View test result", reportRoute(result), "patient-link patient-home-result-link"); link.append(icon("arrow", 18)); contents.append(link);
       }
     }
@@ -1937,24 +1952,26 @@ const PatientUI = (() => {
       body.append(section);
     });
   }
+  function appendReportFollowUp(body, result) {
+    const followUp = result.report_follow_up;
+    const section = drawerSection("Contact about this result");
+    section.classList.add("patient-report-follow-up");
+    if (followUp?.text) section.append(node("p", "patient-body", followUp.text));
+    list(followUp?.arrangements).filter((item) => list(item.fact_ids).length && findActivity(item.activity_id))
+      .forEach((item) => appendReportArrangement(section, item, result));
+    appendReportQuestion(section, result);
+    body.append(section);
+  }
   function appendReportCare(body, result) {
     const context = result.care_context;
     const followUp = result.report_follow_up;
-    if (followUp) {
-      const section = drawerSection("Contact about this result");
-      section.classList.add("patient-report-follow-up");
-      if (followUp.text) section.append(node("p", "patient-body", followUp.text));
-      list(followUp.arrangements).filter((item) => list(item.fact_ids).length && findActivity(item.activity_id))
-        .forEach((item) => appendReportArrangement(section, item, result));
-      appendReportQuestion(section, result);
-      body.append(section);
-    }
     if (!context) return;
     const actions = list(context.actions).filter((item) => item.scope !== "report_follow_up" && list(item.fact_ids).length && findActivity(item.activity_id));
     const setting = context.care_setting;
     const hasSetting = setting?.text && setting.kind !== "unknown";
     if (followUp && !actions.length && !hasSetting && !list(context.arrangement_notes).length && context.kind === "unknown") return;
     const section = drawerSection(followUp ? "Your other care" : "Your recorded care");
+    section.classList.add("patient-report-other-care");
     if (context.track_title) section.append(node("p", "patient-report-care-scope", context.track_title));
     const care = actions.filter((item) => item.kind === "care");
     const arrangements = actions.filter((item) => item.kind === "arrangement");
@@ -1978,7 +1995,6 @@ const PatientUI = (() => {
       section.append(button(title, (b) => reportCareList(conditional, result, title, b)));
     }
     body.append(section);
-    if (!followUp) appendReportQuestion(body, result);
   }
   function appendReportArrangement(section, item, result) {
     const entry = node("div", "patient-report-arrangement");
@@ -2062,39 +2078,40 @@ const PatientUI = (() => {
   function renderReport(result, trigger) {
     showDrawer(result.patient_title || result.title || "Your test result", result.source_kind === "formal_report" ? "Test report" : "Result in your care record", trigger);
     const body = elements["drawer-body"];
+    body.append(reportMetadata(result));
     const section = drawerSection("Your result");
     section.classList.add("patient-report-result");
     if (result.corrected) {
       section.append(node("p", "patient-change-note", result.correction_kind === "amendment"
         ? "This report's information was updated. The current result is shown below."
         : "This report was corrected. The current result is shown below."));
-      const changes = list(result.result_changes);
-      if (changes.length) {
-        const comparison = node("div", "patient-report-comparison");
-        changes.forEach((change) => {
-          comparison.append(node("p", "patient-report-old", `Earlier result: ${change.previous_text}`));
-          comparison.append(node("p", "patient-report-current", `Current result: ${change.current_text}`));
-        });
-        section.append(comparison);
-      }
     }
     if (result.patient_text) section.append(node("p", "patient-body", result.patient_text));
+    const words = languageHelp(result);
+    if (words) section.append(rememberedDetails(`report-words-${entityKey(result)}`, "Explain words in this report", words, "patient-more patient-word-help-toggle"));
     const detailLines = list(result.patient_detail_lines || result.result_lines).filter((line) => line && line !== result.patient_text);
-    if (!section.childNodes.length) section.append(listText([result.patient_text]));
+    if (result.corrected && list(result.result_changes).length) {
+      const comparison = node("div", "patient-report-comparison");
+      list(result.result_changes).forEach((change) => {
+        const pair = node("div", "patient-report-change-pair");
+        pair.append(node("p", "patient-report-current", `Current result: ${change.current_text}`), node("p", "patient-report-old", `Earlier result: ${change.previous_text}`));
+        comparison.append(pair);
+      });
+      section.append(rememberedDetails(`report-comparison-${entityKey(result)}`, "What was corrected", comparison));
+    }
     body.append(section);
-    if (result.status === "reported") body.append(node("p", "patient-report-status", result.status_label || "Result recorded"));
     if (result.corrected && result.correction_does_not_change_plan) body.append(node("p", "patient-detail-note", "This report correction does not itself change your diagnosis, medicines, or appointments."));
-    body.append(node("p", "patient-result-review patient-report-review", resultReviewText(result)));
+    const review = drawerSection("Review and explanation");
+    review.classList.add("patient-report-review-section");
+    review.append(node("p", "patient-report-review", resultReviewText(result))); body.append(review);
+    appendReportFollowUp(body, result);
+    if (detailLines.length) {
+      const details = drawerSection("Report details"); details.classList.add("patient-report-details");
+      details.append(rememberedDetails(`report-findings-${entityKey(result)}`, "Full result details", listText(detailLines))); body.append(details);
+    }
     appendReportCare(body, result);
-    const details = drawerSection("Report details");
-    if (result.source_label) details.append(node("p", "patient-body", result.source_label));
-    if (result.report_time || result.clinical_time) details.append(node("p", "patient-body", `${result.report_time_label || "Recorded"}: ${formatDate(result.report_time || result.clinical_time)}`));
-    if (result.corrected_at) details.append(node("p", "patient-body", `Corrected: ${formatDate(result.corrected_at)}`));
-    if (detailLines.length) details.append(rememberedDetails(`report-findings-${entityKey(result)}`, "Full result details", listText(detailLines)));
-    if (details.childNodes.length > 1) body.append(details);
-    const words = languageHelp(result); if (words) body.append(words);
     if (list(result.references).length) {
-      const notes = drawerSection("Mentioned in your care notes");
+      const notes = node("div", "patient-report-notes");
       const seenNotes = new Set();
       list(result.references).forEach((reference) => {
         const key = JSON.stringify([...list(reference.source_keys)].sort());
@@ -2112,7 +2129,7 @@ const PatientUI = (() => {
         });
         notes.append(entry);
       });
-      body.append(notes);
+      body.append(rememberedDetails(`report-notes-${entityKey(result)}`, "Mentioned in your care notes", notes));
     }
     const messages = list(result.related_messages);
     if (messages.length) {

@@ -2599,3 +2599,106 @@ test("只有报告专属安排时不展示空的其它护理，结束说明不�
   assert.match(r.body().textContent, /This episode of care is complete/);
   assert.doesNotMatch(r.body().textContent, /This care episode is recorded as complete/);
 });
+
+test("报告先读身份和当前结果，更正提醒直接可见而旧值按需查看", async (t) => {
+  const view = makeView({corrected:true});
+  const report = view.patient_summary.results[0];
+  report.patient_text = "The corrected result did not find influenza A. No influenza B or coronavirus was found either.";
+  report.result_changes = [{previous_text:"Influenza A was found.",current_text:"Influenza A was not found."}];
+  report.review_summary_text = "Review of this corrected report is not recorded here. Whether it was discussed with you is not recorded here.";
+  const r = await runtime(view); t.after(r.close);
+  r.click("Your results");
+  const card = r.window.document.querySelector(".patient-result");
+  assert.equal(card.querySelector(".patient-result-copy")?.textContent, report.patient_text, "列表不能为了缩短而丢掉其它已知检测结果");
+  assert.equal(card.querySelector(".patient-result-review > p:not(.patient-result-review-label)")?.textContent, report.review_summary_text);
+  assert.match(card.querySelector(".patient-report-meta")?.textContent || "", /4 February 2026/);
+  r.click("View result", card);
+  const body = r.body(), meta = body.querySelector(".patient-report-meta"), current = body.querySelector(".patient-report-result");
+  assert.ok(meta && current);
+  assert.ok(meta.compareDocumentPosition(current) & r.window.Node.DOCUMENT_POSITION_FOLLOWING, "同名报告的日期和身份应先于结果正文");
+  const currentCopy = [...current.querySelectorAll("p")].find((item) => item.textContent === report.patient_text);
+  assert.ok(currentCopy && isAvailableOutsideClosedDetails(currentCopy), "当前结果不能藏在更正对照后或折叠内");
+  const correction = current.querySelector(".patient-change-note");
+  assert.ok(correction && isAvailableOutsideClosedDetails(correction), "患者未展开时也必须知道这份报告更正过");
+  const comparison = [...body.querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "What was corrected");
+  assert.ok(comparison && !comparison.open);
+  assert.ok(currentCopy.compareDocumentPosition(comparison) & r.window.Node.DOCUMENT_POSITION_FOLLOWING, "失效旧值不能抢在当前摘要前面");
+  assert.equal(isAvailableOutsideClosedDetails(comparison.querySelector(".patient-report-old")), false);
+  r.click("What was corrected", body);
+  assert.match(comparison.textContent, /Earlier result: Influenza A was found/);
+  assert.match(comparison.textContent, /Current result: Influenza A was not found/);
+});
+
+test("独立复核区保留完整证据含义，不把电话、照护者或部分解释升级", async (t) => {
+  const cases = [
+    {name:"电话完成但解释未知", completed:true, review_status:"reviewed", text:"Your doctor reviewed this result. The results call took place. Whether it was explained to you is not recorded here."},
+    {name:"解释对象是照护者", completed:true, review_status:"discussed", text:"Your doctor reviewed this result. Your nurse discussed this result with your caregiver."},
+    {name:"只解释部分结果", completed:false, review_status:"not_recorded", text:"Your nurse discussed part of this report with you. Discussion of the full report is not recorded here."},
+  ];
+  for (const row of cases) await t.test(row.name, async (s) => {
+    const view = reportFollowUpSnapshot({completed:row.completed});
+    const report = view.patient_summary.results[0];
+    report.review_status = row.review_status;
+    report.review_summary_text = row.text;
+    const r = await runtime(view); s.after(r.close);
+    r.click("Your results");
+    r.click("View result", r.window.document.querySelector(".patient-result"));
+    const section = r.body().querySelector(".patient-report-review-section");
+    assert.equal(section?.querySelector("h3")?.textContent, "Review and explanation");
+    assert.equal(section.querySelector(".patient-report-review")?.textContent, row.text, "完整复核、接收者和未知范围必须保持原意");
+    assert.equal(section.textContent, `Review and explanation${row.text}`, "不能再根据粗略状态追加更强的解释已完成结论");
+    const contact = r.body().querySelector(".patient-report-follow-up");
+    assert.ok(section.compareDocumentPosition(contact) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  });
+});
+
+test("结果明细先于其它护理，专属结果电话与普通复诊保持各自范围", async (t) => {
+  const view = reportFollowUpSnapshot();
+  const report = view.patient_summary.results[0];
+  report.patient_detail_lines = [report.patient_text, "Influenza B and coronavirus were not found."];
+  view.tracks[0].activities.push({id:"routine-review",track_id:"respiratory",activity_type:"contact",title:"Routine nurse review",status:"planned",
+    facts:[{fact_id:"routine-fact",source_key:"routine-source",fact_type:"appointment",status:"planned",text:"Routine nurse review in September 2026."}],
+    patient_display:{patient_title:"Routine nurse review",patient_text:"Routine nurse review in September 2026.",contact:{},preparation:[]}});
+  report.care_context.actions.push({kind:"arrangement",scope:"other_care",activity_id:"routine-review",fact_ids:["routine-fact"],source_keys:["routine-source"],
+    patient_title:"Routine nurse review",patient_text:"Routine nurse review in September 2026.",scheduled_start:"2026-09",contact:{}});
+  const r = await runtime(view); t.after(r.close);
+  r.click("View test result");
+  const body = r.body(), dedicated = body.querySelector(".patient-report-follow-up"), details = body.querySelector(".patient-report-details"), other = body.querySelector(".patient-report-other-care");
+  assert.ok(dedicated && details && other);
+  assert.match(dedicated.textContent, /12:00–14:00/);
+  assert.match(dedicated.textContent, /If no one calls by 14:00/);
+  assert.doesNotMatch(dedicated.textContent, /Routine nurse review|September/);
+  assert.match(other.textContent, /Routine nurse review[\s\S]*September 2026/);
+  assert.doesNotMatch(other.textContent, /12:00–14:00|If no one calls by 14:00/);
+  assert.ok(dedicated.compareDocumentPosition(details) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(details.compareDocumentPosition(other) & r.window.Node.DOCUMENT_POSITION_FOLLOWING, "查看报告时完整结果不能被其它护理推后");
+  r.click("Full result details", details);
+  assert.match(details.textContent, /Influenza B and coronavirus were not found/);
+});
+
+test("报告的护理引用按需展开，原文往返后保留展开并读取同份最新报告", async (t) => {
+  const initial = makeView();
+  const reference = {activity_id:"results-call",fact_ids:["call-fact"],source_keys:["call-source"],
+    occurred_at:"2026-02-04T12:25:00+02:00",patient_text:"Your care note refers to this result."};
+  initial.patient_summary.results[0].references = [reference];
+  const r = await runtime(initial); t.after(r.close);
+  r.click("View test result");
+  const notes = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Mentioned in your care notes");
+  assert.ok(notes && !notes.open, "来源证据不应默认占据结果阅读区");
+  const sourceLink = [...notes.querySelectorAll("button")].find((item) => item.textContent === "Read this care note");
+  assert.ok(sourceLink && !isAvailableOutsideClosedDetails(sourceLink));
+  r.click("Mentioned in your care notes", r.body());
+  assert.ok(isAvailableOutsideClosedDetails(sourceLink));
+  sourceLink.click(); await r.settle();
+  assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
+  const next = makeView({version:2,completed:true});
+  next.patient_summary.results[0].references = [reference];
+  next.patient_summary.results[0].patient_text = "The updated report summary remains about this same respiratory test.";
+  await r.publish(next);
+  assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
+  backFromDetails(r);
+  const returnedNotes = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Mentioned in your care notes");
+  assert.equal(returnedNotes?.open, true);
+  assert.match(r.body().querySelector(".patient-report-result").textContent, /updated report summary remains about this same respiratory test/);
+  assert.match(r.body().querySelector(".patient-report-review-section").textContent, /The results call took place/);
+});

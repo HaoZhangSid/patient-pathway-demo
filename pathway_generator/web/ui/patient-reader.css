@@ -67,8 +67,8 @@
 .patient-reader .patient-record-details > .drawer-section { margin: 0 1rem 1rem; padding: 0; border: 0; }
 .patient-reader .patient-bullets { font-size: 1.125rem; line-height: 1.6; }
 .patient-reader .patient-body { font-size: 1.125rem; line-height: 1.6; }
-.patient-reader :is(.patient-detail-note, .patient-original-note, .patient-change-note, .patient-form-feedback, .patient-record-context, .patient-report-review) { font-size: 1.0625rem; }
-.patient-reader :is(.patient-responsibility, .patient-form-hint, .patient-report-status, .patient-completed-date, .patient-contact-hours, .patient-report-care-scope) { font-size: 1rem; }
+.patient-reader :is(.patient-detail-note, .patient-original-note, .patient-change-note, .patient-form-feedback, .patient-record-context) { font-size: 1.0625rem; }
+.patient-reader :is(.patient-responsibility, .patient-form-hint, .patient-completed-date, .patient-contact-hours) { font-size: 1rem; }
 .patient-reader :is(.patient-contact-form label, .patient-contact-form textarea, .patient-contact-service) { font-size: 1.125rem; }
 .patient-reader :is(.patient-link, .patient-primary, .patient-contact-button, .patient-word-help, .patient-word-help-toggle > summary) { font-size: 1rem; }
 .patient-reader .patient-more > summary { min-height: 3rem; font-size: 1rem; padding: 1rem; }

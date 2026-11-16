@@ -23,6 +23,7 @@
 .patient-now-content:empty { display: none; }
 .patient-now-description { margin: 0; font-size: 1.125rem; line-height: 1.55; max-width: 68ch; overflow-wrap: anywhere; }
 .patient-now-result { font-size: 1.25rem; font-weight: 600; line-height: 1.5; margin: 0 0 .5rem; }
+.patient-now-review { font-size: 1.125rem; line-height: 1.55; color: var(--color-muted); margin: .75rem 0 1rem; }
 .patient-now-responsibilities { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
 .patient-now-action { font-size: 1.125rem; line-height: 1.55; margin: 0; }
 .patient-now-action + .patient-now-action { margin-top: .75rem; }
