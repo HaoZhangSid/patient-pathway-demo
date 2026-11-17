@@ -1,4 +1,6 @@
 /* 报告共用内容：身份、当前结果、查看与解释、本报告联系、其它护理、证据。 */
+.patient-reports-page { display: grid; gap: 1rem; min-width: 0; }
+.patient-report-list { display: grid; gap: 1rem; }
 .patient-result {
   min-width: 0;
   padding: 1.5rem;

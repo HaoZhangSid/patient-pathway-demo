@@ -27,7 +27,7 @@ const PatientUI = (() => {
   const expanded = new Set();
   const selectedCareTracks = new Map();
 
-  const patientPages = new Set(["home", "care", "history", "contact"]);
+  const patientPages = new Set(["home", "care", "history", "contact", "reports"]);
   function currentPatientPage() {
     let page = patientPages.has(state.patientPage) ? state.patientPage : "home";
     const legacy = {"#patient-overview":"home", "#patient-journey":"history", "#patient-records":"history", "#patient-contact":"contact"}[window.location.hash];
@@ -52,9 +52,15 @@ const PatientUI = (() => {
     }
     return `/patient/${encodeURIComponent(state.patientId)}/${page}`;
   }
+  function pageLink(label, page) {
+    const link = node("a", "patient-link", label);
+    link.href = patientPageHref(page);
+    link.append(icon("arrow", 18));
+    return link;
+  }
   function pageTitle(page, patientName) {
     return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
-      : ({care:"My care", history:"Care history", contact:"Contact your care team"}[page] || "Your care");
+      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports"}[page] || "Your care");
   }
 
   // Current details keep an address into the published view, never a second
@@ -1188,6 +1194,27 @@ const PatientUI = (() => {
     const b = navigationButton("View result", reportRoute(result), prominent ? "patient-primary" : "patient-link"); b.append(icon("arrow", 18)); card.append(b);
     return card;
   }
+  function reportItems(summary) {
+    const results = list(summary?.results);
+    return results.filter((result, index) => !result.report_id
+      || results.findIndex((other) => other.report_id === result.report_id
+        && other.report_revision === result.report_revision) === index);
+  }
+  function renderReportsPage(summary) {
+    const section = node("section", "patient-reports-page");
+    section.append(node("p", "patient-card-eyebrow", "Test reports"),
+      node("h2", "patient-page-heading", "Your test results"),
+      node("p", "patient-section-intro", "Results shared with you by your care team. Open a result to read its explanation, details and related records."));
+    const items = reportItems(summary);
+    if (!items.length) {
+      section.append(emptyState("No test reports have been shared", "A report will appear here when your care team publishes it. This does not mean that no test was done."));
+      return section;
+    }
+    const listNode = node("div", "patient-report-list");
+    items.forEach((result) => listNode.append(resultCard(result)));
+    section.append(listNode);
+    return section;
+  }
   function resultReviewText(result) {
     return result.review_summary_text || "Whether this result was discussed with you is not recorded here.";
   }
@@ -1816,9 +1843,10 @@ const PatientUI = (() => {
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
+    const navPage = page === "reports" ? "history" : page;
     [["Home", "home"], ["My care", "care"], ["History", "history"], ["Contact", "contact"]].forEach(([label, target]) => {
       const a = node("a", "", label); a.href = patientPageHref(target); a.dataset.patientPage = target;
-      if (target === page) a.setAttribute("aria-current", "page");
+      if (target === navPage) a.setAttribute("aria-current", "page");
       nav.append(a);
     });
     const navigation = document.getElementById("patient-navigation");
@@ -1927,7 +1955,7 @@ const PatientUI = (() => {
         records.append(rememberedDetails("follow-up-notes", "Follow-up notes from your care records", notes));
       }
       const information = recordedInformation(summary); if (information) records.append(information);
-      const availableReports = results.filter((result, index) => !result.report_id || results.findIndex((other) => other.report_id === result.report_id && other.report_revision === result.report_revision) === index);
+      const availableReports = reportItems(summary);
       if (availableReports.length) {
         const body = node("div"); availableReports.slice(0, 4).forEach((r) => body.append(resultCard(r)));
         if (availableReports.length > 4) {
@@ -1958,18 +1986,23 @@ const PatientUI = (() => {
       const conditions = actionList(otherConditions, "Instructions for specific situations", "", 3,
         {intro:"Each instruction applies only in the situation described below."});
       if (conditions) careExtra.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
-      const journey = renderJourney(tracks);
+      const journey = page === "history" ? renderJourney(tracks) : null;
       const pageContent = node("div", `patient-page-content patient-page-${page}`);
       if (page === "home") {
         pageContent.append(overview, nextColumn);
         if (recentCare.childNodes.length) pageContent.append(recentCare);
       } else if (page === "care") {
-        pageContent.append(node("p", "patient-card-eyebrow", "My care"), node("h2", "patient-page-heading", "What you need to do"), details);
+        const careLinks = node("div", "patient-page-links"); careLinks.append(pageLink("View test reports", "reports"));
+        pageContent.append(node("p", "patient-card-eyebrow", "My care"), node("h2", "patient-page-heading", "What you need to do"), careLinks, details);
         if (careExtra.childNodes.length) pageContent.append(careExtra);
       } else if (page === "history") {
+        const historyLinks = node("div", "patient-page-links"); historyLinks.append(pageLink("View test reports", "reports"));
+        pageContent.append(historyLinks);
         if (recentCare.childNodes.length) pageContent.append(recentCare);
-        pageContent.append(journey);
+        if (journey) pageContent.append(journey);
         if (records.children.length > 2) pageContent.append(records);
+      } else if (page === "reports") {
+        pageContent.append(renderReportsPage(summary));
       } else if (page !== "contact") {
         pageContent.append(overview, nextColumn);
       }

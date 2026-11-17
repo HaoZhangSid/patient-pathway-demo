@@ -6,6 +6,7 @@
 .patient-page-home > .patient-next-column { grid-column: 2; grid-row: 1 / span 4; min-width: 0; }
 .patient-page-care { gap: 1.25rem; }
 .patient-page-heading { margin: 0 0 .25rem; font-size: 1.5rem; line-height: 1.4; }
+.patient-page-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 .25rem; }
 .patient-care-extra { display: grid; gap: 1.25rem; }
 .patient-page-history { gap: 1.5rem; }
 .patient-page-history .patient-journey,
