@@ -13,7 +13,7 @@
     <script src="/ui/format.js" defer></script>
     <script src="/ui/clinician-review.js" defer></script>
     <script src="/patient-ui.js" defer></script>
-    <script src="/app.js?v=20261115-medicine-question-1" defer></script>
+    <script src="/app.js?v=20261118-workspace-modes-2" defer></script>
   </head>
   <body data-role="clinician" data-presentation="clinician">
     <a class="skip-link" href="#main-content">Skip to pathway review</a>
@@ -23,30 +23,30 @@
         <nav class="professional-nav" aria-label="Workspace"><a href="/clinician" aria-current="page">Pathway review</a><a href="/knowledge">Knowledge library</a></nav>
         <section class="workspace-patient" aria-labelledby="workspace-patient-label"><span id="workspace-patient-label">Current patient</span><strong id="workspace-patient-name">Opening record…</strong><p id="workspace-review-state" role="status">Checking for updates</p></section>
         <details class="demo-controls" id="demo-controls">
-          <summary>Demo controls</summary>
+          <summary>Step-by-step simulation</summary>
           <div class="demo-controls-content">
         <div class="case-controls">
-          <label class="field-label" for="case-select">Care story</label>
+          <label class="field-label" for="case-select">Choose a patient story</label>
           <select id="case-select" aria-describedby="case-description"><option value="">Loading care stories…</option></select>
           <p class="case-description" id="case-description">Connecting to the care records.</p>
-          <section class="demo-run-summary" id="demo-run-summary" aria-label="Current demo" aria-live="polite" hidden>
-            <span class="demo-run-label">Current demo</span>
+          <section class="demo-run-summary" id="demo-run-summary" aria-label="Simulation status" aria-live="polite" hidden>
+            <span class="demo-run-label">Simulation status</span>
             <strong id="demo-run-name">Checking current demo…</strong>
             <p id="demo-run-status">Checking saved progress.</p>
           </section>
-          <div class="delivery-meter"><span id="delivery-label">Source records received</span><span id="delivery-count">—</span></div>
+          <div class="delivery-meter"><span id="delivery-label">Records processed</span><span id="delivery-count">—</span></div>
           <div class="meter-track" aria-hidden="true"><span id="delivery-fill"></span></div>
-          <p class="control-note" id="sequence-progress">Receive one source record, then review its proposed changes before publishing.</p>
-          <button class="button button-primary" id="advance-button" type="button" disabled>Receive next record <span aria-hidden="true">→</span></button>
+          <p class="control-note" id="sequence-progress">Generate one patient update, review it, then publish it before continuing.</p>
+          <button class="button button-primary" id="advance-button" type="button" disabled>Generate next patient update <span aria-hidden="true">→</span></button>
           <div class="demo-reset-actions">
             <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
           </div>
           <details class="scenario-controls">
-            <summary>Other demo options</summary>
+            <summary>Change scenario or import history</summary>
             <label class="field-label sequence-label" for="scenario-select">Prepare another demo</label>
             <select id="scenario-select" aria-describedby="scenario-help" disabled><option value="">Select an option…</option></select>
             <p class="control-note" id="scenario-help">Choosing an option does not change the current demo.</p>
-            <button class="button button-secondary" id="scenario-button" type="button" disabled>Start selected demo</button>
+            <button class="button button-secondary" id="scenario-button" type="button" aria-describedby="scenario-help" disabled>Start selected demo</button>
             <div class="history-import-option">
               <p class="control-note" id="history-import-help">Or import the complete baseline history in one go. This does not use the selected change demo.</p>
               <button class="button button-secondary" id="import-button" type="button" aria-describedby="history-import-help" disabled>Import baseline history</button>
@@ -96,6 +96,23 @@
             <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh patient pathway" title="Refresh patient pathway" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button>
           </div>
         </header>
+
+        <section class="workflow-switcher" id="workflow-switcher" aria-labelledby="workflow-switcher-title">
+          <div class="workflow-switcher-heading">
+            <div><p class="eyebrow">Choose a workspace</p><h2 id="workflow-switcher-title">What do you want to do?</h2></div>
+            <p>These are two different tasks. Generating creates a new patient update. Replay only shows information that has already been published.</p>
+          </div>
+          <div class="workflow-switcher-grid">
+            <article class="workflow-card workflow-card-primary">
+              <span class="workflow-card-step">1</span>
+              <div><h3>Simulate a care journey</h3><p>Generate one patient update at a time, review the AI proposal, and publish it before moving to the next record.</p><ol class="workflow-card-steps"><li>Generate the next update</li><li>Review what the patient will see</li><li>Confirm and publish</li></ol><button class="button button-primary" id="open-simulation-button" type="button">Open step-by-step simulation</button><p class="workflow-card-status" id="simulation-status" role="status">The simulation controls will open in the left panel.</p></div>
+            </article>
+            <article class="workflow-card">
+              <span class="workflow-card-step">2</span>
+              <div><h3>Replay a generated pathway</h3><p>Move through the patient-facing versions that were already published. This is read-only and does not call AI or change the record.</p><a class="button button-secondary" id="open-replay-button" href="/clinician" aria-describedby="replay-status">Open published pathway replay</a><p class="workflow-card-status" id="replay-status" role="status">Choose a patient to open its published versions.</p></div>
+            </article>
+          </div>
+        </section>
 
         <section class="job-panel" id="job-panel" aria-labelledby="job-title" hidden>
           <div class="job-copy"><span class="job-spinner" aria-hidden="true"></span><div><h2 id="job-title">Reading the clinical document</h2><p id="job-message">A proposed pathway update will be ready for review when processing finishes.</p></div></div><progress id="job-progress" aria-label="Document processing progress"></progress>

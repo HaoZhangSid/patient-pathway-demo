@@ -6,7 +6,9 @@ const patientPageNames = new Set(["care", "history", "contact", "reports", "appo
 const patientPathParts = pathname.split("/").filter(Boolean);
 const playbackRequested = (pathname.startsWith("/patient/") && patientPathParts[2] === "playback")
   || pathname.startsWith("/clinician/playback/");
-const playbackKindFromQuery = previewQuery.get("mode") === "published" ? "published" : "source";
+// A direct replay link should show what the patient actually saw. The reconstructed
+// source view remains available when the URL explicitly asks for mode=source.
+const playbackKindFromQuery = previewQuery.get("mode") === "source" ? "source" : "published";
 const previewProposalId = previewQuery.get("preview_proposal");
 const previewRequested = Boolean(previewProposalId) && pathname.startsWith("/patient/");
 const previewAllowed = (() => { try { return previewRequested && window.parent !== window && window.parent.location.origin === window.location.origin && ["/", "/clinician"].includes(window.parent.location.pathname); } catch { return false; } })();
@@ -30,13 +32,13 @@ const patientPageFromPath = (() => {
   return patientPageNames.has(queryPage) ? queryPage : "home";
 })();
 const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], notifications: {items: [], unread_count: 0}, activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackKind: playbackKindFromQuery, playbackManifest: null, playbackStep: 0, playbackMeta: null, playbackPlaying: false, playbackPeerConnected: false, playbackSyncRequested: false, playbackTransitioning: false };
-Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
+Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false, simulationEntryHint: "" });
 let playbackChannel = null;
 let playbackTimer = null;
 let playbackSyncTimer = null;
 const $ = (id) => document.getElementById(id);
 const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
-const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
+const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help", "workflow-switcher", "open-simulation-button", "simulation-status", "open-replay-button", "replay-status"];
 const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
 
@@ -61,12 +63,44 @@ function patientPageUrl(page = "home") {
   return `/patient/${encodeURIComponent(state.patientId)}/${page}`;
 }
 
-function playbackClinicianUrl(step = state.playbackStep) {
+function playbackClinicianUrl(step = state.playbackStep, kind = state.playbackKind) {
   if (!state.patientId) return "/clinician";
   const query = new URLSearchParams({step: String(step)});
-  query.set("mode", state.playbackKind || "source");
+  query.set("mode", kind || "published");
   if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
   return `/clinician/playback/${encodeURIComponent(state.patientId)}?${query.toString()}`;
+}
+
+function updateWorkflowSwitcher() {
+  if (state.role !== "clinician" || !elements["workflow-switcher"]) return;
+  const replay = elements["open-replay-button"];
+  const status = elements["replay-status"];
+  const simulation = elements["open-simulation-button"];
+  const simulationStatus = elements["simulation-status"];
+  if (state.playbackMode) {
+    elements["workflow-switcher"].hidden = true;
+    return;
+  }
+  elements["workflow-switcher"].hidden = false;
+  if (simulation) simulation.disabled = !state.selectedCase || state.busy;
+  if (simulationStatus) {
+    simulationStatus.textContent = state.demo?.mode === "historical_import"
+      ? "This patient currently uses a complete-history import. Open the simulation below to start the full care journey one update at a time."
+      : "The simulation controls will open in the left panel.";
+  }
+  if (!replay || !status) return;
+  if (!state.patientId) {
+    replay.href = "/clinician";
+    replay.setAttribute("aria-disabled", "true");
+    replay.tabIndex = -1;
+    status.textContent = "Choose a patient to open its published versions.";
+    return;
+  }
+  replay.href = playbackClinicianUrl(0, "published");
+  replay.removeAttribute("aria-disabled");
+  replay.tabIndex = 0;
+  if (state.view?.version) status.textContent = "The patient has a published pathway. Open it to move through each published version.";
+  else status.textContent = "No published patient version is available yet. Generate and publish an update first.";
 }
 
 function playbackPublishedLabel(value) {
@@ -366,18 +400,22 @@ function applyRoleChrome() {
     : state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
   if (state.playbackMode && clinician) {
     elements["demo-controls"].hidden = true;
+    elements["workflow-switcher"].hidden = true;
     elements["service-footer"].hidden = true;
     elements["other-view-link"].hidden = !state.patientId;
     elements["other-view-link"].textContent = "Open patient playback";
     elements["other-view-link"].href = state.patientId ? playbackPatientUrl() : "/patient";
     elements["page-title"].textContent = "Pathway playback";
-    elements["page-meta"].textContent = "Read-only review of published patient information";
+    elements["page-meta"].textContent = state.playbackKind === "source"
+      ? "Read-only reconstruction for development review"
+      : "Read-only review of published patient information";
     if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.patientId || "Published pathway";
     if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = "Playback does not change the care record";
     return;
   }
   if (state.role === "patient") return;
   elements["demo-controls"].hidden = !clinician;
+  elements["workflow-switcher"].hidden = false;
   elements["service-footer"].hidden = !clinician;
   elements["other-view-link"].hidden = !state.patientId;
   elements["other-view-link"].textContent = "Open patient view";
@@ -399,7 +437,7 @@ function updateClinicianControls() {
   const pendingReview = Boolean(reviewProposal() || state.view?.review_pending);
   elements["case-select"].disabled = state.busy || !careStories().length;
   elements["advance-button"].disabled = !available || !hasNextDelivery() || pendingReview;
-  if (state.role === "clinician") elements["advance-button"].textContent = isImportedStory() ? "Add another record →" : "Enter next record →";
+  if (state.role === "clinician") elements["advance-button"].textContent = isImportedStory() ? "Prepare another patient update →" : "Generate next patient update →";
   elements["import-button"].disabled = !available || pendingReview || isImportedStory();
   elements["import-button"].hidden = isImportedStory();
   elements["scenario-select"].disabled = !available || pendingReview || !caseScenarios().length;
@@ -411,7 +449,7 @@ function updateClinicianControls() {
   elements["scenario-help"].hidden = extraRecord;
   const scenarioControls = elements["scenario-select"].closest("details");
   scenarioControls.hidden = isImportedStory();
-  scenarioControls.querySelector("summary").textContent = isRecordTrial() ? "Import all source records" : "Other demo options";
+  scenarioControls.querySelector("summary").textContent = isRecordTrial() ? "Import all source records" : "Change scenario or import history";
   elements["history-import-help"].textContent = isRecordTrial() ? "Import all source records in this example for review."
     : "Or import the complete baseline history in one go. This does not use the selected change demo.";
   elements["import-button"].textContent = isRecordTrial() ? "Import all source records" : "Import baseline history";
@@ -427,14 +465,14 @@ function updateClinicianControls() {
     const generating = demo?.status === "generating";
     const reviewLocked = pendingReview || Boolean(state.reviewError);
     elements["advance-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.advance;
-    elements["advance-button"].textContent = demo?.requires_restart ? "Restart to receive records individually"
-      : ["failed", "interrupted"].includes(demo?.status) ? receivesSourceRecords(demo) ? "Retry this record →" : "Retry this update →"
-        : demo?.status === "empty" ? "Start full care journey →" : demo?.status === "complete" ? "This demo is complete"
-          : receivesSourceRecords(demo) ? "Receive next record →" : "Receive next update →";
+    elements["advance-button"].textContent = demo?.requires_restart ? "Restart step-by-step simulation"
+      : ["failed", "interrupted"].includes(demo?.status) ? "Retry generating this update →"
+        : demo?.status === "empty" ? "Start the care journey →" : demo?.status === "complete" ? "This simulation is complete"
+          : "Generate next patient update →";
     elements["scenario-select"].disabled = !confirmed || reviewLocked || !demo?.actions?.start;
     const same = sameDemoChoice();
     elements["scenario-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.start || !selectedScenario() || (same && demo.status !== "complete" && !demo.requires_restart);
-    elements["scenario-button"].textContent = same ? demo.requires_restart ? "Restart with one record at a time" : demo.status === "complete" ? "Replay this demo" : "This demo is running" : "Start selected demo";
+  elements["scenario-button"].textContent = same ? demo.requires_restart ? "Restart step-by-step simulation" : demo.status === "complete" ? "Replay this simulation" : "This simulation is running" : selectedScenario()?.requires_reset ? "Start step-by-step simulation" : "Start selected scenario";
     elements["import-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.import;
     elements["reset-button"].disabled = !confirmed || !demo?.actions?.reset;
     elements["case-select"].disabled = state.busy || !careStories().length;
@@ -454,6 +492,7 @@ function updateClinicianControls() {
   });
   const publish = document.querySelector(".review-actions .button-confirm");
   if (publish) publish.disabled = publish.disabled || !state.previewReady;
+  updateWorkflowSwitcher();
 }
 
 function updateMeter() {
@@ -483,7 +522,7 @@ function updateMeter() {
   if (state.view?.scenario_progress) {
     elements["sequence-progress"].textContent = state.view.scenario_progress.complete
       ? "This sequence is complete. Start it again to replay from the beginning."
-      : `Update ${state.view.scenario_progress.completed} of ${state.view.scenario_progress.total}. Receive one update at a time.`;
+      : `Update ${state.view.scenario_progress.completed} of ${state.view.scenario_progress.total}. Generate one patient update at a time.`;
   } else if (recorded !== undefined && denominator > 0) {
     if (historicalImport) {
       elements["sequence-progress"].textContent = "The complete record was imported. Start over to replay its updates one at a time.";
@@ -497,7 +536,7 @@ function updateMeter() {
     const prefix = scenarioPrefix(selected);
     elements["sequence-progress"].textContent = selected && prefix
       ? `This option reaches its change after ${prefix} earlier updates. Start from the beginning and receive one update at a time; the change begins at update ${prefix + 1}.`
-      : "Choose a story sequence, or receive the next care update one at a time.";
+      : "Choose a story sequence, or generate the next patient update one at a time.";
   }
   if (isRecordTrial()) {
     elements["sequence-progress"].textContent = reviewProposal() || state.view?.review_pending
@@ -505,8 +544,8 @@ function updateMeter() {
       : Number(recorded || 0) >= denominator && denominator > 0
         ? "All source records have arrived. The complete record can also be imported for comparison."
         : state.selectedCase.next_record_title
-          ? `Next record: ${state.selectedCase.next_record_title}. Use Enter next record to read it.`
-          : "Enter one source record at a time, then review and publish the update.";
+          ? `Next record: ${state.selectedCase.next_record_title}. Generate the next patient update to read it.`
+          : "Generate one patient update at a time, then review and publish it.";
   }
 }
 
@@ -530,7 +569,7 @@ function renderDemoMeter() {
   elements["delivery-fill"].style.width = demo && total > 0 ? `${Math.min(100, received / total * 100)}%` : "0%";
   let status;
   if (unconfirmed) status = state.demoError ? "Current progress could not be confirmed. Refresh before continuing. Last known information is kept here." : "Checking the current demo and progress…";
-  else if (state.demoSubmitting && demo.status !== "generating") status = "Receiving the record. Please wait; the position below is the last confirmed progress.";
+  else if (state.demoSubmitting && demo.status !== "generating") status = "Generating the patient update. Please wait; the position below is the last confirmed progress.";
   else if (demo.status === "empty") status = "No records received. Start the full care journey, or choose another demo below.";
   else if (demo.status === "unknown") status = "Earlier records are kept, but their demo cannot be identified. Reset this case explicitly to start a new demo.";
   else if (demo.status === "generating") status = historyImport ? "Reading the baseline history. You can refresh this page; this import will be kept."
@@ -539,14 +578,14 @@ function renderDemoMeter() {
     ? "Clearer patient wording is ready for review. No new record was received and the demo progress has not changed."
     : historyImport ? "The baseline history is ready for review. It has not been shared with the patient."
     : `${recordWord} ${demo.review?.step || received} of ${total} is ready for review. The patient has not seen these changes. Review them before continuing.`;
-  else if (demo.requires_restart) status = "This earlier demo is kept. Restart it explicitly below to receive one source record at a time. The patient page stays available until you restart.";
+  else if (demo.requires_restart) status = "This earlier simulation is kept. Restart it explicitly below to generate one patient update at a time. The patient page stays available until you restart.";
   else if (["failed", "interrupted"].includes(demo.status)) status = `${recordWord} ${progress.inflight_step || received + 1} of ${total} ${demo.status === "interrupted" ? "was interrupted" : "could not be completed"}. These changes have not been published. Retry the same ${recordWord.toLowerCase()}.`;
   else if (receipt?.outcome === "duplicate" && receipt.step === received) status = `${recordWord} ${received} was already received. No new review or publication was needed. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
   else if (demo.review?.status === "rejected") status = `${recordWord} ${demo.review.step || received} was not published. The patient keeps the earlier pathway. ${demo.status === "complete" ? "All records in this demo have been received." : "Continue with the next record."}`;
   else if (receipt?.outcome === "no_visible_change") status = `${recordWord} ${received} was received without a new review proposal or publication. The patient pathway is unchanged. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
   else if (demo.status === "complete") status = historyImport ? "The baseline history has been received. No review is waiting. The patient sees only what you published."
     : `All ${total} records have been received. No review is waiting. The patient sees only what you published.`;
-  else status = `${recordWord} ${demo.review?.step || received} of ${total} has been published. Receive the next ${recordWord.toLowerCase()} to continue.`;
+  else status = `${recordWord} ${demo.review?.step || received} of ${total} has been published. Generate the next patient update to continue.`;
   elements["demo-run-status"].textContent = status;
   const changeStep = progress.change_step;
   const changeSteps = list(progress.change_steps).filter((item) => Number.isInteger(item.step));
@@ -558,22 +597,28 @@ function renderDemoMeter() {
         : `The change sequence starts at ${recordWord.toLowerCase()} ${changeStep}. Check each record before sharing its changes.`)
         : historyImport ? "Full-history import is separate from the step-by-step demo."
           : demo?.status === "complete" ? "Every source record in this journey has arrived."
-            : "Receive one source record, review its changes, then continue. Some records only confirm information already shown.";
+            : "Generate one patient update, review its changes, then continue. Some records only confirm information already shown.";
   const selected = selectedScenario();
   const option = selected;
   const currentHelp = unconfirmed ? "Refresh to confirm this demo's current position first."
     : processing ? "This update is being received. Wait for it to finish before continuing."
-    : demo?.requires_restart ? "This is the earlier demo. Restart explicitly to clear it and receive individual source records from the beginning."
+    : demo?.requires_restart ? "This is the earlier simulation. Restart explicitly to clear it and generate individual updates from the beginning."
       : demo?.status === "complete" ? "Replaying clears this case and starts the same demo from its first record."
       : demo?.status === "awaiting_review" ? "This is the current demo. Review the pending update before continuing."
         : demo?.status === "generating" ? "This is the current demo. Wait for this update to finish; refreshing keeps your position."
           : ["failed", "interrupted"].includes(demo?.status) ? `This is the current demo. Retry the same ${recordWord.toLowerCase()} above to continue at the saved position.`
-            : "This is the current demo. Receive the next record above to continue.";
-  elements["scenario-help"].textContent = unconfirmed ? "Current demo options are not confirmed. Refresh before starting or changing this demo."
-    : state.demoChoiceError || (!selected ? "Choosing an option does not change the current demo."
-    : sameDemoChoice() ? currentHelp
-      : option?.can_continue ? "This demo can continue from the current point. Existing published care is kept until the new update is reviewed."
-        : `Choosing this option does not start it.${selected.change_step ? ` It uses individual source records. Its first change record is ${selected.change_step}; first receive the ${scenarioPrefix(selected)} earlier records.` : ""}${option?.requires_reset ? " Starting it clears this case and replays from the beginning." : ""}`);
+            : "This is the current simulation. Generate the next patient update above to continue.";
+  let scenarioHelp = "Choosing an option does not change the current demo.";
+  if (unconfirmed) scenarioHelp = "The current simulation must be confirmed before it can be changed. Refresh first.";
+  else if (state.demoChoiceError) scenarioHelp = state.demoChoiceError;
+  else if (selected && sameDemoChoice()) scenarioHelp = currentHelp;
+  else if (selected?.can_continue) scenarioHelp = "This demo can continue from the current point. Existing published care is kept until the new update is reviewed.";
+  else if (selected) {
+    const firstUpdates = selected.change_step ? ` It uses individual source records. First generate the ${scenarioPrefix(selected)} earlier updates.` : "";
+    const resetNote = selected.requires_reset ? " Starting it clears this case and replays from the beginning." : "";
+    scenarioHelp = `Choosing this option does not start it.${firstUpdates}${resetNote}`;
+  }
+  elements["scenario-help"].textContent = state.simulationEntryHint || scenarioHelp;
 }
 
 function renderStoryOptions() {
@@ -627,7 +672,7 @@ function renderRecordCatalogControls() {
 function renderRecordTrialChoice() {
   const trial = state.recordTrials.find((item) => item.id === $("record-trial-select").value);
   $("record-trial-description").textContent = trial
-    ? `${trial.delivery_count} original records. Select this example, then use Enter next record to review them one at a time.`
+    ? `${trial.delivery_count} original records. Select this example, then generate updates one at a time for review.`
     : "Example source records could not be loaded. You can still paste your own record below.";
   $("record-source-download").hidden = !trial;
   if (trial) $("record-source-download").href = `/api/record-trials/${encodeURIComponent(trial.id)}/source-file`;
@@ -1239,18 +1284,18 @@ function renderReview() {
         : "Enter one record at a time. Any pathway change will appear here before it is published to the patient.";
     if (usesDemoState()) {
       title = complete ? "This demo has been reviewed." : "Ready for the next update.";
-      message = complete ? "All updates have been reviewed. The patient page shows only the updates you published. Choose another demo or explicitly replay this one."
-        : "Receive the next update above. Review its changes here before publishing to the patient.";
+      message = complete ? "All updates have been reviewed. The patient page shows only the updates you published. Choose another simulation or open the published replay."
+        : "Generate the next patient update above. Review its changes here before publishing to the patient.";
       if (!state.demoReady) { title = "Confirm the current demo first."; message = "Use Refresh to retrieve the current position before continuing or changing this demo."; }
-      else if (state.demoSubmitting || state.demo.status === "generating") { title = "The current update is being prepared."; message = "You can refresh this page. The current demo and position are saved; a proposal will appear here when it is ready."; }
+      else if (state.demoSubmitting || state.demo.status === "generating") { title = "The current patient update is being prepared."; message = "You can refresh this page. The current simulation and position are saved; a proposal will appear here when it is ready."; }
       else if (["failed", "interrupted"].includes(state.demo.status) && !state.demo.requires_restart) { title = "Retry the unfinished record."; message = "Retry the same record above to continue at the saved position. These changes have not been published."; }
       else if (state.demo.status === "unknown") { title = "The earlier demo could not be identified."; message = "Existing patient information is kept. Reset this case explicitly when you are ready to start a new demo."; }
-      else if (state.demo.status === "awaiting_review") { title = "The review is being retrieved."; message = "Refresh to open the pending proposal. Receive and switch stay unavailable until this update is reviewed."; }
-      else if (state.demo.requires_restart) { title = "Your earlier demo is kept."; message = "Open Other demo options and restart the selected demo when you are ready. This starts individual source records from the beginning; it does not clear anything until you confirm."; }
+      else if (state.demo.status === "awaiting_review") { title = "The review is being retrieved."; message = "Refresh to open the pending proposal. Generate and switch stay unavailable until this update is reviewed."; }
+      else if (state.demo.requires_restart) { title = "Your earlier simulation is kept."; message = "Open Change scenario or import history and restart when you are ready. This starts individual updates from the beginning; it does not clear anything until you confirm."; }
       else if (state.demo.last_receipt?.outcome === "duplicate") { title = "This record was already received."; message = "No new review or publication is needed. The patient pathway is unchanged. Continue with the next record when available."; }
       else if (state.demo.last_receipt?.outcome === "no_visible_change") { title = "Record received without a new proposal."; message = "No new review or publication was created. The patient pathway is unchanged. Continue with the next record when available."; }
       else if (receivesSourceRecords()) { title = complete ? "Every record has arrived." : "Ready for the next record."; message = complete ? "No review is waiting. The patient page shows only what you published. Choose another demo or explicitly replay this one."
-        : "Receive one source record above. Review what it changes before publishing to the patient."; }
+        : "Generate one patient update above. Review what it changes before publishing to the patient."; }
     }
     const empty = emptyState(title, message);
     content.append(empty);
@@ -1612,14 +1657,14 @@ function renderPlaybackClinician() {
     .forEach(([label, value]) => { meta.append(node("dt", "", label), node("dd", "", value)); });
   intro.append(meta); wrapper.append(intro);
   const controls = node("div", "playback-controls");
-  const previous = node("button", "button button-secondary", "Previous"); previous.type = "button"; previous.disabled = state.playbackStep <= 0;
+  const previous = node("button", "button button-secondary", sourceMode ? "Previous record" : "Previous version"); previous.type = "button"; previous.disabled = state.playbackStep <= 0;
   previous.addEventListener("click", () => setPlaybackStep(state.playbackStep - 1));
-  const next = node("button", "button button-primary", "Next"); next.type = "button"; next.disabled = state.playbackStep >= Number(manifest.total) - 1;
+  const next = node("button", "button button-primary", sourceMode ? "Next record" : "Next version"); next.type = "button"; next.disabled = state.playbackStep >= Number(manifest.total) - 1;
   next.addEventListener("click", () => setPlaybackStep(state.playbackStep + 1));
-  const play = node("button", "button button-secondary", state.playbackPlaying ? "Pause" : "Play"); play.type = "button";
+  const play = node("button", "button button-secondary", state.playbackPlaying ? "Pause" : sourceMode ? "Play records" : "Play versions"); play.type = "button";
   play.disabled = state.playbackStep >= Number(manifest.total) - 1 && !state.playbackPlaying;
   play.addEventListener("click", () => togglePlayback());
-  const jumpLabel = node("label", "playback-jump-label", sourceMode ? "Show source record" : "Show published version");
+  const jumpLabel = node("label", "playback-jump-label", sourceMode ? "Choose a source record" : "Choose a published version");
   const jump = document.createElement("select"); jump.className = "playback-jump"; jump.setAttribute("aria-label", "Show published version");
   jump.setAttribute("aria-label", sourceMode ? "Show source record" : "Show published version");
   list(manifest.steps).forEach((item) => {
@@ -1629,9 +1674,9 @@ function renderPlaybackClinician() {
     const option = node("option", "", label); option.value = String(item.step); option.selected = item.step === state.playbackStep; jump.append(option);
   });
   jump.addEventListener("change", () => setPlaybackStep(Number(jump.value)));
-  const modeLabel = node("label", "playback-jump-label", "Playback view");
+  const modeLabel = node("label", "playback-jump-label", "What are you replaying?");
   const mode = document.createElement("select"); mode.className = "playback-jump"; mode.setAttribute("aria-label", "Playback view");
-  [["source", "Source records (reconstructed)"], ["published", "Published versions"]].forEach(([value, label]) => {
+  [["source", "Reconstructed source steps (development check)"], ["published", "Patient versions already published"]].forEach(([value, label]) => {
     const option = node("option", "", label); option.value = value; option.selected = value === state.playbackKind; mode.append(option);
   });
   mode.addEventListener("change", () => setPlaybackKind(mode.value));
@@ -1647,7 +1692,9 @@ function renderPlaybackClinician() {
       : "Patient view not connected yet. Open it from this page to start syncing.";
   linkPanel.append(syncStatus);
   const link = node("a", "button button-outline", "Open patient playback in this browser"); link.href = playbackPatientUrl(); link.target = "_blank"; link.rel = "noopener"; linkPanel.append(link); wrapper.append(linkPanel);
-  const viewHeading = node("div", "playback-patient-heading"); viewHeading.append(node("h2", "", "Patient-facing view"), node("p", "", "The content below is the same patient-safe rendering used on the playback link.")); wrapper.append(viewHeading);
+  const viewHeading = node("div", "playback-patient-heading"); viewHeading.append(node("h2", "", "What the patient sees"), node("p", "", sourceMode
+    ? "This is a safe reconstruction for checking how a source step would be presented. It is not a previously published patient version."
+    : "This is the same patient-facing rendering used in the published playback link.")); wrapper.append(viewHeading);
   content.replaceChildren(wrapper);
   const preview = document.createElement("div"); preview.className = "playback-patient-preview"; wrapper.append(preview);
   const current = content.querySelector(".playback-patient-preview");
@@ -1764,7 +1811,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
       else notice("Your care pathway has just been updated.");
       announce("Your care pathway has just been updated.");
     }
-    if (state.view?.status === "partial") notice(state.role === "patient" ? "Some care information is not available yet. The information shown here is still available." : "Some received records could not be read. Select Receive next update to retry; the available evidence is shown below.", true);
+    if (state.view?.status === "partial") notice(state.role === "patient" ? "Some care information is not available yet. The information shown here is still available." : "Some records could not be read. Select Generate next patient update to retry; the available evidence is shown below.", true);
     if (results[1].status === "rejected") notice(state.role === "patient" ? "Your care pathway is available, but original records cannot be opened right now. Please try Refresh." : `The pathway is available, but its source library could not be loaded. ${results[1].reason.message}`, true);
     if (!quiet) announce("Care pathway refreshed.");
     return true;
@@ -1979,7 +2026,7 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
         : result.message || "The clinical record has been received.";
     if (refreshed) {
       const partial = state.view?.status === "partial";
-      const outcome = partial ? "Some received records could not be read. Select Receive next update to retry; the available evidence is shown below." : message;
+      const outcome = partial ? "Some records could not be read. Select Generate next patient update to retry; the available evidence is shown below." : message;
       notice(outcome, partial); announce(outcome);
     }
     return result;
@@ -2226,6 +2273,7 @@ function bindClinicianEvents() {
     selectCase(target);
   });
   elements["scenario-select"].addEventListener("change", () => {
+    state.simulationEntryHint = "";
     if (usesDemoState()) {
       state.demoChoices[state.selectedCase.id] = elements["scenario-select"].value;
       state.demoChoiceError = null;
@@ -2241,9 +2289,31 @@ function bindClinicianEvents() {
   $("record-import-form").addEventListener("submit", submitRecordImport);
   elements["advance-button"].addEventListener("click", () => startJob("advance"));
   elements["import-button"].addEventListener("click", () => startJob("import"));
-  elements["scenario-button"].addEventListener("click", () => startJob("scenario"));
+  elements["scenario-button"].addEventListener("click", () => { state.simulationEntryHint = ""; startJob("scenario"); });
   elements["reset-button"].addEventListener("click", resetPatient);
   elements["sources-button"].addEventListener("click", (event) => openSources(event.currentTarget));
+  elements["open-simulation-button"].addEventListener("click", () => {
+    state.simulationEntryHint = "";
+    elements["demo-controls"].open = true;
+    elements["demo-controls"].scrollIntoView({behavior: "smooth", block: "start"});
+    const historicalImport = state.demo?.mode === "historical_import";
+    const scenarioControls = elements["scenario-select"]?.closest("details");
+    if (historicalImport && scenarioControls) {
+      scenarioControls.open = true;
+      const sequential = caseScenarios().find((scenario) => scenario.id?.endsWith("-sequential"));
+      if (sequential && elements["scenario-select"].value !== sequential.id) {
+        elements["scenario-select"].value = sequential.id;
+        state.demoChoices[state.selectedCase?.id] = sequential.id;
+        state.demoChoiceError = null;
+        updateControls();
+      }
+      state.simulationEntryHint = "Step 1 of 2: Full care journey is selected. Click “Start step-by-step simulation”; the reset confirmation appears next.";
+      updateControls();
+      window.setTimeout(() => elements["scenario-button"].focus(), 250);
+    } else {
+      window.setTimeout(() => elements["advance-button"].focus(), 250);
+    }
+  });
   elements["confirmation-cancel"].addEventListener("click", () => elements["confirmation-dialog"].close("cancel"));
   elements["confirmation-confirm"].addEventListener("click", () => elements["confirmation-dialog"].close("confirm"));
 }

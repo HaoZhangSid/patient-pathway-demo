@@ -38,6 +38,21 @@
 .workspace-patient>span { display: block; margin-bottom: .5rem; color: var(--color-on-dark-muted); font-size: .875rem; }
 .workspace-patient strong { display: block; font: 650 1.125rem/1.4 var(--font-heading); overflow-wrap: anywhere; }
 .workspace-patient p { margin: .5rem 0 0; color: var(--color-on-dark-muted); font-size: .875rem; }
+.workflow-switcher { margin: 0 0 1.5rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.workflow-switcher-heading { display: flex; justify-content: space-between; gap: 1.5rem; align-items: end; margin-bottom: 1rem; }
+.workflow-switcher-heading h2 { margin: 0; font-size: 1.35rem; }
+.workflow-switcher-heading>p { max-width: 42rem; margin: 0; color: var(--color-muted); line-height: 1.55; }
+.workflow-switcher-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.workflow-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; min-width: 0; padding: 1.15rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-canvas); }
+.workflow-card-primary { border-color: color-mix(in srgb, var(--color-action) 45%, var(--color-line)); background: var(--color-info-surface); }
+.workflow-card-step { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-action); color: var(--color-on-dark); font-weight: 700; }
+.workflow-card h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
+.workflow-card p { margin: 0 0 .85rem; color: var(--color-muted); line-height: 1.55; }
+.workflow-card-steps { margin: .15rem 0 .9rem; padding-left: 1.25rem; color: var(--color-ink); line-height: 1.55; }
+.workflow-card-steps li + li { margin-top: .2rem; }
+.workflow-card .button { margin-top: .15rem; }
+.workflow-card-status { margin-top: .7rem !important; margin-bottom: 0 !important; font-size: .875rem; }
+@media(max-width:760px) { .workflow-switcher-heading { display: block; } .workflow-switcher-heading>p { margin-top: .6rem; } .workflow-switcher-grid { grid-template-columns: 1fr; } }
 .demo-controls { margin-top: .25rem; border-top: 1px solid #ffffff2b; padding-top: 1rem; color: var(--color-on-dark-muted); font-size: .875rem; }
 .demo-controls>summary, .scenario-controls>summary, .record-import-controls>summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; cursor: pointer; list-style: none; line-height: 1.5; }
 .demo-controls>summary::-webkit-details-marker, .scenario-controls>summary::-webkit-details-marker, .record-import-controls>summary::-webkit-details-marker { display: none; }
