@@ -180,6 +180,34 @@ class ProcessingAttemptTests(unittest.TestCase):
         self.assertEqual(self.store.published_view("p"), result["pathway"])
         self.assertEqual(len(self.store.published_history("p")), 1)
 
+    def test_event_candidate_is_review_only_and_is_removed_from_published_view(self):
+        receipt = self.receive()
+        view, processing = self.candidate(receipt)
+        view["patient_content_candidate"] = {
+            "candidate_version": "patient-content-candidate-0.1",
+            "status": "draft",
+            "patient_content": {"events_by_id": {}, "copy_by_event_id": {}},
+        }
+        result = self.commit(receipt, view, processing)
+        pending = self.store.pending_proposal("p")
+        self.assertIsNotNone(pending["view"].get("patient_content_candidate"))
+        self.assertNotIn("patient_content_candidate", self.store.published_view("p") or {})
+        self.store.decide_proposal("p", result["proposal"]["proposal_id"], "approved")
+        published = self.store.published_view("p")
+        self.assertNotIn("patient_content_candidate", published)
+
+    def test_context_update_cannot_change_event_candidate(self):
+        receipt = self.receive()
+        view, processing = self.candidate(receipt)
+        view["patient_content_candidate"] = {"candidate_version": "patient-content-candidate-0.1", "status": "draft"}
+        result = self.commit(receipt, view, processing)
+        proposal_id = result["proposal"]["proposal_id"]
+        changed = deepcopy(view)
+        changed["patient_content_candidate"]["status"] = "replaced"
+        with self.assertRaisesRegex(ValueError, "event-level patient draft"):
+            self.store.update_proposal_view("p", proposal_id, changed)
+        self.assertEqual(self.store.pending_proposal("p")["view"]["patient_content_candidate"]["status"], "draft")
+
     def test_wording_can_change_display_without_changing_clinical_fact(self):
         receipt = self.receive()
         view, processing = self.candidate(receipt)

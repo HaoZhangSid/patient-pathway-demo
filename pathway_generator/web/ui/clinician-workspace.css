@@ -83,6 +83,14 @@
 .review-primary, .review-preview { min-width: 0; }
 .review-section-title { font: 650 1.25rem/1.4 var(--font-heading); margin: 0 0 1rem; }
 .review-sources, .review-group, .review-wording-option { padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.review-event-candidate { padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--color-line); border-left: 4px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
+.review-event-item { padding: 1rem 0; border-top: 1px solid var(--color-line); }
+.review-event-item:first-of-type { border-top: 0; padding-top: 0; }
+.review-event-section + .review-event-section { margin-top: .75rem; }
+.review-event-section p { margin: .35rem 0 0; }
+.review-event-missing, .review-event-warning { margin: .75rem 0 0; color: var(--color-muted); font-size: .9rem; }
+.review-event-warning { color: var(--color-warning-text, var(--color-muted)); }
+.review-candidate-status { color: var(--color-muted); font-size: .875rem; }
 .review-sources .review-section-title { margin-bottom: .75rem; }
 .review-source { display: block; width: 100%; text-align: left; padding: 1rem; margin-top: .75rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-canvas); color: var(--color-ink); }
 .review-source:hover { border-color: var(--color-action); background: var(--color-info-surface); }
@@ -163,7 +171,7 @@
 .clinician-callback-button { min-height: 2.75rem; padding: .75rem 1rem; border: 0; border-radius: var(--radius-control); background: var(--color-action); color: var(--color-on-dark); font: 600 1rem/1.4 var(--font-body); }
 @media(max-width:1250px) { .review-workspace { grid-template-columns: minmax(0,1fr); } .review-preview { position: static; max-width: 100%; } .review-preview-host { justify-content: flex-start; } }
 @media(max-width:768px) { .workspace-patient { max-width: 30rem; } .review-intro { flex-direction: column; gap: .75rem; } .review-revision { max-width: none; } .review-actions { grid-template-columns: 1fr; } .review-action-buttons { justify-content: start; } }
-@media(max-width:540px) { .review-intro, .review-sources, .review-group, .review-wording-option, .review-actions, .clinician-callbacks { padding: 1rem; } .review-change-heading { flex-wrap: wrap; } .review-comparison-values { grid-template-columns: 1fr; } .review-comparison-value+.review-comparison-value { border-left: 0; border-top: 1px solid var(--color-line); } .review-action-buttons { display: grid; grid-template-columns: 1fr; } .review-preview { padding: 1rem; } .review-action-buttons .button { width: 100%; } .review-evidence-summary { flex-wrap: wrap; } .clinician-callback-state { display: block; margin: .5rem 0 0; width: fit-content; } }
+@media(max-width:540px) { .review-intro, .review-sources, .review-group, .review-wording-option, .review-event-candidate, .review-actions, .clinician-callbacks { padding: 1rem; } .review-change-heading { flex-wrap: wrap; } .review-comparison-values { grid-template-columns: 1fr; } .review-comparison-value+.review-comparison-value { border-left: 0; border-top: 1px solid var(--color-line); } .review-action-buttons { display: grid; grid-template-columns: 1fr; } .review-preview { padding: 1rem; } .review-action-buttons .button { width: 100%; } .review-evidence-summary { flex-wrap: wrap; } .clinician-callback-state { display: block; margin: .5rem 0 0; width: fit-content; } }
 
 /* 阅读操作独立固定；长标题可滚动，不在大字手机上挤窄正文。 */
 .clinician-reader-toolbar{position:sticky;top:0;z-index:2;display:flex;justify-content:flex-end;padding:.625rem 1rem;background:var(--color-surface);border-bottom:1px solid var(--color-line)}

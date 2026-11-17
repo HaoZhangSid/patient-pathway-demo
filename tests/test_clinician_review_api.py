@@ -125,6 +125,10 @@ class ClinicianReviewApiTests(unittest.TestCase):
             self.assertEqual(value["edit_count"], 0)
             self.assertEqual({row["key"] for row in value["sources"]}, {"report"})
             self.assertEqual(value["contacts"]["requests"], [])
+            candidate = self.service.store.proposal(self.proposal_id)["view"].get("patient_content_candidate")
+            if candidate and candidate.get("patient_content", {}).get("events_by_id"):
+                self.assertEqual(value["pathway"]["patient_content"]["schema_version"], "patient-history-0.1")
+                self.assertNotIn("patient_content_candidate", value["pathway"])
             self.assertIn("no-store", preview.headers["cache-control"])
         self.assertEqual(self.database_state(), before)
         self.assertEqual(self.extractor.calls, calls)

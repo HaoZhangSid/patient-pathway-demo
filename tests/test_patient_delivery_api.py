@@ -69,7 +69,12 @@ class PatientDeliveryApiTests(unittest.TestCase):
         for key in ['facts', 'source_keys', 'patient_display']:
             self.assertEqual(activity[key], self.view['tracks'][0]['activities'][0][key])
         self.assertEqual(patient['tracks'][0]['steps'], self.view['tracks'][0]['steps'])
-        self.assertEqual(patient['patient_summary'], self.view['patient_summary'])
+        expected_summary = deepcopy(self.view['patient_summary'])
+        expected_summary['profile_items'] = []
+        self.assertEqual(patient['patient_summary'], expected_summary)
+        # The compatibility projection belongs to the detached patient
+        # response; an old published snapshot is not rewritten on read.
+        self.assertNotIn('profile_items', self.store.published_view('p')['patient_summary'])
         self.assertEqual(self.store.published_view('p'), self.view)
         clinician = self.client.get('/api/patients/p/pathway').json()
         self.assertEqual(clinician['tracks'][0]['activities'][0]['history'], self.view['tracks'][0]['activities'][0]['history'])

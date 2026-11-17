@@ -2,7 +2,7 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments"]);
+const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile"]);
 const patientPathParts = pathname.split("/").filter(Boolean);
 const playbackRequested = pathname.startsWith("/patient/") && patientPathParts[2] === "playback";
 const previewProposalId = previewQuery.get("preview_proposal");
@@ -1110,6 +1110,51 @@ function reviewGroup(title, kind, activities, options = {}) {
   return section;
 }
 
+function reviewEventCandidate(candidate) {
+  if (!candidate?.patient_content) return null;
+  const content = candidate.patient_content;
+  const copies = content.copy_by_event_id || {};
+  const section = node("section", "review-event-candidate");
+  const sectionHeading = node("div", "section-heading");
+  sectionHeading.append(node("h2", "review-section-title", "Event-based patient draft"),
+    node("span", "review-candidate-status", "Draft only"));
+  section.append(sectionHeading);
+  section.append(node("p", "quiet-copy", "This draft groups one recorded contact or care event before it is turned into patient-facing steps. It has not been published. Review the source evidence and missing details below."));
+  const events = Object.values(content.events_by_id || {});
+  if (!events.length) {
+    section.append(node("p", "review-extra", "No event candidate was created from the accepted facts."));
+    return section;
+  }
+  events.forEach((event) => {
+    const copy = copies[event.event_id] || {};
+    const article = node("article", "review-event-item");
+    const heading = node("div", "review-change-heading");
+    heading.append(node("h3", "", copy.title || `${human(event.kind || "care")} event`),
+      node("span", "review-track", `${human(event.kind || "care")} · ${human(event.clinical_status || "unknown")}`));
+    article.append(heading);
+    const sourceKeys = list(event.source_refs).map((ref) => `${ref.source_key} (${ref.source_revision})`);
+    if (sourceKeys.length) article.append(node("p", "review-extra", `Sources: ${sourceKeys.join(", ")}`));
+    const addSentences = (label, rows) => {
+      const values = list(rows);
+      if (!values.length) return;
+      const block = node("div", "review-event-section");
+      block.append(node("strong", "review-label", label));
+      values.forEach((row) => block.append(node("p", "", row.text || "")));
+      article.append(block);
+    };
+    addSentences("What was recorded", copy.claims);
+    addSentences("What the patient may need to do", copy.actions);
+    addSentences("Waiting or next step", copy.waiting);
+    addSentences("Details", copy.detail_sections);
+    list(copy.missing_fields).forEach((missing) => article.append(
+      node("p", "review-event-missing", `Not recorded: ${human(missing.field)}.`)));
+    list(copy.validation_issues).forEach((issue) => article.append(
+      node("p", "review-event-warning", `Needs review: ${human(issue)}.`)));
+    section.append(article);
+  });
+  return section;
+}
+
 function renderReview() {
   const content = elements["pathway-content"];
   content.replaceChildren();
@@ -1203,6 +1248,8 @@ function renderReview() {
   const primary = node("div", "review-primary");
   const changes = node("div", "review-changes");
   changes.append(node("h2", "review-section-title", "What publishing will change for the patient"));
+  const eventCandidate = reviewEventCandidate(state.review?.patient_content_candidate || proposedView?.patient_content_candidate);
+  if (eventCandidate) changes.append(eventCandidate);
   list(proposedView?.wording_edit_conflicts).forEach((conflict) => {
     const saved = node("aside", "review-extra");
     saved.append(node("strong", "", "Earlier clinician wording needs checking"), node("p", "", conflict.message));

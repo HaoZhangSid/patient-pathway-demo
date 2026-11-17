@@ -27,7 +27,7 @@ const PatientUI = (() => {
   const expanded = new Set();
   const selectedCareTracks = new Map();
 
-  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments"]);
+  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile"]);
   function currentPatientPage() {
     let page = patientPages.has(state.patientPage) ? state.patientPage : "home";
     const legacy = {"#patient-overview":"home", "#patient-journey":"history", "#patient-records":"history", "#patient-contact":"contact"}[window.location.hash];
@@ -60,7 +60,7 @@ const PatientUI = (() => {
   }
   function pageTitle(page, patientName) {
     return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
-      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports", appointments:"Appointments"}[page] || "Your care");
+      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports", appointments:"Appointments", profile:"Health profile"}[page] || "Your care");
   }
 
   // Current details keep an address into the published view, never a second
@@ -141,6 +141,7 @@ const PatientUI = (() => {
       "report-care-list":[route.reportId, list(route.identities).map((item) => JSON.stringify(stableContent(item))).sort()],
       activity:[route.activityId], "care-note":[route.activityId], action:[route.identity],
       journey:[route.trackId, route.eventId], "care-team":[route.activityId, route.factIds, route.otherFactIds],
+      "patient-event":[route.eventId, route.eventRevision],
       source:[route.documentKey], contact:[route.sessionId],
     };
     return JSON.stringify(stableContent([route.patientId || state.patientId, route.type, addresses[route.type] || []]));
@@ -307,6 +308,12 @@ const PatientUI = (() => {
         const session = contactSessions.get(route.sessionId);
         if (session?.active && session.patientId === state.patientId) { renderContactSession(session); return; }
       }
+      if (route.type === "patient-event") {
+        const event = patientContentEvent(route.eventId);
+        if (event && (!route.eventRevision || Number(route.eventRevision) === Number(event.event_revision))) {
+          renderPatientEventDetails(event, trigger); return;
+        }
+      }
       const report = route.reportId ? reportForActivity(null, route.reportId) : null;
       if (route.type === "report" && report) { renderReport(report, trigger); return; }
       if (route.type === "report-message" && report) {
@@ -414,6 +421,13 @@ const PatientUI = (() => {
   function openJourney(event, byId, trigger, trackId) {
     const route = journeyRoute(event, byId, trackId); if (route) openDetail(route, trigger);
   }
+  function patientContentEvent(eventId) {
+    return list(state.view?.patient_content?.events).find((event) => event.event_id === eventId) || null;
+  }
+  function patientEventRoute(event) {
+    return {type:"patient-event", eventId:event.event_id, eventRevision:event.event_revision};
+  }
+  function openPatientEvent(event, trigger) { openDetail(patientEventRoute(event), trigger); }
   function careTeamRoute(record, options = {}) {
     return {type:"care-team", activityId:record.activity_id, factIds:sortedIds(record.fact_ids),
       otherFactIds:sortedIds(list(options.otherFacts).map((fact) => fact.fact_id)), back:options.back ? cloneRoute(detailRoute) : null};
@@ -1308,6 +1322,50 @@ const PatientUI = (() => {
     }
     return section;
   }
+  function renderProfilePage(summary) {
+    const section = node("section", "patient-profile-page");
+    section.append(node("p", "patient-card-eyebrow", "Health profile"),
+      node("h2", "patient-page-heading", "Useful information about your health"),
+      node("p", "patient-section-intro", "This page shows health information that may help your care team support you. It does not include private life details that are not needed for your care."));
+    const items = list(summary?.profile_items);
+    if (!items.length) {
+      section.append(emptyState("No health profile information has been shared", "Your care team has not shared a health profile item here yet. This does not mean that a condition, device or allergy is absent from your medical record."));
+      return section;
+    }
+    const groups = new Map([
+      ["condition", ["Long-term conditions", "Conditions recorded as current or ongoing"]],
+      ["device", ["Devices used in your care", "Devices currently recorded in your care information"]],
+      ["allergy", ["Medication allergies", "Allergy information recorded in your care record"]],
+      ["care_relevant_note", ["Important for your care", "Other information your care team needs for your care"]],
+    ]);
+    const grouped = new Map();
+    items.forEach((item) => {
+      const key = groups.has(item.category) ? item.category : "care_relevant_note";
+      if (!grouped.has(key)) grouped.set(key, []);
+      grouped.get(key).push(item);
+    });
+    grouped.forEach((groupItems, key) => {
+      const meta = groups.get(key);
+      const group = node("section", "patient-profile-group");
+      group.append(node("h3", "", meta[0]), node("p", "patient-section-intro", meta[1]));
+      const listNode = node("div", "patient-profile-list");
+      groupItems.forEach((item) => {
+        const card = node("article", "patient-profile-card");
+        const heading = node("div", "patient-profile-card-heading");
+        heading.append(node("h4", "", item.title || "Health information"));
+        if (item.status_label) heading.append(node("span", "patient-status", item.status_label));
+        card.append(heading);
+        if (item.patient_text) card.append(node("p", "patient-body", item.patient_text));
+        if (item.historical) card.append(node("p", "patient-record-context", "This is kept as a past record and may not describe your current care."));
+        if (item.recorded_at) card.append(node("p", "patient-recorded-date", `Recorded: ${formatDate(item.recorded_at)}`));
+        if (list(item.source_keys).length) card.append(sourceDisclosure(item.source_keys));
+        listNode.append(card);
+      });
+      group.append(listNode); section.append(group);
+    });
+    section.append(node("p", "patient-detail-note", "Your full care instructions and medicine details are shown in My care. Ask your care team if anything here is unclear or needs updating."));
+    return section;
+  }
   function resultReviewText(result) {
     return result.review_summary_text || "Whether this result was discussed with you is not recorded here.";
   }
@@ -1540,6 +1598,84 @@ const PatientUI = (() => {
     return list(track.steps).map((step) => ({...step, title:step.patient_title || step.title,
       highlights:list(step.activity_ids).flatMap((id) => list(byId.get(id)?.facts)
         .map((fact) => ({text:fact.text, activity_id:id, fact_ids:[fact.fact_id]}))).slice(0, 2)}));
+  }
+  function patientEventTime(event) {
+    const occurred = event.occurred_time?.value;
+    const planned = event.planned_time?.value;
+    const value = occurred || planned;
+    if (!value) return "Date and time not recorded";
+    const label = formatDate(value);
+    if (!label) return "Date and time not recorded";
+    const precision = occurred ? event.occurred_time?.precision : event.planned_time?.precision;
+    return precision === "month" || precision === "year" ? `${label} · time to be confirmed` : label;
+  }
+  function patientEventStatusClass(status) {
+    return ["completed", "planned", "waiting", "cancelled"].includes(status) ? `patient-event-status-${status}` : "";
+  }
+  function patientEventItems(event, key) {
+    return list(event[key]).filter((item) => item && item.text);
+  }
+  function patientEventListSection(parent, heading, items, className = "patient-event-copy") {
+    const values = patientEventItems(items, "items");
+    if (!values.length) return;
+    const section = node("section", className);
+    section.append(node("h4", "", heading), listText(values.map((item) => item.text)));
+    parent.append(section);
+  }
+  function renderPatientContentHistory(patientContent) {
+    const events = list(patientContent?.events);
+    if (!events.length) return null;
+    const section = node("section", "patient-journey patient-content-history");
+    section.id = "patient-content-history";
+    section.append(node("p", "patient-card-eyebrow", "Care history"), node("h2", "", "What happened in your care"),
+      node("p", "patient-section-intro", "The entries below are shown in the order they were recorded. Open one to see the full details."));
+    const timeline = node("ol", "patient-story-list patient-content-event-list");
+    events.forEach((event) => {
+      const li = node("li", "patient-story-event patient-content-event");
+      const marker = node("span", "patient-story-marker patient-story-marker-recorded"); marker.append(icon("report", 18));
+      const card = node("article", "patient-story-card patient-content-event-card");
+      const heading = node("div", "patient-story-summary patient-content-event-summary");
+      const top = node("div", "patient-story-top");
+      top.append(node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, event.status_label || "Status not recorded"),
+        node("span", "patient-story-date", patientEventTime(event)));
+      heading.append(top, node("h3", "", event.title || "Care record"));
+      const claims = patientEventItems(event, "claims");
+      if (claims.length) heading.append(node("p", "patient-story-highlight", claims[0].text));
+      const actions = patientEventItems(event, "actions");
+      if (actions.length) heading.append(node("p", "patient-story-arrangement", `What you need to do: ${actions[0].text}`));
+      const body = node("div", "patient-story-content patient-content-event-content");
+      patientEventListSection(body, "What happened", {items:claims});
+      patientEventListSection(body, "What you need to do", {items:actions});
+      patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
+      patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
+      const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
+      if (missing.length) {
+        const missingSection = node("section", "patient-event-copy patient-event-missing");
+        missingSection.append(node("h4", "", "Not recorded in this care record"),
+          listText(missing.map((item) => item.reason || item.field)));
+        body.append(missingSection);
+      }
+      const route = event.legacy_detail_route;
+      if (route) body.append(navigationButton("Open related care details", route));
+      body.append(navigationButton("View this care record", patientEventRoute(event)));
+      if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
+      card.append(heading, body); li.append(marker, card); timeline.append(li);
+    });
+    section.append(timeline); return section;
+  }
+  function renderPatientEventDetails(event, trigger) {
+    showDrawer(event.title || "Care record", "Care history", trigger);
+    const body = elements["drawer-body"];
+    body.append(node("p", "patient-detail-note", event.status_label || "Status not recorded"));
+    body.append(row("calendar", "When", patientEventTime(event)));
+    patientEventListSection(body, "What happened", {items:patientEventItems(event, "claims")});
+    patientEventListSection(body, "What you need to do", {items:patientEventItems(event, "actions")});
+    patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
+    patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
+    const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
+    if (missing.length) patientEventListSection(body, "Not recorded in this care record", {items:missing.map((item) => ({text:item.reason || item.field}))}, "patient-event-copy patient-event-missing");
+    if (event.legacy_detail_route) body.append(navigationButton("Open related care details", event.legacy_detail_route));
+    if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
   }
   function renderJourney(tracks) {
     const section = node("section", "patient-journey"); section.id = "patient-journey";
@@ -1937,7 +2073,7 @@ const PatientUI = (() => {
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
     const navPage = page;
-    [["Home", "home"], ["My care", "care"], ["Appointments", "appointments"], ["Reports", "reports"], ["History", "history"], ["Contact", "contact"]].forEach(([label, target]) => {
+    [["Home", "home"], ["My care", "care"], ["Appointments", "appointments"], ["Reports", "reports"], ["History", "history"], ["Health profile", "profile"], ["Contact", "contact"]].forEach(([label, target]) => {
       const a = node("a", "", label); a.href = patientPageHref(target); a.dataset.patientPage = target;
       if (target === navPage) a.setAttribute("aria-current", "page");
       nav.append(a);
@@ -2079,7 +2215,10 @@ const PatientUI = (() => {
       const conditions = actionList(otherConditions, "Instructions for specific situations", "", 3,
         {intro:"Each instruction applies only in the situation described below."});
       if (conditions) careExtra.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
-      const journey = page === "history" ? renderJourney(tracks) : null;
+      const patientContent = state.view?.patient_content?.schema_version && list(state.view?.patient_content?.events).length
+        ? state.view.patient_content : null;
+      const journey = page === "history" && !patientContent ? renderJourney(tracks) : null;
+      const eventHistory = page === "history" && patientContent ? renderPatientContentHistory(patientContent) : null;
       const pageContent = node("div", `patient-page-content patient-page-${page}`);
       if (page === "home") {
         pageContent.append(overview, nextColumn);
@@ -2092,12 +2231,15 @@ const PatientUI = (() => {
         const historyLinks = node("div", "patient-page-links"); historyLinks.append(pageLink("View test reports", "reports"));
         pageContent.append(historyLinks);
         if (recentCare.childNodes.length) pageContent.append(recentCare);
-        if (journey) pageContent.append(journey);
-        if (records.children.length > 2) pageContent.append(records);
+        if (eventHistory) pageContent.append(eventHistory);
+        else if (journey) pageContent.append(journey);
+        if (!eventHistory && records.children.length > 2) pageContent.append(records);
       } else if (page === "reports") {
         pageContent.append(renderReportsPage(summary));
       } else if (page === "appointments") {
         pageContent.append(renderAppointmentsPage(summary));
+      } else if (page === "profile") {
+        pageContent.append(renderProfilePage(summary));
       } else if (page !== "contact") {
         pageContent.append(overview, nextColumn);
       }

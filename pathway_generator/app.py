@@ -18,7 +18,7 @@ from .models import BoundFact, IngestRequest, SourceEnvelope
 from .service import GeneratorService
 from .projection import PROJECTION_VERSION, build_pathway, source_document_metadata
 from .report_association import retained_report_versions
-from .presentation import add_care_steps, PRESENTATION_VERSION
+from .presentation import add_care_steps, PRESENTATION_VERSION, build_profile_items
 from .contacts import published_contacts, validate_contact_request
 from .patient_explanations import load_patient_explanations, patient_explanations_version
 from .importing import RecordImport, IMPORT_ID, load_record_trials, prepare_import
@@ -28,8 +28,9 @@ from .knowledge_publication import load_published_knowledge_snapshot
 from .knowledge_matching import legacy_knowledge_context, rematch_legacy_knowledge
 from .demo_state import build_demo_state, deliveries_for_run, new_run, resolve_run, switch_options
 from .wording_review import approved_overrides, retain_overrides
-from .source_coverage import recover_published_coverage, resolve_published_sources
+from .source_coverage import recover_published_coverage, resolve_published_sources, manifest_digest
 from .publication_display import PublishedDisplayCache, display_input_key
+from .patient_content import detached_patient_history_projection
 
 
 def _activity_facts(view: dict) -> list[dict]:
@@ -51,6 +52,18 @@ def _activity_facts(view: dict) -> list[dict]:
 def _patient_view_copy(view: dict) -> dict:
     """Return a detached patient-safe copy without changing the stored snapshot."""
     patient_view = deepcopy(view)
+    # The event-level candidate is clinician review material, never patient
+    # content. Published snapshots are already stripped at write time; this
+    # guard also protects legacy snapshots and read-only previews.
+    patient_view.pop("patient_content_candidate", None)
+    # Published snapshots keep the full approved event model for audit and
+    # replay. Patients receive only the stable History projection.
+    history = detached_patient_history_projection(patient_view)
+    if history is not None:
+        patient_view["patient_content"] = history
+    else:
+        patient_view.pop("patient_content", None)
+    _ensure_profile_projection(patient_view)
     for track in patient_view.get("tracks", []):
         for activity in track.get("activities", []):
             activity.pop("history", None)
@@ -58,6 +71,24 @@ def _patient_view_copy(view: dict) -> dict:
     patient_view.get("last_update", {}).pop("change_details", None)
     patient_view.pop("generation", None)
     return patient_view
+
+
+def _ensure_profile_projection(view: dict) -> dict:
+    """Backfill the health-profile field on a detached display view.
+
+    Health profile items were added after some published snapshots were saved.
+    Patient responses and playback must still expose the same field without
+    rewriting the stored clinical snapshot or treating missing data as a fact.
+    """
+    if not isinstance(view, dict):
+        return view
+    summary = view.get("patient_summary")
+    if not isinstance(summary, dict):
+        summary = {}
+        view["patient_summary"] = summary
+    if not isinstance(summary.get("profile_items"), list):
+        summary["profile_items"] = build_profile_items(view)
+    return view
 
 
 def _playback_id(patient_id: str) -> str:
@@ -841,6 +872,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         current = service.store.published_view(patient_id)
         if not proposal:
             return {"status": "none", "patient_id": patient_id, "current": current, "proposal": None,
+                    "patient_content_candidate": None,
                     "changes": {"added": [], "updated": [], "removed": []}, "change_details": [],
                     "source_keys": [], "source_records": [], "publication_source_keys": [], "publication_source_records": []}
         proposed = proposal["view"]
@@ -857,6 +889,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         source_history = service.store.source_history(patient_id)
         return {"status": proposal["status"], "patient_id": patient_id,
                 "current": current, "proposed": proposed,
+                "patient_content_candidate": proposed.get("patient_content_candidate"),
                 "proposal": {key: proposal[key] for key in ("proposal_id", "source_revision", "base_published_revision", "status", "created_at")},
                 "changes": publication.get("changes", proposed.get("changes", {"added": [], "updated": [], "removed": []})),
                 "change_details": publication.get("change_details", []), "source_keys": source_keys,
@@ -886,6 +919,24 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 raise ValueError("This proposal's source coverage could not be verified. Refresh the review before previewing or publishing.")
             contacts = published_contacts(proposed, history, publication_ref=reference)
             proposed = add_care_steps(deepcopy(proposed), load_published_knowledge_snapshot(knowledge_drafts.snapshots))
+            candidate = proposed.get("patient_content_candidate")
+            if candidate:
+                from .patient_content_integration import approve_patient_content_candidate
+                state = proposed.get("source_state") or {}
+                manifest = state.get("manifest")
+                content = approve_patient_content_candidate(
+                    candidate,
+                    publication_base=state.get("publication_base"),
+                    source_manifest_digest=manifest_digest(manifest) if isinstance(manifest, dict) else None,
+                )
+                if content is not None:
+                    proposed["patient_content"] = content
+            proposed.pop("patient_content_candidate", None)
+            history_projection = detached_patient_history_projection(proposed)
+            if history_projection is not None:
+                proposed["patient_content"] = history_projection
+            else:
+                proposed.pop("patient_content", None)
             proposed["patient_name"] = record_patient_name(patient_id)
             proposed["review_pending"] = False
             proposed["update_status"] = "preview"
@@ -1159,12 +1210,12 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback/{section}")
     def patient_playback_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments"}:
+        if section not in {"care", "history", "contact", "reports", "appointments", "profile"}:
             raise HTTPException(404, "Patient playback page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/{section}")
     def patient_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments"}:
+        if section not in {"care", "history", "contact", "reports", "appointments", "profile"}:
             raise HTTPException(404, "Patient page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")

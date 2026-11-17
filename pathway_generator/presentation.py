@@ -65,6 +65,7 @@ def add_care_steps(view: dict, knowledge_snapshot: dict | None = None) -> dict:
                 activity["explanation_ids_by_audience"] = by_audience
                 activity["explanation_ids"] = list(by_audience["patient"])
             view.setdefault("summary", {})["knowledge_snapshot_id"] = knowledge_snapshot["snapshot_id"]
+        view.setdefault("patient_summary", {})["profile_items"] = build_profile_items(view)
         return view
     annotate_applicability(activities, view.get("as_of"), view.get("source_documents"))
     refresh_episode_state(view)
@@ -101,6 +102,7 @@ def add_care_steps(view: dict, knowledge_snapshot: dict | None = None) -> dict:
     view["summary"]["presentation_version"] = PRESENTATION_VERSION
     display_context = {}
     view["patient_summary"] = build_patient_summary(view, _display_context=display_context)
+    view["patient_summary"]["profile_items"] = build_profile_items(view)
     for track in view["tracks"]:
         track["journey"] = _journey_cards(track, view)
     _apply_patient_copy(view, knowledge_snapshot)
@@ -4148,3 +4150,117 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
         "recent_completed": recent,
         "updates": _patient_updates(view, activities),
     }, result_availability=result_availability)
+
+
+def build_profile_items(view: dict) -> list[dict]:
+    """Create a conservative health-profile projection from recorded facts.
+
+    The profile is intentionally separate from the general/background groups.
+    It never calls a model, copies a full medication list, or turns private
+    social details and acute measurements into a patient-facing profile card.
+    """
+    rows = []
+    seen_fact_ids = set()
+    for track in view.get("tracks", []):
+        for activity in track.get("activities", []):
+            for fact in activity.get("facts", []):
+                fact_id = fact.get("fact_id")
+                if fact_id and fact_id in seen_fact_ids:
+                    continue
+                if fact_id:
+                    seen_fact_ids.add(fact_id)
+                rows.append((track, activity, fact))
+
+    def raw_text(fact):
+        return str(fact.get("patient_text") or fact.get("text") or "").strip()
+
+    def recorded_time(fact):
+        return fact.get("occurred_at") or fact.get("clinical_time") or fact.get("authored_at")
+
+    def make_item(category, title, copy, fact, status_label, *, historical=False, negated=False):
+        source_key = fact.get("source_key")
+        return {
+            "item_id": f"profile-{category}-{fact.get('fact_id') or sha256(title.encode()).hexdigest()[:16]}",
+            "category": category,
+            "title": title,
+            "patient_text": copy,
+            "status_label": status_label,
+            "effective_time": recorded_time(fact),
+            "recorded_at": fact.get("authored_at") or fact.get("clinical_time"),
+            "historical": historical,
+            "is_negated": negated,
+            "fact_ids": [fact["fact_id"]] if fact.get("fact_id") else [],
+            "source_keys": [source_key] if source_key else [],
+            "source_refs": ([{"source_key": source_key, "source_revision": fact.get("source_revision"),
+                              "fact_id": fact.get("fact_id")}] if source_key else []),
+        }
+
+    items = []
+    # Ongoing confirmed/active diagnoses are the only diagnoses eligible for a
+    # health profile. Acute flu, wound and admission diagnoses remain in the
+    # care history where their episode and date are visible.
+    conditions = [(track, activity, fact) for track, activity, fact in rows
+                  if fact.get("fact_type") == "diagnosis"
+                  and fact.get("status") in {"confirmed", "active"}
+                  and fact.get("phase") == "ongoing"
+                  and not fact.get("is_negated")]
+    conditions.sort(key=lambda row: (0 if row[2].get("status") == "active" else 1,
+                                    row[2].get("fact_id") or ""))
+    seen_conditions = set()
+    for _track, _activity, fact in conditions:
+        copy = raw_text(fact)
+        title = fact.get("patient_title") or fact.get("activity_name") or "Long-term condition"
+        if re.search(r"type\s*1\s*diabetes", copy, re.I):
+            title = "Type 1 diabetes"
+        key = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
+        if not key or key in seen_conditions:
+            continue
+        seen_conditions.add(key)
+        items.append(make_item("condition", title, copy, fact, "Current condition",
+                               historical=bool(fact.get("is_historical"))))
+
+    # Device entries must be current and explicit. MRI-specific suspension,
+    # removal and one-off perioperative instructions are not profile facts.
+    device_rows = [(track, activity, fact) for track, activity, fact in rows
+                   if fact.get("status") in {"active", "confirmed"}
+                   and fact.get("fact_type") == "context"
+                   and fact.get("activity_type") in {"medication", "care", "background"}]
+    seen_devices = set()
+    for _track, _activity, fact in device_rows:
+        copy = raw_text(fact)
+        if re.search(r"\bMRI\b|scan|disconnect|suspend|remove .*sensor|outside the MRI", copy, re.I):
+            continue
+        if not re.search(r"(?:insulin|glucose|blood[- ]ketone).{0,70}(?:pump|monitor|meter|sensor|device|reader)|(?:pump|monitor|meter|sensor|reader).{0,70}(?:insulin|glucose|blood[- ]ketone)", copy, re.I):
+            continue
+        if re.search(r"insulin\s+pump|subcutaneous insulin infusion pump|manual pump", copy, re.I):
+            title, patient_copy = "Insulin pump", "You use an insulin pump."
+        elif re.search(r"continuous glucose monitor|\bCGM\b|Dexcom", copy, re.I):
+            title, patient_copy = "Continuous glucose monitor", "You use a continuous glucose monitor."
+        elif re.search(r"glucose meter|meter|reader", copy, re.I):
+            title, patient_copy = "Glucose monitoring equipment", "You use glucose monitoring equipment."
+        else:
+            continue
+        if title in seen_devices:
+            continue
+        seen_devices.add(title)
+        items.append(make_item("device", title, patient_copy, fact, "Currently recorded"))
+
+    # Show a recorded allergy answer, including a patient-reported negative;
+    # absence of an allergy fact remains a separate, honest empty state.
+    allergy_rows = [(track, activity, fact) for track, activity, fact in rows
+                    if re.search(r"allerg", f"{activity.get('activity_name', '')} {raw_text(fact)}", re.I)
+                    and fact.get("status") in {"reported", "confirmed", "active"}]
+    allergy_rows.sort(key=lambda row: (row[2].get("occurred_at") or row[2].get("clinical_time") or "",
+                                       row[2].get("fact_id") or ""), reverse=True)
+    if allergy_rows:
+        _track, _activity, fact = allergy_rows[0]
+        copy = raw_text(fact)
+        negative = bool(re.search(r"no known|no medication allergy|without (?:known )?allerg", copy, re.I)
+                        or fact.get("is_negated"))
+        items.append(make_item("allergy", "Medication allergies",
+                               "No known medication allergies are recorded." if negative else copy,
+                               fact, "Patient-reported record" if negative else "Recorded allergy information",
+                               negated=negative))
+
+    order = {"condition": 0, "device": 1, "allergy": 2, "care_relevant_note": 3}
+    return sorted(items, key=lambda row: (order.get(row["category"], 9), row["title"].casefold()))

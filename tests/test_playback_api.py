@@ -63,6 +63,7 @@ class PlaybackApiTests(unittest.TestCase):
         self.assertNotIn("identity_aliases", activity)
         self.assertNotIn("generation", pathway)
         self.assertNotIn("change_details", pathway["last_update"])
+        self.assertEqual(pathway["patient_summary"]["profile_items"], [])
         self.assertEqual(self.store.published_history("p"), before)
 
     def test_invalid_step_or_playback_identity_does_not_write(self):

@@ -689,18 +689,24 @@ class Store:
             if completed.get("proposal_id"):
                 saved = db.execute("SELECT * FROM pathway_proposals WHERE proposal_id=?", (completed["proposal_id"],)).fetchone()
                 proposal = dict(saved, view=json.loads(saved["view_json"]))
+            pathway = proposal["view"] if proposal and proposal["status"] == "pending" else None
+            if proposal and proposal["status"] == "approved":
+                published_row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+                pathway = json.loads(published_row[0]) if published_row and published_row[0] else None
             return {"proposal": proposal, "proposal_id": completed.get("proposal_id"), "processing": completed,
-                    "receipt": result, "demo_receipt": receipt, "pathway": proposal["view"] if proposal else None}
+                    "receipt": result, "demo_receipt": receipt, "pathway": pathway}
 
     def save_view(self, patient_id: str, base_revision: int, view: dict) -> bool:
-        encoded = _json(view)
+        publishable = dict(view)
+        publishable.pop("patient_content_candidate", None)
+        encoded = _json(publishable)
         with self._transaction() as db:
             cursor = db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=NULL WHERE patient_id=? AND revision=?", (encoded, base_revision, encoded, base_revision, patient_id, base_revision))
             accepted = cursor.rowcount == 1
             if accepted:
                 db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)", (patient_id, base_revision, encoded, _now()))
                 db.execute("UPDATE pathway_proposals SET view_json=? WHERE patient_id=? AND source_revision=? AND status='pending'",
-                           (encoded, patient_id, base_revision))
+                           (_json(view), patient_id, base_revision))
             return accepted
 
     def latest_view(self, patient_id: str) -> dict | None:
@@ -753,7 +759,25 @@ class Store:
 
     @staticmethod
     def _publish_db(db, patient_id: str, proposal_id: str, source_revision: int, view: dict, published_at: str) -> None:
-        encoded = _json(view)
+        # Move the reviewed event-level wording into the same immutable
+        # publication snapshot as the legacy view. The candidate remains in
+        # the proposal audit row, while the patient receives only approved
+        # content bound to this proposal's baseline and source manifest.
+        from .patient_content_integration import approve_patient_content_candidate
+        from .source_coverage import manifest_digest
+
+        publishable = json.loads(_json(view))
+        candidate = publishable.pop("patient_content_candidate", None)
+        state = publishable.get("source_state") or {}
+        manifest = state.get("manifest")
+        content = approve_patient_content_candidate(
+            candidate,
+            publication_base=state.get("publication_base"),
+            source_manifest_digest=manifest_digest(manifest) if isinstance(manifest, dict) else None,
+        )
+        if content is not None:
+            publishable["patient_content"] = content
+        encoded = _json(publishable)
         db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=?,updated_at=? WHERE patient_id=?",
             (encoded, source_revision, encoded, source_revision, proposal_id, published_at, patient_id))
         db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)", (patient_id, source_revision, encoded, published_at))
@@ -765,13 +789,16 @@ class Store:
                                   (patient_id, proposal_id)).fetchone()
             if not proposal:
                 return False
+            previous_view = json.loads(proposal["view_json"])
             previous_state = json.loads(proposal["view_json"]).get("source_state", {})
             state = view.get("source_state", {})
             for key in ("publication_base", "manifest"):
                 if state.get(key) != previous_state.get(key):
                     raise ValueError("A proposal edit cannot change its publication or source coverage evidence.")
-            if self._clinical_facts(view) != self._clinical_facts(json.loads(proposal["view_json"])):
+            if self._clinical_facts(view) != self._clinical_facts(previous_view):
                 raise ValueError("A proposal edit cannot change its source clinical facts.")
+            if view.get("patient_content_candidate") != previous_view.get("patient_content_candidate"):
+                raise ValueError("A proposal context update cannot change the event-level patient draft.")
             encoded = _json(view)
             cursor = db.execute("UPDATE pathway_proposals SET view_json=? WHERE patient_id=? AND proposal_id=? AND status='pending'",
                                (encoded, patient_id, proposal_id))

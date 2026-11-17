@@ -18,6 +18,8 @@ from .presentation import add_care_steps, PRESENTATION_VERSION
 from .knowledge_publication import load_published_knowledge_snapshot
 from .knowledge_matching import knowledge_signature
 from .wording import PatientWording, PROMPT_VERSION as WORDING_VERSION
+from .event_wording import EventWording, EVENT_PROMPT_VERSION, EVENT_WORDING_VERSION
+from .patient_content_integration import build_patient_content_candidate
 from .temporal_instructions import VERSION as TEMPORAL_VERSION
 from .report_event_extraction import REPORT_EVENT_VERSION
 from .report_association import REPORT_ASSOCIATION_VERSION
@@ -124,6 +126,11 @@ class GeneratorService:
         # old extraction cache) can add patient wording independently of facts.
         self.wording = wording if wording is not None else (
             PatientWording(settings, self.store) if isinstance(self.extractor, Extractor) else None)
+        # The event-level adapter writes only into a pending proposal. It is
+        # deliberately absent for scripted/offline extractors used by tests.
+        self.event_wording = EventWording(settings, self.store) if (
+            isinstance(self.extractor, Extractor) and self.wording is not None
+        ) else None
         self._locks: dict[str, asyncio.Lock] = {}
         self.publication_reads = VerifiedPublicationReads()
 
@@ -133,7 +140,8 @@ class GeneratorService:
     def pipeline_signature(self):
         catalog_hash = knowledge_signature()
         return sha256(canonical([self.settings.model, self.settings.api_base_url, PROMPT_VERSION, SCHEMA_VERSION,
-            PREPARATION_VERSION, STRUCTURED_VERSION, WORDING_VERSION, LANGUAGE_VERSION, bool(self.wording), PRESENTATION_VERSION,
+            PREPARATION_VERSION, STRUCTURED_VERSION, WORDING_VERSION, EVENT_WORDING_VERSION,
+            EVENT_PROMPT_VERSION, LANGUAGE_VERSION, bool(self.wording), PRESENTATION_VERSION,
             instruction_applicability.VERSION, TEMPORAL_VERSION,
             REPORT_EVENT_VERSION, REPORT_ASSOCIATION_VERSION,
             getattr(projection, "PROJECTION_VERSION", "projection-1.0"),
@@ -322,6 +330,14 @@ class GeneratorService:
             view = build_pathway(patient_id, selection.facts, all_envelopes, as_of=as_of, version=revision,
                                  previous=previous, issues=issues, knowledge_snapshot=knowledge_snapshot,
                                  coverage=selection, historical_evidence=historical_evidence)
+            event_candidate, event_wording_metrics = await build_patient_content_candidate(
+                patient_id, selection.facts, all_envelopes, cutoff=as_of,
+                publication_base=processing.get("baseline_publication"),
+                source_manifest_digest=manifest_digest(selection.manifest),
+                event_wording=self.event_wording)
+            # This is review material only. The patient response and published
+            # snapshot remove it at their boundaries.
+            view["patient_content_candidate"] = event_candidate
             retain_overrides(view, approved_overrides(published, self.store, patient_id))
             if previous and previous.get("demo_context"):
                 view["demo_context"] = dict(previous["demo_context"])
@@ -354,6 +370,11 @@ class GeneratorService:
                     "model_calls": sum(m.get("model_calls", 0) for m in wording_metrics),
                     "supplemented_fields": sum(m.get("supplemented_fields", 0) for m in wording_metrics),
                     "failed_sources": sum(m.get("status") in {"failed", "invalid_cache"} for m in wording_metrics)},
+                "event_wording": {"events": len(event_wording_metrics),
+                    "cache_hits": sum(bool(m.get("cache_hit")) for m in event_wording_metrics),
+                    "model_calls": sum(m.get("model_calls", 0) for m in event_wording_metrics),
+                    "failed_events": sum(m.get("status") in {"failed", "invalid_cache"} for m in event_wording_metrics),
+                    "rejected_events": sum(m.get("status") == "rejected" for m in event_wording_metrics)},
                 "failed_sources": sum(i["code"] == "extraction_failed" for i in issues)}
             view["generation"] = usage_summary
             accepted_keys = [ref["source_key"] for ref in selection.changed_source_refs]
@@ -483,6 +504,8 @@ class GeneratorService:
                     "message": "Clearer patient wording is ready to review. No new clinical records were received."}
 
     async def close(self):
+        if self.event_wording is not None:
+            await self.event_wording.close()
         if self.wording is not None:
             await self.wording.close()
         await self.extractor.close()

@@ -55,6 +55,20 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(len(self.extractor.calls),count)
         self.assertEqual(view['version'],1);self.assertEqual(view['status'],'ready')
 
+    def test_review_exposes_event_candidate_but_patient_pathway_does_not(self):
+        response = self.client.post('/api/ingest', json=request([source(content='A new symptom was recorded.')]).model_dump())
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
+        review = self.client.get('/api/patients/p/review').json()
+        self.assertEqual(review['status'], 'pending')
+        self.assertEqual(review['patient_content_candidate']['status'], 'draft')
+        self.assertTrue(review['patient_content_candidate']['patient_content']['events_by_id'])
+        preview = self.client.get('/api/patients/p/review/preview', params={
+            'proposal_id': review['proposal']['proposal_id']}).json()
+        self.assertNotIn('patient_content_candidate', preview['pathway'])
+        self.confirm_pending('p')
+        patient = self.client.get('/api/patients/p/pathway?audience=patient').json()
+        self.assertNotIn('patient_content_candidate', patient)
+
     def test_patient_view_refreshes_an_older_saved_presentation_summary(self):
         response=self.client.post('/api/ingest',json=request([source()]).model_dump())
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')

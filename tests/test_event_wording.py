@@ -1,0 +1,232 @@
+"""R3 事件级患者表达草稿的来源与槽位测试。"""
+import unittest
+from pathlib import Path
+from types import SimpleNamespace
+
+from pathway_generator.config import Settings
+from pathway_generator.event_wording import (
+    EventModelCopy, EventSentenceModel, EventWording, build_event_prompt_payload,
+    build_patient_copy_draft,
+)
+from pathway_generator.models import BoundFact
+from pathway_generator.patient_events import build_patient_content_draft
+from pathway_generator.store import Store
+
+from test_patient_events import fact, source
+
+
+class EventWordingTests(unittest.TestCase):
+    def test_same_contact_draft_keeps_reason_arrangement_preparation_and_background_separate(self):
+        src = source("triage")
+        rows = [
+            fact(src, "diabetes", text="The patient has type 1 diabetes."),
+            fact(src, "reason", fact_type="symptom", activity_type="contact",
+                 text="The patient reports a new foot wound."),
+            fact(src, "booking", fact_type="appointment", activity_type="contact",
+                 status="booked", explicit_id="appointment-1",
+                 scheduled_start="2025-10-05T10:05:00+03:00",
+                 text="The urgent assessment is booked."),
+            fact(src, "bring", fact_type="instruction", activity_type="contact",
+                 patient_action=True, responsible_party="patient",
+                 text="Bring the insulin pump."),
+            fact(src, "fasting", fact_type="instruction", activity_type="contact",
+                 patient_action=True, responsible_party="patient",
+                 text="No fasting is needed."),
+        ]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, rows, content.fact_uses)
+
+        self.assertEqual(copy.copy_status, "draft")
+        self.assertIn("reason", {fact_id for item in copy.claims for fact_id in item.fact_ids})
+        self.assertIn("bring", {fact_id for item in copy.actions for fact_id in item.fact_ids})
+        self.assertIn("fasting", {fact_id for item in copy.actions for fact_id in item.fact_ids})
+        self.assertIn("diabetes", {fact_id for item in copy.detail_sections for fact_id in item.fact_ids})
+        self.assertNotEqual(copy.title, "The patient has type 1 diabetes.")
+
+    def test_every_output_claim_has_event_local_fact_and_source_reference(self):
+        src = source("triage")
+        rows = [fact(src, "reason", fact_type="symptom", activity_type="contact",
+                     text="A symptom was reported.")]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, rows, content.fact_uses)
+
+        all_items = [*copy.claims, *copy.actions, *copy.waiting, *copy.detail_sections]
+        self.assertTrue(all(item.fact_ids and item.source_revision_refs for item in all_items))
+        self.assertEqual(copy.validation_issues, [])
+
+    def test_each_claim_keeps_its_own_source_revision(self):
+        first = source("first")
+        second = source("second")
+        rows = [fact(first, "first", fact_type="symptom", activity_type="contact",
+                     text="The first source recorded a symptom."),
+                fact(second, "second", fact_type="symptom", activity_type="contact",
+                     text="The second source recorded a symptom.")]
+        content = build_patient_content_draft("patient-1", rows, [first, second])
+        event = next(event for event in content.events_by_id.values() if "first" in event.fact_ids)
+        copy = build_patient_copy_draft(event, rows, content.fact_uses)
+
+        claim = next(item for item in copy.claims if item.fact_ids == ["first"])
+        self.assertEqual([ref.source_key for ref in claim.source_revision_refs], ["first"])
+
+    def test_missing_appointment_details_are_explicit_and_not_filled_from_another_event(self):
+        src = source("triage")
+        booking = fact(src, "booking", fact_type="appointment", activity_type="contact",
+                       status="booked", explicit_id="appointment-1",
+                       scheduled_start="2025-10-05T10:05:00+03:00",
+                       text="The urgent assessment is booked.")
+        content = build_patient_content_draft("patient-1", [booking], [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, [booking], content.fact_uses)
+
+        self.assertEqual(copy.required_slots["planned_time"].state, "supported")
+        self.assertEqual(copy.required_slots["where_or_how"].state, "missing")
+        self.assertIn("where_or_how", {item.field for item in copy.missing_fields})
+
+    def test_future_model_payload_is_typed_and_contains_only_event_facts(self):
+        src = source("triage")
+        inside = fact(src, "inside", fact_type="symptom", activity_type="contact",
+                      text="Inside the event.")
+        outside = fact(source("other"), "outside", text="Outside the event.")
+        content = build_patient_content_draft("patient-1", [inside, outside], [src, source("other")])
+        event = next(event for event in content.events_by_id.values() if "inside" in event.fact_ids)
+        payload = build_event_prompt_payload(event, [inside, outside], content.fact_uses,
+                                              cutoff="2025-10-05T12:00:00+03:00")
+
+        self.assertEqual([row["fact_id"] for row in payload["accepted_facts"]], ["inside"])
+        self.assertEqual(payload["event_kind"], event.kind)
+        self.assertEqual(payload["cutoff"], "2025-10-05T12:00:00+03:00")
+
+    def test_out_of_event_claim_is_rejected_and_approved_copy_is_rejected(self):
+        src = source("triage")
+        inside = fact(src, "inside", fact_type="symptom", activity_type="contact",
+                      text="Inside the event.")
+        outside = fact(source("other"), "outside", text="Outside the event.")
+        content = build_patient_content_draft("patient-1", [inside], [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, [inside], content.fact_uses)
+        copy.claims.append(copy.claims[0].model_copy(update={"fact_ids": ["outside"]}))
+        copy.copy_status = "approved"
+        copy.validation_issues = []
+
+        from pathway_generator.event_wording import validate_patient_copy
+        issues = validate_patient_copy(copy, event, [inside])
+
+        self.assertIn("claim_references_fact_outside_event", issues)
+        self.assertIn("r3_draft_cannot_be_approved", issues)
+
+    def test_number_and_negation_cannot_be_dropped_by_future_model_output(self):
+        src = source("result")
+        row = fact(src, "result", fact_type="result", activity_type="test",
+                   text="The result was not detected at 09:45.")
+        content = build_patient_content_draft("patient-1", [row], [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, [row], content.fact_uses)
+        item = copy.claims[0]
+        copy.claims[0] = item.model_copy(update={"text": "The result was detected."})
+        from pathway_generator.event_wording import validate_patient_copy
+        issues = validate_patient_copy(copy, event, [row])
+
+        self.assertIn("claim_drops_recorded_number", issues)
+        self.assertIn("claim_drops_negation", issues)
+
+    def test_patient_copy_does_not_mutate_bound_facts(self):
+        src = source("triage")
+        row = fact(src, "fact", text="The nurse recorded a contact.")
+        before = row.model_dump(mode="json")
+        content = build_patient_content_draft("patient-1", [row], [src])
+        event = next(iter(content.events_by_id.values()))
+        build_patient_copy_draft(event, [row], content.fact_uses)
+        self.assertEqual(row.model_dump(mode="json"), before)
+
+
+class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        self.store = Store(":memory:")
+        self.settings = Settings("https://example.invalid/v1", "test-secret", "gpt-6.1-sol",
+                                 Path(":memory:"), max_concurrency=2)
+        self.wording = EventWording(self.settings, self.store)
+        await self.wording.client.close()
+        self.calls = []
+        async def parse(**kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(model="gpt-6.1-sol", usage=None,
+                choices=[SimpleNamespace(message=SimpleNamespace(parsed=self.answer))])
+        async def close():
+            pass
+        self.wording.client = SimpleNamespace(
+            chat=SimpleNamespace(completions=SimpleNamespace(parse=parse)), close=close)
+
+    async def asyncTearDown(self):
+        await self.wording.close()
+        self.store.close()
+
+    def event_fixture(self):
+        src = source("triage")
+        rows = [
+            fact(src, "reason", fact_type="symptom", activity_type="contact",
+                 text="The patient reports a new foot wound."),
+            fact(src, "action", fact_type="instruction", activity_type="contact",
+                 patient_action=True, responsible_party="patient",
+                 text="Bring the insulin pump."),
+        ]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        return next(iter(content.events_by_id.values())), rows, content.fact_uses
+
+    async def test_model_copy_is_provenance_bound_and_cached(self):
+        event, rows, uses = self.event_fixture()
+        self.answer = EventModelCopy(
+            title="Your urgent foot assessment",
+            claims=[EventSentenceModel(text="A new foot wound was reported.", fact_ids=["reason"])],
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
+            detail_sections=[],
+        )
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertEqual(metrics["status"], "completed")
+        self.assertEqual(copy.copy_status, "proposed")
+        self.assertEqual(len(self.calls), 1)
+        cached, cached_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertEqual(cached_metrics["status"], "completed")
+        self.assertTrue(cached_metrics["cache_hit"])
+        self.assertEqual(len(self.calls), 1)
+        self.assertEqual(cached.claims[0].source_revision_refs[0].source_key, "triage")
+
+    async def test_model_fact_outside_event_is_rejected_to_deterministic_draft(self):
+        event, rows, uses = self.event_fixture()
+        self.answer = EventModelCopy(
+            title="Unsafe copy",
+            claims=[EventSentenceModel(text="A different event happened.", fact_ids=["other-event"])],
+        )
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "rejected")
+        self.assertIn("model_output_rejected", copy.validation_issues)
+        self.assertNotIn("other-event", [fact_id for item in copy.claims for fact_id in item.fact_ids])
+
+    async def test_model_failure_returns_fallback_without_cache(self):
+        event, rows, uses = self.event_fixture()
+        async def fail(**kwargs):
+            raise RuntimeError("provider unavailable")
+        self.wording.client.chat.completions.parse = fail
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "failed")
+        self.assertIn("model_generation_failed", copy.validation_issues)
+        self.assertIsNone(self.store.get_cached(self.wording.cache_key(event, rows, uses)))
+
+    async def test_cache_key_changes_with_event_revision_and_cutoff(self):
+        event, rows, uses = self.event_fixture()
+        first = self.wording.cache_key(event, rows, uses, cutoff="2025-10-05T10:00:00+03:00")
+        second = self.wording.cache_key(event.model_copy(update={"event_revision": 2}), rows, uses,
+                                        cutoff="2025-10-05T10:00:00+03:00")
+        third = self.wording.cache_key(event, rows, uses, cutoff="2025-10-05T11:00:00+03:00")
+        self.assertNotEqual(first, second)
+        self.assertNotEqual(first, third)
+
+
+if __name__ == "__main__":
+    unittest.main()

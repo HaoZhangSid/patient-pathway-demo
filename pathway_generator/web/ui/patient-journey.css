@@ -49,6 +49,20 @@
 .patient-story-highlights { display: grid; gap: 1rem; }
 .patient-story-content > .patient-link { margin-top: .75rem; }
 .patient-story-content > .patient-link:first-child { margin-top: 0; }
+.patient-content-event-list { margin-top: 1rem; }
+.patient-content-event-summary { cursor: default; }
+.patient-content-event-summary h3 { margin-bottom: .75rem; }
+.patient-content-event-summary > .patient-story-highlight { margin: 0 0 .625rem; font-size: 1.08rem; line-height: 1.55; overflow-wrap: anywhere; }
+.patient-content-event-summary > .patient-story-arrangement { margin: 0; }
+.patient-content-event-content { display: grid; gap: 1rem; }
+.patient-event-copy { margin: 0; }
+.patient-event-copy h4 { margin: 0 0 .35rem; font-size: 1rem; line-height: 1.45; }
+.patient-event-copy .patient-bullets { margin-top: .25rem; }
+.patient-event-missing { padding: .75rem; border-left: 3px solid var(--color-warning, #9b6b00); background: var(--color-canvas); }
+.patient-event-status-completed { color: var(--color-success); background: var(--color-success-surface); }
+.patient-event-status-planned { color: var(--color-action-hover); background: var(--color-info-surface); }
+.patient-event-status-waiting { color: var(--color-muted); background: var(--color-canvas); }
+.patient-event-status-cancelled { color: var(--color-muted); background: var(--color-canvas); text-decoration: line-through; }
 .patient-story-content > .patient-knowledge-slot { margin-top: 1rem; }
 .patient-story-card > .patient-word-help-toggle { margin: 0 1.5rem 1.25rem; }
 @media (max-width: 540px) {
