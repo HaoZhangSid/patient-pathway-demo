@@ -27,7 +27,7 @@ const PatientUI = (() => {
   const expanded = new Set();
   const selectedCareTracks = new Map();
 
-  const patientPages = new Set(["home", "care", "history", "contact", "reports"]);
+  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments"]);
   function currentPatientPage() {
     let page = patientPages.has(state.patientPage) ? state.patientPage : "home";
     const legacy = {"#patient-overview":"home", "#patient-journey":"history", "#patient-records":"history", "#patient-contact":"contact"}[window.location.hash];
@@ -60,7 +60,7 @@ const PatientUI = (() => {
   }
   function pageTitle(page, patientName) {
     return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
-      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports"}[page] || "Your care");
+      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports", appointments:"Appointments"}[page] || "Your care");
   }
 
   // Current details keep an address into the published view, never a second
@@ -801,12 +801,16 @@ const PatientUI = (() => {
     const item = display(raw);
     const activity = findActivity(item.activity_id);
     const card = node("section", `patient-arrangement${options.featured ? " patient-next-card" : ""}`);
+    if (options.statusLabel) {
+      const statusClass = options.statusTone ? ` status-${options.statusTone}` : "";
+      card.append(node("span", `patient-status${statusClass}`, options.statusLabel));
+    }
     if (options.featured) {
       card.append(node("p", "patient-card-eyebrow", heading));
       const tile = node("span", "patient-icon-tile"); tile.append(icon(item.contact?.mode === "phone" ? "phone" : "calendar", 26)); card.append(tile);
     } else if (heading) { const top = node("div", "patient-section-title"); top.append(icon("calendar"), node(primary ? "h2" : "h3", "", heading)); card.append(top); }
     card.append(node(primary ? "h3" : "h4", "patient-action-title", item.patient_title || "Care appointment"));
-    const timing = timeLabel(item, !options.featured);
+    const timing = timeLabel(item, options.compactTime === undefined ? !options.featured : options.compactTime);
     if (timing) card.append(row("clock", item.contact.period_label || "When", timing));
     if (item.arrival_time || item.local_arrival_time) card.append(row("clock", "Please arrive", clock(item.arrival_time) || item.local_arrival_time || formatDate(item.arrival_time)));
     const who = item.contact.who_contacts_whom;
@@ -837,7 +841,7 @@ const PatientUI = (() => {
     if (activity) {
       const link = navigationButton("View appointment details", activityRoute(activity), options.featured ? "patient-next-details" : "patient-link"); link.append(icon("arrow", 18)); card.append(link);
     }
-    if (!options.featured) { const explanation = knowledgeSlot(item, true, null, !primary); if (explanation) card.append(explanation); }
+    if (!options.featured && !options.suppressKnowledge) { const explanation = knowledgeSlot(item, true, null, !primary); if (explanation) card.append(explanation); }
     return card;
   }
   function publishedMedicineSummary(activity) {
@@ -1213,6 +1217,95 @@ const PatientUI = (() => {
     const listNode = node("div", "patient-report-list");
     items.forEach((result) => listNode.append(resultCard(result)));
     section.append(listNode);
+    return section;
+  }
+  function appointmentItems(summary) {
+    const candidates = [
+      ...activeActivities(),
+      ...list(summary.arrangements),
+      ...list(summary.sections?.scheduled),
+    ];
+    const byActivity = new Map();
+    candidates.forEach((raw) => {
+      const activity = raw?.facts ? raw : findActivity(raw?.activity_id);
+      const item = display(raw);
+      const context = item.arrangement_context;
+      const type = item.activity_type || activity?.activity_type;
+      const sourceText = [...list(item.facts_text), item.patient_title, item.patient_text].join(" ").toLowerCase();
+      const negative = /no (further )?(appointment|booking)|no appointment|not arranged|without an appointment/.test(sourceText);
+      const appointmentSignal = /appointment|visit|review|follow-up|follow up|clinic|call|booking|contact/.test(sourceText);
+      const formalType = ["contact", "test", "administrative"].includes(type);
+      const formalArrangement = Boolean(context) && (formalType || Boolean(item.contact?.mode) || Boolean(item.scheduled_start));
+      if (!item.activity_id || !context || negative || !formalArrangement || !appointmentSignal) return;
+      if (item.schedule_role === "care_note_date") return;
+      const previous = byActivity.get(item.activity_id);
+      const isCurrent = context.is_current_arrangement === true;
+      if (!previous || (isCurrent && previous.arrangement_context?.is_current_arrangement !== true)) byActivity.set(item.activity_id, item);
+    });
+    const values = [...byActivity.values()];
+    const current = values.filter((item) => item.arrangement_context?.is_current_arrangement === true);
+    const history = values.filter((item) => item.arrangement_context?.is_current_arrangement !== true);
+    const order = (left, right) => String(left.scheduled_start || "9999").localeCompare(String(right.scheduled_start || "9999"));
+    current.sort(order);
+    history.sort((left, right) => String(right.scheduled_start || "0000").localeCompare(String(left.scheduled_start || "0000")));
+    return {current, history};
+  }
+  function appointmentStatus(item) {
+    const context = item.arrangement_context || {};
+    return {
+      label: context.status_label || (context.is_current_arrangement ? "Planned" : "Recorded"),
+      tone: context.state === "completed" ? "complete" : context.state === "scheduled" ? "planned" : context.state === "cancelled" ? "stopped" : "active",
+    };
+  }
+  function renderAppointmentList(items) {
+    const listNode = node("div", "patient-appointment-list");
+    items.forEach((item) => {
+      const status = appointmentStatus(item);
+      listNode.append(appointmentCard(item, "", false, {
+        statusLabel: status.label,
+        statusTone: status.tone,
+        compactTime: false,
+        suppressKnowledge: true,
+        suppressInlineContact: true,
+      }));
+    });
+    return listNode;
+  }
+  function renderAppointmentsPage(summary) {
+    const section = node("section", "patient-appointments-page");
+    section.append(node("h2", "patient-page-heading", "Your appointments and booked care"),
+      node("p", "patient-section-intro", "Formal appointments and calls from your care record. Dates mentioned only in care notes stay with those notes, not as bookings."));
+    const groups = appointmentItems(summary);
+    if (groups.current.length) {
+      const current = node("section", "patient-appointment-group");
+      current.append(node("h3", "", "Upcoming or being arranged"),
+        node("p", "patient-section-intro", "Planned now. A month or missing time is shown exactly as recorded."),
+        renderAppointmentList(groups.current));
+      section.append(current);
+    } else {
+      section.append(emptyState("No appointment is currently recorded", "Your care record does not include a future appointment at the moment. This does not mean you should stop following your care instructions."));
+    }
+    if (groups.history.length) {
+      const history = node("section", "patient-appointment-group patient-appointment-history");
+      history.append(node("h3", "", "Previous appointments and calls"),
+        node("p", "patient-section-intro", "These appointments or calls are kept as part of your care history. They are not new tasks for you."),
+        renderAppointmentList(groups.history));
+      section.append(history);
+    }
+    const noteDates = list(summary.care_note_dates).filter((item) => display(item).schedule_role === "care_note_date");
+    if (noteDates.length) {
+      const notes = node("section", "patient-appointment-notes");
+      notes.append(node("h3", "", "Dates mentioned in care notes"),
+        node("p", "patient-section-intro", "These dates were mentioned in a care note. They are not shown as confirmed appointments."));
+      noteDates.forEach((raw) => {
+        const item = display(raw), entry = node("article", "patient-appointment-note");
+        entry.append(node("strong", "", item.patient_title || "Date in care note"));
+        const when = timeLabel(item); if (when) entry.append(row("calendar", "Recorded date", when));
+        if (raw.activity_id) entry.append(navigationButton("Read this care note", {type:"care-note", activityId:raw.activity_id}));
+        notes.append(entry);
+      });
+      section.append(notes);
+    }
     return section;
   }
   function resultReviewText(result) {
@@ -1843,8 +1936,8 @@ const PatientUI = (() => {
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
-    const navPage = page === "reports" ? "history" : page;
-    [["Home", "home"], ["My care", "care"], ["History", "history"], ["Contact", "contact"]].forEach(([label, target]) => {
+    const navPage = page;
+    [["Home", "home"], ["My care", "care"], ["Appointments", "appointments"], ["Reports", "reports"], ["History", "history"], ["Contact", "contact"]].forEach(([label, target]) => {
       const a = node("a", "", label); a.href = patientPageHref(target); a.dataset.patientPage = target;
       if (target === navPage) a.setAttribute("aria-current", "page");
       nav.append(a);
@@ -2003,6 +2096,8 @@ const PatientUI = (() => {
         if (records.children.length > 2) pageContent.append(records);
       } else if (page === "reports") {
         pageContent.append(renderReportsPage(summary));
+      } else if (page === "appointments") {
+        pageContent.append(renderAppointmentsPage(summary));
       } else if (page !== "contact") {
         pageContent.append(overview, nextColumn);
       }

@@ -69,7 +69,7 @@
   .patient-avatar { width: 2rem; height: 2rem; }
   .patient-identity #patient-name { display: none; }
   #patient-navigation { order: 3; width: 100%; margin: 0; }
-  .patient-page-nav { justify-content: space-between; gap: 1rem; }
+  .patient-page-nav { justify-content: flex-start; gap: .25rem 1rem; flex-wrap: wrap; }
   .patient-page-nav a { min-height: 2.75rem; font-size: .875rem; padding: .5rem 0; }
   .patient-shell .main-content { padding: 1rem 1rem 2rem; }
   .patient-shell .page-header { flex-wrap: nowrap; gap: .75rem; margin-bottom: 1rem; }

@@ -1,0 +1,17 @@
+/* 预约页把可执行安排与历史记录分开；护理记录日期不会伪装成预约。 */
+.patient-appointments-page { display: grid; gap: 1.5rem; min-width: 0; }
+.patient-appointment-group { display: grid; gap: 1rem; min-width: 0; }
+.patient-appointment-group h3, .patient-appointment-notes h3 { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.patient-appointment-group > .patient-section-intro { margin-bottom: 0; }
+.patient-appointment-list { display: grid; gap: 1rem; min-width: 0; }
+.patient-appointment-list .patient-arrangement { box-shadow: var(--shadow-card); }
+.patient-appointment-list .patient-status { width: fit-content; margin-bottom: .75rem; }
+.patient-appointment-history { border-top: 1px solid var(--color-line); padding-top: 1.5rem; }
+.patient-appointment-notes { border-top: 1px solid var(--color-line); padding-top: 1.5rem; }
+.patient-appointment-note { display: grid; gap: .625rem; padding: 1rem 0; border-top: 1px solid var(--color-line); }
+.patient-appointment-note:first-of-type { margin-top: .25rem; }
+.patient-appointment-note .patient-info-row { margin-bottom: 0; }
+.patient-appointment-note .patient-link { justify-self: start; }
+@media (max-width: 48rem) {
+  .patient-appointment-history, .patient-appointment-notes { padding-top: 1.25rem; }
+}

@@ -2,7 +2,7 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const patientPageNames = new Set(["care", "history", "contact", "reports"]);
+const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments"]);
 const patientPathParts = pathname.split("/").filter(Boolean);
 const playbackRequested = pathname.startsWith("/patient/") && patientPathParts[2] === "playback";
 const previewProposalId = previewQuery.get("preview_proposal");

@@ -69,13 +69,13 @@ class InterfaceRouteTests(unittest.TestCase):
 
     def test_patient_sections_are_direct_routes(self):
         patient_id = "syn-patient-flu-001"
-        for section in ("care", "history", "contact", "reports"):
+        for section in ("care", "history", "contact", "reports", "appointments"):
             with self.subTest(section=section):
                 response = self.client.get(f"/patient/{patient_id}/{section}")
                 self.assertEqual(response.status_code, 200)
                 self.assertIn('data-role="patient"', response.text)
         self.assertEqual(self.client.get(f"/patient/{patient_id}/unknown").status_code, 404)
-        for section in ("care", "history", "contact", "reports"):
+        for section in ("care", "history", "contact", "reports", "appointments"):
             with self.subTest(playback_section=section):
                 response = self.client.get(f"/patient/{patient_id}/playback/{section}")
                 self.assertEqual(response.status_code, 200)
