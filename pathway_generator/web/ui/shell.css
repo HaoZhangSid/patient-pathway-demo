@@ -43,6 +43,9 @@
 .patient-page-nav a { display: flex; align-items: center; min-height: 4.75rem; padding: .5rem 0; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: 1rem; font-weight: 600; text-decoration: none; }
 .patient-page-nav a[aria-current="page"] { color: var(--color-action); border-color: var(--color-action); }
 .patient-page-nav a:hover { color: var(--color-action); }
+.patient-page-nav a[data-patient-page="updates"] { gap: .5rem; }
+.patient-nav-badge { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 999px; background: var(--color-info-surface); color: var(--color-brand-ink); font-size: .75rem; line-height: 1; font-weight: 700; }
+.patient-nav-badge.has-unread { background: var(--color-action); color: var(--color-on-dark); }
 .patient-identity { display: flex; align-items: center; gap: .625rem; color: var(--color-ink); font-size: .875rem; font-weight: 600; }
 .patient-avatar { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 50%; color: var(--color-brand-ink); background: var(--color-brand-surface); font-size: .875rem; }
 @media (max-width: 64rem) {

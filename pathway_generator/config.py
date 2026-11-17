@@ -15,6 +15,8 @@ class Settings:
     database: Path
     max_concurrency: int = 3
     api_timeout: float = 300
+    demo_access_username: str = ""
+    demo_access_password: str = ""
 
     @classmethod
     def load(cls, path: Path | None = None):
@@ -32,7 +34,9 @@ class Settings:
         return cls(values.get("PATHWAY_API_BASE_URL", ""), values.get("PATHWAY_API_KEY", ""),
                    values.get("PATHWAY_MODEL", "gpt-6.1-sol"), database,
                    max(1, min(8, int(values.get("PATHWAY_MAX_CONCURRENCY", "3")))),
-                   float(values.get("PATHWAY_API_TIMEOUT", "300")))
+                   float(values.get("PATHWAY_API_TIMEOUT", "300")),
+                   values.get("PATHWAY_DEMO_ACCESS_USERNAME", ""),
+                   values.get("PATHWAY_DEMO_ACCESS_PASSWORD", ""))
 
     def redact(self, value: str) -> str:
         return value.replace(self.api_key, "[redacted]") if self.api_key else value

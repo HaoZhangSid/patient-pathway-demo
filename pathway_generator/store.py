@@ -34,6 +34,217 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
 
+def _notification_activities(view: dict | None) -> dict[str, dict]:
+    """Index activities without using the patient summary update cache."""
+    return {
+        activity.get("id"): activity
+        for track in (view or {}).get("tracks", [])
+        for activity in track.get("activities", [])
+        if activity.get("id")
+    }
+
+
+def _notification_facts(activity: dict | None) -> list[dict]:
+    return list((activity or {}).get("facts", []))
+
+
+def _notification_source_refs(detail: dict, activity: dict | None) -> list[str]:
+    refs: list[str] = []
+    for value in detail.get("source_keys", []):
+        if value and value not in refs:
+            refs.append(value)
+    for evidence in detail.get("evidence", []):
+        for value in evidence.get("source_keys", []):
+            if value and value not in refs:
+                refs.append(value)
+    for value in (activity or {}).get("source_keys", []):
+        if value and value not in refs:
+            refs.append(value)
+    for fact in _notification_facts(activity):
+        value = fact.get("source_key")
+        if value and value not in refs:
+            refs.append(value)
+    return refs
+
+
+def _notification_activity_diff(previous: dict | None, current: dict) -> list[dict]:
+    """Fallback diff for legacy snapshots whose patient_delta has no details."""
+    before = _notification_activities(previous)
+    after = _notification_activities(current)
+    details = []
+    for kind, ids in (("added", sorted(set(after) - set(before))),
+                      ("updated", sorted(set(after) & set(before))),
+                      ("removed", sorted(set(before) - set(after)))):
+        for activity_id in ids:
+            old = before.get(activity_id)
+            new = after.get(activity_id)
+            if kind == "updated":
+                old_fingerprint = _digest({key: value for key, value in (old or {}).items()
+                                            if key not in {"history", "patient_display"}})
+                new_fingerprint = _digest({key: value for key, value in (new or {}).items()
+                                            if key not in {"history", "patient_display"}})
+                if old_fingerprint == new_fingerprint:
+                    continue
+            activity = new or old or {}
+            facts = _notification_facts(activity)
+            evidence = [{"text": fact.get("text"),
+                         "source_keys": [fact.get("source_key")] if fact.get("source_key") else [],
+                         "quotes": fact.get("evidence_quotes", [])}
+                        for fact in facts]
+            details.append({"type": kind, "id": activity_id,
+                            "title": activity.get("title", activity_id),
+                            "status": activity.get("status"), "evidence": evidence,
+                            "source_keys": _notification_source_refs({}, activity),
+                            "previous": old, "current": new})
+    return details
+
+
+def _notification_kind(detail: dict, activity: dict, source_operations: dict[str, str]) -> tuple[str, str]:
+    facts = _notification_facts(activity)
+    fact_types = {fact.get("fact_type") for fact in facts}
+    activity_type = activity.get("activity_type")
+    if "appointment" in fact_types or activity_type == "appointment":
+        kind = "appointment"
+    elif "result" in fact_types or activity_type == "test" or any(fact.get("report_events") for fact in facts):
+        kind = "result"
+    elif "communication" in fact_types or activity_type in {"communication", "contact"}:
+        kind = "message"
+    elif fact_types & {"instruction", "procedure", "medication", "care_transition", "administration", "work_plan"} \
+            or activity_type in {"care", "procedure", "medication"}:
+        kind = "care"
+    else:
+        kind = "message" if activity_type == "contact" else "care"
+    operations = {source_operations.get(key) for key in detail.get("source_keys", [])}
+    if kind not in {"appointment", "message"} and operations & {"correct", "amend", "retract", "stop", "cancel"}:
+        kind = "correction"
+    if detail.get("type") == "removed":
+        kind = "correction"
+    return kind, activity_type or ""
+
+
+def _notification_target(kind: str, activity: dict, activity_type: str) -> tuple[str, str] | None:
+    facts = _notification_facts(activity)
+    if not activity.get("id"):
+        return None
+    if kind == "result":
+        route = "reports"
+    elif kind == "appointment":
+        route = "appointments"
+    elif kind == "care":
+        route = "care"
+    elif kind == "message":
+        route = "contact"
+    else:
+        route = "history"
+    identity = None
+    for key in ("report_id", "reportId"):
+        if activity.get(key):
+            identity = activity[key]
+            break
+    for fact in facts:
+        if identity:
+            break
+        if fact.get("explicit_id"):
+            identity = fact["explicit_id"]
+            break
+        for report_event in fact.get("report_events", []):
+            # report_reference often names the source document, not the
+            # patient-facing report identity. Only use an explicit report id;
+            # otherwise the activity id below is the safe association key.
+            identity = report_event.get("report_id") or report_event.get("reportId")
+            if identity:
+                break
+        if identity:
+            break
+    return route, str(identity or activity["id"])
+
+
+def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, str]:
+    title_base = (activity.get("patient_display") or {}).get("patient_title") or activity.get("title") \
+        or detail.get("title") or activity.get("id") or "Updated care information"
+    body = (activity.get("patient_display") or {}).get("patient_text") or activity.get("patient_explanation") \
+        or activity.get("text")
+    if not body:
+        for fact in _notification_facts(activity):
+            body = fact.get("patient_text") or fact.get("text")
+            if body:
+                break
+    body = body or next((item.get("text") for item in detail.get("evidence", []) if item.get("text")), None)
+    body = body or "The published care information has changed."
+    prefixes = {"result": "New test result", "appointment": "Appointment updated",
+                "care": "Care instructions updated", "message": "Message from your care team",
+                "correction": "Care information corrected"}
+    title = f"{prefixes.get(kind, 'New information')}: {title_base}"
+    return title, str(body)
+
+
+def _notification_candidates(previous: dict | None, current: dict, source_operations: dict[str, str]) -> list[dict]:
+    delta = (current.get("last_update") or {}).get("patient_delta") or {}
+    details = delta.get("change_details") or []
+    if not details:
+        details = _notification_activity_diff(previous, current)
+    current_activities = _notification_activities(current)
+    previous_activities = _notification_activities(previous)
+    candidates = []
+    for detail in details:
+        activity_id = detail.get("id")
+        activity = current_activities.get(activity_id) or previous_activities.get(activity_id)
+        if not activity or not activity_id:
+            continue
+        source_refs = _notification_source_refs(detail, activity)
+        # A notification without a source-backed target cannot be explained to a patient.
+        if not source_refs:
+            continue
+        kind, activity_type = _notification_kind(detail, activity, source_operations)
+        target = _notification_target(kind, activity, activity_type)
+        if target is None:
+            continue
+        title, body = _notification_text(detail, activity, kind)
+        facts = _notification_facts(activity)
+        patient_action = any(fact.get("patient_action") is True for fact in facts)
+        priority = "action_needed" if patient_action or kind in {"appointment", "correction"} else "routine"
+        occurred_at = next((fact.get(key) for fact in facts for key in
+                            ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
+                            if fact.get(key)), None)
+        event_id = str(activity_id)
+        content = {"event_id": event_id, "kind": kind, "title": title, "body": body,
+                   "target_route": target[0], "target_identity": target[1]}
+        candidates.append({"event_id": event_id, "kind": kind, "priority": priority,
+                           "title": title, "body": body,
+                           "action_label": {"reports": "View test result", "appointments": "View appointment",
+                                             "care": "View care information", "contact": "View message",
+                                             "history": "View details"}[target[0]],
+                           "target_route": target[0], "target_identity": target[1],
+                           "occurred_at": occurred_at, "source_refs": source_refs,
+                           "content_digest": _digest(content),
+                           "supersedes_event_id": event_id})
+    # A single publication may contain many ordinary care activities. Showing
+    # one unread item for every activity would make the notification centre
+    # unusable, especially when a first diabetes pathway is shared. Keep
+    # independent results, appointment changes and actions visible, and fold
+    # routine care changes from this publication into one traceable summary.
+    routine = [item for item in candidates if item["kind"] == "care" and item["priority"] == "routine"]
+    if len(routine) > 2:
+        source_refs = sorted({key for item in routine for key in item["source_refs"]})
+        occurred_at = max((item.get("occurred_at") or "" for item in routine), default=None) or None
+        grouped = {
+            "event_id": "publication-care-" + _digest(sorted(item["event_id"] for item in routine))[:24],
+            "kind": "care",
+            "priority": "routine",
+            "title": "Your care information was updated",
+            "body": f"{len(routine)} care steps were added or updated. Open your care history to see what was recorded.",
+            "action_label": "View care history",
+            "target_route": "history",
+            "target_identity": "publication-care-" + _digest(sorted(item["event_id"] for item in routine))[:24],
+            "occurred_at": occurred_at,
+            "source_refs": source_refs,
+        }
+        grouped["content_digest"] = _digest({key: grouped[key] for key in ("event_id", "kind", "title", "body", "target_route", "target_identity")})
+        candidates = [item for item in candidates if item not in routine]
+        candidates.append(grouped)
+    return candidates
+
+
 class Store:
     def __init__(self, path: str | Path):
         self.path = str(path)
@@ -174,12 +385,42 @@ class Store:
                     editor TEXT NOT NULL,
                     edited_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS patient_notifications (
+                    notification_id TEXT PRIMARY KEY,
+                    patient_id TEXT NOT NULL REFERENCES patients(patient_id),
+                    kind TEXT NOT NULL,
+                    priority TEXT NOT NULL,
+                    title TEXT NOT NULL,
+                    body TEXT NOT NULL,
+                    action_label TEXT NOT NULL,
+                    publication_id TEXT NOT NULL,
+                    publication_version,
+                    event_id TEXT NOT NULL,
+                    target_route TEXT NOT NULL,
+                    target_identity TEXT NOT NULL,
+                    occurred_at TEXT,
+                    available_at TEXT NOT NULL,
+                    source_refs_json TEXT NOT NULL,
+                    supersedes_id TEXT,
+                    audience TEXT NOT NULL DEFAULT 'patient',
+                    content_digest TEXT NOT NULL,
+                    created_at TEXT NOT NULL,
+                    UNIQUE(patient_id, event_id, content_digest)
+                );
+                CREATE TABLE IF NOT EXISTS patient_notification_reads (
+                    patient_id TEXT NOT NULL REFERENCES patients(patient_id),
+                    notification_id TEXT NOT NULL REFERENCES patient_notifications(notification_id),
+                    read_at TEXT NOT NULL,
+                    PRIMARY KEY(patient_id, notification_id)
+                );
                 CREATE INDEX IF NOT EXISTS source_patient ON sources(patient_id);
                 CREATE INDEX IF NOT EXISTS call_patient ON calls(patient_id);
                 CREATE INDEX IF NOT EXISTS contact_patient ON patient_contact_requests(patient_id, created_at);
                 CREATE INDEX IF NOT EXISTS snapshot_patient ON view_snapshots(patient_id);
                 CREATE INDEX IF NOT EXISTS proposal_patient ON pathway_proposals(patient_id, status, created_at);
                 CREATE INDEX IF NOT EXISTS published_snapshot_patient ON published_view_snapshots(patient_id, id);
+                CREATE INDEX IF NOT EXISTS notification_patient ON patient_notifications(patient_id, available_at DESC);
+                CREATE INDEX IF NOT EXISTS notification_reads_patient ON patient_notification_reads(patient_id, read_at);
             """)
             patient_columns = {row[1] for row in db.execute("PRAGMA table_info(patients)")}
             for name, declaration in (
@@ -766,6 +1007,8 @@ class Store:
         from .patient_content_integration import approve_patient_content_candidate
         from .source_coverage import manifest_digest
 
+        previous_row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        previous_view = json.loads(previous_row[0]) if previous_row and previous_row[0] else None
         publishable = json.loads(_json(view))
         candidate = publishable.pop("patient_content_candidate", None)
         state = publishable.get("source_state") or {}
@@ -782,6 +1025,54 @@ class Store:
             (encoded, source_revision, encoded, source_revision, proposal_id, published_at, patient_id))
         db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)", (patient_id, source_revision, encoded, published_at))
         db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)", (patient_id, source_revision, proposal_id, encoded, published_at))
+        Store._publish_notifications_db(db, patient_id, proposal_id, source_revision, previous_view, publishable, published_at)
+
+    @staticmethod
+    def _notification_dict(row, read_at=None) -> dict:
+        item = dict(row)
+        item.pop("source_refs_json", None)
+        item.pop("content_digest", None)
+        item.pop("created_at", None)
+        item["source_refs"] = json.loads(row["source_refs_json"])
+        item["read_at"] = read_at
+        return item
+
+    @staticmethod
+    def _publish_notifications_db(db, patient_id: str, publication_id: str, publication_version,
+                                  previous_view: dict | None, current_view: dict, available_at: str) -> int:
+        """Persist source-backed notifications after the publication snapshot is ready.
+
+        The read state is deliberately kept in patient_notification_reads, so a
+        publication can remain immutable while the patient marks an item read.
+        """
+        source_rows = Store._source_history_db(db, patient_id)
+        source_operations = {row.get("key"): row.get("operation") for row in source_rows}
+        candidates = _notification_candidates(previous_view, current_view, source_operations)
+        inserted = 0
+        for candidate in candidates:
+            notification_id = "notification-" + hashlib.sha256(
+                _json([patient_id, candidate["event_id"], candidate["content_digest"]]).encode("utf-8")
+            ).hexdigest()[:32]
+            previous = db.execute(
+                "SELECT notification_id FROM patient_notifications WHERE patient_id=? AND event_id=? "
+                "AND notification_id<>? ORDER BY available_at DESC, notification_id DESC LIMIT 1",
+                (patient_id, candidate["event_id"], notification_id),
+            ).fetchone()
+            supersedes_id = previous[0] if previous else None
+            cursor = db.execute(
+                """INSERT OR IGNORE INTO patient_notifications(
+                    notification_id,patient_id,kind,priority,title,body,action_label,
+                    publication_id,publication_version,event_id,target_route,target_identity,
+                    occurred_at,available_at,source_refs_json,supersedes_id,audience,content_digest,created_at
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                (notification_id, patient_id, candidate["kind"], candidate["priority"],
+                 candidate["title"], candidate["body"], candidate["action_label"],
+                 publication_id, publication_version, candidate["event_id"], candidate["target_route"],
+                 candidate["target_identity"], candidate["occurred_at"], available_at,
+                 _json(candidate["source_refs"]), supersedes_id, "patient", candidate["content_digest"], available_at),
+            )
+            inserted += cursor.rowcount
+        return inserted
 
     def update_proposal_view(self, patient_id: str, proposal_id: str, view: dict) -> bool:
         with self._transaction() as db:
@@ -920,6 +1211,85 @@ class Store:
                     "review_kind": row["review_kind"] if row else None,
                     "has_published_view": bool(row and row["has_published_view"]),
                     "review_pending": bool(row and row["review_pending"])}
+
+    def list_notifications(self, patient_id: str, *, unread_only: bool = False,
+                           limit: int | None = None) -> list[dict]:
+        """Read the durable notification projection and its separate read state."""
+        query = """SELECT notification.*, read_state.read_at
+                   FROM patient_notifications notification
+                   LEFT JOIN patient_notification_reads read_state
+                     ON read_state.patient_id=notification.patient_id
+                    AND read_state.notification_id=notification.notification_id
+                   WHERE notification.patient_id=?"""
+        values: list[object] = [patient_id]
+        if unread_only:
+            query += " AND read_state.read_at IS NULL"
+        # Unread items are first so the endpoint can be used for the home badge.
+        query += " ORDER BY CASE WHEN read_state.read_at IS NULL THEN 0 ELSE 1 END, notification.available_at DESC, notification.notification_id DESC"
+        if limit is not None:
+            if limit < 0:
+                raise ValueError("Notification limit must not be negative.")
+            query += " LIMIT ?"
+            values.append(limit)
+        with self._read() as db:
+            return [self._notification_dict(row, row["read_at"])
+                    for row in db.execute(query, values)]
+
+    def unread_notification_count(self, patient_id: str) -> int:
+        with self._read() as db:
+            return int(db.execute(
+                """SELECT COUNT(*) FROM patient_notifications notification
+                   LEFT JOIN patient_notification_reads read_state
+                     ON read_state.patient_id=notification.patient_id
+                    AND read_state.notification_id=notification.notification_id
+                   WHERE notification.patient_id=? AND read_state.read_at IS NULL""",
+                (patient_id,),
+            ).fetchone()[0])
+
+    # Short aliases keep the store API discoverable for callers that use the
+    # product wording rather than the database terminology.
+    notification_count = unread_notification_count
+
+    def mark_notification_read(self, patient_id: str, notification_id: str,
+                               read_at: str | None = None) -> dict:
+        read_at = read_at or _now()
+        _timestamp(read_at)
+        with self._transaction() as db:
+            notification = db.execute(
+                "SELECT * FROM patient_notifications WHERE patient_id=? AND notification_id=?",
+                (patient_id, notification_id),
+            ).fetchone()
+            if not notification:
+                raise ValueError("Notification not found for this patient.")
+            db.execute(
+                "INSERT INTO patient_notification_reads(patient_id,notification_id,read_at) VALUES(?,?,?) "
+                "ON CONFLICT(patient_id,notification_id) DO UPDATE SET read_at=excluded.read_at",
+                (patient_id, notification_id, read_at),
+            )
+            row = db.execute("SELECT * FROM patient_notifications WHERE patient_id=? AND notification_id=?",
+                             (patient_id, notification_id)).fetchone()
+            return self._notification_dict(row, read_at)
+
+    def mark_all_notifications_read(self, patient_id: str, read_at: str | None = None) -> int:
+        read_at = read_at or _now()
+        _timestamp(read_at)
+        with self._transaction() as db:
+            cursor = db.execute(
+                """INSERT INTO patient_notification_reads(patient_id,notification_id,read_at)
+                   SELECT notification.patient_id,notification.notification_id,?
+                   FROM patient_notifications notification
+                   LEFT JOIN patient_notification_reads read_state
+                     ON read_state.patient_id=notification.patient_id
+                    AND read_state.notification_id=notification.notification_id
+                   WHERE notification.patient_id=? AND read_state.read_at IS NULL
+                   ON CONFLICT(patient_id,notification_id) DO UPDATE SET read_at=excluded.read_at""",
+                (read_at, patient_id),
+            )
+            return cursor.rowcount
+
+    def notifications(self, patient_id: str, *, unread_only: bool = False,
+                      limit: int | None = None) -> list[dict]:
+        return self.list_notifications(patient_id, unread_only=unread_only, limit=limit)
 
     def pending_proposal(self, patient_id: str) -> dict | None:
         with self._read() as db:
@@ -1231,7 +1601,7 @@ class Store:
     def reset_patient(self, patient_id: str, *, preserve_demo_run: bool = False) -> None:
         """Reset one evaluation patient; retain shared cache and usage accounting."""
         with self._transaction() as db:
-            for table in ("demo_step_receipts", "patient_contact_requests", "aliases", "source_extractions", "sources", "bindings", "deliveries", "delivery_attempts", "persistent_issues", "proposal_edits", "pathway_proposals", "published_view_snapshots", "view_snapshots", "patients"):
+            for table in ("demo_step_receipts", "patient_contact_requests", "patient_notification_reads", "patient_notifications", "aliases", "source_extractions", "sources", "bindings", "deliveries", "delivery_attempts", "persistent_issues", "proposal_edits", "pathway_proposals", "published_view_snapshots", "view_snapshots", "patients"):
                 db.execute(f"DELETE FROM {table} WHERE patient_id=?", (patient_id,))
             if not preserve_demo_run:
                 db.execute("DELETE FROM demo_runs WHERE patient_id=?", (patient_id,))

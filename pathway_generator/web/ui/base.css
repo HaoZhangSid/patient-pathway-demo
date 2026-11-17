@@ -89,6 +89,9 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .playback-jump { min-height: 3rem; min-width: min(22rem, 100%); }
 .playback-link-panel { background: var(--color-info-surface); }
 .playback-link-panel strong { display: block; margin-bottom: .25rem; }
+.playback-sync-status { margin: .75rem 0 0; color: var(--color-muted); font-size: .9rem; }
+.playback-sync-status.is-loading { color: var(--color-action); }
+.playback-sync-status.is-connected { color: var(--color-success); font-weight: 600; }
 .playback-patient-preview { min-width: 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-canvas); }
 .playback-preview-note { margin: 0 0 1rem; color: var(--color-muted); font-size: .9rem; }
 .playback-patient-preview .patient-page { max-width: none; }

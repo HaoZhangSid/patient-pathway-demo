@@ -2,9 +2,11 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile"]);
+const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile", "updates"]);
 const patientPathParts = pathname.split("/").filter(Boolean);
-const playbackRequested = pathname.startsWith("/patient/") && patientPathParts[2] === "playback";
+const playbackRequested = (pathname.startsWith("/patient/") && patientPathParts[2] === "playback")
+  || pathname.startsWith("/clinician/playback/");
+const playbackKindFromQuery = previewQuery.get("mode") === "published" ? "published" : "source";
 const previewProposalId = previewQuery.get("preview_proposal");
 const previewRequested = Boolean(previewProposalId) && pathname.startsWith("/patient/");
 const previewAllowed = (() => { try { return previewRequested && window.parent !== window && window.parent.location.origin === window.location.origin && ["/", "/clinician"].includes(window.parent.location.pathname); } catch { return false; } })();
@@ -27,10 +29,11 @@ const patientPageFromPath = (() => {
   const queryPage = previewQuery.get("section");
   return patientPageNames.has(queryPage) ? queryPage : "home";
 })();
-const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackManifest: null, playbackStep: 0, playbackMeta: null, playbackPlaying: false };
+const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], notifications: {items: [], unread_count: 0}, activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackKind: playbackKindFromQuery, playbackManifest: null, playbackStep: 0, playbackMeta: null, playbackPlaying: false, playbackPeerConnected: false, playbackSyncRequested: false, playbackTransitioning: false };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 let playbackChannel = null;
 let playbackTimer = null;
+let playbackSyncTimer = null;
 const $ = (id) => document.getElementById(id);
 const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
 const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
@@ -47,6 +50,7 @@ function node(tag, className, text) {
 function playbackPatientUrl(step = state.playbackStep) {
   if (!state.patientId) return "/patient";
   const query = new URLSearchParams({step: String(step)});
+  query.set("mode", state.playbackKind || "source");
   if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
   if (state.patientPage !== "home") query.set("section", state.patientPage);
   return `/patient/${encodeURIComponent(state.patientId)}/playback?${query.toString()}`;
@@ -60,6 +64,7 @@ function patientPageUrl(page = "home") {
 function playbackClinicianUrl(step = state.playbackStep) {
   if (!state.patientId) return "/clinician";
   const query = new URLSearchParams({step: String(step)});
+  query.set("mode", state.playbackKind || "source");
   if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
   return `/clinician/playback/${encodeURIComponent(state.patientId)}?${query.toString()}`;
 }
@@ -78,6 +83,7 @@ function playbackStepFromQuery(total) {
 function updatePlaybackUrl(step) {
   const query = new URLSearchParams(window.location.search);
   query.set("step", String(step));
+  query.set("mode", state.playbackKind || "source");
   if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
   window.history.replaceState(null, "", `${window.location.pathname}?${query.toString()}${window.location.hash || ""}`);
 }
@@ -87,11 +93,62 @@ function setupPlaybackChannel() {
   playbackChannel = new BroadcastChannel(`pathway-playback:${state.patientId}`);
   playbackChannel.addEventListener("message", (event) => {
     const data = event.data || {};
-    if (!data.playback_id || data.playback_id !== state.playbackManifest?.playback_id) return;
+    if (data.patient_id !== state.patientId) return;
+    if (state.role === "clinician" && data.type === "patient_ready") {
+      state.playbackPeerConnected = true;
+      if (state.playbackManifest?.playback_id === data.playback_id) broadcastPlaybackStep();
+      renderPathway();
+      return;
+    }
+    if (state.role !== "patient" || data.type !== "controller_step"
+      || !["source", "published"].includes(data.mode) || !data.playback_id) return;
     const step = Number.parseInt(data.step, 10);
-    if (!Number.isFinite(step) || step === state.playbackStep) return;
+    const total = Number(state.playbackManifest?.total || 0);
+    if (!Number.isFinite(step) || step < 0 || step >= total) return;
+    state.playbackPeerConnected = true;
+    if (playbackSyncTimer) { window.clearInterval(playbackSyncTimer); playbackSyncTimer = null; }
+    if (state.playbackKind === data.mode && state.playbackManifest?.playback_id === data.playback_id
+      && step === state.playbackStep) {
+      renderPathway();
+      return;
+    }
+    state.playbackKind = data.mode;
+    state.playbackTransitioning = true;
+    renderPathway();
     refreshPlayback({step, broadcast: false, announce: true});
   });
+}
+
+function broadcastPlaybackStep() {
+  if (state.role !== "clinician" || !playbackChannel || !state.playbackManifest) return;
+  playbackChannel.postMessage({
+    type: "controller_step",
+    patient_id: state.patientId,
+    playback_id: state.playbackManifest.playback_id,
+    mode: state.playbackKind,
+    step: state.playbackStep,
+  });
+}
+
+function requestPlaybackSync() {
+  if (state.role !== "patient" || state.playbackSyncRequested || !playbackChannel || !state.playbackManifest) return;
+  state.playbackSyncRequested = true;
+  const sendReady = () => playbackChannel?.postMessage({
+    type: "patient_ready",
+    patient_id: state.patientId,
+    playback_id: state.playbackManifest?.playback_id,
+    mode: state.playbackKind,
+    step: state.playbackStep,
+  });
+  sendReady();
+  if (!playbackSyncTimer) playbackSyncTimer = window.setInterval(() => {
+    if (state.playbackPeerConnected || !state.playbackManifest) {
+      window.clearInterval(playbackSyncTimer);
+      playbackSyncTimer = null;
+      return;
+    }
+    sendReady();
+  }, 1500);
 }
 
 function askConfirmation({ title, message, confirmLabel }) {
@@ -1467,26 +1524,63 @@ async function refreshPlayback({step = null, broadcast = false, announce: should
   const patient = encodeURIComponent(state.patientId);
   elements["pathway-content"].setAttribute("aria-busy", "true");
   try {
-    const manifest = await api(`/api/patients/${patient}/playback`);
+    const mode = state.playbackKind || "source";
+    const manifest = await api(`/api/patients/${patient}/playback?mode=${encodeURIComponent(mode)}`);
     if (token !== state.loadToken) return false;
     state.playbackManifest = manifest;
+    state.playbackKind = manifest.kind || mode;
     const selected = step === null ? playbackStepFromQuery(Number(manifest.total || 0))
       : Math.max(0, Math.min(Math.max(0, Number(manifest.total || 1) - 1), Number(step)));
-    const payload = await api(`/api/patients/${patient}/playback/${selected}?playback_id=${encodeURIComponent(manifest.playback_id)}`);
+    const payload = await api(`/api/patients/${patient}/playback/${selected}?mode=${encodeURIComponent(state.playbackKind)}&playback_id=${encodeURIComponent(manifest.playback_id)}`);
     if (token !== state.loadToken) return false;
     state.playbackStep = payload.step;
     state.playbackMeta = payload.step_meta || null;
     state.view = payload.pathway || null;
-    state.sources = [];
+    state.playbackTransitioning = false;
+    // Playback renders one historical step, so the normal patient source list
+    // cannot be reused blindly. Keep only the approved source records that
+    // belong to this step; otherwise every "Care record" link has no document
+    // to open even though the step contains its source key.
+    let publishedSources = [];
+    try {
+      const sourcePayload = await api(`/api/patients/${patient}/published-sources`);
+      publishedSources = list(sourcePayload?.sources);
+    } catch {
+      // The patient-facing step remains usable when the source library is
+      // temporarily unavailable. The metadata fallback below still lets a
+      // source with inline content be read.
+    }
+    const sourceDocuments = state.view?.source_documents || {};
+    const stepKeys = new Set(mode === "source"
+      ? [...list(state.view?.source_state?.current_keys), ...Object.keys(sourceDocuments)]
+      : Object.keys(sourceDocuments));
+    const available = new Map(publishedSources.map((source) => [source.key, source]));
+    Object.entries(sourceDocuments).forEach(([key, metadata]) => {
+      if (available.has(key) || !metadata || typeof metadata !== "object") return;
+      // `source_documents` is intentionally a patient-safe metadata projection,
+      // but it still contains enough original text for a read-only fallback.
+      available.set(key, {
+        ...metadata,
+        key,
+        revisionId: metadata.revisionId || metadata.source_revision,
+        sourcePayload: metadata.sourcePayload || {
+          documentType: metadata.documentType,
+          content: metadata.content,
+        },
+      });
+    });
+    state.sources = [...stepKeys].map((key) => available.get(key)).filter(Boolean);
     state.selectedCase = {id: state.patientId, patient_id: state.patientId, name: state.view?.patient_name || "Published pathway"};
     updatePlaybackUrl(state.playbackStep);
     setupPlaybackChannel();
     renderPathway();
-    if (broadcast && playbackChannel) playbackChannel.postMessage({playback_id: manifest.playback_id, step: state.playbackStep});
-    if (shouldAnnounce) announce(`Playback step ${state.playbackStep + 1} of ${manifest.total}.`);
+    if (state.role === "clinician") broadcastPlaybackStep();
+    else requestPlaybackSync();
+    if (shouldAnnounce) announce(`${manifest.label || "Playback"}, step ${state.playbackStep + 1} of ${manifest.total}.`);
     return true;
   } catch (error) {
     if (token !== state.loadToken) return false;
+    state.playbackTransitioning = false;
     elements["pathway-content"].setAttribute("aria-busy", "false");
     elements["pathway-content"].replaceChildren(emptyState("This playback could not be opened.", error.message));
     notice(error.message, true);
@@ -1499,16 +1593,22 @@ function renderPlaybackClinician() {
   content.setAttribute("aria-busy", "false");
   const manifest = state.playbackManifest;
   if (!manifest || !state.view) {
-    content.replaceChildren(emptyState("No published playback is available.", "Publish at least one patient-facing version before opening playback."));
+    content.replaceChildren(emptyState("No playback is available.", "Publish at least one patient-facing version before opening playback."));
     return;
   }
   const stepMeta = manifest.steps?.[state.playbackStep] || state.playbackMeta || {};
+  const sourceMode = manifest.kind === "source";
   const wrapper = node("section", "playback-workspace");
   const intro = node("div", "playback-intro");
-  intro.append(node("p", "eyebrow", "Read-only review"), node("h2", "", `Published version ${state.playbackStep + 1} of ${manifest.total}`),
-    node("p", "playback-description", "This view shows exactly what the patient-facing page can read at this published point. It does not receive records, call AI, publish changes, or send contact requests."));
+  intro.append(node("p", "eyebrow", "Read-only review"), node("h2", "", `${sourceMode ? "Source record" : "Published version"} ${state.playbackStep + 1} of ${manifest.total}`),
+    node("p", "playback-description", sourceMode
+      ? "This is a reconstructed demo step from approved facts. It does not receive records, call AI, publish changes, or send contact requests."
+      : "This view shows exactly what the patient-facing page can read at this published point. It does not receive records, call AI, publish changes, or send contact requests."));
   const meta = node("dl", "playback-meta");
-  [["Published", stepMeta.published_at ? playbackPublishedLabel(stepMeta.published_at) : "Not recorded"], ["Source revision", stepMeta.source_revision], ["Publication", stepMeta.proposal_id || "Not recorded"]]
+  const metaRows = sourceMode
+    ? [["Record", stepMeta.record_title || "Care record"], ["Record date", stepMeta.authored_at || stepMeta.clinical_time ? playbackPublishedLabel(stepMeta.authored_at || stepMeta.clinical_time) : "Not recorded"], ["Playback", "Reconstructed from approved facts"]]
+    : [["Published", stepMeta.published_at ? playbackPublishedLabel(stepMeta.published_at) : "Not recorded"], ["Source revision", stepMeta.source_revision], ["Publication", stepMeta.proposal_id || "Not recorded"]];
+  metaRows
     .forEach(([label, value]) => { meta.append(node("dt", "", label), node("dd", "", value)); });
   intro.append(meta); wrapper.append(intro);
   const controls = node("div", "playback-controls");
@@ -1519,19 +1619,39 @@ function renderPlaybackClinician() {
   const play = node("button", "button button-secondary", state.playbackPlaying ? "Pause" : "Play"); play.type = "button";
   play.disabled = state.playbackStep >= Number(manifest.total) - 1 && !state.playbackPlaying;
   play.addEventListener("click", () => togglePlayback());
-  const jumpLabel = node("label", "playback-jump-label", "Show published version");
+  const jumpLabel = node("label", "playback-jump-label", sourceMode ? "Show source record" : "Show published version");
   const jump = document.createElement("select"); jump.className = "playback-jump"; jump.setAttribute("aria-label", "Show published version");
-  list(manifest.steps).forEach((item) => { const option = node("option", "", `Version ${item.step + 1} · ${item.published_at ? playbackPublishedLabel(item.published_at) : "Date not recorded"}`); option.value = String(item.step); option.selected = item.step === state.playbackStep; jump.append(option); });
+  jump.setAttribute("aria-label", sourceMode ? "Show source record" : "Show published version");
+  list(manifest.steps).forEach((item) => {
+    const label = sourceMode
+      ? `Record ${item.step + 1} · ${item.record_title || item.source_key || "Source record"}`
+      : `Version ${item.step + 1} · ${item.published_at ? playbackPublishedLabel(item.published_at) : "Date not recorded"}`;
+    const option = node("option", "", label); option.value = String(item.step); option.selected = item.step === state.playbackStep; jump.append(option);
+  });
   jump.addEventListener("change", () => setPlaybackStep(Number(jump.value)));
-  controls.append(previous, next, play, jumpLabel, jump); wrapper.append(controls);
+  const modeLabel = node("label", "playback-jump-label", "Playback view");
+  const mode = document.createElement("select"); mode.className = "playback-jump"; mode.setAttribute("aria-label", "Playback view");
+  [["source", "Source records (reconstructed)"], ["published", "Published versions"]].forEach(([value, label]) => {
+    const option = node("option", "", label); option.value = value; option.selected = value === state.playbackKind; mode.append(option);
+  });
+  mode.addEventListener("change", () => setPlaybackKind(mode.value));
+  controls.append(previous, next, play, modeLabel, mode, jumpLabel, jump); wrapper.append(controls);
   const linkPanel = node("div", "playback-link-panel");
-  linkPanel.append(node("strong", "", "Patient playback link"), node("p", "", "Open this link in the patient view to inspect the same version. The controller and patient tab stay in sync when they share the same browser origin."));
-  const link = node("a", "button button-outline", "Open patient playback"); link.href = playbackPatientUrl(); link.target = "_blank"; link.rel = "noopener"; linkPanel.append(link); wrapper.append(linkPanel);
+  linkPanel.append(node("strong", "", "Patient playback link"), node("p", "", "Open the patient view in the same browser as this controller. Previous, Next and Play here will move both views together."));
+  const syncStatus = node("p", `playback-sync-status${state.playbackPeerConnected ? " is-connected" : ""}`);
+  syncStatus.setAttribute("role", "status");
+  syncStatus.textContent = typeof BroadcastChannel === "undefined"
+    ? "Automatic syncing is unavailable in this browser. Use the patient view shown below."
+    : state.playbackPeerConnected
+      ? "Patient view connected. Step changes here will appear there."
+      : "Patient view not connected yet. Open it from this page to start syncing.";
+  linkPanel.append(syncStatus);
+  const link = node("a", "button button-outline", "Open patient playback in this browser"); link.href = playbackPatientUrl(); link.target = "_blank"; link.rel = "noopener"; linkPanel.append(link); wrapper.append(linkPanel);
   const viewHeading = node("div", "playback-patient-heading"); viewHeading.append(node("h2", "", "Patient-facing view"), node("p", "", "The content below is the same patient-safe rendering used on the playback link.")); wrapper.append(viewHeading);
   content.replaceChildren(wrapper);
   const preview = document.createElement("div"); preview.className = "playback-patient-preview"; wrapper.append(preview);
   const current = content.querySelector(".playback-patient-preview");
-  current.append(node("p", "playback-preview-note", `Patient view: version ${state.playbackStep + 1} of ${manifest.total}`));
+  current.append(node("p", "playback-preview-note", `Patient view: ${sourceMode ? "source record" : "published version"} ${state.playbackStep + 1} of ${manifest.total}`));
   // Render the existing patient renderer in the same DOM so playback and the
   // real patient link cannot drift into two different presentation systems.
   const originalContent = elements["pathway-content"];
@@ -1540,7 +1660,18 @@ function renderPlaybackClinician() {
   elements["pathway-content"] = current;
   try { PatientUI.render(); } finally { elements["pathway-content"] = originalContent; state.role = originalRole; }
   elements["page-title"].textContent = "Pathway playback";
-  elements["page-meta"].textContent = "Read-only review of published patient information";
+  elements["page-meta"].textContent = sourceMode ? "Read-only reconstruction of each received source record" : "Read-only review of published patient information";
+}
+
+async function setPlaybackKind(kind) {
+  if (!state.playbackMode || !["source", "published"].includes(kind) || kind === state.playbackKind) return;
+  state.playbackPlaying = false;
+  if (playbackTimer) { window.clearInterval(playbackTimer); playbackTimer = null; }
+  state.playbackPeerConnected = false;
+  state.playbackSyncRequested = false;
+  if (playbackSyncTimer) { window.clearInterval(playbackSyncTimer); playbackSyncTimer = null; }
+  state.playbackKind = kind;
+  await refreshPlayback({step: 0, broadcast: false, announce: true});
 }
 
 async function setPlaybackStep(step, {broadcast = true} = {}) {
@@ -1584,6 +1715,9 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     if (state.role !== "patient") requests.push(api(`/api/patients/${id}/review`));
     if (withDemo) requests.push(api(demoEndpoint()));
     const results = await Promise.allSettled(requests);
+    const notificationResult = state.role === "patient"
+      ? await api(`/api/patients/${id}/notifications`).then((value) => ({status: "fulfilled", value})).catch((reason) => ({status: "rejected", reason}))
+      : null;
     if (token !== state.loadToken || refreshingId !== state.patientId || refreshingCaseId !== state.selectedCase?.id) return;
     if (withDemo) {
       if (results[3]?.status === "fulfilled") {
@@ -1603,10 +1737,20 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
       renderStoryOptions();
     }
     state.sources = results[1].status === "fulfilled" ? list(results[1].value.sources) : [];
+    if (state.role === "patient" && notificationResult?.status === "fulfilled") {
+      state.notifications = {
+        items: list(notificationResult.value.notifications || notificationResult.value.items),
+        unread_count: Number(notificationResult.value.unread_count || 0),
+      };
+    } else if (state.role === "patient" && notificationResult?.status === "rejected") {
+      // Notification failure must not hide the published care pathway. The
+      // page will show its ordinary content and the next refresh can retry.
+      state.notifications = state.notifications || {items: [], unread_count: 0};
+    }
     state.review = state.role !== "patient" && results[2]?.status === "fulfilled" ? results[2].value : null;
     state.reviewError = state.role !== "patient" && results[2]?.status === "rejected" ? results[2].reason : null;
     state.lastPublishedVersion = state.view?.version || state.lastPublishedVersion;
-    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, list(state.review?.edits).length, state.patientId, state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
+    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, list(state.review?.edits).length, state.patientId, state.notifications?.unread_count, list(state.notifications?.items).map((item) => [item.notification_id, item.read_at, item.publication_version]), state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
     if (!automatic || state.renderSignature !== renderSignature) {
       renderPathway();
       state.renderSignature = renderSignature;

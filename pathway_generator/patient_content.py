@@ -76,8 +76,16 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
         return None
     if not content.events_by_id or set(content.events_by_id) != set(content.copy_by_event_id):
         return None
-    if any(copy.copy_status != "approved" for copy in content.copy_by_event_id.values()):
-        return None
+    statuses = {copy.copy_status for copy in content.copy_by_event_id.values()}
+    if statuses != {"approved"}:
+        playback_reconstruction = (
+            (view.get("playback_context") or {}).get("kind") == "source_record"
+            and (view.get("playback_context") or {}).get("status") == "reconstructed_from_approved_facts"
+            and content.generation_versions.get("source_playback") == "source-playback-1"
+            and statuses == {"draft"}
+        )
+        if not playback_reconstruction:
+            return None
 
     events: list[dict[str, Any]] = []
     for event in sorted(content.events_by_id.values(), key=_event_sort_key):

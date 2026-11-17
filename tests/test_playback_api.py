@@ -9,7 +9,8 @@ from pathway_generator.app import create_app
 from pathway_generator.config import Settings
 from pathway_generator.service import GeneratorService
 from pathway_generator.store import Store
-from test_generator_runtime import FakeExtractor, source
+from pathway_generator.models import BoundFact
+from test_generator_runtime import FakeExtractor, source, result
 
 
 class PlaybackApiTests(unittest.TestCase):
@@ -71,6 +72,43 @@ class PlaybackApiTests(unittest.TestCase):
         self.assertEqual(self.client.get("/api/patients/p/playback/2").status_code, 404)
         self.assertEqual(self.client.get("/api/patients/p/playback/0", params={"playback_id": "other"}).status_code, 409)
         self.assertEqual(self.client.get("/api/patients/missing/playback").status_code, 404)
+
+    def test_source_playback_reconstructs_cumulative_steps_without_writing(self):
+        first = source(key="report-1", revision="r1", content="First report.")
+        second = source(key="report-2", revision="r2", content="Second report.")
+        self.store.bind_patients("p", [{"systemId": "hospital", "sourcePatientId": "local", "patientId": "p"}])
+        self.store.ingest("p", "delivery-1", "2026-05-01T10:30:00+03:00", [first], preserve_view=True)
+        self.store.ingest("p", "delivery-2", "2026-05-01T11:30:00+03:00", [second], preserve_view=True)
+        facts = []
+        for index, item in enumerate((first, second), start=1):
+            facts.append(BoundFact(**result(item).facts[0].model_dump(), fact_id=f"fact-{index}",
+                source_key=item.key, source_revision=item.revisionId, source_identity=item.identity.token(),
+                organization_id=item.organizationId, author_role=item.authorRole, authored_at=item.authoredAt,
+                clinical_time=item.clinicalTime, received_at=f"2026-05-01T{9 + index}:30:00+03:00").model_dump(mode="json"))
+        view = {"patient_id": "p", "version": 2, "patient_name": "Playback patient", "as_of": "2026-05-01T12:30:00+03:00",
+                "tracks": [{"id": "foot", "title": "Foot care", "activities": [{"id": "foot-mri", "title": "Foot MRI",
+                    "activity_type": "test", "facts": facts}]}], "summary": {}}
+        self.publish(2, "Final published update", published_at="2026-05-01T12:31:00+03:00")
+        # Replace the simple fixture's view with one that contains source-bound facts.
+        with self.store._transaction() as db:
+            import json
+            body = json.dumps(view, ensure_ascii=False)
+            db.execute("UPDATE published_view_snapshots SET view_json=? WHERE patient_id=?", (body, "p"))
+            db.execute("UPDATE patients SET published_view_json=? WHERE patient_id=?", (body, "p"))
+        before = deepcopy(self.store.published_history("p"))
+        manifest = self.client.get("/api/patients/p/playback?mode=source")
+        self.assertEqual(manifest.status_code, 200, manifest.text)
+        payload = manifest.json()
+        self.assertEqual(payload["kind"], "source")
+        self.assertEqual(payload["total"], 2)
+        first_step = self.client.get("/api/patients/p/playback/0", params={"mode": "source", "playback_id": payload["playback_id"]})
+        second_step = self.client.get("/api/patients/p/playback/1", params={"mode": "source", "playback_id": payload["playback_id"]})
+        self.assertEqual(first_step.status_code, 200, first_step.text)
+        self.assertEqual(second_step.status_code, 200, second_step.text)
+        first_facts = first_step.json()["pathway"]["summary"]["fact_count"]
+        second_facts = second_step.json()["pathway"]["summary"]["fact_count"]
+        self.assertEqual((first_facts, second_facts), (1, 2))
+        self.assertEqual(self.store.published_history("p"), before)
 
     def test_playback_pages_are_explicit_same_service_routes(self):
         self.seed()

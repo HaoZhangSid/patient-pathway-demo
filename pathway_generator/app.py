@@ -31,6 +31,8 @@ from .wording_review import approved_overrides, retain_overrides
 from .source_coverage import recover_published_coverage, resolve_published_sources, manifest_digest
 from .publication_display import PublishedDisplayCache, display_input_key
 from .patient_content import detached_patient_history_projection
+from .playback import build_source_playback_view, source_playback_id, source_playback_steps
+from .access import DemoBasicAuthMiddleware
 
 
 def _activity_facts(view: dict) -> list[dict]:
@@ -91,8 +93,8 @@ def _ensure_profile_projection(view: dict) -> dict:
     return view
 
 
-def _playback_id(patient_id: str) -> str:
-    return f"{patient_id}:published-history:v1"
+def _playback_id(patient_id: str, kind: str = "published") -> str:
+    return f"{patient_id}:{kind}-history:v1"
 
 
 def _has_confirmed_activity_edit(view: dict, activity: dict, store, patient_id: str) -> bool:
@@ -411,6 +413,11 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         await service.close()
 
     app = FastAPI(title="Patient pathway generator", version="0.1.0", lifespan=lifespan)
+    app.add_middleware(
+        DemoBasicAuthMiddleware,
+        username=settings.demo_access_username,
+        password=settings.demo_access_password,
+    )
     app.state.service = service
     knowledge_drafts = knowledge_store or DraftStore()
     app.state.knowledge_drafts = knowledge_drafts
@@ -758,15 +765,33 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return view
 
     @app.get("/api/patients/{patient_id}/playback")
-    def playback_manifest(patient_id: str):
-        """Read-only manifest of the patient's already published versions."""
+    def playback_manifest(patient_id: str, mode: str = "published"):
+        """Read-only manifest of published or reconstructed source playback."""
+        if mode not in {"published", "source"}:
+            raise HTTPException(400, "Playback mode must be published or source.")
         history = list(service.store.iter_published_history(patient_id))
         if not history:
             raise HTTPException(404, "No published care pathway versions are available for this patient.")
-        playback_id = _playback_id(patient_id)
+        if mode == "source":
+            published = history[-1]["view"]
+            case = next((item for item in cases.values() if item.patient_id == patient_id), None)
+            steps = source_playback_steps(case, published, service.store.source_history(patient_id))
+            if not steps:
+                raise HTTPException(404, "No received source records are available for source playback.")
+            return {
+                "playback_id": source_playback_id(patient_id, published),
+                "patient_id": patient_id,
+                "kind": "source",
+                "label": "Source record playback",
+                "total": len(steps),
+                "steps": steps,
+            }
+        playback_id = _playback_id(patient_id, "published")
         return {
             "playback_id": playback_id,
             "patient_id": patient_id,
+            "kind": "published",
+            "label": "Published version playback",
             "total": len(history),
             "steps": [
                 {
@@ -775,29 +800,55 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                     "source_revision": item["revision"],
                     "proposal_id": item["proposal_id"],
                     "published_at": item["published_at"],
+                    "playback_status": "published",
                 }
                 for index, item in enumerate(history)
             ],
         }
 
     @app.get("/api/patients/{patient_id}/playback/{step}")
-    def playback_step(patient_id: str, step: int, playback_id: str | None = None):
+    def playback_step(patient_id: str, step: int, playback_id: str | None = None, mode: str = "published"):
         """Read one published snapshot for manual patient-facing review.
 
         This endpoint deliberately never rebuilds, publishes, resets, or calls a
         model. The returned pathway is a detached patient-safe copy of the
         stored publication snapshot.
         """
-        expected = _playback_id(patient_id)
-        if playback_id is not None and playback_id != expected:
-            raise HTTPException(409, "This playback link belongs to a different patient.")
+        if mode not in {"published", "source"}:
+            raise HTTPException(400, "Playback mode must be published or source.")
         history = list(service.store.iter_published_history(patient_id))
         if not history:
             raise HTTPException(404, "No published care pathway versions are available for this patient.")
-        if step < 0 or step >= len(history):
-            raise HTTPException(404, "This playback step does not exist.")
-        item = history[step]
-        pathway = _patient_view_copy(item["view"])
+        case = next((item for item in cases.values() if item.patient_id == patient_id), None)
+        expected = (_playback_id(patient_id, "published") if mode == "published"
+                    else source_playback_id(patient_id, history[-1]["view"]))
+        if playback_id is not None and playback_id != expected:
+            raise HTTPException(409, "This playback link belongs to a different patient or mode.")
+        if mode == "source":
+            published = history[-1]["view"]
+            steps = source_playback_steps(case, published, service.store.source_history(patient_id))
+            if step < 0 or step >= len(steps):
+                raise HTTPException(404, "This source playback step does not exist.")
+            try:
+                pathway = build_source_playback_view(patient_id, published, service.store.source_history(patient_id), steps,
+                                                     step, load_published_knowledge_snapshot())
+            except (IndexError, KeyError, TypeError, ValueError) as exc:
+                raise HTTPException(409, "This source playback cannot be reconstructed safely. The published pathway is unchanged.") from exc
+            pathway = _patient_view_copy(pathway)
+            step_meta = steps[step]
+            step_meta = {**step_meta, "playback_status": "reconstructed_from_approved_facts"}
+        else:
+            if step < 0 or step >= len(history):
+                raise HTTPException(404, "This playback step does not exist.")
+            item = history[step]
+            pathway = _patient_view_copy(item["view"])
+            step_meta = {
+                "snapshot_id": item["id"],
+                "source_revision": item["revision"],
+                "proposal_id": item["proposal_id"],
+                "published_at": item["published_at"],
+                "playback_status": "published",
+            }
         if (patient_id in {case.patient_id for case in cases.values()}
                 or patient_id in {trial.patient_id for trial in record_trials.values()}
                 or IMPORT_ID.fullmatch(patient_id)):
@@ -805,14 +856,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return {
             "playback_id": expected,
             "patient_id": patient_id,
+            "kind": mode,
             "step": step,
-            "total": len(history),
-            "step_meta": {
-                "snapshot_id": item["id"],
-                "source_revision": item["revision"],
-                "proposal_id": item["proposal_id"],
-                "published_at": item["published_at"],
-            },
+            "total": len(steps) if mode == "source" else len(history),
+            "step_meta": step_meta,
             "pathway": pathway,
         }
 
@@ -826,6 +873,37 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             publication_ref=snapshot["publication_ref"],
             history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
         return {"sources": coverage.historical_sources}
+
+    @app.get("/api/patients/{patient_id}/notifications")
+    def patient_notifications(patient_id: str, unread_only: bool = False, limit: int | None = None):
+        """Return published patient notifications and the independent unread count."""
+        try:
+            notifications = service.store.list_notifications(patient_id, unread_only=unread_only, limit=limit)
+        except ValueError as exc:
+            raise HTTPException(422, str(exc)) from None
+        return {"notifications": notifications,
+                "unread_count": service.store.unread_notification_count(patient_id)}
+
+    @app.get("/api/patients/{patient_id}/notifications/unread-count")
+    @app.get("/api/patients/{patient_id}/notifications/count")
+    def patient_notification_count(patient_id: str):
+        return {"unread_count": service.store.unread_notification_count(patient_id)}
+
+    @app.post("/api/patients/{patient_id}/notifications/{notification_id}/read")
+    @app.patch("/api/patients/{patient_id}/notifications/{notification_id}/read")
+    def mark_patient_notification_read(patient_id: str, notification_id: str):
+        try:
+            notification = service.store.mark_notification_read(patient_id, notification_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+        return {"notification": notification,
+                "unread_count": service.store.unread_notification_count(patient_id)}
+
+    @app.post("/api/patients/{patient_id}/notifications/read-all")
+    @app.post("/api/patients/{patient_id}/notifications/mark-all-read")
+    def mark_all_patient_notifications_read(patient_id: str):
+        updated = service.store.mark_all_notifications_read(patient_id)
+        return {"updated": updated, "unread_count": service.store.unread_notification_count(patient_id)}
 
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):
@@ -1210,12 +1288,12 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback/{section}")
     def patient_playback_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments", "profile"}:
+        if section not in {"care", "history", "contact", "reports", "appointments", "profile", "updates"}:
             raise HTTPException(404, "Patient playback page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/{section}")
     def patient_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments", "profile"}:
+        if section not in {"care", "history", "contact", "reports", "appointments", "profile", "updates"}:
             raise HTTPException(404, "Patient page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")

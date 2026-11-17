@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: patient-pathway-demo
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    envVars:
+      - key: PATHWAY_API_BASE_URL
+        sync: false
+      - key: PATHWAY_API_KEY
+        sync: false
+      - key: PATHWAY_MODEL
+        value: gpt-6.1-sol
+      - key: PATHWAY_DATABASE
+        value: /app/deploy/demo.sqlite3
+      - key: PATHWAY_KNOWLEDGE_ADMIN_DATABASE
+        value: /tmp/knowledge-admin.sqlite3
+      - key: PATHWAY_DEMO_ACCESS_USERNAME
+        sync: false
+      - key: PATHWAY_DEMO_ACCESS_PASSWORD
+        sync: false

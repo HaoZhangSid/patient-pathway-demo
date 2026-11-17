@@ -31,6 +31,18 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 服务配置放在 `.env.local`，示例见 `.env.example`。病例原始资料在 `data/synthetic/`，派生的 FHIR R4 输入在 `data/fhir-r4/`，维护中的知识内容在 `data/knowledge/`。
 
+## 发布概念演示
+
+仓库包含一个给 Render 免费 Web Service 使用的 `Dockerfile` 和 `render.yaml`。部署前先把 `deploy/demo.sqlite3` 作为合成病例的演示种子提交；它是活动数据库的压缩副本，不包含真实患者资料。Render 控制台中的环境变量至少要填写：
+
+- `PATHWAY_API_BASE_URL`：模型服务地址；
+- `PATHWAY_API_KEY`：模型服务密钥；
+- `PATHWAY_DEMO_ACCESS_USERNAME` 和 `PATHWAY_DEMO_ACCESS_PASSWORD`：队友访问演示站的共享账号。
+
+密钥只填写在 Render 的私有环境变量中，不能写入 GitHub。配置了共享账号后，医护端、患者端和知识管理端都会要求登录；`/api/health` 保持公开，供 Render 检查服务是否启动。
+
+Render 免费实例没有持久磁盘，会休眠，重新部署或重启后可能恢复到 `deploy/demo.sqlite3` 的初始演示状态，知识库草稿和上传的图片也可能恢复或丢失。因此它只用于合成数据概念演示，不能放真实病例，也不能当作正式医疗系统。
+
 新的来源记录先经过提取、医护审核和发布，才会显示在患者页。医疗解释来自维护中的知识目录。
 
 ## 医护端怎样推进演示
