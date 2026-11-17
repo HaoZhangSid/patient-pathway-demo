@@ -1759,7 +1759,7 @@ const PatientUI = (() => {
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "On this page");
-    [["Overview", "patient-overview"], ["Care pathway", "patient-journey"], ["Contact", "patient-contact"]].forEach(([label, id]) => { const a = node("a", "", label); a.href = `#${id}`; nav.append(a); });
+    [["Overview", "patient-overview"], ["Care pathway", "patient-journey"], ["Records", "patient-records"], ["Contact", "patient-contact"]].forEach(([label, id]) => { const a = node("a", "", label); a.href = `#${id}`; nav.append(a); });
     const navigation = document.getElementById("patient-navigation");
     if (navigation) navigation.replaceChildren(nav); else wrapper.append(nav);
     if (!tracks.some((t) => list(t.activities).length)) {
@@ -1906,6 +1906,10 @@ const PatientUI = (() => {
     }
     wrapper.append(contactSection());
     content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
+    // 空页或没有记录时只保留实际存在的导航目标。
+    nav.querySelectorAll("a").forEach((link) => {
+      if (!content.querySelector(link.getAttribute("href"))) link.remove();
+    });
     attachInlineCallbackActions();
     if (focusLabel) [...content.querySelectorAll("button, summary, a")].find((el) => el.textContent === focusLabel)?.focus({preventScroll:true});
     if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
@@ -1913,7 +1917,7 @@ const PatientUI = (() => {
     loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id);
   }
   function updatePageNavigation() {
-    const hash = ["#patient-journey", "#patient-contact"].includes(window.location.hash) ? window.location.hash : "#patient-overview";
+    const hash = ["#patient-journey", "#patient-records", "#patient-contact"].includes(window.location.hash) ? window.location.hash : "#patient-overview";
     document.querySelectorAll(".patient-page-nav a").forEach((a) => {
       if (a.getAttribute("href") === hash) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
     });
@@ -2322,7 +2326,14 @@ const PatientUI = (() => {
     if (back) body.append(node("p", "patient-detail-note", "This is the original record, kept as written. Go back to care details for your current care information."));
     const payload = source.sourcePayload || source.source_payload || {};
     const date = source.clinicalTime || source.clinical_time;
-    if (date) body.append(row("calendar", "Date in the original record", formatDate(date)));
+    const metadata = node("div", "patient-original-metadata");
+    if (date) metadata.append(row("calendar", "Date in the original record", formatDate(date)));
+    const written = source.authoredAt || source.authored_at || payload.authoredAt;
+    if (written && written !== date) metadata.append(row("clock", "Record written", formatDate(written)));
+    const author = source.authorRole || source.author_role || payload.authorRole;
+    if (author) metadata.append(row("info", "Recorded by", author));
+    if (payload.organizationContext) metadata.append(row("pin", "Service recorded in the document", payload.organizationContext));
+    if (metadata.childNodes.length) body.append(metadata);
     if (payload.completionQuote && payload.completionEvidenceClinicalTime) {
       body.append(row("calendar", "Completion evidence dated", formatDate(payload.completionEvidenceClinicalTime)));
     }
@@ -2332,6 +2343,12 @@ const PatientUI = (() => {
     else {
       const values = Object.entries(payload).filter(([name, value]) => typeof value === "string" && !/id$|hash|resource|schema|endpoint|url|key|version/i.test(name));
       body.append(detailGrid(values.map(([key, value]) => [human(key), value])));
+    }
+    const version = source.revisionId || source.source_revision || source.revision_id;
+    const recordId = source.identity?.recordId || source.identity?.record_id;
+    if (version || recordId) {
+      body.append(rememberedDetails(`original-identity-${detailRoute?.documentKey || key}`, "About this original record",
+        detailGrid([["Record version", version], ["Source reference", recordId]].filter(([, value]) => value))));
     }
   }
   function contactSection() {
