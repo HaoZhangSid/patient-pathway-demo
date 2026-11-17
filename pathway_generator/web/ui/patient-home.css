@@ -1,4 +1,15 @@
 /* 患者首页组件。替换旧首页网格与浅蓝套卡，不承担报告和历史详情的样式。 */
+.patient-page-content { display: grid; gap: 1.5rem; min-width: 0; }
+.patient-page-home { grid-template-columns: minmax(0, 1fr) 21rem; align-items: start; }
+.patient-page-home > .patient-overview,
+.patient-page-home > .patient-recent-care { grid-column: 1; min-width: 0; }
+.patient-page-home > .patient-next-column { grid-column: 2; grid-row: 1 / span 4; min-width: 0; }
+.patient-page-care { gap: 1.25rem; }
+.patient-page-heading { margin: 0 0 .25rem; font-size: 1.5rem; line-height: 1.4; }
+.patient-care-extra { display: grid; gap: 1.25rem; }
+.patient-page-history { gap: 1.5rem; }
+.patient-page-history .patient-journey,
+.patient-page-history .patient-records { margin-top: 0; }
 .patient-dashboard {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 21rem;
@@ -89,6 +100,8 @@
   .patient-recent-care .patient-completed ul { grid-template-columns: 1fr; gap: .5rem; }
 }
 @media (max-width: 47.99rem) {
+  .patient-page-home { display: flex; flex-direction: column; gap: 1rem; }
+  .patient-page-home > * { width: 100%; }
   .patient-dashboard { display: flex; flex-direction: column; gap: 1rem; }
   .patient-dashboard > * { width: 100%; }
   .patient-now { padding: 1.25rem; }

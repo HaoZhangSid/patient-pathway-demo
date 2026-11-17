@@ -27,6 +27,36 @@ const PatientUI = (() => {
   const expanded = new Set();
   const selectedCareTracks = new Map();
 
+  const patientPages = new Set(["home", "care", "history", "contact"]);
+  function currentPatientPage() {
+    let page = patientPages.has(state.patientPage) ? state.patientPage : "home";
+    const legacy = {"#patient-overview":"home", "#patient-journey":"history", "#patient-records":"history", "#patient-contact":"contact"}[window.location.hash];
+    if (page === "home" && legacy && legacy !== "home") {
+      page = legacy;
+      state.patientPage = page;
+      if (state.patientId) {
+        const target = state.playbackReadOnly
+          ? `/patient/${encodeURIComponent(state.patientId)}/playback?section=${encodeURIComponent(page)}${state.playbackManifest?.playback_id ? `&playback_id=${encodeURIComponent(state.playbackManifest.playback_id)}` : ""}`
+          : `/patient/${encodeURIComponent(state.patientId)}/${page}`;
+        window.history.replaceState(null, "", target);
+      }
+    }
+    return page;
+  }
+  function patientPageHref(page) {
+    if (!state.patientId || page === "home") return state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
+    if (state.playbackReadOnly) {
+      const query = new URLSearchParams({section: page, step: String(state.playbackStep || 0)});
+      if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
+      return `/patient/${encodeURIComponent(state.patientId)}/playback?${query.toString()}`;
+    }
+    return `/patient/${encodeURIComponent(state.patientId)}/${page}`;
+  }
+  function pageTitle(page, patientName) {
+    return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
+      : ({care:"My care", history:"Care history", contact:"Contact your care team"}[page] || "Your care");
+  }
+
   // Current details keep an address into the published view, never a second
   // clinical snapshot. Original documents are deliberately pinned history.
   let detailRoute = null;
@@ -1268,7 +1298,7 @@ const PatientUI = (() => {
     card.append(node("p", "patient-body", home.kind === "complete"
       ? "You can still read your completed care steps and results below."
       : "This page does not include a next appointment. Keep following your recorded care instructions."));
-    const link = node("a", "patient-link", "Questions about your care?"); link.href = "#patient-contact"; link.append(icon("arrow", 18)); card.append(link);
+    const link = node("a", "patient-link", "Questions about your care?"); link.href = patientPageHref("contact"); link.append(icon("arrow", 18)); card.append(link);
     return card;
   }
   function renderUpdates(summary) {
@@ -1775,7 +1805,8 @@ const PatientUI = (() => {
     const summary = currentSummary(state.view?.patient_summary || {});
     const knownPatientId = state.selectedCase?.patient_id || state.selectedCase?.patientId;
     const patientName = state.view?.patient_name || (knownPatientId === state.patientId ? state.selectedCase.name : "") || "Your care";
-    elements["page-title"].textContent = patientName === "Your care" ? "Your care" : `Hello, ${patientName}`;
+    const page = currentPatientPage();
+    elements["page-title"].textContent = pageTitle(page, patientName);
     const identity = document.getElementById("patient-name");
     if (identity) identity.textContent = patientName;
     const initials = document.getElementById("patient-initials");
@@ -1784,8 +1815,12 @@ const PatientUI = (() => {
     elements["record-version"].textContent = "All times are local to Finland.";
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
-    const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "On this page");
-    [["Overview", "patient-overview"], ["Care pathway", "patient-journey"], ["Records", "patient-records"], ["Contact", "patient-contact"]].forEach(([label, id]) => { const a = node("a", "", label); a.href = `#${id}`; nav.append(a); });
+    const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
+    [["Home", "home"], ["My care", "care"], ["History", "history"], ["Contact", "contact"]].forEach(([label, target]) => {
+      const a = node("a", "", label); a.href = patientPageHref(target); a.dataset.patientPage = target;
+      if (target === page) a.setAttribute("aria-current", "page");
+      nav.append(a);
+    });
     const navigation = document.getElementById("patient-navigation");
     if (navigation) navigation.replaceChildren(nav); else wrapper.append(nav);
     if (!tracks.some((t) => list(t.activities).length)) {
@@ -1809,11 +1844,10 @@ const PatientUI = (() => {
       if (state.view?.review_pending || state.view?.update_status === "under_review") overview.append(node("p", "patient-pending", state.view?.review_kind === "wording"
         ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
         : "Your care team is checking new information. The confirmed arrangements below still apply."));
-      const dashboard = node("div", "patient-dashboard");
       overview.append(renderHome(summary, tracks));
-      dashboard.append(overview);
       const details = node("div", "patient-current-details");
       const records = node("section", "patient-records"); records.id = "patient-records";
+      const careExtra = node("div", "patient-care-extra");
       records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
       const gaps = currentInformationGaps(summary); if (gaps) details.append(gaps);
       const main = node("div", "patient-priority-grid");
@@ -1856,16 +1890,14 @@ const PatientUI = (() => {
         ? summary.next_arrangement : bookedArrangements[0];
       const nextColumn = node("aside", "patient-next-column"); nextColumn.setAttribute("aria-label", "Your next arrangement");
       const appointment = next ? appointmentCard(next, "What's next?", true, {featured:true, context:summary.home.kind === "arranged" ? summary.home.description : null, responsibilityShown:summary.home.kind === "arranged" && summary.home.action?.text === display(next).responsibility_text}) : noNextArrangement(summary.home);
-      appointment.id = "patient-next-arrangement"; nextColumn.append(appointment); dashboard.append(nextColumn);
+      appointment.id = "patient-next-arrangement"; nextColumn.append(appointment);
       if (todayColumn.childNodes.length) main.append(todayColumn);
       if (main.childNodes.length) details.append(main);
       const unresolvedGaps = currentInformationGaps(summary, "unresolved_information_gaps", "Medicine instructions to check");
       if (unresolvedGaps) details.append(unresolvedGaps);
-      if (details.childNodes.length) dashboard.append(details);
       const recentCare = node("div", "patient-recent-care");
       const updates = renderUpdates(summary); if (updates) recentCare.append(updates);
       const recent = renderCompleted(summary); if (recent) recentCare.append(recent);
-      if (recentCare.childNodes.length) dashboard.append(recentCare);
       const resultConversations = renderResultConversations(summary); if (resultConversations) records.append(resultConversations);
       const teamRecords = renderCareTeamRecords(summary); if (teamRecords) records.append(teamRecords);
       const later = bookedArrangements.filter((x) => x.activity_id !== next?.activity_id);
@@ -1915,7 +1947,7 @@ const PatientUI = (() => {
           const track = tracks.find((t) => t.id === trackId);
           const title = trackId !== "general" && track?.title ? `Ongoing ${track.title.toLowerCase()}` : "Other ongoing care";
           const panel = actionList(items, title, "", 3, {heading:false});
-          records.append(rememberedDetails(`ongoing-${trackId}`, title, panel));
+          careExtra.append(rememberedDetails(`ongoing-${trackId}`, title, panel));
         });
       }
       const visibleInstructionIds = new Set([...conditionalMedicines, ...list(summary.upcoming_instructions)].flatMap((item) => [
@@ -1925,17 +1957,26 @@ const PatientUI = (() => {
         || !item.fact_ids.every((id) => visibleInstructionIds.has(id)));
       const conditions = actionList(otherConditions, "Instructions for specific situations", "", 3,
         {intro:"Each instruction applies only in the situation described below."});
-      if (conditions) records.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
-      dashboard.append(renderJourney(tracks));
-      wrapper.append(dashboard);
-      if (records.children.length > 2) wrapper.append(records);
+      if (conditions) careExtra.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
+      const journey = renderJourney(tracks);
+      const pageContent = node("div", `patient-page-content patient-page-${page}`);
+      if (page === "home") {
+        pageContent.append(overview, nextColumn);
+        if (recentCare.childNodes.length) pageContent.append(recentCare);
+      } else if (page === "care") {
+        pageContent.append(node("p", "patient-card-eyebrow", "My care"), node("h2", "patient-page-heading", "What you need to do"), details);
+        if (careExtra.childNodes.length) pageContent.append(careExtra);
+      } else if (page === "history") {
+        if (recentCare.childNodes.length) pageContent.append(recentCare);
+        pageContent.append(journey);
+        if (records.children.length > 2) pageContent.append(records);
+      } else if (page !== "contact") {
+        pageContent.append(overview, nextColumn);
+      }
+      if (page !== "contact") wrapper.append(pageContent);
     }
-    wrapper.append(contactSection());
+    if (page === "contact") wrapper.append(contactSection());
     content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
-    // 空页或没有记录时只保留实际存在的导航目标。
-    nav.querySelectorAll("a").forEach((link) => {
-      if (!content.querySelector(link.getAttribute("href"))) link.remove();
-    });
     attachInlineCallbackActions();
     if (focusLabel) [...content.querySelectorAll("button, summary, a")].find((el) => el.textContent === focusLabel)?.focus({preventScroll:true});
     if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
@@ -1943,9 +1984,9 @@ const PatientUI = (() => {
     if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
   }
   function updatePageNavigation() {
-    const hash = ["#patient-journey", "#patient-records", "#patient-contact"].includes(window.location.hash) ? window.location.hash : "#patient-overview";
+    const page = currentPatientPage();
     document.querySelectorAll(".patient-page-nav a").forEach((a) => {
-      if (a.getAttribute("href") === hash) a.setAttribute("aria-current", "location"); else a.removeAttribute("aria-current");
+      if (a.dataset.patientPage === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
     });
   }
   function renderReportCareDetails(item, result, trigger) {

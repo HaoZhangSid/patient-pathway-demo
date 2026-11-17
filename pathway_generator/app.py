@@ -1157,6 +1157,16 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback")
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
+    @app.get("/patient/{patient_id}/playback/{section}")
+    def patient_playback_section_page(patient_id: str, section: str):
+        if section not in {"care", "history", "contact"}:
+            raise HTTPException(404, "Patient playback page not found")
+        return FileResponse(web / "patient.html")
+    @app.get("/patient/{patient_id}/{section}")
+    def patient_section_page(patient_id: str, section: str):
+        if section not in {"care", "history", "contact"}:
+            raise HTTPException(404, "Patient page not found")
+        return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")
     def patient_page(patient_id: str): return FileResponse(web / "patient.html")
     # The demo is edited and reloaded while two browser tabs are open. Do not

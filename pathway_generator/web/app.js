@@ -2,7 +2,9 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const playbackRequested = pathname.includes("/playback");
+const patientPageNames = new Set(["care", "history", "contact"]);
+const patientPathParts = pathname.split("/").filter(Boolean);
+const playbackRequested = pathname.startsWith("/patient/") && patientPathParts[2] === "playback";
 const previewProposalId = previewQuery.get("preview_proposal");
 const previewRequested = Boolean(previewProposalId) && pathname.startsWith("/patient/");
 const previewAllowed = (() => { try { return previewRequested && window.parent !== window && window.parent.location.origin === window.location.origin && ["/", "/clinician"].includes(window.parent.location.pathname); } catch { return false; } })();
@@ -18,7 +20,14 @@ const routePatientId = (() => {
   try { return decodeURIComponent(pathname.slice(prefix.length).split("/")[0]) || null; }
   catch { return null; }
 })();
-const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackManifest: null, playbackStep: 0, playbackMeta: null, playbackPlaying: false };
+const patientPageFromPath = (() => {
+  if (role !== "patient") return "home";
+  const pathPage = playbackRequested ? patientPathParts[3] : patientPathParts[2];
+  if (patientPageNames.has(pathPage)) return pathPage;
+  const queryPage = previewQuery.get("section");
+  return patientPageNames.has(queryPage) ? queryPage : "home";
+})();
+const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackManifest: null, playbackStep: 0, playbackMeta: null, playbackPlaying: false };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 let playbackChannel = null;
 let playbackTimer = null;
@@ -39,7 +48,13 @@ function playbackPatientUrl(step = state.playbackStep) {
   if (!state.patientId) return "/patient";
   const query = new URLSearchParams({step: String(step)});
   if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
+  if (state.patientPage !== "home") query.set("section", state.patientPage);
   return `/patient/${encodeURIComponent(state.patientId)}/playback?${query.toString()}`;
+}
+
+function patientPageUrl(page = "home") {
+  if (!state.patientId || page === "home") return state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
+  return `/patient/${encodeURIComponent(state.patientId)}/${page}`;
 }
 
 function playbackClinicianUrl(step = state.playbackStep) {

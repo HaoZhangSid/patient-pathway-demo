@@ -67,6 +67,20 @@ class InterfaceRouteTests(unittest.TestCase):
                 for identifier in ("demo-controls", "case-select", "patient-select", "confirmation-dialog"):
                     self.assertNotIn(f'id="{identifier}"', patient.text)
 
+    def test_patient_sections_are_direct_routes(self):
+        patient_id = "syn-patient-flu-001"
+        for section in ("care", "history", "contact"):
+            with self.subTest(section=section):
+                response = self.client.get(f"/patient/{patient_id}/{section}")
+                self.assertEqual(response.status_code, 200)
+                self.assertIn('data-role="patient"', response.text)
+        self.assertEqual(self.client.get(f"/patient/{patient_id}/unknown").status_code, 404)
+        for section in ("care", "history", "contact"):
+            with self.subTest(playback_section=section):
+                response = self.client.get(f"/patient/{patient_id}/playback/{section}")
+                self.assertEqual(response.status_code, 200)
+        self.assertEqual(self.client.get(f"/patient/{patient_id}/playback/unknown").status_code, 404)
+
     def test_ui_assets_have_explicit_types_and_block_path_escape(self):
         for route, media_type, signature in (
             ("/ui/fonts/manrope.woff2", "font/woff2", b"wOF2"),
