@@ -1,0 +1,33 @@
+/* 联系及回电：服务、问题、提交和结果使用同一组清楚的控件。 */
+.patient-contact { position: relative; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); box-shadow: var(--shadow-card); padding: 1.5rem; margin-top: 2rem; }
+.patient-contact > svg { color: var(--color-brand); float: left; margin: .25rem .75rem 0 0; }
+.patient-contact h2 { font-size: 1.5rem; line-height: 1.4; margin: 0 0 1rem; }
+.patient-contact-slot { clear: both; }
+.patient-contact-slot > .patient-body { margin-top: 1rem; max-width: 68ch; }
+.patient-contact-routes { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,16rem),1fr)); gap: 1rem; margin: 1.25rem 0; }
+.patient-contact-route { padding: 1.25rem; border: 1px solid var(--color-line); border-radius: .75rem; background: var(--color-canvas); }
+.patient-contact-route h3 { font-size: 1.125rem; margin: 0 0 .5rem; }
+.patient-contact-route .patient-contact-button { margin: .5rem 0 0; }
+.patient-contact-button { margin: 0 .625rem .75rem 0; justify-content: flex-start; font-size: 1rem; max-width: 100%; white-space: normal; }
+.patient-request-status { display: flex; align-items: flex-start; gap: .75rem; font-size: 1.125rem; line-height: 1.6; padding: 1rem 0; border-top: 1px solid var(--color-line); }
+.patient-request-status svg { flex: none; color: var(--color-action); margin-top: .25rem; }
+.patient-request-text { min-width: 0; overflow-wrap: anywhere; }
+.patient-request-text p { margin: .375rem 0 0; }
+.patient-urgent { border-top: 1px solid var(--color-line); margin-top: 1rem; padding-top: 1rem; font-size: 1rem; line-height: 1.6; }
+.patient-urgent p { margin: .5rem 0 0; max-width: 68ch; }
+.patient-urgent a { display: inline-flex; align-items: center; min-height: 2.75rem; color: var(--color-action); font-weight: 650; text-underline-offset: .2em; }
+.patient-contact-hours { font-size: 1rem; line-height: 1.6; color: var(--color-muted); margin: 0 0 .5rem; }
+.patient-contact-service { font-size: 1.25rem; line-height: 1.4; margin-top: 1.25rem; }
+.patient-contact-form { display: grid; gap: .75rem; margin-top: 1.25rem; }
+.patient-contact-form label { font-size: 1.125rem; font-weight: 600; }
+.patient-contact-form textarea { font: inherit; font-size: 1.125rem; line-height: 1.6; border: 1px solid var(--color-input); border-radius: var(--radius-control); padding: .75rem; color: var(--color-ink); background: var(--color-surface); width: 100%; resize: vertical; }
+.patient-form-hint { font-size: 1rem; line-height: 1.6; color: var(--color-muted); margin: 0; }
+.patient-contact-form .patient-primary { justify-self: start; margin-top: .5rem; }
+.patient-form-feedback { font-size: 1.0625rem; margin: 0; line-height: 1.6; }
+.patient-contact-retry { padding: 1rem; border: 1px solid var(--color-line); border-radius: .75rem; margin-bottom: 1rem; background: var(--color-info-surface); }
+.patient-contact-retry p { margin: 0 0 .5rem; font-size: 1.125rem; line-height: 1.6; }
+@media (max-width: 40rem) {
+  .patient-contact { padding: 1.25rem 1rem; }
+  .patient-contact-route { padding: 1rem; }
+  .patient-contact-button { width: 100%; margin-right: 0; }
+}

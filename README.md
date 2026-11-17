@@ -47,7 +47,9 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 ## 当前规则
 
-先阅读 [AGENTS.md](AGENTS.md)。产品目标和验收门槛在 [产品演示目标](docs/product-demo-plan.md)，当前状态和下一项工作只看 [患者体验进度表](docs/patient-consistency-progress.md)。团队 Figma 的研究和三端统一的视觉、组件、布局及语言约定见[三端界面与语言规范](docs/interface-design-system.md)；目前是研究草案，尚未完成界面迁移。
+先阅读 [AGENTS.md](AGENTS.md)。产品目标和验收门槛在 [产品演示目标](docs/product-demo-plan.md)，当前状态和下一项工作只看 [患者体验进度表](docs/patient-consistency-progress.md)。团队 Figma 的研究和三端统一的视觉、组件、布局及语言约定见[三端界面与语言规范](docs/interface-design-system.md)。页面实现、主代理实际复核和独立全流程验收在进度表中分别记录，不能互相替代。
+
+两患者全部128个来源版本的逐份信息研究、当前生成链缺陷、通用事件组织和分类型提示词方案见[患者信息组织与事件关系层设计](docs/patient-information-design.md)。这是调查与设计结果，尚未据此重构生成器，不代表旧发布内容已经重新生成。
 
 当前两个病例都必须按 [病例完整性标准](docs/case-fidelity-standard.md) 检查。不能用 JSON 行数、回放成功或导出成功证明病例完整，也不能把 AI 检查说成临床人员审核。
 

@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -69,7 +70,7 @@ class KnowledgeAdminTests(unittest.TestCase):
         detail = self.client.get("/api/knowledge/admin/entries/explanation-influenza").json()
         detail["entry"]["body"] = "A fixed draft sentence for this editor test."
         response = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
-            "base_revision": detail["revision"], "entry": detail["entry"], "sources": detail["sources"]})
+            "base_revision": detail["revision"], "base_published_revision": detail["base_published_revision"], "entry": detail["entry"], "sources": detail["sources"]})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["revision"], 1)
         self.assertTrue(self.store.list(query="fixed draft sentence")[0]["dirty"])
@@ -95,12 +96,12 @@ class KnowledgeAdminTests(unittest.TestCase):
         first = deepcopy(detail["entry"])
         first["body"] += " First edit."
         saved = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
-            "base_revision": 0, "entry": first, "sources": detail["sources"]})
+            "base_revision": 0, "base_published_revision": detail["base_published_revision"], "entry": first, "sources": detail["sources"]})
         self.assertEqual(saved.status_code, 200)
         second = deepcopy(saved.json()["entry"])
         second["body"] += " Stale edit."
         conflict = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
-            "base_revision": 0, "entry": second, "sources": detail["sources"]})
+            "base_revision": 0, "base_published_revision": detail["base_published_revision"], "entry": second, "sources": detail["sources"]})
         self.assertEqual(conflict.status_code, 409)
         self.assertEqual(conflict.json()["detail"]["current_revision"], 1)
 
@@ -160,7 +161,7 @@ class KnowledgeAdminTests(unittest.TestCase):
         edited = deepcopy(detail["entry"])
         edited["body"] += " Draft change."
         saved = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
-            "base_revision": detail["revision"], "entry": edited, "sources": detail["sources"]})
+            "base_revision": detail["revision"], "base_published_revision": detail["base_published_revision"], "entry": edited, "sources": detail["sources"]})
         self.assertEqual(saved.status_code, 200, saved.text)
         rows = self.client.get("/api/knowledge/admin/entries").json()["entries"]
         draft_row = next(row for row in rows if row["id"] == "explanation-influenza")
@@ -172,10 +173,194 @@ class KnowledgeAdminTests(unittest.TestCase):
         expected = deepcopy(detail["entry"])
         expected["maintainer_extension"] = {"keep": ["a", "b"]}
         response = self.client.put("/api/knowledge/admin/entries/" + entry["knowledgeId"], json={
-            "base_revision": 0, "entry": expected, "sources": detail["sources"]})
+            "base_revision": 0, "base_published_revision": detail["base_published_revision"], "entry": expected, "sources": detail["sources"]})
         self.assertEqual(response.status_code, 200, response.text)
         self.assertEqual(response.json()["entry"], expected)
         self.assertEqual(response.json()["kind"], "link")
+
+    def test_new_draft_can_preview_and_publish_without_publishing_draft_status(self):
+        base = self.store.detail("explanation-influenza")
+        entry = deepcopy(base["entry"])
+        entry.update(explanationId="explanation-new-demo", title="New general information", status="draft")
+        created = self.client.post("/api/knowledge/admin/entries", json={"kind": "explanation", "entry": entry, "sources": base["sources"]}).json()
+        self.assertIsNone(created["published_entry"])
+        preview = self.client.post("/api/knowledge/admin/preview", json={"kind": "explanation", "entry": created["entry"], "sources": created["sources"]}).json()
+        self.assertEqual(preview["issues"], [])
+        self.assertEqual(self.store.detail(entry["explanationId"])["entry"]["status"], "draft")
+        published = self.client.post(f'/api/knowledge/admin/entries/{entry["explanationId"]}/publish', json={
+            "base_revision": created["revision"], "base_published_revision": created["base_published_revision"]})
+        self.assertEqual(published.status_code, 200, published.text)
+        detail = self.store.detail(entry["explanationId"])
+        self.assertEqual(detail["published_entry"]["status"], "active")
+        self.assertEqual(detail["published_sources"], base["sources"])
+
+    def test_publish_consumes_only_confirmed_revision_and_preserves_a_newer_draft(self):
+        base = self.store.detail("explanation-influenza")
+        chosen = deepcopy(base["entry"])
+        chosen["body"] = "The content selected for publication."
+        first = self.store.save("explanation-influenza", "explanation", chosen, base["sources"], 0, base["base_published_revision"])
+        later = deepcopy(chosen)
+        later["body"] = "A newer edit made while publication was running."
+        publish = self.store.snapshots.publish
+
+        def publish_and_save(*args, **kwargs):
+            self.store.save("explanation-influenza", "explanation", later, base["sources"], first["revision"], first["base_published_revision"])
+            return publish(*args, **kwargs)
+
+        with patch.object(self.store.snapshots, "publish", side_effect=publish_and_save):
+            self.store.publish("explanation-influenza", first["revision"], first["base_published_revision"])
+        current = self.store.detail("explanation-influenza")
+        self.assertEqual(current["published_entry"]["body"], chosen["body"])
+        self.assertEqual(current["entry"]["body"], later["body"])
+        self.assertEqual(current["revision"], first["revision"] + 1)
+        self.assertEqual(current["base_published_revision"], current["published_revision"])
+        self.store.publish("explanation-influenza", current["revision"], current["base_published_revision"])
+        self.assertEqual(self.store.detail("explanation-influenza")["published_entry"]["body"], later["body"])
+
+    def test_new_article_and_new_source_are_published_together_to_patient_catalog(self):
+        base = self.store.detail("explanation-influenza")
+        entry = deepcopy(base["entry"])
+        entry.update(explanationId="explanation-new-source-demo", title="New sourced information", status="draft")
+        new_source = deepcopy(base["sources"][0])
+        new_source.update(sourceId="source-new-publication-demo", title="New maintained demo source", url="https://example.org/new-demo-source")
+        entry["sourceIds"] = [new_source["sourceId"]]
+        entry["evidence"] = [{**row, "sourceId": new_source["sourceId"]} for row in entry["evidence"]]
+        for block in entry.get("contentBlocks", []):
+            block["sourceIds"] = [new_source["sourceId"]]
+        settings = Settings("https://example.invalid/v1", "", "gpt-6.1-sol", Path(":memory:"))
+        service = GeneratorService(settings, Store(":memory:"), OfflineExtractor())
+        app = create_app(settings, service, case_catalog={}, record_trial_catalog={}, knowledge_store=self.store)
+        with TestClient(app) as client:
+            created = client.post("/api/knowledge/admin/entries", json={"kind": "explanation", "entry": entry, "sources": [new_source]}).json()
+            preview = client.post("/api/knowledge/admin/preview", json={"kind": "explanation", "entry": created["entry"], "sources": [new_source]}).json()
+            self.assertEqual(preview["issues"], [])
+            published = client.post(f'/api/knowledge/admin/entries/{entry["explanationId"]}/publish', json={
+                "base_revision": created["revision"], "base_published_revision": created["base_published_revision"]})
+            self.assertEqual(published.status_code, 200, published.text)
+            catalog_response = client.get("/api/patient-explanations")
+            self.assertEqual(catalog_response.status_code, 200, catalog_response.text)
+            catalog = catalog_response.json()
+            published_entry = next(row for row in catalog["entries"] if row["explanationId"] == entry["explanationId"])
+            self.assertEqual(published_entry["sourceIds"], [new_source["sourceId"]])
+            published_source = next(row for row in catalog["sources"] if row["sourceId"] == new_source["sourceId"])
+            self.assertEqual(published_source["url"], new_source["url"])
+            detail = client.get(f'/api/knowledge/admin/entries/{entry["explanationId"]}').json()
+            self.assertEqual(detail["published_sources"], [new_source])
+
+    def test_placement_preview_uses_first_only_and_ignores_other_unpublished_drafts(self):
+        detail = self.store.detail("explanation-influenza")
+        for index in range(4):
+            competitor = deepcopy(detail["entry"])
+            competitor["explanationId"] = f"explanation-other-draft-{index}"
+            competitor["matching"]["priority"] = 0
+            self.store.save(competitor["explanationId"], "explanation", competitor, detail["sources"], None)
+        tracks = self.patient_views["published-flu"]["tracks"]
+        tracks[0]["activities"][0]["clinical_time"] = "2026-05-20T09:00:00+03:00"
+        second = deepcopy(tracks[0]["activities"][0])
+        second.update(id="flu-step-2", clinical_time="2026-05-20T10:00:00+03:00")
+        tracks[0]["activities"].append(second)
+        entry = deepcopy(detail["entry"])
+        entry["matching"]["placement"] = "first"
+        result = self.client.post("/api/knowledge/admin/preview", json={"entry": entry, "sources": detail["sources"]}).json()
+        self.assertEqual(result["issues"], [])
+        self.assertEqual([row["activity_id"] for row in result["matches"]], ["flu-step-1"])
+        self.assertEqual([row["activity_id"] for row in result["non_matches"]], ["flu-step-2"])
+
+    def test_history_collapses_unrelated_publications_but_keeps_restored_occurrences(self):
+        initial = self.store.snapshots.current()["snapshot_id"]
+        first = self.store.detail("explanation-influenza")
+        changed = deepcopy(first["entry"])
+        changed["body"] = "A changed published explanation."
+        saved = self.store.save("explanation-influenza", "explanation", changed, first["sources"], 0, first["base_published_revision"])
+        self.store.publish("explanation-influenza", saved["revision"], saved["base_published_revision"])
+        current = self.store.detail("explanation-influenza")
+        self.store.restore("explanation-influenza", initial, current["published_revision"])
+        other_id = next(row["explanationId"] for row in self.patient_catalog["entries"] if row["explanationId"] != "explanation-influenza")
+        other = self.store.detail(other_id)
+        self.store.snapshots.publish(other_id, "explanation", other["entry"], other["sources"], other["published_revision"], "Unrelated article publication")
+        history = self.client.get("/api/knowledge/admin/entries/explanation-influenza/history").json()["history"]
+        self.assertEqual(len(history), 3)
+        self.assertEqual([row["is_current"] for row in history], [True, False, False])
+        self.assertNotEqual(history[0]["note"], "Unrelated article publication")
+        self.assertEqual(history[0]["sources"], first["sources"])
+
+    def test_discard_rejects_stale_revision_and_keeps_published_content(self):
+        detail = self.store.detail("explanation-influenza")
+        edited = deepcopy(detail["entry"])
+        edited["body"] = "An unpublished draft."
+        saved = self.store.save("explanation-influenza", "explanation", edited, detail["sources"], 0, detail["base_published_revision"])
+        stale = self.client.request("DELETE", "/api/knowledge/admin/entries/explanation-influenza/draft", json={"base_revision": 0})
+        self.assertEqual(stale.status_code, 409)
+        self.assertEqual(self.store.detail("explanation-influenza")["entry"]["body"], edited["body"])
+        discarded = self.client.request("DELETE", "/api/knowledge/admin/entries/explanation-influenza/draft", json={"base_revision": saved["revision"]})
+        self.assertEqual(discarded.status_code, 200)
+        self.assertEqual(self.store.detail("explanation-influenza")["entry"], detail["entry"])
+        self.assertEqual(self.store.detail("explanation-influenza")["published_entry"], detail["entry"])
+
+    def test_new_source_link_lifecycle_has_one_publication_identity(self):
+        original = self.store.detail(self.links["entries"][0]["knowledgeId"])
+        entry = deepcopy(original["entry"])
+        entry.update(knowledgeId="knowledge-new-link-demo", displayTitle="New original-source link", status="draft")
+        created = self.client.post("/api/knowledge/admin/entries", json={"kind": "link", "entry": entry, "sources": original["sources"]}).json()
+        self.assertEqual(created["status"], "draft")
+        result = self.client.post("/api/knowledge/admin/entries/knowledge-new-link-demo/publish", json={
+            "base_revision": created["revision"], "base_published_revision": created["base_published_revision"]})
+        self.assertEqual(result.status_code, 200, result.text)
+        active_snapshot = result.json()["snapshot_id"]
+        published = self.store.detail("knowledge-new-link-demo")
+        self.assertEqual(published["status"], "active")
+        self.assertNotEqual(published["entry"].get("status"), "draft")
+        retired = self.client.post("/api/knowledge/admin/entries/knowledge-new-link-demo/retire", json={"base_published_revision": published["published_revision"]})
+        self.assertEqual(retired.status_code, 200, retired.text)
+        current = self.store.detail("knowledge-new-link-demo")
+        self.assertEqual(current["status"], "retired")
+        history = self.client.get("/api/knowledge/admin/entries/knowledge-new-link-demo/history").json()["history"]
+        self.assertEqual(history[0]["status"], "retired")
+        self.assertTrue(history[0]["is_current"])
+        restored = self.client.post("/api/knowledge/admin/entries/knowledge-new-link-demo/restore", json={"snapshot_id": active_snapshot, "base_published_revision": current["published_revision"]})
+        self.assertEqual(restored.status_code, 200, restored.text)
+        self.assertEqual(self.store.detail("knowledge-new-link-demo")["status"], "active")
+
+    def test_old_editor_cannot_recreate_a_draft_after_it_was_discarded(self):
+        initial = self.store.detail("explanation-influenza")
+        edited = deepcopy(initial["entry"])
+        edited["body"] = "Discarded draft content."
+        saved = self.store.save("explanation-influenza", "explanation", edited, initial["sources"], initial["revision"], initial["base_published_revision"])
+        self.store.discard("explanation-influenza", saved["revision"])
+        current = self.store.detail("explanation-influenza")
+        self.assertGreater(current["revision"], saved["revision"])
+        self.assertFalse(current["dirty"])
+        for stale in (initial, saved):
+            response = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
+                "entry": edited, "sources": initial["sources"], "base_revision": stale["revision"], "base_published_revision": initial["base_published_revision"]})
+            self.assertEqual(response.status_code, 409, response.text)
+        self.assertEqual(self.store.detail("explanation-influenza")["entry"], initial["entry"])
+
+    def test_old_zero_revision_editor_cannot_save_against_new_published_content(self):
+        initial = self.store.detail("explanation-influenza")
+        replacement = deepcopy(initial["entry"])
+        replacement["body"] = "Published by another editor."
+        self.store.snapshots.publish("explanation-influenza", "explanation", replacement, initial["sources"], initial["published_revision"])
+        stale = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={
+            "entry": initial["entry"], "sources": initial["sources"], "base_revision": 0, "base_published_revision": initial["published_revision"]})
+        self.assertEqual(stale.status_code, 409, stale.text)
+        self.assertEqual(self.store.detail("explanation-influenza")["entry"]["body"], replacement["body"])
+        missing_token = self.client.put("/api/knowledge/admin/entries/explanation-influenza", json={"entry": replacement, "base_revision": 0})
+        self.assertEqual(missing_token.status_code, 422)
+
+    def test_placement_preview_lists_caregiver_and_professional_content(self):
+        detail = self.store.detail("explanation-influenza")
+        entry = deepcopy(detail["entry"])
+        entry["audiences"] = ["caregiver", "professional"]
+        entry["contentBlocks"] = [{"blockId": "carer-text", "type": "text", "text": "General information for supporters.",
+                                   "audiences": ["caregiver", "professional"], "sourceIds": entry["sourceIds"]}]
+        result = self.client.post("/api/knowledge/admin/preview", json={"entry": entry, "sources": detail["sources"]}).json()
+        self.assertEqual(result["issues"], [])
+        self.assertEqual(len(result["matches"]), 1)
+        self.assertEqual(set(result["matches"][0]["audiences"]), {"caregiver", "professional"})
+        self.assertEqual(result["after_audience_placement_count"], 2)
+        self.assertEqual(result["added_matches"][0]["audiences"], ["professional"])
+        self.assertEqual(result["removed_matches"][0]["audiences"], ["patient"])
 
     def test_published_snapshot_updates_patient_catalog_and_saved_pathway_then_retires_and_restores(self):
         patient_id = "snapshot-flu-patient"
@@ -217,7 +402,7 @@ class KnowledgeAdminTests(unittest.TestCase):
             edited = deepcopy(detail["entry"])
             edited["body"] = "Published fixed wording for this patient demo."
             saved = client.put("/api/knowledge/admin/entries/explanation-influenza", json={
-                "base_revision": detail["revision"], "entry": edited, "sources": detail["sources"]}).json()
+                "base_revision": detail["revision"], "base_published_revision": detail["base_published_revision"], "entry": edited, "sources": detail["sources"]}).json()
             self.assertEqual(client.get("/api/patient-explanations").json()["snapshotId"], baseline["snapshotId"])
             published = client.post("/api/knowledge/admin/entries/explanation-influenza/publish", json={
                 "base_revision": saved["revision"], "base_published_revision": saved["base_published_revision"]})

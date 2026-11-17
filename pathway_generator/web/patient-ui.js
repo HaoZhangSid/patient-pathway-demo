@@ -19,7 +19,7 @@ const PatientUI = (() => {
   let contactPatient = null;
   let contactVersion = null;
   let contactLoading = false;
-  let clinicianContactSignature = null;
+  let contactFailurePatient = null;
   let explanations = null;
   let explanationsLoading = false;
   let queuedExplanationVersion = null;
@@ -632,6 +632,8 @@ const PatientUI = (() => {
           const rawUrl = block.url || block.path;
           const url = typeof rawUrl === "string" && rawUrl.startsWith("/knowledge-media/") ? new URL(rawUrl, window.location.origin).href : safeKnowledgeUrl(rawUrl);
           if (type === "image" && url) {
+            if (block.title) content.append(node("h4", "patient-knowledge-media-title", block.title));
+            if (block.summary) content.append(node("p", "patient-knowledge-media-text", block.summary));
             const figure = node("figure", "patient-knowledge-media");
             const image = document.createElement("img"); image.src = url; image.alt = block.altText || block.caption || "";
             image.loading = "lazy"; figure.append(image);
@@ -690,6 +692,16 @@ const PatientUI = (() => {
   }
   function renderKnowledgePreview(entry, audience = "patient", catalog = null) {
     return knowledgeSection([entry], audience, false, catalog || explanations || {sources: []});
+  }
+  function renderKnowledgeLinkPreview(entry, source = null) {
+    const url = safeKnowledgeUrl(entry.url || source?.url || entry.source?.url);
+    if (!url) return null;
+    const link = node("a", "knowledge-link");
+    link.href = url; link.target = "_blank"; link.rel = "noopener noreferrer";
+    const language = String(entry.sourceLanguage || entry.source_language || source?.sourceLanguage || entry.source?.sourceLanguage || "").split(/[-_]/)[0];
+    link.append(node("strong", "", entry.displayTitle || entry.title || "Read about this step"),
+      node("span", "", `${{fi:"Finnish",sv:"Swedish",en:"English"}[language] || "External information"} · Opens in a new tab`));
+    return link;
   }
   function fillKnowledge(slot) {
     let byAudience;
@@ -1729,7 +1741,7 @@ const PatientUI = (() => {
     if (knowledge.length) {
       const section = drawerSection("Understand this part of your care");
       const urls = new Set();
-      knowledge.forEach((item) => { if (urls.has(item.url)) return; urls.add(item.url); const a = node("a", "knowledge-link"); a.href = item.url; a.target = "_blank"; a.rel = "noopener noreferrer"; const language = String(item.sourceLanguage || item.source_language || item.source?.sourceLanguage || "").split(/[-_]/)[0]; a.append(node("strong", "", item.displayTitle || item.title || "Read about this step"), node("span", "", `${{fi:"Finnish", sv:"Swedish", en:"English"}[language] || "External information"} · Opens in a new tab`)); section.append(a); });
+      knowledge.forEach((item) => { if (urls.has(item.url)) return; urls.add(item.url); const link=renderKnowledgeLinkPreview(item);if(link)section.append(link); });
       body.append(section);
     }
     const applicabilitySources = activities.flatMap((activity) => list(activity.facts)
@@ -2275,9 +2287,7 @@ const PatientUI = (() => {
     if (knowledge.length) {
       const s = drawerSection("Understand this part of your care");
       knowledge.forEach((item) => {
-        const a = node("a", "knowledge-link"); a.href = safeKnowledgeUrl(item.url); a.target = "_blank"; a.rel = "noopener noreferrer";
-        const language = String(item.sourceLanguage || item.source_language || item.source?.sourceLanguage || "").split(/[-_]/)[0];
-        a.append(node("strong", "", item.displayTitle || item.title || "Read about this step"), node("span", "", `${{fi:"Finnish", sv:"Swedish", en:"English"}[language] || "External information"} · Opens in a new tab`)); s.append(a);
+        const link=renderKnowledgeLinkPreview(item);if(link)s.append(link);
       }); body.append(s);
     }
     body.append(sourceDisclosure([...new Set([...list(activity.source_keys), ...list(scope.source_keys)])], () => openActivity(activity)));
@@ -2359,11 +2369,29 @@ const PatientUI = (() => {
   }
   function fillContacts(slot) {
     slot.replaceChildren();
-    if (!contactData) { slot.append(node("p", "patient-body", "Contact details will appear here when your care team shares them.")); return; }
+    if (contactFailurePatient === state.patientId) {
+      const retry = node("div", "patient-contact-retry");
+      retry.append(node("p", "", contactData
+        ? "Contact details could not be updated. The last shared details are still shown below."
+        : "Contact details could not be loaded. Your shared care information is still available."),
+        button("Try loading contact details again", () => loadContacts(true)));
+      slot.append(retry);
+    }
+    if (!contactData) {
+      if (contactFailurePatient !== state.patientId) slot.append(node("p", "patient-body", "Loading the contact details shared by your care team…"));
+      return;
+    }
     const services = list(contactData.routes);
     if (services.length) {
       slot.append(node("p", "patient-body", "For a non-urgent question, ask your care team to call you back."));
-      services.forEach((s) => slot.append(contactButton(s.label || "Request a nurse callback", null, s, null, null, "patient-contact-button")));
+      const routes = node("div", "patient-contact-routes");
+      services.forEach((s) => {
+        const route = node("section", "patient-contact-route");
+        route.append(node("h3", "", s.service_name || "Your care team"));
+        if (s.hours) route.append(node("p", "patient-contact-hours", s.hours));
+        route.append(contactButton(s.label || "Request a nurse callback", null, s, null, null, "patient-contact-button"));
+        routes.append(route);
+      }); slot.append(routes);
     } else slot.append(node("p", "patient-body", "No direct contact option has been shared in this care record yet."));
     const requests = list(contactData.requests);
     requests.slice(0, 3).forEach((request) => {
@@ -2391,12 +2419,13 @@ const PatientUI = (() => {
   async function loadContacts(force = false) {
     if (!state.patientId || contactLoading || (!force && contactPatient === state.patientId && contactVersion === state.view?.version && contactData)) return;
     contactLoading = true;
+    const currentId = state.patientId;
+    const currentVersion = state.view?.version;
     try {
-      const currentId = state.patientId;
-      const currentVersion = state.view?.version;
       const fresh = await api(`/api/patients/${encodeURIComponent(currentId)}/contacts`);
       if (currentId !== state.patientId || currentVersion !== state.view?.version) return;
-      const changed = JSON.stringify(fresh) !== JSON.stringify(contactData) || contactPatient !== currentId;
+      const changed = JSON.stringify(fresh) !== JSON.stringify(contactData) || contactPatient !== currentId || contactFailurePatient === currentId;
+      contactFailurePatient = null;
       contactData = fresh; contactPatient = currentId; contactVersion = currentVersion;
       const slot = document.getElementById("patient-contact-slot"); if (slot && changed) fillContacts(slot);
       attachInlineCallbackActions();
@@ -2404,6 +2433,10 @@ const PatientUI = (() => {
       // their controls without claiming that the care record has changed.
       if (changed) refreshDetails({notify:false});
     } catch {
+      if (currentId !== state.patientId || currentVersion !== state.view?.version) return;
+      contactFailurePatient = currentId;
+      const contactSlot = document.getElementById("patient-contact-slot");
+      if (contactSlot) fillContacts(contactSlot);
       document.querySelectorAll("[data-report-contact], [data-medication-contact]").forEach((slot) => {
         slot.replaceChildren(node("p", "patient-body", "Contact options could not be loaded."),
           button("Try loading contact options again", () => loadContacts(true)));
@@ -2509,7 +2542,7 @@ const PatientUI = (() => {
       : report
       ? "Ask your care team to explain this result. This request is for non-urgent questions."
       : "Tell your care team what you need help with. They can review your request and arrange a callback."));
-    body.append(node("h3", "patient-contact-service", service.label || "Your care team"));
+    body.append(node("h3", "patient-contact-service", service.service_name || service.label || "Your care team"));
     if (service.hours) body.append(node("p", "patient-body", service.hours));
     if (medicineContext) appendMedicineQuestionContext(body, medicineContext);
     else if (report) {
@@ -2517,13 +2550,6 @@ const PatientUI = (() => {
       if (report.report_time || report.clinical_time) body.append(node("p", "patient-body", `${report.report_time_label || "Recorded"}: ${formatDate(report.report_time || report.clinical_time)}`));
     } else if (session.activityTitle) body.append(node("p", "patient-body", `About: ${session.activityTitle}`));
     const urgent = list(contactData?.urgent_contacts);
-    if (urgent.length) {
-      const warning = node("div", "patient-urgent");
-      urgent.forEach((c) => {
-        if (!c.number) return;
-        const p = node("p", "", `${c.label}: `); const a = node("a", "", c.number); a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; p.append(a); warning.append(p);
-      }); if (!report && !medicationGap) body.append(warning);
-    }
     const form = node("form", "patient-contact-form");
     const label = node("label", "", "What would you like help with?"); label.htmlFor = "callback-reason";
     const input = node("textarea"); input.id = "callback-reason"; input.name = "reason"; input.rows = report || medicationGap ? 3 : 4; input.maxLength = 1000; input.required = true;
@@ -2546,14 +2572,15 @@ const PatientUI = (() => {
           .find((entry) => entry.dataset.medicationGapId === medicineContext.gap_id) || document.getElementById("patient-overview");
         target?.scrollIntoView({block:"start"});
       }, "patient-link"));
-      if (urgent.length) {
-        const warning = node("div", "patient-urgent");
-        urgent.forEach((c) => {
-          if (!c.number) return;
-          const p = node("p", "", `${c.label}: `); const a = node("a", "", c.number);
-          a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; p.append(a); warning.append(p);
-        }); body.append(warning);
-      }
+    }
+    if (urgent.length) {
+      const warning = node("div", "patient-urgent");
+      warning.append(node("strong", "", "Need urgent help?"));
+      urgent.forEach((c) => {
+        if (!c.number) return;
+        const p = node("p", "", `${c.label}: `); const a = node("a", "", c.number);
+        a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; p.append(a); warning.append(p);
+      }); body.append(warning);
     }
     form.addEventListener("submit", async (event) => {
       event.preventDefault();
@@ -2595,42 +2622,8 @@ const PatientUI = (() => {
       } }
     });
   }
-  async function clinicianContacts() {
-    if (!state.patientId) return;
-    const currentId = state.patientId;
-    try {
-      const data = await api(`/api/patients/${encodeURIComponent(currentId)}/contacts`);
-      if (currentId !== state.patientId || document.body.dataset.presentation !== "clinician") return;
-      const requests = list(data.requests);
-      let panel = document.getElementById("clinician-callbacks");
-      if (!requests.length) { panel?.remove(); return; }
-      const signature = JSON.stringify([currentId, requests]);
-      if (panel && signature === clinicianContactSignature) return;
-      clinicianContactSignature = signature;
-      if (!panel) { panel = node("section", "clinician-callbacks"); panel.id = "clinician-callbacks"; elements["pathway-content"].prepend(panel); }
-      panel.replaceChildren(node("h2", "", "Patient callback requests"));
-      requests.forEach((request) => {
-        const article = node("article", "clinician-callback-item");
-        article.append(node("strong", "", request.service_name || "Care team"), node("span", "clinician-callback-state", request.status === "handled" ? "Handled" : "Waiting for your team"));
-        if (request.activity_id && !request.medication_context) article.append(node("p", "", `About: ${findActivity(request.activity_id)?.title || "Care pathway step"}`));
-        if (request.medication_context) appendMedicineQuestionContext(article, request.medication_context);
-        if (request.report_context) {
-          article.append(node("p", "", `Result: ${request.report_context.patient_title || "Test result"}`));
-          if (request.report_context.report_time) article.append(node("p", "", `Recorded: ${formatDate(request.report_context.report_time)}`));
-        }
-        if (request.message) article.append(node("p", "clinician-callback-message", request.message));
-        article.append(node("p", "clinician-callback-time", `Received ${formatDate(request.created_at)}`));
-        if (request.status !== "handled") article.append(button("Mark as handled", async (b) => {
-          b.disabled = true;
-          try { await api(`/api/patients/${encodeURIComponent(currentId)}/contacts/${encodeURIComponent(request.request_id)}/complete`, {method:"POST", body:"{}"}); await clinicianContacts(); }
-          catch { b.disabled = false; notice("The callback status could not be saved. Please try again.", true); }
-        }, "clinician-callback-button"));
-        panel.append(article);
-      });
-    } catch { /* Contact status is independent of the clinical projection. */ }
-  }
   window.addEventListener("hashchange", updatePageNavigation);
-  return {render, openActivity, openSource, loadContacts, clinicianContacts, refreshExplanations, renderKnowledgePreview,
+  return {render, openActivity, openSource, loadContacts, refreshExplanations, renderKnowledgePreview, renderKnowledgeLinkPreview,
     refreshDetails, closeDetails, releaseDetails, backDetails, restoreDetailsOrigin};
 })();
 

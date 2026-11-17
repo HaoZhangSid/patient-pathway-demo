@@ -1,4 +1,14 @@
 /* 路径事项组件。状态来自已发布事项，颜色及图形不推断医疗进展。 */
+.patient-journey { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
+.patient-journey h2 { font-size: 1.625rem; line-height: 1.4; margin: 0 0 .5rem; }
+/* 没有事件阅读模型的旧已发布事项仍可读，不借此复制就诊或改变事实。 */
+.patient-event-list { list-style: none; margin: 0; padding: 0; }
+.patient-event { border-top: 1px solid var(--color-line); }
+.patient-event-button { display: block; width: 100%; position: relative; padding: 1rem 2rem 1rem 0; min-height: 4rem; border: 0; background: transparent; text-align: left; font: inherit; color: var(--color-ink); }
+.patient-event-button > svg { position: absolute; right: 0; top: 1.5rem; color: var(--color-action); }
+.patient-event-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
+.patient-event-heading > strong { font-size: 1.125rem; line-height: 1.5; }
+.patient-event-time { display: block; font-size: .875rem; line-height: 1.6; color: var(--color-muted); margin-top: .375rem; }
 .patient-journey > .patient-card-eyebrow { margin: 0 0 .5rem; }
 .patient-journey > h2 { font-weight: 550; letter-spacing: -.025em; }
 .patient-care-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--color-line); }

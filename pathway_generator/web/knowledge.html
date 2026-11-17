@@ -9,11 +9,11 @@
     <link rel="stylesheet" href="/ui/tokens.css">
     <link rel="stylesheet" href="/ui/base.css">
     <link rel="stylesheet" href="/ui/shell.css">
-    <link rel="stylesheet" href="/knowledge-admin.css?v=20261112-2">
-    <link rel="stylesheet" href="/patient.css?v=20261113-ux-8">
+    <link rel="stylesheet" href="/ui/knowledge-editor.css">
+    <link rel="stylesheet" href="/ui/patient-knowledge.css">
     <script src="/ui/format.js" defer></script>
     <script src="/patient-ui.js?v=patient-understanding-5.15" defer></script>
-    <script src="/knowledge-admin.js?v=20261112-2" defer></script>
+    <script src="/knowledge-admin.js" defer></script>
   </head>
   <body data-role="knowledge" data-presentation="professional">
     <a class="skip-link" href="#knowledge-main">Skip to knowledge content</a>
@@ -68,11 +68,12 @@
                 <option value="link">Source link</option>
               </select>
             </div>
-            <p class="list-label">Knowledge articles</p>
+            <label class="field status-filter"><span>Publication status</span><select id="status-filter"><option value="">All statuses</option><option value="active">Published</option><option value="draft changes">Unpublished changes</option><option value="draft">Draft</option><option value="retired">Retired</option></select></label>
+            <div class="list-label"><span>Library content</span><button class="text-button" id="clear-filters" type="button">Clear filters</button></div>
             <div id="entry-list" class="entry-list" aria-live="polite" aria-busy="true">
               <div class="list-loading"><span class="loading-line" aria-hidden="true"></span><span>Loading the library…</span></div>
             </div>
-            <p id="list-error" class="inline-error" role="alert" hidden></p>
+            <p id="list-error" class="inline-error" role="alert" hidden></p><button class="button button-secondary" id="retry-library" type="button" hidden>Try loading again</button>
           </aside>
 
           <section class="editor-panel" aria-labelledby="editor-title">
@@ -80,7 +81,7 @@
             <div class="editor-topbar">
               <div class="editor-heading">
                 <p class="eyebrow" id="editor-kicker">Knowledge article</p>
-                <h2 id="editor-title">Select an article to begin</h2>
+                <h2 id="editor-title" tabindex="-1">Select an article to begin</h2>
                 <p id="editor-meta" class="editor-meta">Each article keeps its sources and version history.</p>
               </div>
               <div class="editor-actions">
@@ -97,21 +98,29 @@
               <button class="button button-secondary" id="empty-new-entry" type="button">New article</button>
             </div>
 
-            <form id="knowledge-form" class="knowledge-form" hidden>
+            <form id="knowledge-form" class="knowledge-form" hidden novalidate>
+              <div class="editor-context"><span id="draft-context">Draft · Not published</span><span id="published-context">No published version</span></div>
+              <nav class="editor-sections" aria-label="Article sections">
+                <button type="button" data-section="overview" aria-pressed="true">Overview</button>
+                <button type="button" data-section="content" aria-pressed="false">Content & media</button>
+                <button type="button" data-section="sources" aria-pressed="false">Sources</button>
+                <button type="button" data-section="rules" aria-pressed="false">Display rules</button>
+                <button type="button" data-section="publication" aria-pressed="false">Publish & history</button>
+              </nav>
               <div class="form-layout">
                 <div class="form-column">
-                  <section class="form-section" aria-labelledby="basic-heading">
+                  <section class="form-section" data-editor-section="overview" aria-labelledby="basic-heading">
                     <div class="section-heading"><span class="section-number">01</span><div><h3 id="basic-heading">Article basics</h3><p>Use a title and short explanation that are easy to understand.</p></div></div>
                     <div class="field-grid">
                       <label class="field"><span>Title</span><input name="title" type="text" maxlength="180" required placeholder="For example: What is wound debridement?"></label>
                       <label class="field"><span>Content language</span><select name="language"><option value="en">English</option><option value="fi">Finnish</option><option value="sv">Swedish</option></select></label>
-                      <label class="field field-wide"><span>Short explanation</span><textarea name="body" rows="3" maxlength="1600" placeholder="Briefly explain the topic. Do not add personal medication or treatment instructions."></textarea><small>This explanation appears alongside matching care steps.</small></label>
+                      <label class="field field-wide"><span>Short explanation</span><textarea name="body" rows="3" maxlength="1600" placeholder="Briefly explain the topic. Do not add personal medication or treatment instructions."></textarea><small>This explanation appears alongside matching care steps. <span id="summary-count">0 / 1600</span></small></label>
                       <label class="field field-wide"><span>Topic tags</span><input name="topicTags" type="text" placeholder="Separate with commas, for example: procedure, wound care"><small>Used for organisation and search, not shown as medical advice.</small></label>
                     </div>
                   </section>
 
-                  <section class="form-section" aria-labelledby="audience-heading">
-                    <div class="section-heading"><span class="section-number">02</span><div><h3 id="audience-heading">Audience</h3><p>An article can serve more than one audience. Add content relevant to each selected group.</p></div></div>
+                  <section class="form-section" data-editor-section="overview" aria-labelledby="audience-heading">
+                    <div class="section-heading"><span class="section-number" aria-hidden="true">02</span><div><h3 id="audience-heading">Audience</h3><p>An article can serve more than one audience. Add content relevant to each selected group.</p></div></div>
                     <fieldset class="audience-options">
                       <legend class="sr-only">Select the audience</legend>
                       <label class="check-option"><input type="checkbox" name="audience" value="patient"><span class="check-box" aria-hidden="true"></span><span><strong>Patients</strong><small>Help people understand their care</small></span></label>
@@ -120,8 +129,8 @@
                     </fieldset>
                   </section>
 
-                  <section class="form-section" aria-labelledby="blocks-heading">
-                    <div class="section-heading"><span class="section-number">03</span><div><h3 id="blocks-heading">Content and media</h3><p>Explain the main points in text, then add images or video when helpful.</p></div></div>
+                  <section class="form-section" data-editor-section="content" aria-labelledby="blocks-heading">
+                    <div class="section-heading"><span class="section-number" aria-hidden="true">03</span><div><h3 id="blocks-heading">Content and media</h3><p>Explain the main points in text, then add images or video when helpful.</p></div></div>
                     <div id="content-blocks" class="content-blocks"></div>
                     <div class="add-block-row">
                       <label class="field compact-field"><span>Content type</span><select id="block-type"><option value="text">Text</option><option value="image">Image</option><option value="video">Video</option><option value="audio">Audio</option><option value="document">Source link</option></select></label>
@@ -130,8 +139,8 @@
                     <p class="helper-note">Include a text summary or transcript for videos and alternative text for images. External media must use HTTPS links.</p>
                   </section>
 
-                  <section class="form-section" aria-labelledby="matching-heading">
-                    <div class="section-heading"><span class="section-number">04</span><div><h3 id="matching-heading">Where this appears</h3><p>These rules place information alongside existing care steps. They do not add care tasks.</p></div></div>
+                  <section class="form-section" data-editor-section="rules" aria-labelledby="matching-heading">
+                    <div class="section-heading"><span class="section-number">04</span><div><h3 id="matching-heading">Display rules</h3><p>These rules place information alongside existing care steps. They do not add care tasks.</p></div></div>
                     <div class="field-grid">
                       <fieldset class="field-checks field-wide"><legend>Care step types</legend><p>Select one or more types, then preview matching patient care steps.</p><div class="choice-grid">
                         <label><input type="checkbox" name="activityTypes" value="diagnosis"><span>Condition or diagnosis</span></label>
@@ -177,7 +186,7 @@
                     </div>
                   </section>
 
-                  <section class="form-section" aria-labelledby="sources-heading">
+                  <section class="form-section" data-editor-section="sources" aria-labelledby="sources-heading">
                     <div class="section-heading"><span class="section-number">05</span><div><h3 id="sources-heading">Sources and evidence</h3><p>Record where the information comes from and how the source supports the explanation.</p></div></div>
                     <div id="source-evidence" class="source-evidence"></div>
                     <button class="button button-secondary evidence-add" id="add-evidence" type="button">Add source excerpt</button>
@@ -191,16 +200,16 @@
                 </div>
 
                 <aside id="preview-panel" class="preview-panel" aria-label="Patient content preview" hidden>
-                  <div class="preview-heading"><div><span class="preview-kicker">Live preview</span><h3>Content preview</h3></div><span class="preview-readonly">Draft · Not published</span></div>
-                  <div class="preview-controls">
+                  <div class="preview-heading"><div><span class="preview-kicker">Live preview</span><h3>Content preview</h3></div><span class="preview-readonly" id="preview-version">Draft · Not published</span></div>
+                  <div class="preview-controls"><label class="field preview-version-select"><span>Content version</span><select id="preview-content-version"><option value="draft">Current editing draft</option><option value="published">Current published version</option></select></label>
                     <div class="segmented" role="group" aria-label="Preview screen size">
-                      <button type="button" data-viewport="desktop" aria-pressed="true">Desktop</button>
-                      <button type="button" data-viewport="mobile" aria-pressed="false">Mobile</button>
+                      <button type="button" data-viewport="desktop" aria-pressed="true">Fit panel</button>
+                      <button type="button" data-viewport="mobile" aria-pressed="false">Phone · 390 px</button>
                     </div>
                     <label class="sr-only" for="preview-audience">Preview audience</label>
                     <select id="preview-audience"><option value="patient">Patient view</option><option value="caregiver">Caregiver view</option><option value="professional">Professional view</option></select>
                   </div>
-                  <div class="preview-stage" id="preview-stage">
+                  <p class="preview-size-note" id="preview-size-note">Responsive content preview. Placement is checked separately.</p><div class="preview-stage" id="preview-stage">
                     <div class="patient-preview" id="patient-preview" aria-live="polite">
                       <div class="preview-brand"><img src="/ui/brand.svg" width="28" height="28" alt=""><strong>Pathway Generator</strong><small>Your care pathway</small></div>
                       <div class="preview-person"><span>Current care step</span><strong id="preview-event-title">Related care step</strong></div>
@@ -214,10 +223,10 @@
               <div class="mobile-preview-bar" id="mobile-preview-bar" hidden>
                 <button class="button button-secondary" id="mobile-hide-preview" type="button">Back to editing</button>
               </div>
-              <div id="form-error" class="form-error" role="alert" hidden></div>
-              <section class="publication-panel" aria-labelledby="publication-title">
+              <div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div>
+              <section class="publication-panel" data-editor-section="publication" aria-labelledby="publication-title">
                 <div class="publication-heading"><div><h3 id="publication-title">Publication status</h3><p id="publication-note">Draft changes do not affect patient pages. Save and preview placement before publishing.</p></div><span id="publication-badge" class="publication-badge">Nothing selected</span></div>
-                <div class="publication-actions"><button class="button button-secondary" id="history-entry" type="button" disabled>View publication history</button><button class="button button-secondary" id="retire-entry" type="button" disabled>Retire current version</button></div>
+                <div class="publication-actions"><button class="button button-secondary" id="history-entry" type="button" disabled>View publication history</button><button class="button button-secondary" id="discard-entry" type="button" disabled>Discard draft changes</button><button class="button button-secondary" id="retire-entry" type="button" disabled>Retire current version</button></div>
                 <div id="history-list" class="history-list" hidden></div>
               </section>
             </form>
@@ -227,5 +236,9 @@
       </div>
       <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
     </div>
+    <dialog class="knowledge-decision" id="knowledge-decision" aria-labelledby="decision-title">
+      <div class="decision-heading"><div><p class="eyebrow">Knowledge library</p><h2 id="decision-title" tabindex="-1">Review this change</h2></div><button class="icon-button" id="decision-close" type="button" aria-label="Close confirmation">×</button></div>
+      <div id="decision-copy" class="decision-copy"></div><div id="decision-diff" class="decision-diff"></div><div id="decision-actions" class="decision-actions"></div>
+    </dialog>
   </body>
 </html>

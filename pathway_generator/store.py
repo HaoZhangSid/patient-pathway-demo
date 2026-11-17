@@ -816,6 +816,50 @@ class Store:
                             value: str, note: str = "", editor: str = "demo_clinician") -> dict:
         return self._edit_activity_field(patient_id, proposal_id, activity_id, field, value, note, editor)
 
+    def edit_activity_wording(self, patient_id: str, proposal_id: str, activity_id: str,
+                              title: str, patient_explanation: str, expected_title: str,
+                              expected_patient_explanation: str, note: str,
+                              editor: str = "demo_clinician") -> dict:
+        """标题与说明同次保存；校验、冲突检查和审计记录处于同一事务。"""
+        values = {"title": title.strip(), "patient_explanation": patient_explanation.strip()}
+        if not values["title"] or any(len(value) > 500 for value in values.values()):
+            raise ValueError("A title is required and each wording field must be 500 characters or fewer.")
+        if not note.strip() or len(note) > 500:
+            raise ValueError("Add a reason for the wording change using 500 characters or fewer.")
+        with self._transaction() as db:
+            patient = db.execute("SELECT revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+            proposal = db.execute("SELECT * FROM pathway_proposals WHERE patient_id=? AND proposal_id=?", (patient_id, proposal_id)).fetchone()
+            if not proposal or proposal["status"] != "pending":
+                raise ValueError("This pathway proposal is no longer pending.")
+            if not patient or proposal["source_revision"] != patient["revision"]:
+                raise ValueError("This pathway proposal is out of date.")
+            view = json.loads(proposal["view_json"])
+            original_facts = self._clinical_facts(view)
+            target = next((activity for track in view.get("tracks", []) for activity in track.get("activities", []) if activity.get("id") == activity_id), None)
+            if not target:
+                raise ValueError("The activity was not found in this pathway proposal.")
+            if (target.get("title", "") != expected_title
+                    or target.get("patient_explanation", target.get("patientExplanation", "")) != expected_patient_explanation):
+                raise ValueError("The saved wording has changed since you opened this draft. Refresh the review before saving.")
+            source_quote = next((quote for fact in target.get("facts", []) for quote in fact.get("evidence_quotes", [])), None)
+            if not target.get("source_keys") or not source_quote:
+                raise ValueError("An activity without a source record cannot be edited.")
+            changes = [(field, target.get(field, ""), value) for field, value in values.items() if target.get(field, "") != value]
+            for field, _, value in changes:
+                target[field] = value
+                target.setdefault("patient_wording_overrides", {})[field] = value
+            from .presentation import add_care_steps
+            add_care_steps(view)
+            if self._clinical_facts(view) != original_facts:
+                raise ValueError("A wording edit cannot change the source clinical facts.")
+            edited_at = _now()
+            db.execute("UPDATE pathway_proposals SET view_json=? WHERE patient_id=? AND proposal_id=? AND status='pending'", (_json(view), patient_id, proposal_id))
+            for field, old_value, new_value in changes:
+                db.execute("INSERT INTO proposal_edits(proposal_id,patient_id,activity_id,field,old_title,new_title,source_quote,note,editor,edited_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                    (proposal_id, patient_id, activity_id, field, old_value, new_value, source_quote, note.strip(), editor, edited_at))
+            return {"proposal_id": proposal_id, "activity_id": activity_id, "fields": list(values),
+                    "note": note.strip(), "editor": editor, "edited_at": edited_at, "view": view}
+
     def published_view(self, patient_id: str) -> dict | None:
         with self._read() as db:
             row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
@@ -854,6 +898,21 @@ class Store:
         with self._read() as db:
             row = db.execute("SELECT * FROM pathway_proposals WHERE patient_id=? AND status='pending' ORDER BY created_at DESC LIMIT 1", (patient_id,)).fetchone()
             return dict(row, view=json.loads(row["view_json"])) if row else None
+
+    def review_preview_snapshot(self, patient_id: str, proposal_id: str) -> dict:
+        """同一读取快照绑定患者、待审提案、来源版本与已保存编辑次数。"""
+        with self._read() as db:
+            row = db.execute("""SELECT proposal.*,patient.revision AS current_source_revision,
+                (SELECT COUNT(*) FROM proposal_edits edit WHERE edit.patient_id=proposal.patient_id
+                  AND edit.proposal_id=proposal.proposal_id) AS edit_count
+                FROM pathway_proposals proposal JOIN patients patient ON patient.patient_id=proposal.patient_id
+                WHERE proposal.patient_id=? AND proposal.proposal_id=?""", (patient_id, proposal_id)).fetchone()
+            if not row or row["status"] != "pending":
+                raise ValueError("This preview proposal is no longer pending. Refresh the review.")
+            if row["source_revision"] != row["current_source_revision"]:
+                raise ValueError("This preview proposal is out of date. Refresh the review.")
+            return {"proposal_id": proposal_id, "patient_id": patient_id, "source_revision": row["source_revision"],
+                    "edit_count": row["edit_count"], "view": json.loads(row["view_json"])}
 
     def proposal(self, proposal_id: str) -> dict | None:
         with self._read() as db:
@@ -956,7 +1015,7 @@ class Store:
                                 (error, _now(), patient_id, run_id, index, attempt_id))
             return cursor.rowcount == 1
 
-    def decide_proposal(self, patient_id: str, proposal_id: str, decision: str, note: str | None = None, reviewer: str | None = None) -> dict:
+    def decide_proposal(self, patient_id: str, proposal_id: str, decision: str, note: str | None = None, reviewer: str | None = None, *, expected_edit_count: int | None = None) -> dict:
         if decision not in {"approved", "rejected"}:
             raise ValueError("Unknown proposal decision")
         error = None
@@ -968,6 +1027,9 @@ class Store:
                 error = "The pathway proposal was not found for this patient."
             elif proposal["status"] != "pending":
                 error = "This pathway proposal has already been decided or replaced."
+            elif expected_edit_count is not None and expected_edit_count != db.execute(
+                    "SELECT COUNT(*) FROM proposal_edits WHERE patient_id=? AND proposal_id=?", (patient_id, proposal_id)).fetchone()[0]:
+                error = "The saved wording has changed since this review and preview. Refresh before deciding; nothing was published."
             elif not patient or proposal["source_revision"] != patient["revision"]:
                 db.execute("UPDATE pathway_proposals SET status='superseded',decided_at=? WHERE proposal_id=?", (_now(), proposal_id))
                 error = "This proposal is out of date because newer source information has arrived."

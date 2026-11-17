@@ -17,6 +17,7 @@ const web = path.join(__dirname, "..", "pathway_generator", "web");
 const patientHtml = fs.readFileSync(path.join(web, "patient.html"), "utf8");
 const clinicianHtml = fs.readFileSync(path.join(web, "index.html"), "utf8");
 const formatSource = fs.readFileSync(path.join(web, "ui", "format.js"), "utf8");
+const clinicianSource = fs.readFileSync(path.join(web, "ui", "clinician-review.js"), "utf8");
 const uiSource = fs.readFileSync(path.join(web, "patient-ui.js"), "utf8");
 const appSource = fs.readFileSync(path.join(web, "app.js"), "utf8");
 assert.match(appSource, /\binitialize\(\);\s*$/);
@@ -92,7 +93,7 @@ function sourcesFor(view) {
 
 async function runtime(initial = makeView(), { role = "patient", boot = false, patientPath = "/patient/demo-patient", pathwayError = null,
   review = null, sources = null, contactRequests = [], callbackError = null, callbackNetworkError = false,
-  holdContacts = false, contactRoutes = [{ route_id: "health-centre-nurse", label: "Ask a nurse to call", hours: "Weekdays" }] } = {}) {
+  holdContacts = false, contactsNetworkError = false, contactRoutes = [{ route_id: "health-centre-nurse", label: "Ask a nurse to call", hours: "Weekdays" }] } = {}) {
   let serverView = clone(initial);
   let serverSources = clone(sources || sourcesFor(initial));
   let pollCallback = null;
@@ -128,6 +129,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
       payload = { request_id: "request-1", status: "received" };
     } else if (String(url).includes("/contacts")) {
       if (holdContacts) await new Promise((resolve) => {contactsResolver = resolve;});
+      if (contactsNetworkError) throw new TypeError("Network request failed");
       payload = { routes: contactRoutes, requests: contactRequests, urgent_contacts: [] };
     }
     else if (String(url).includes("patient-explanations")) payload = { entries: [], sources: [], snapshotId: "empty-knowledge" };
@@ -145,6 +147,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
   vm.runInContext(formatSource, context, { filename: "ui/format.js" });
+  vm.runInContext(clinicianSource, context, { filename: "ui/clinician-review.js" });
   vm.runInContext(uiSource, context, { filename: "patient-ui.js" });
   vm.runInContext(isolatedAppSource, context, { filename: "app.js" });
   if (boot) await vm.runInContext("initialize()", context);
@@ -185,6 +188,8 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     releaseCallback: () => { callbackResolver?.(); },
     releaseContacts: () => {holdContacts = false; contactsResolver?.();},
     changeContacts: async (routes) => {contactRoutes = clone(routes); await vm.runInContext('PatientUI.loadContacts(true)',context); await settle();},
+    failContactLoading: async (failed) => {contactsNetworkError = failed; await vm.runInContext('PatientUI.loadContacts(true)',context); await settle();},
+    loadClinicianContacts: async () => {await vm.runInContext('refreshClinicianCallbacks()',context); await settle();},
     close: () => window.close(),
   };
 }
@@ -2124,14 +2129,16 @@ test("医护文案专项显示逐事实前后对比，不受上次临床变化�
   const content = r.window.document.getElementById("pathway-content");
   assert.match(content.textContent, /Clearer wording ready to review/);
   assert.match(content.textContent, /No new clinical records, appointments or treatment changes were added/);
-  const comparison = content.querySelector(".review-before-after");
+  const comparison = content.querySelector(".review-comparison");
   assert.ok(comparison, "本次表达变化应出现在审核列表中");
-  assert.match(comparison.firstElementChild.textContent, /Before.*No osteomyelitis on MRI/);
-  assert.match(comparison.lastElementChild.textContent, /Proposed.*The scan did not show a bone infection/);
+  const previous = [...comparison.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n");
+  const next = [...comparison.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n");
+  assert.match(previous, /Currently shared.*No osteomyelitis on MRI/);
+  assert.match(next, /After publication.*The scan did not show a bone infection/);
   assert.match(content.textContent, /Some wording could not be safely simplified and has been retained/);
   assert.match(content.textContent, /Original evidence is preserved/);
   assert.match(content.querySelector(".review-evidence").textContent, /No osteomyelitis on MRI/);
-  assert.ok([...content.querySelectorAll("button")].some((button) => button.textContent === "Publish to patient"));
+  assert.ok([...content.querySelectorAll("button")].some((button) => button.textContent === "Publish update"));
 });
 
 test("医护能够比较仅患者标题变化，不能两列都只显示相同的原始标题和正文", async (t) => {
@@ -2144,10 +2151,10 @@ test("医护能够比较仅患者标题变化，不能两列都只显示相同�
   const review = {status:"pending", current:initial, proposed,
     proposal:{proposal_id:"pending-title", status:"pending", source_revision:initial.version}};
   const r = await runtime(initial, {role:"clinician", review}); t.after(r.close);
-  const comparison = r.window.document.querySelector(".review-before-after");
+  const comparison = r.window.document.querySelector(".review-comparison");
   assert.ok(comparison);
-  assert.match(comparison.firstElementChild.textContent, /Respiratory virus investigation/);
-  assert.match(comparison.lastElementChild.textContent, /Your flu test/);
+  assert.match([...comparison.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n"), /Respiratory virus investigation/);
+  assert.match([...comparison.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n"), /Your flu test/);
 });
 
 test("历史卡片在实际出现的医学词旁提供折叠解释，刷新后保留展开", async (t) => {
@@ -2546,7 +2553,7 @@ test("医护收件使用发送时的用药说明，不随活动改名而换掉�
     request_id:"medicine-request",status:"requested",activity_id:"results-call",medication_context:context,
     service_name:"Health centre nurse",message:"Please explain the medicine note.",created_at:"2026-02-04T12:40:00+02:00",
   }]}); t.after(r.close);
-  await r.window.PatientUI.clinicianContacts(); await r.settle();
+  await r.loadClinicianContacts();
   const request = r.window.document.querySelector(".clinician-callback-item");
   assert.ok(request);
   assert.match(request.textContent, /Doctor's medicine instructions/);
@@ -2701,4 +2708,23 @@ test("报告的护理引用按需展开，原文往返后保留展开并读取�
   assert.equal(returnedNotes?.open, true);
   assert.match(r.body().querySelector(".patient-report-result").textContent, /updated report summary remains about this same respiratory test/);
   assert.match(r.body().querySelector(".patient-report-review-section").textContent, /The results call took place/);
+});
+
+
+test("联系加载失败不能冒充未分享，恢复后准确服务与时间可见", async (t) => {
+  const r = await runtime(makeView(), {contactsNetworkError:true}); t.after(r.close);
+  const slot = r.window.document.getElementById("patient-contact-slot");
+  assert.match(slot.textContent, /could not be loaded/);
+  assert.doesNotMatch(slot.textContent, /No direct contact option/);
+  assert.match(slot.textContent, /Try loading contact details again/);
+  await r.failContactLoading(false);
+  assert.doesNotMatch(slot.textContent, /could not be loaded/);
+  assert.match(slot.textContent, /Ask a nurse to call/);
+  await r.changeContacts([{route_id:"health-centre-nurse",label:"Ask a nurse to call",service_name:"Health centre nurse",hours:"Weekdays 08:00–16:00"}]);
+  assert.match(slot.querySelector("h3").textContent, /Health centre nurse/);
+  assert.match(slot.textContent, /08:00–16:00/);
+  await r.failContactLoading(true);
+  assert.match(slot.textContent, /last shared details are still shown/);
+  assert.match(slot.textContent, /08:00–16:00/);
+  assert.ok(slot.querySelector(".patient-contact-button"), "更新失败仍保留上次已发布联系入口");
 });

@@ -1,17 +1,22 @@
 "use strict";
 
 const pathname = window.location.pathname;
+const previewQuery = new URLSearchParams(window.location.search);
+const previewProposalId = previewQuery.get("preview_proposal");
+const previewRequested = Boolean(previewProposalId) && pathname.startsWith("/patient/");
+const previewAllowed = (() => { try { return previewRequested && window.parent !== window && window.parent.location.origin === window.location.origin && ["/", "/clinician"].includes(window.parent.location.pathname); } catch { return false; } })();
+let clinicianPreviewSnapshot = null;
 const role = pathname === "/patient" || pathname.startsWith("/patient/") ? "patient" : "clinician";
 const routePatientId = (() => {
   if (role !== "patient" || !pathname.startsWith("/patient/")) return null;
   try { return decodeURIComponent(pathname.slice("/patient/".length).split("/")[0]) || null; }
   catch { return null; }
 })();
-const state = { cases: [], recordTrials: [], recordImports: [], patients: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, mode: role === "clinician" ? "review" : "patient", role, review: null, reviewError: null, busy: false, playing: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false };
+const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, view: null, sources: [], activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false });
 const $ = (id) => document.getElementById(id);
 const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
-const clinicianElementIds = ["demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "play-button", "sequence-progress", "import-button", "patient-select", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "patient-view-button", "review-view-button", "other-view-link", "knowledge-admin-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
+const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help"];
 const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
 
@@ -56,7 +61,6 @@ function human(value) {
 }
 
 function list(value) { return Array.isArray(value) ? value : []; }
-function patientId(patient) { return textValue(patient.patient_id || patient.patientId || patient.id); }
 function canonicalPatient() { return textValue(state.selectedCase?.patient_id || state.selectedCase?.patientId); }
 function careStories() { return [...state.cases, ...state.recordTrials, ...state.recordImports]; }
 function isImportedStory() { return state.selectedCase?._record_kind === "import"; }
@@ -189,13 +193,15 @@ function formatDate(value, compact = false) {
   return window.PathwayFormat.formatDate(textValue(value), compact);
 }
 
-function timeParts(value) {
-  if (!value) return ["Time not", "recorded"];
-  const parts = window.PathwayFormat.patientTimeParts(textValue(value), true);
-  return [parts.date, parts.clock];
-}
-
 async function api(path, options = {}) {
+  if (previewRequested) {
+    if (!previewAllowed || (options.method && options.method !== "GET")) throw new Error("Preview only — this action cannot be sent to the care team.");
+    const patientPrefix = `/api/patients/${encodeURIComponent(routePatientId)}/`;
+    if (path === `${patientPrefix}contacts`) return clinicianPreviewSnapshot?.contacts || {routes:[],urgent_contacts:[],requests:[]};
+    if (path === `${patientPrefix}published-sources`) return {sources:clinicianPreviewSnapshot?.sources || []};
+    if (path === `${patientPrefix}pathway?audience=patient`) return clinicianPreviewSnapshot?.pathway;
+    if (!path.startsWith(`${patientPrefix}review/preview?`) && !path.startsWith("/api/knowledge/") && !path.startsWith("/api/patient-explanations")) throw new Error("This preview is bound to the selected patient and saved proposal.");
+  }
   let response;
   try {
     response = await fetch(path, { ...options, headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...(options.headers || {}) } });
@@ -223,39 +229,21 @@ function announce(message) { elements["live-status"].textContent = message; }
 
 function applyRoleChrome() {
   document.body.dataset.role = state.role;
-  const legacyPatient = state.role === "legacy" && state.mode === "patient";
-  const clinician = state.role === "clinician" || (state.role === "legacy" && state.mode === "review");
-  const patient = state.role === "patient" || legacyPatient;
+  const clinician = state.role === "clinician";
+  const patient = state.role === "patient";
   document.body.dataset.presentation = patient ? "patient" : "clinician";
   document.querySelector(".app-shell")?.classList.toggle("clinician-mode", clinician);
   document.querySelector(".app-shell")?.classList.toggle("patient-mode", patient);
-  document.querySelector(".app-shell")?.classList.toggle("legacy-mode", state.role === "legacy");
   const brand = document.querySelector(".brand");
-  if (brand) brand.href = state.role === "legacy" ? "/" : clinician ? "/clinician"
+  if (brand) brand.href = clinician ? "/clinician"
     : state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
   if (state.role === "patient") return;
   elements["demo-controls"].hidden = !clinician;
   elements["service-footer"].hidden = !clinician;
-  elements["patient-view-button"].hidden = state.role === "patient";
-  elements["review-view-button"].hidden = state.role !== "legacy";
-  elements["other-view-link"].hidden = !clinician || state.role === "legacy";
-  elements["knowledge-admin-link"].hidden = true;
-  elements["other-view-link"].textContent = clinician ? "Open patient view" : "Clinician workspace";
-  elements["other-view-link"].href = clinician
-    ? (state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient")
-    : "/clinician";
-  if (clinician) {
-    document.querySelector(".inspection-controls")?.setAttribute("hidden", "");
-    elements["case-select"].closest(".case-controls")?.classList.add("clinician-controls");
-    elements["advance-button"].textContent = "Receive next update →";
-    elements["play-button"].hidden = true;
-    elements["reset-button"].textContent = "Reset this case";
-    elements["sequence-progress"].textContent = "Enter one record at a time. Publish only after checking the change.";
-  } else {
-    document.querySelector(".inspection-controls")?.removeAttribute("hidden");
-    elements["play-button"].hidden = false;
-    elements["reset-button"].textContent = "Start over";
-  }
+  elements["other-view-link"].hidden = !state.patientId;
+  elements["other-view-link"].textContent = "Open patient view";
+  elements["other-view-link"].href = state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
+  elements["reset-button"].textContent = "Reset this case";
 }
 
 function updateControls() {
@@ -273,11 +261,8 @@ function updateClinicianControls() {
   elements["case-select"].disabled = state.busy || !careStories().length;
   elements["advance-button"].disabled = !available || !hasNextDelivery() || pendingReview;
   if (state.role === "clinician") elements["advance-button"].textContent = isImportedStory() ? "Add another record →" : "Enter next record →";
-  elements["play-button"].disabled = !available || (!state.playing && !hasNextDelivery());
-  elements["play-button"].textContent = state.playing ? "Pause" : "Play sequence";
   elements["import-button"].disabled = !available || pendingReview || isImportedStory();
   elements["import-button"].hidden = isImportedStory();
-  elements["patient-select"].disabled = !available;
   elements["scenario-select"].disabled = !available || pendingReview || !caseScenarios().length;
   elements["scenario-button"].disabled = !available || pendingReview || !elements["scenario-select"].value;
   const extraRecord = isImportedStory() || isRecordTrial();
@@ -294,8 +279,7 @@ function updateClinicianControls() {
   elements["reset-button"].disabled = !available || !state.patientId;
   elements["refresh-button"].disabled = !available;
   elements["sources-button"].disabled = !state.patientId || state.busy;
-  elements["patient-view-button"].disabled = !state.patientId || state.busy;
-  elements["review-view-button"].disabled = !state.patientId || state.busy;
+  elements["source-count"].textContent = String(state.sources.length);
   const emptyStart = document.getElementById("empty-start-button");
   if (emptyStart) emptyStart.disabled = !available;
   if (usesDemoState()) {
@@ -315,13 +299,22 @@ function updateClinicianControls() {
     elements["import-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.import;
     elements["reset-button"].disabled = !confirmed || !demo?.actions?.reset;
     elements["case-select"].disabled = state.busy || !careStories().length;
-    elements["play-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.advance;
     elements["refresh-button"].disabled = !available || Boolean(state.refreshingPatient);
     if (emptyStart) emptyStart.disabled = elements["advance-button"].disabled;
     if (generating && demo.active_job && !state.busy) displayJob(demo.active_job);
   }
   updateMeter();
   updateRecordImportControls();
+  if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.selectedCase?.name || "No patient selected";
+  if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = state.busy ? "Update in progress" : state.reviewError ? "Review unavailable" : pendingReview ? "Update waiting for review" : "No update waiting";
+  document.querySelectorAll(".review-actions button, .review-edit-save").forEach((control) => { control.disabled = state.busy || Boolean(state.reviewOperationError?.conflict); });
+  document.querySelectorAll(".review-edit-save").forEach((control) => { control.disabled = control.disabled || control.closest("form")?.querySelector(".review-draft-state")?.dataset.dirty !== "true"; });
+  document.querySelectorAll(".review-edit-form").forEach((form) => {
+    form.querySelectorAll(".review-edit-discard, .review-edit-rebase").forEach((control) => { control.disabled = state.busy || (control.classList.contains("review-edit-discard") && form.querySelector(".review-draft-state")?.dataset.dirty !== "true"); });
+    if (form.dataset.conflict === "true") form.querySelector(".review-edit-save").disabled = true;
+  });
+  const publish = document.querySelector(".review-actions .button-confirm");
+  if (publish) publish.disabled = publish.disabled || !state.previewReady;
 }
 
 function updateMeter() {
@@ -444,25 +437,6 @@ function renderDemoMeter() {
         : `Choosing this option does not start it.${selected.change_step ? ` It uses individual source records. Its first change record is ${selected.change_step}; first receive the ${scenarioPrefix(selected)} earlier records.` : ""}${option?.requires_reset ? " Starting it clears this case and replays from the beginning." : ""}`);
 }
 
-function renderPatientSelect() {
-  const select = elements["patient-select"];
-  select.replaceChildren();
-  const canonical = canonicalPatient();
-  const options = new Map();
-  if (canonical) options.set(canonical, "Care story patient");
-  state.patients.forEach((patient) => {
-    const id = typeof patient === "string" ? patient : patientId(patient);
-    if (id) options.set(id, textValue(patient.name || patient.display_name, id));
-  });
-  if (state.patientId && !options.has(state.patientId)) options.set(state.patientId, state.patientId);
-  options.forEach((label, value) => {
-    const option = node("option", "", label === value ? value : `${label} · ${value}`);
-    option.value = value;
-    select.append(option);
-  });
-  select.value = state.patientId || canonical;
-}
-
 function renderStoryOptions() {
   const select = elements["case-select"];
   select.replaceChildren();
@@ -538,7 +512,7 @@ function updateRecordImportControls() {
   target.value = previousTarget !== "new" && previousCurrent === state.patientId && isImportedStory() ? state.patientId : "new";
   const addingToCurrent = target.value !== "new";
   const pendingReview = addingToCurrent && Boolean(reviewProposal() || state.view?.review_pending);
-  $("record-import-submit").textContent = addingToCurrent ? "Add record for review" : "Create pathway";
+  $("record-import-submit").textContent = addingToCurrent ? "Prepare record for review" : "Prepare for review";
   $("record-import-name").placeholder = addingToCurrent ? state.selectedCase.name : "For example, Hearing record trial";
   $("record-import-form").querySelectorAll("input, textarea, select, button").forEach((control) => {
     control.disabled = state.busy || (control.id === "record-import-submit" && (state.importFileReading || pendingReview));
@@ -645,7 +619,6 @@ function renderCaseControls() {
   elements["case-description"].textContent = textValue(selected?.description, "Choose a care story to explore the clinical record.");
   elements["page-title"].textContent = state.role === "clinician" ? "Pathway review" : textValue(selected?.name, "A clearer view of care.");
   renderScenarioOptions();
-  renderPatientSelect();
   updateMeter();
   updateControls();
 }
@@ -694,13 +667,6 @@ function statusLabel(value) {
   return labels[value] || human(value) || "Status not recorded";
 }
 
-function actionBucket(action) {
-  if (action.conditional || action.status === "conditional") return "conditional";
-  if (action.scheduled_start || action.arrival_time || ["booked", "planned"].includes(action.status)) return "scheduled";
-  if (action.status === "active") return "ongoing";
-  return "next";
-}
-
 function stageLabel(track) {
   const value = textValue(track.current_stage, track.phase || track.status);
   const stages = { assessment: "Assessment", investigation: "Tests & results", treatment: "Treatment", recovery: "Recovery", ongoing: "Ongoing care", other: "Other care" };
@@ -717,503 +683,14 @@ function actionLocation(activity) {
   return "";
 }
 
-function actionHeadline(action, activity) {
-  const title = activity?.title || action.title || action.text || "Recorded next step";
-  if (action.bucket === "waiting") return `Waiting for ${title.toLowerCase()}`;
-  if (action.arrival_time) return `Arrive for ${title.toLowerCase()}`;
-  if (action.status === "planned") return `${title} is planned`;
-  if (action.scheduled_start || action.status === "booked") return `Attend ${title.toLowerCase()}`;
-  if (action.bucket === "waiting") return `Waiting for ${title.toLowerCase()}`;
-  if (activity?.display_kind === "instructions" || !activity) return action.text || title;
-  return title;
-}
-
-function nextActionItem(action, showTiming = true, primary = false) {
-  const activity = findActivity(action.activity_id);
-  const item = node(activity ? "button" : "div", `next-item${primary ? " next-primary" : ""}`);
-  if (activity) { item.type = "button"; item.addEventListener("click", () => openActivity(activity, item)); }
-  const copy = node("span");
-  copy.append(node("span", "next-title", actionHeadline(action, activity)));
-  copy.append(node("span", `next-status ${statusClass(action.status)}`, statusLabel(action.status)));
-  const timing = [];
-  if (showTiming && action.scheduled_start) {
-    const planned = formatDate(action.scheduled_start);
-    timing.push(action.status === "planned" && /^\d{4}-\d{2}$/.test(textValue(action.scheduled_start)) ? `Planned for ${planned} · time not confirmed` : planned);
-  }
-  if (showTiming && action.arrival_time) timing.push(`Arrive ${formatDate(action.arrival_time, true)}`);
-  if (timing.length) copy.append(node("span", "next-time", timing.join(" · ")));
-  const location = actionLocation(activity);
-  if (showTiming && location) copy.append(node("span", "next-location", location));
-  if (primary && action.status === "planned" && action.detail) {
-    copy.append(node("span", "next-location", textValue(action.detail).replace(/^(?:Recall responsibility|Continuing follow-up):\s*/i, "")));
-  }
-  if (primary && activity) copy.append(node("span", "next-hint", "Open this step for preparation and source"));
-  item.append(node("span", "next-marker", "→"), copy);
-  return item;
-}
-
-function nextActionGroups(actions) {
-  const groups = new Map();
-  actions.forEach((action, index) => {
-    const key = action.activity_id || action.fact_id || `action-${index}`;
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(action);
-  });
-  const container = node("div", "next-list");
-  groups.forEach((group) => {
-    const wrapper = node("div", "next-group");
-    wrapper.append(nextActionItem(group[0]));
-    if (group.length > 1) {
-      const details = node("details", "next-more");
-      details.append(node("summary", "", `More recorded instructions (${group.length - 1})`));
-      const additional = node("div", "next-list");
-      group.slice(1).forEach((action) => additional.append(nextActionItem(action, false)));
-      details.append(additional);
-      wrapper.append(details);
-    }
-    container.append(wrapper);
-  });
-  return container;
-}
-
-function focusTrack(tracks, actions) {
-  const actionable = new Set(actions.filter((action) => !action.conditional && action.status !== "conditional").map((action) => action.track_id));
-  return tracks.find((track) => actionable.has(track.id))
-    || tracks.find((track) => track.id !== "general" && track.status === "active")
-    || tracks.find((track) => track.id !== "general")
-    || tracks[0];
-}
-
-function activityState(activity) {
-  const status = textValue(activity.status).toLowerCase();
-  if (["cancelled", "stopped", "refuted", "retracted", "entered-in-error"].includes(status)) return null;
-  if (["completed", "confirmed", "final", "performed", "active", "resolved"].includes(status)) return null;
-  if (["booked", "planned"].includes(status) && (activity.planned_start || activity.scheduled_start || activity.arrival_time)) return { label: "Scheduled", className: "status-planned" };
-  if (activity.activity_type === "test" && ["ordered", "performed"].includes(status)) return { label: "Waiting for result", className: "status-unknown" };
-  if (["ordered", "planned", "unknown"].includes(status)) return { label: "Waiting", className: "status-unknown" };
-  return null;
-}
-
-function statusActivityItem(activity, stateInfo) {
-  const item = node("button", "status-item");
-  item.type = "button";
-  item.addEventListener("click", () => openActivity(activity, item));
-  const copy = node("span", "status-item-copy");
-  copy.append(node("span", "status-item-title", activity.title || "Recorded care"));
-  const timing = activity.planned_start || activity.scheduled_start || activity.arrival_time;
-  if (timing) copy.append(node("span", "status-item-time", formatDate(timing)));
-  item.append(copy, node("span", `status-item-state ${stateInfo.className}`, stateInfo.label), node("span", "status-item-arrow", "›"));
-  return item;
-}
-
-function renderWaitingAndScheduled(actions) {
-  const actionIds = new Set(actions.map((action) => action.activity_id));
-  const candidates = activeActivities()
-    .filter((activity) => !actionIds.has(activity.id))
-    .map((activity) => ({ activity, stateInfo: activityState(activity) }))
-    .filter((item) => item.stateInfo)
-    .sort((a, b) => String(a.activity.planned_start || a.activity.scheduled_start || a.activity.clinical_time || "").localeCompare(String(b.activity.planned_start || b.activity.scheduled_start || b.activity.clinical_time || "")));
-  if (!candidates.length) return null;
-  const section = node("section", "status-panel");
-  const heading = node("div", "section-heading");
-  heading.append(node("h2", "", "Waiting or scheduled"), node("span", "count", `${candidates.length} recorded`));
-  section.append(heading);
-  const listNode = node("div", "status-list");
-  candidates.slice(0, 4).forEach(({ activity, stateInfo }) => listNode.append(statusActivityItem(activity, stateInfo)));
-  section.append(listNode);
-  if (candidates.length > 4) {
-    const more = node("details", "status-more");
-    more.append(node("summary", "", `Show ${candidates.length - 4} more`));
-    const extra = node("div", "status-list");
-    candidates.slice(4).forEach(({ activity, stateInfo }) => extra.append(statusActivityItem(activity, stateInfo)));
-    more.append(extra);
-    section.append(more);
-  }
-  return section;
-}
-
-function renderOverview(tracks) {
-  const overview = node("div", "overview");
-  const summary = state.view?.patient_summary || {};
-  const sections = summary.sections || { now: list(state.view?.next_actions), waiting: [], scheduled: [], ongoing: [], conditional: [] };
-  const primary = summary.primary_next_action || sections.now?.[0] || sections.scheduled?.[0] || sections.waiting?.[0] || null;
-  const focusId = summary.current_stage?.track_id;
-  const focus = tracks.find((track) => track.id === focusId) || focusTrack(tracks, list(state.view?.next_actions));
-  const stage = node("section", "stage-panel now-panel");
-  const heading = node("div", "section-heading");
-  heading.append(node("h2", "", "Where you are now"), node("span", "section-note", "Current care stage"));
-  stage.append(heading);
-  if (focus) {
-    const current = node("div", "current-stage");
-    current.append(node("div", "stage-name", stageLabel(focus)), node("div", "stage-track", focus.title || human(focus.id)));
-    const status = textValue(focus.status || focus.current_stage?.status);
-    if (status) current.append(node("span", `stage-status status-${status.toLowerCase()}`, human(status)));
-    stage.append(current);
-    const stageActivity = list(focus.activities)
-      .filter((activity) => activity.phase === focus.current_stage && list(activity.source_keys).length)
-      .sort((a, b) => String(b.clinical_time || b.planned_start || "").localeCompare(String(a.clinical_time || a.planned_start || "")))[0];
-    if (stageActivity) {
-      const evidence = node("button", "inline-evidence stage-evidence", "See the record behind this stage");
-      evidence.type = "button";
-      evidence.setAttribute("aria-label", "Open a source record supporting this care stage");
-      evidence.addEventListener("click", () => openActivity(stageActivity, evidence));
-      stage.append(evidence);
-    }
-  }
-  const diagnoses = list(state.view?.summary?.current_diagnoses).filter((diagnosis) => {
-    const activity = findActivity(diagnosis.activity_id);
-    return !focus || !activity || activity.track_id === focus.id;
-  });
-  if (diagnoses.length) {
-    const diagnosis = node("p", "summary-copy");
-    const currentDiagnosis = diagnoses[0];
-    const activity = findActivity(currentDiagnosis.activity_id);
-    diagnosis.append(node("strong", "summary-label", "Recorded assessment"), document.createTextNode(currentDiagnosis.text || "The clinician's current assessment is recorded."));
-    if (activity) {
-      const evidence = node("button", "inline-evidence", "See source and explanation");
-      evidence.type = "button";
-      evidence.setAttribute("aria-label", "Open the source record and fixed explanation for this assessment");
-      evidence.addEventListener("click", () => openActivity(activity, evidence));
-      diagnosis.append(evidence);
-    }
-    stage.append(diagnosis);
-  }
-  list(summary.assessment_alerts).forEach((item) => {
-    const alert = node("aside", "assessment-review-alert");
-    alert.setAttribute("role", "note");
-    alert.append(node("strong", "assessment-review-title", item.title || "A test report was corrected"));
-    alert.append(node("p", "", item.message || "The care team has been notified. No newer clinician assessment is recorded yet."));
-    const sources = [...new Set(list(item.source_keys).filter(Boolean))];
-    if (sources.length) {
-      const links = node("div", "assessment-review-sources");
-      sources.forEach((key) => links.append(sourceButton(key, () => renderPathway())));
-      alert.append(links);
-    }
-    stage.append(alert);
-  });
-  const otherTracks = tracks.filter((track) => focus && track.id !== focus.id && track.id !== "general");
-  if (otherTracks.length) {
-    const context = node("p", "track-context");
-    context.append(node("strong", "summary-label", "Also in this record"));
-    otherTracks.forEach((track) => {
-      const linkedActivity = list(track.activities)
-        .filter((activity) => list(activity.source_keys).length)
-        .sort((a, b) => {
-          const aRelevant = track.status === "completed" && a.status === "completed" ? 1 : 0;
-          const bRelevant = track.status === "completed" && b.status === "completed" ? 1 : 0;
-          return bRelevant - aRelevant || String(b.clinical_time || "").localeCompare(String(a.clinical_time || ""));
-        })[0];
-      const label = `${track.title} · ${track.status === "completed" ? "Completed" : stageLabel(track)}`;
-      if (linkedActivity) {
-        const link = node("button", "track-context-link", label);
-        link.type = "button";
-        link.setAttribute("aria-label", `Open a source record supporting ${label}`);
-        link.addEventListener("click", () => openActivity(linkedActivity, link));
-        context.append(link);
-      } else {
-        context.append(node("span", "track-context-value", label));
-      }
-    });
-    stage.append(context);
-  }
-  const next = node("section", "next-panel");
-  const nextHeading = node("div", "section-heading");
-  nextHeading.append(node("h2", "", "Your next step"), node("span", "section-note", primary ? "Most important" : "No action due now"));
-  next.append(nextHeading);
-  if (primary) {
-    next.append(nextActionItem(primary, true, true));
-  } else {
-    next.append(node("p", "quiet-copy", "No patient action is due in the information received so far. The care team may still be processing the next step."));
-  }
-  overview.append(stage, next);
-  const section = (title, items, className, summaryLabel) => {
-    if (!items?.length) return null;
-    const panel = node("section", `status-panel ${className || ""}`);
-    const panelHeading = node("div", "section-heading");
-    panelHeading.append(node("h2", "", title), node("span", "count", `${items.length} ${items.length === 1 ? "item" : "items"}`));
-    panel.append(panelHeading);
-    const visible = items.slice(0, 3);
-    const listNode = node("div", "status-list");
-    visible.forEach((item) => listNode.append(nextActionItem(item, true)));
-    panel.append(listNode);
-    if (items.length > visible.length) {
-      const more = node("details", "status-more");
-      more.append(node("summary", "", `${summaryLabel || "Show more"} (${items.length - visible.length})`));
-      more.append(nextActionGroups(items.slice(visible.length)));
-      panel.append(more);
-    }
-    return panel;
-  };
-  const completed = Number(summary.completed_count || 0);
-  if (completed) {
-    const completedPanel = node("section", "status-panel completed-panel");
-    completedPanel.append(node("div", "section-heading", ""));
-    completedPanel.firstChild.append(node("h2", "", "Already completed"), node("span", "count", `${completed} recorded`));
-    completedPanel.append(node("p", "quiet-copy", "Completed care is shown in the timeline below. Open any step to see what was recorded and where it came from."));
-    overview.append(completedPanel);
-  }
-  const waiting = section("Waiting for an update", sections.waiting, "waiting-panel", "Show more waiting items");
-  const scheduled = section("Scheduled or planned later", sections.scheduled, "scheduled-panel", "Show more planned items");
-  const ongoing = section("Ongoing care", sections.ongoing, "ongoing-panel", "Show more ongoing items");
-  const conditional = section("Only if needed", sections.conditional, "conditional-panel", "Show more conditions");
-  [waiting, scheduled, ongoing, conditional].filter(Boolean).forEach((panel) => overview.append(panel));
-  return overview;
-}
-
-function activityCard(activity) {
-  const item = node("li", "timeline-item");
-  const time = node("div", "timeline-time");
-  const [day, clock] = timeParts(activity.clinical_time || activity.performed_start || activity.planned_start || activity.scheduled_start);
-  time.append(node("strong", "", day), node("span", "", clock));
-  const added = list(state.view?.changes?.added).includes(activity.id);
-  const updated = list(state.view?.changes?.updated).includes(activity.id);
-  const button = node("button", `activity-card${added ? " new" : updated ? " updated" : ""}`);
-  button.type = "button";
-  button.setAttribute("aria-label", `${activity.title || "Care activity"}. View details and source evidence.`);
-  const top = node("span", "activity-topline");
-  const kind = activity.display_kind === "context" ? "Recorded context" : activity.display_kind === "instructions" ? "Care instructions" : human(activity.activity_type || activity.phase || "Care activity");
-  top.append(node("span", "activity-kind", kind));
-  if (activity.status) top.append(node("span", `status ${statusClass(activity.status)}`, human(activity.status)));
-  button.append(top, node("span", "activity-title", activity.title || "Care activity"));
-  const facts = list(activity.facts);
-  const preview = [...new Set(facts.slice(0, 2).map((fact) => textValue(fact.text)).filter(Boolean))].join(" ");
-  if (preview) button.append(node("span", "activity-preview", preview));
-  const footer = node("span", "activity-footer");
-  const evidence = node("span", "evidence-count");
-  evidence.append(node("span", "evidence-dot"), document.createTextNode(`${facts.length} ${facts.length === 1 ? "recorded fact" : "recorded facts"}`));
-  footer.append(evidence);
-  const timing = node("span", "timing-note");
-  if (added || updated) timing.append(node("span", "change-label", added ? "New" : "Updated"));
-  if (activity.arrival_time) timing.append(document.createTextNode(`Arrive ${formatDate(activity.arrival_time, true)}`));
-  else if (activity.planned_start || activity.scheduled_start) timing.append(document.createTextNode(`Planned ${formatDate(activity.planned_start || activity.scheduled_start, true)}`));
-  if (timing.childNodes.length) footer.append(timing);
-  button.append(footer, node("span", "activity-arrow", "›"));
-  button.addEventListener("click", () => openActivity(activity, button));
-  item.append(time, button);
-  return item;
-}
-
-function renderTrackTimeline(container, track) {
-  container.replaceChildren();
-  if (!list(track.activities).length) { container.append(node("p", "quiet-copy", "No activities have been recorded for this care track.")); return; }
-  const steps = list(track.steps);
-  if (steps.length) {
-    const byId = new Map(list(track.activities).map((activity) => [activity.id, activity]));
-    steps.forEach((step, index) => {
-      const group = node("details", "care-step");
-      group.open = index === steps.length - 1;
-      const summary = node("summary", "care-step-summary");
-      summary.append(node("span", "care-step-date", formatDate(step.clinical_date) || "Date not recorded"), node("span", "care-step-title", step.title), node("span", "care-step-count", `${step.activity_count} recorded ${step.activity_count === 1 ? "item" : "items"}`));
-      const timeline = node("ol", "timeline");
-      list(step.activity_ids).forEach((id) => { const activity = byId.get(id); if (activity) timeline.append(activityCard(activity)); });
-      group.append(summary, timeline);
-      container.append(group);
-    });
-    return;
-  }
-  const timeline = node("ol", "timeline");
-  list(track.activities).forEach((activity) => timeline.append(activityCard(activity)));
-  container.append(timeline);
-}
-
-function renderUpdateSummary() {
-  const update = state.view?.last_update;
-  if (!update) return null;
-  const section = node("details", "update-summary");
-  const heading = node("div", "update-summary-heading");
-  heading.append(node("div", "", ""));
-  heading.firstChild.append(node("p", "eyebrow", "Latest update"), node("h2", "", "What changed"));
-  heading.append(node("span", "update-time", formatDate(update.received_at)));
-  const summary = node("summary", "update-summary-toggle");
-  summary.append(heading, node("span", "update-summary-chevron", "›"));
-  section.append(summary);
-  const body = node("div", "update-summary-body");
-
-  const documents = list(update.documents);
-  const received = node("div", "update-received");
-  received.append(node("h3", "", documents.length === 1 ? "New record" : "New records"));
-  if (documents.length) {
-    const documentList = node("ul", "update-document-list");
-    documents.forEach((item) => {
-      const row = node("li");
-      row.append(sourceButton(item.key, () => renderPathway()));
-      documentList.append(row);
-    });
-    received.append(documentList);
-  } else {
-    received.append(node("p", "quiet-copy", "A previously received record was recognized again."));
-  }
-  body.append(received);
-
-  if (update.pathway_changed === false) {
-    body.append(node("p", "update-no-change", "This record repeated information already received. The pathway stayed the same."));
-    section.append(body);
-    return section;
-  }
-
-  const labels = { added: "Added to the pathway", updated: "Changed in the pathway", removed: "Removed from the current plan" };
-  const order = ["added", "updated", "removed"];
-  const changes = list(update.change_details);
-  const anyChanges = order.some((type) => changes.some((item) => item.type === type));
-  const appointmentChanged = changes.some((item) =>
-    (item.type === "updated" && (item.previous?.has_appointment_fact || item.current?.has_appointment_fact))
-    || (item.type === "removed" && item.previous?.has_appointment_fact)
-  );
-  if (appointmentChanged) section.open = true;
-  if (!anyChanges) {
-    body.append(node("p", "update-no-change", "This record arrived, but it did not change the current pathway."));
-    section.append(body);
-    return section;
-  }
-  order.forEach((type) => {
-    const items = changes.filter((item) => item.type === type);
-    if (!items.length) return;
-    const group = node("div", `update-change-group update-${type}`);
-    group.append(node("h3", "", labels[type]));
-    items.forEach((item) => {
-      const entry = node("article", "update-change");
-      entry.append(node("h4", "", item.title || "Care activity"));
-      if (item.status) entry.append(node("span", "status", human(item.status)));
-      const previous = item.previous || {};
-      const current = item.current || {};
-      if (type === "updated" && (previous.has_appointment_fact || current.has_appointment_fact)) {
-        const previousTime = previous.planned_start || previous.scheduled_start || previous.arrival_time;
-        const currentTime = current.planned_start || current.scheduled_start || current.arrival_time;
-        if (previousTime && previousTime !== currentTime) {
-          const comparison = node("div", "update-before-after");
-          const before = node("div", "update-before");
-          before.append(node("span", "update-label", "Previous arrangement"), node("strong", "", formatDate(previousTime)), node("span", "update-muted", "No longer current"));
-          const after = node("div", "update-after");
-          const cancelled = current.status === "cancelled";
-          after.append(node("span", "update-label", cancelled ? "Current status" : "Current arrangement"), node("strong", "", cancelled ? "Cancelled" : currentTime ? formatDate(currentTime) : "Time not recorded"), node("span", "update-muted", cancelled ? "The old booking is not active" : "Use this arrangement"));
-          comparison.append(before, after);
-          entry.append(comparison);
-        }
-      } else if (type === "removed" && previous.has_appointment_fact) {
-        const oldTime = previous.planned_start || previous.scheduled_start || previous.arrival_time;
-        entry.append(node("p", "update-change-note", oldTime ? `The appointment on ${formatDate(oldTime)} was removed from the current plan.` : "This appointment was removed from the current plan."));
-      }
-      if (item.evidence?.length) {
-        item.evidence.forEach((fact) => {
-          if (fact.text) entry.append(node("p", "update-fact", fact.text));
-          list(fact.quotes).forEach((quote) => entry.append(node("blockquote", "evidence-quote", typeof quote === "string" ? quote : textValue(quote.quote || quote.text))));
-        });
-      } else if (type === "removed") {
-        entry.append(node("p", "update-fact", "This item is no longer part of the current plan because the newly received record changed its status."));
-      }
-      const keys = [...new Set([...(item.source_keys || []), ...documents.map((document) => document.key)])];
-      keys.forEach((key) => entry.append(sourceButton(key, () => renderPathway())));
-      group.append(entry);
-    });
-    body.append(group);
-  });
-  section.append(body);
-  return section;
-}
-
 function renderPathway() {
-  const patientMode = state.role === "patient" || (state.role === "legacy" && state.mode === "patient");
   applyRoleChrome();
-  if (state.role !== "patient") {
-    elements["patient-view-button"].classList.toggle("active", patientMode);
-    elements["patient-view-button"].setAttribute("aria-pressed", String(patientMode));
-    elements["review-view-button"].classList.toggle("active", !patientMode);
-    elements["review-view-button"].setAttribute("aria-pressed", String(!patientMode));
-    elements["review-view-button"].replaceChildren(document.createTextNode("Clinician review"));
-    if (reviewProposal()) elements["review-view-button"].append(node("span", "view-badge", "1"));
-  }
-  if (state.role === "clinician" || (state.role === "legacy" && state.mode === "review")) {
+  if (state.role === "clinician") {
     renderReview();
-    if (typeof PatientUI !== "undefined") PatientUI.clinicianContacts();
+    refreshClinicianCallbacks();
     return;
   }
-  renderPatientPathway();
-}
-
-function renderPatientPathway() {
-  if (typeof PatientUI !== "undefined") { PatientUI.render(); return; }
-  const content = elements["pathway-content"];
-  content.replaceChildren();
-  content.setAttribute("aria-busy", "false");
-  elements["page-title"].textContent = textValue(state.selectedCase?.name, "Your care pathway");
-  const tracks = [...list(state.view?.tracks)].sort((a, b) => Number(a.id === "general") - Number(b.id === "general"));
-  const hasActivities = tracks.some((track) => list(track.activities).length);
-  const meta = [state.selectedCase?.name || "Care pathway"];
-  if (state.view?.as_of) meta.push(`Updated ${formatDate(state.view.as_of)}`);
-  elements["page-meta"].textContent = meta.filter(Boolean).join(" · ");
-  elements["record-version"].textContent = state.view?.as_of ? "All times shown in Finnish local time" : "Evidence attached to every activity";
-  if (state.role !== "patient") elements["source-count"].textContent = String(state.sources.length);
-  updateMeter();
-  const updateSummary = renderUpdateSummary();
-  if (!hasActivities) {
-    if (state.view?.status === "awaiting_review" || state.view?.review_pending || reviewProposal()) {
-      content.append(emptyState("Your pathway is being prepared.", "Your care team is checking the new information before it appears here."));
-      return;
-    }
-    if (state.view?.status === "updating") {
-      content.append(emptyState("The care pathway is being updated.", "The received records are being read. Use Refresh to check for the saved result."));
-      return;
-    }
-    content.append(emptyState("Your care pathway will appear here.", "When your care team shares an update, you will be able to see what has happened and what comes next."));
-    return;
-  }
-  if (state.view?.review_pending || state.view?.update_status === "under_review" || state.review?.status === "pending") {
-    const reviewNote = node("aside", "pathway-pending-note");
-    reviewNote.append(node("strong", "", state.view?.review_kind === "wording" ? "Clearer explanations are being checked." : "New information is being checked."), node("span", "", "This page shows the last confirmed care plan. Your care team will update it after review."));
-    content.append(reviewNote);
-  }
-  content.append(renderOverview(tracks));
-  const section = node("section", "pathway-section");
-  const heading = node("div", "pathway-heading");
-  heading.append(node("h2", "", "The care story"), node("p", "", "Open any step to see its source record."));
-  section.append(heading);
-  const tabs = node("div", "track-tabs");
-  tabs.setAttribute("role", "tablist");
-  tabs.setAttribute("aria-label", "Care tracks");
-  const panel = node("div");
-  panel.id = "track-panel";
-  panel.setAttribute("role", "tabpanel");
-  panel.tabIndex = 0;
-  if (!tracks.some((track) => track.id === state.activeTrack)) state.activeTrack = tracks[0].id;
-  tracks.forEach((track, index) => {
-    const tab = node("button", "track-tab");
-    tab.type = "button";
-    tab.id = `track-tab-${index}`;
-    tab.setAttribute("role", "tab");
-    tab.setAttribute("aria-controls", "track-panel");
-    tab.setAttribute("aria-selected", String(track.id === state.activeTrack));
-    tab.tabIndex = track.id === state.activeTrack ? 0 : -1;
-    tab.append(document.createTextNode(track.title || human(track.id)), node("span", "track-tab-count", list(track.activities).length));
-    tab.addEventListener("click", () => {
-      state.activeTrack = track.id;
-      [...tabs.children].forEach((other) => { other.setAttribute("aria-selected", String(other === tab)); other.tabIndex = other === tab ? 0 : -1; });
-      panel.setAttribute("aria-labelledby", tab.id);
-      renderTrackTimeline(panel, track);
-    });
-    tab.addEventListener("keydown", (event) => {
-      let target;
-      if (event.key === "ArrowRight") target = (index + 1) % tracks.length;
-      if (event.key === "ArrowLeft") target = (index - 1 + tracks.length) % tracks.length;
-      if (event.key === "Home") target = 0;
-      if (event.key === "End") target = tracks.length - 1;
-      if (target !== undefined) { event.preventDefault(); tabs.children[target].click(); tabs.children[target].focus(); }
-    });
-    tabs.append(tab);
-    if (track.id === state.activeTrack) panel.setAttribute("aria-labelledby", tab.id);
-  });
-  renderTrackTimeline(panel, tracks.find((track) => track.id === state.activeTrack));
-  section.append(tabs, panel);
-  const issues = list(state.view?.issues);
-  if (issues.length) {
-    const details = node("details", "issue-details");
-    details.append(node("summary", "", `${issues.length} ${issues.length === 1 ? "record item" : "record items"} to inspect`));
-    const items = node("ul");
-    issues.forEach((issue) => items.append(node("li", "", issue.message || human(issue.code) || "Record information needs review")));
-    details.append(items);
-    section.append(details);
-  }
-  content.append(section);
-  if (updateSummary) content.append(updateSummary);
+  PatientUI.render();
 }
 
 function reviewProposal() {
@@ -1221,29 +698,72 @@ function reviewProposal() {
     (state.review?.status === "pending" ? state.review : null);
 }
 
+async function refreshClinicianCallbacks() {
+  if (state.role !== "clinician" || !state.patientId || state.callbackLoading) return;
+  const patient = state.patientId; state.callbackLoading = true;
+  let panel = document.getElementById("clinician-callbacks");
+  const ensurePanel = () => {
+    if (!panel?.isConnected) { panel = node("section","clinician-callbacks"); panel.id = "clinician-callbacks"; elements["pathway-content"].append(panel); }
+    return panel;
+  };
+  try {
+    const data = await api(`/api/patients/${encodeURIComponent(patient)}/contacts`);
+    if (!document?.documentElement || patient !== state.patientId) return;
+    const requests = list(data.requests).slice().sort((a,b) => Number(a.status === "handled") - Number(b.status === "handled") || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    const signature = JSON.stringify([patient,requests]);
+    if (panel?.isConnected && panel.dataset.signature === signature) return;
+    ensurePanel().dataset.signature = signature;
+    panel.replaceChildren(node("h2","","Patient callback requests"),node("p","review-extra","These requests are separate from pathway publication. Marking a request as handled does not record a completed phone call or confirm treatment."));
+    if (!requests.length) { panel.append(node("p","quiet-copy","No callback requests for this patient.")); return; }
+    requests.forEach((request) => {
+      const article = node("article","clinician-callback-item");
+      article.append(node("strong","",request.service_name || "Care team"),node("span","clinician-callback-state",request.status === "handled" ? "Request handled" : "Needs a response"));
+      if (request.medication_context) {
+        const context = request.medication_context;
+        article.append(node("p","",context.instruction_title || context.patient_title || "Medicine instructions"));
+        if (context.record_title) article.append(node("p","review-extra",context.record_title));
+        if (context.recorded_at) article.append(node("p","review-extra",`Recorded ${formatDate(context.recorded_at)}`));
+        const missing = list(context.missing_fields).map((field) => ({medicine_name:"medicine name",dose:"dose"}[field] || human(field)));
+        if (missing.length) article.append(node("p","",`Not recorded: ${missing.join(" and ")}.`));
+        if (context.scope === "unknown") article.append(node("p","","Whether these instructions apply now is unclear."));
+      } else if (request.activity_id) article.append(node("p","",`About: ${findActivity(request.activity_id)?.title || "Care pathway step"}`));
+      if (request.report_context) {
+        article.append(node("p","",`Result: ${request.report_context.patient_title || "Test result"}`));
+        if (request.report_context.report_time) article.append(node("p","review-extra",`Recorded ${formatDate(request.report_context.report_time)}`));
+      }
+      if (request.message) article.append(node("p","clinician-callback-message",request.message));
+      article.append(node("p","clinician-callback-time",`Received ${window.PathwayFormat.formatSystemTime(request.created_at,{includeYear:true})}`));
+      if (request.status !== "handled") {
+        const handled = node("button","clinician-callback-button","Mark request as handled"); handled.type = "button";
+        const feedback = node("p","review-extra"); feedback.setAttribute("role","status");
+        handled.addEventListener("click",async () => {
+          if (handled.disabled) return; handled.disabled = true; feedback.textContent = "Saving request status…";
+          try {
+            await api(`/api/patients/${encodeURIComponent(patient)}/contacts/${encodeURIComponent(request.request_id)}/complete`,{method:"POST",body:"{}"});
+            if (patient !== state.patientId) return;
+            article.querySelector(".clinician-callback-state").textContent = "Request handled"; handled.hidden = true;
+            feedback.textContent = "Request marked as handled. No phone call was recorded.";
+            panel.dataset.signature = ""; state.callbackLoading = false; await refreshClinicianCallbacks(); announce(feedback.textContent);
+          }
+          catch { if (patient !== state.patientId) return; handled.disabled = false; feedback.textContent = "The request status could not be confirmed. Refresh the requests or try again."; feedback.setAttribute("role","alert"); }
+        }); article.append(handled,feedback);
+      } panel.append(article);
+    });
+  } catch {
+    if (!document?.documentElement || patient !== state.patientId) return;
+    ensurePanel();
+    let failure = panel.querySelector(".callback-load-error");
+    if (!failure) { failure = node("p","inline-error callback-load-error"); failure.setAttribute("role","status"); panel.prepend(failure); }
+    failure.textContent = "Callback requests could not be refreshed. Existing request information, if shown, is kept. Use Refresh to try again.";
+    panel.dataset.signature = "";
+  } finally { state.callbackLoading = false; }
+}
+
 function pathwayActivities(view) {
   return list(view?.tracks).flatMap((track) => list(track.activities).map((activity) => ({
     ...activity,
     _track_title: track.title || human(track.id),
   })));
-}
-
-function activityReviewSignature(activity) {
-  return JSON.stringify({
-    title: activity.title || "",
-    status: activity.status || "",
-    type: activity.activity_type || "",
-    phase: activity.phase || "",
-    clinical_time: activity.clinical_time || "",
-    planned_start: activity.planned_start || activity.scheduled_start || "",
-    planned_end: activity.planned_end || activity.scheduled_end || "",
-    performed_start: activity.performed_start || "",
-    performed_end: activity.performed_end || "",
-    facts: list(activity.facts).map((fact) => ({ text: fact.text || "", details: list(fact.details).map((detail) => [detail.name, detail.value]) })),
-    patient_explanation: activity.patient_explanation || activity.patientExplanation || "",
-    patient_wording: list(activity.facts).map((fact) => [fact.fact_id, fact.patient_title, fact.patient_text, fact.responsible_party, fact.responsibility_text]),
-    patient_display: [activity.patient_display?.patient_title, activity.patient_display?.patient_text, activity.patient_display?.fact_copy],
-  });
 }
 
 function wordingReviewFields(activity) {
@@ -1299,7 +819,7 @@ function reviewDiff(currentView, proposedView, { wordingOnly = false } = {}) {
   proposed.forEach((activity, id) => {
     const previous = current.get(id);
     if (!previous) changes.added.push(activity);
-    else if (wordingOnly ? wordingReviewChanges(previous, activity).length : activityReviewSignature(previous) !== activityReviewSignature(activity)) changes.updated.push({ ...activity, previous });
+    else if (wordingOnly ? wordingReviewChanges(previous, activity).length : window.ClinicianReview.comparison(previous,activity).length) changes.updated.push({ ...activity, previous });
     else changes.unchanged.push(activity);
   });
   current.forEach((activity, id) => { if (!proposed.has(id)) changes.removed.push(activity); });
@@ -1314,7 +834,7 @@ function reviewSourceItem(source, trigger) {
   button.append(node("strong", "", sourceTitle(source)));
   button.append(node("span", "", [origin, human(source.authorRole || source.author_role), formatDate(source.clinicalTime || source.clinical_time)].filter(Boolean).join(" · ")));
   button.append(node("span", "review-source-kind", human(payload.documentType || payload.document_type || source.operation || "Clinical record")));
-  button.addEventListener("click", () => openSource(source.key, () => renderPathway()));
+  button.addEventListener("click", () => openSource(source.key, () => elements["detail-dialog"].close()));
   return button;
 }
 
@@ -1340,7 +860,7 @@ function reviewEvidence(activity) {
       item.append(node("span", "review-label", "Source excerpt"), node("blockquote", "evidence-quote", quote));
     });
     const keys = [...new Set([fact.source_key, ...list(fact.source_keys), ...list(activity.source_keys)].filter(Boolean))];
-    keys.forEach((key) => item.append(sourceButton(key, () => renderPathway())));
+    keys.forEach((key) => item.append(sourceButton(key, () => elements["detail-dialog"].close())));
     content.append(item);
   });
   if (!facts.length) content.append(node("p", "review-extra", "No individual fact details were attached to this change."));
@@ -1355,39 +875,18 @@ function reviewChangeItem(activity, kind, { wordingOnly = false } = {}) {
   heading.firstChild.append(node("h3", "", activity.title || "Care activity"), node("span", "review-track", activity._track_title || "Care pathway"));
   if (activity.status) heading.append(node("span", `status ${statusClass(activity.status)}`, statusLabel(activity.status)));
   article.append(heading);
-  if (kind === "updated" && activity.previous) {
-    const beforeAfter = node("div", "review-before-after");
-    beforeAfter.append(node("div", "", ""));
-    beforeAfter.firstChild.append(node("span", "review-label", "Before"));
-    beforeAfter.append(node("div", "", ""));
-    beforeAfter.lastChild.append(node("span", "review-label", "Proposed"));
-    if (wordingOnly) {
-      wordingReviewChanges(activity.previous, activity).forEach((change) => {
-        beforeAfter.firstChild.append(node("span", "review-label", change.label), node("p", "", change.before));
-        beforeAfter.lastChild.append(node("span", "review-label", change.label), node("p", "", change.proposed));
-      });
-    } else {
-      beforeAfter.firstChild.append(node("p", "", `${activity.previous.title || "Care activity"} · ${statusLabel(activity.previous.status)}`));
-      beforeAfter.lastChild.append(node("p", "", `${activity.title || "Care activity"} · ${statusLabel(activity.status)}`));
-      const before = new Map(list(activity.previous.facts).map((fact) => [fact.fact_id, fact]));
-      list(activity.facts).forEach((fact) => {
-        const old = before.get(fact.fact_id);
-        if (!old) return;
-        const responsibilityChanged = old.responsible_party !== fact.responsible_party || old.responsibility_text !== fact.responsibility_text;
-        if (old.patient_text === fact.patient_text && old.patient_title === fact.patient_title && !responsibilityChanged) return;
-        if (old.patient_title !== fact.patient_title) {
-          beforeAfter.firstChild.append(node("p", "review-patient-title", `Patient title: ${old.patient_title || old.activity_name || "Care step"}`));
-          beforeAfter.lastChild.append(node("p", "review-patient-title", `Patient title: ${fact.patient_title || fact.activity_name || "Care step"}`));
-        }
-        beforeAfter.firstChild.append(node("p", "", old.patient_text || old.text));
-        beforeAfter.lastChild.append(node("p", "", fact.patient_text || fact.text));
-        if (responsibilityChanged) {
-          beforeAfter.firstChild.append(node("p", "review-extra", `Recorded responsibility: ${old.responsibility_text || human(old.responsible_party || "unknown")}`));
-          beforeAfter.lastChild.append(node("p", "review-extra", `Recorded responsibility: ${fact.responsibility_text || human(fact.responsible_party || "unknown")}`));
-        }
-      });
-    }
-    article.append(beforeAfter);
+  const comparisons = wordingOnly && activity.previous ? wordingReviewChanges(activity.previous, activity)
+    : window.ClinicianReview.comparison(kind === "added" ? null : kind === "removed" ? activity : activity.previous,
+      kind === "removed" ? null : activity, {formatDate,statusLabel,kind});
+  if (comparisons.length) {
+    const beforeAfter = node("div", "review-comparison");
+    comparisons.forEach((change) => {
+      const row = node("section", "review-comparison-row"); row.append(node("h4", "", change.label));
+      const values = node("div", "review-comparison-values");
+      [["Currently shared",change.before],["After publication",change.proposed]].forEach(([label,value]) => {
+        const cell = node("div", "review-comparison-value"); cell.append(node("span", "review-label",label),node("p","",value)); values.append(cell);
+      }); row.append(values); beforeAfter.append(row);
+    }); article.append(beforeAfter);
   }
   const explanation = textValue(activity.patient_explanation || activity.patientExplanation);
   if (explanation) {
@@ -1407,21 +906,25 @@ function reviewChangeItem(activity, kind, { wordingOnly = false } = {}) {
 }
 
 function reviewEditForm(activity) {
+  const proposalId = reviewProposal()?.proposal_id;
+  const draft = window.ClinicianReview.draft(state.patientId, proposalId, activity);
   const details = node("details", "review-edit");
+  details.dataset.activityId = activity.id;
+  details.open = window.ClinicianReview.dirty(draft) || Boolean(draft.error);
   details.append(node("summary", "", "Edit patient wording"));
   const form = node("form", "review-edit-form");
   const titleLabel = node("label", "", "Patient-facing title");
   const title = node("input", "review-edit-input");
   title.type = "text";
   title.maxLength = 500;
-  title.value = textValue(activity.title);
+  title.value = draft.title;
   titleLabel.append(title);
   form.append(titleLabel);
   const explanationLabel = node("label", "", "Patient-facing explanation");
   const explanation = node("textarea", "review-edit-input");
   explanation.rows = 3;
   explanation.maxLength = 500;
-  explanation.value = textValue(activity.patient_explanation || activity.patientExplanation);
+  explanation.value = draft.explanation;
   explanationLabel.append(explanation);
   form.append(explanationLabel);
   const reasonLabel = node("label", "", "Why this wording was changed (required)");
@@ -1429,43 +932,82 @@ function reviewEditForm(activity) {
   reason.rows = 2;
   reason.maxLength = 500;
   reason.required = true;
+  reason.value = draft.note;
   reasonLabel.append(reason);
   form.append(reasonLabel);
   const saveActions = node("div", "review-edit-actions");
-  [["title", "Save title"], ["patient_explanation", "Save explanation"]].forEach(([field, label]) => {
-    const save = node("button", "button review-edit-save", label);
-    save.type = "submit";
-    save.dataset.field = field;
-    saveActions.append(save);
+  const save = node("button", "button button-primary review-edit-save", "Save wording"); save.type = "submit";
+  const discard = node("button", "button button-secondary review-edit-discard", "Discard my changes"); discard.type = "button";
+  const feedback = node("p", "review-draft-state"); feedback.setAttribute("role", "status");
+  const error = node("p", "inline-error"); error.setAttribute("role", "alert"); error.hidden = !draft.error; error.textContent = draft.error || "";
+  const update = () => {
+    const dirty = window.ClinicianReview.dirty(draft);
+    feedback.textContent = dirty ? "Unsaved changes — the preview still shows saved wording." : "Saved proposal wording. Your patient has not seen this update yet.";
+    form.dataset.conflict = String(Boolean(draft.conflict));
+    feedback.dataset.dirty = String(dirty); save.disabled = !dirty || state.busy || Boolean(draft.conflict); discard.disabled = !dirty || state.busy;
+  };
+  [[title,"title"],[explanation,"explanation"],[reason,"note"]].forEach(([input,key]) => input.addEventListener("input", () => {
+    draft[key] = input.value; draft.version += 1; draft.error = ""; error.hidden = true; window.ClinicianReview.saveDraft(draft); update();
+  }));
+  discard.addEventListener("click", () => {
+    if (state.busy) return;
+    window.ClinicianReview.discard(draft);
+    details.replaceWith(reviewEditForm(activity)); announce("Your unsaved changes were discarded. Saved wording is unchanged.");
   });
-  form.append(saveActions);
+  saveActions.append(save,discard); form.append(feedback,error,saveActions); update();
+  if (draft.conflict) {
+    const latest = node("div","review-draft-conflict");
+    latest.append(node("strong","","Latest saved wording"),node("p","",draft.conflict.title),node("p","",draft.conflict.explanation || "No saved explanation."));
+    const keep = node("button","button button-secondary review-edit-rebase","Keep my draft and review against this version"); keep.type = "button";
+    keep.addEventListener("click",() => {
+      if (state.busy) return;
+      window.ClinicianReview.acceptLatestBaseline(draft);
+      details.replaceWith(reviewEditForm(activity));
+      state.reviewOperationError = null; updateControls();
+      announce("Your draft is kept. Save wording when you are ready; this will replace the saved wording shown above.");
+    });
+    latest.append(keep); form.prepend(latest);
+  }
   form.addEventListener("submit", async (event) => {
     event.preventDefault();
-    const field = event.submitter?.dataset.field;
-    const value = field === "patient_explanation" ? explanation.value.trim() : title.value.trim();
-    if (!value || !reason.value.trim()) {
-      notice("Add the new wording and a short reason before saving.", true);
-      return;
-    }
-    await editReview(activity, field, value, reason.value.trim());
+    if (state.busy || draft.conflict || !window.ClinicianReview.dirty(draft)) return;
+    if (!draft.title.trim() || !draft.note.trim()) { error.textContent = "Enter a title and a reason for the change."; error.hidden = false; (!draft.title.trim() ? title : reason).focus(); return; }
+    await editReview(activity, draft);
   });
   details.append(form);
   return details;
 }
 
-async function editReview(activity, field, value, note) {
+async function editReview(activity, draft) {
   const proposal = reviewProposal();
-  const id = encodeURIComponent(state.patientId || "");
+  const patient = state.patientId, proposalId = proposal?.proposal_id;
+  const id = encodeURIComponent(patient || "");
   if (!proposal?.proposal_id) { notice("This update has no review identifier. Refresh the record and try again.", true); return; }
+  const submittedVersion = draft.version;
+  const submitted = {title:draft.title.trim(),patient_explanation:draft.explanation.trim()};
   state.busy = true;
+  state.reviewOperationError = null;
   updateControls();
   try {
-    await api(`/api/patients/${id}/review/edit`, { method: "POST", body: JSON.stringify({ proposal_id: proposal.proposal_id, activity_id: activity.id, field, value, note }) });
-    await refreshPatient({ quiet: true });
-    notice("The wording was saved to the pending proposal. Confirm the full update when it is ready.");
-    announce("Patient-facing wording updated in the pending proposal.");
+    const result = await api(`/api/patients/${id}/review/edit`, { method: "POST", body: JSON.stringify({ proposal_id: proposalId, activity_id: activity.id,
+      ...submitted, expected_title:draft.baseTitle, expected_patient_explanation:draft.baseExplanation, note:draft.note.trim() }) });
+    if (state.patientId !== patient || reviewProposal()?.proposal_id !== proposalId) return;
+    if (draft.version === submittedVersion) window.ClinicianReview.discard(draft);
+    else { draft.baseTitle = submitted.title; draft.baseExplanation = submitted.patient_explanation; window.ClinicianReview.saveDraft(draft); }
+    if (result.review?.proposal?.proposal_id !== proposalId) {
+      state.reviewOperationError = {message:"Your wording was saved, but the current review could not be matched to that saved proposal. Refresh the review before publishing.",conflict:true};
+      renderPathway(); notice(state.reviewOperationError.message,true); return;
+    }
+    state.review = result.review; state.reviewError = null; state.renderSignature = null;
+    renderPathway();
+    notice(draft.version === submittedVersion ? "Wording saved. Opening the updated proposal preview; nothing has been published." : "Your submitted wording was saved. Newer changes remain in your draft.");
+    announce("Patient wording saved to this proposal. Not published.");
   } catch (error) {
-    notice(error.message, true);
+    draft.error = `Saving could not be confirmed. ${error.message} Your draft is kept. Refresh the review before trying again.`; window.ClinicianReview.saveDraft(draft);
+    if (state.patientId === patient && reviewProposal()?.proposal_id === proposalId) {
+      state.reviewOperationError = {message:draft.error,conflict:/out of date|no longer pending|changed since|conflict/i.test(error.message)};
+      renderPathway(); notice(draft.error, true);
+    }
   } finally {
     state.busy = false;
     updateControls();
@@ -1489,6 +1031,13 @@ function renderReview() {
   elements["page-title"].textContent = "Pathway review";
   elements["page-meta"].textContent = [state.selectedCase?.name || "Care record", state.patientId].filter(Boolean).join(" · ");
   elements["record-version"].textContent = "Patient pathway changes only after confirmation";
+  if (state.reviewOperationError) {
+    const failure = node("section", "review-operation-error"); failure.setAttribute("role","alert");
+    failure.append(node("strong","",state.reviewOperationError.conflict ? "This proposal needs to be refreshed" : "The last action did not complete"),node("p","",state.reviewOperationError.message));
+    const retry = node("button","text-button","Refresh review and keep my draft"); retry.type = "button";
+    retry.addEventListener("click", async () => { if (state.busy) return; const loaded = await refreshPatient(); if (loaded) { state.reviewOperationError = null; renderPathway(); updateControls(); } });
+    failure.append(retry); content.append(failure);
+  }
   if (state.reviewError) {
     content.append(emptyState("The review list could not be opened.", "Refresh the record to try again. The patient pathway remains available."));
     return;
@@ -1564,7 +1113,8 @@ function renderReview() {
   intro.append(introCopy, node("span", "review-revision", wordingOnly ? `Prepared ${formatDate(proposal.created_at)}` : `Received ${formatDate(lastUpdate.received_at || proposal.created_at)}`));
   content.append(intro);
 
-  const body = node("div", "review-layout");
+  const body = node("div", "review-workspace");
+  const primary = node("div", "review-primary");
   const changes = node("div", "review-changes");
   changes.append(node("h2", "review-section-title", "What publishing will change for the patient"));
   list(proposedView?.wording_edit_conflicts).forEach((conflict) => {
@@ -1586,7 +1136,6 @@ function renderReview() {
     unchanged.append(listNode);
     changes.append(unchanged);
   }
-  body.append(changes);
 
   const evidence = node("aside", "review-sources");
   evidence.append(node("h2", "review-section-title", wordingOnly ? "Original evidence is preserved" : sources.length === 1 ? "Record received this time" : "Records received this time"));
@@ -1599,48 +1148,88 @@ function renderReview() {
     earlierSources.forEach((source) => earlier.append(reviewSourceItem(source)));
     evidence.append(earlier);
   }
-  body.append(evidence);
+  primary.append(evidence,changes); body.append(primary);
+  const preview = node("aside", "review-preview");
+  preview.append(node("span","review-preview-label","Preview — not published"),node("h2","","What your patient will see"),node("p","","This uses the saved proposal and the same patient page components. Unsaved edits are not included. Contact requests cannot be sent from this preview."));
+  const sizes = node("div","review-preview-sizes"); sizes.setAttribute("role","group"); sizes.setAttribute("aria-label","Patient preview layout");
+  const setPreviewLayout = (layout) => {
+    state.reviewPreviewLayout = layout; body.dataset.previewLayout = layout;
+    sizes.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed",String(button.dataset.layout === layout)));
+  };
+  [["phone","Phone"],["desktop","Full workspace width"]].forEach(([layout,label]) => {
+    const button = node("button","button button-secondary",label); button.type="button"; button.dataset.layout=layout;
+    button.addEventListener("click",() => setPreviewLayout(layout)); sizes.append(button);
+  }); preview.append(sizes); setPreviewLayout(state.reviewPreviewLayout || "phone");
+  const previewHost = node("div","review-preview-host");
+  state.previewReady = false;
+  const previewFeedback = node("p","review-preview-status","Opening the saved proposal preview…"); previewFeedback.setAttribute("role","status");
+  preview.append(previewFeedback);
+  const frame = node("iframe","review-preview-frame");
+  frame.title = `Unpublished patient preview for ${state.selectedCase?.name || "this patient"}`;
+  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+  frame.src = `/patient/${encodeURIComponent(state.patientId)}?preview_proposal=${encodeURIComponent(proposal.proposal_id)}&preview_edits=${list(state.review?.edits).length}`;
+  previewHost.append(frame); preview.append(previewHost); body.append(preview);
   content.append(body);
 
   const actions = node("section", "review-actions");
-  const noteLabel = node("label", "review-note-label", "Reason for rejecting (optional)");
+  const actionCopy = node("div"); actionCopy.append(node("h2","","Publish this saved update?"),node("p","","The patient page changes only after publication. Review the source, specific changes and patient preview first.")); actions.append(actionCopy);
+  const rejection = node("details","review-rejection"); rejection.append(node("summary","","Add a reason for not publishing (optional)"));
+  const noteLabel = node("label", "review-note-label", "Reason for not publishing");
   const note = node("textarea", "review-note");
   note.id = "review-note";
   note.rows = 2;
   note.maxLength = 500;
+  note.value = window.ClinicianReview.decisionNote(state.patientId,proposal.proposal_id);
+  note.addEventListener("input", () => window.ClinicianReview.decisionNote(state.patientId,proposal.proposal_id,note.value));
   noteLabel.htmlFor = note.id;
-  actions.append(noteLabel, note);
+  noteLabel.append(note); rejection.append(noteLabel);
   const buttons = node("div", "review-action-buttons");
-  const reject = node("button", "button button-reject", state.role === "legacy" ? "Reject proposed update" : "Keep current patient pathway");
+  const reject = node("button", "button button-reject", "Do not publish");
   reject.type = "button";
   reject.addEventListener("click", () => decideReview("reject", textValue(note.value).trim()));
-  const confirm = node("button", "button button-confirm", state.role === "legacy" ? "Confirm and update patient pathway" : "Publish to patient");
+  const confirm = node("button", "button button-confirm", "Publish update");
   confirm.type = "button";
+  confirm.disabled = true;
   confirm.addEventListener("click", () => decideReview("confirm"));
   buttons.append(reject, confirm);
-  actions.append(buttons);
+  actions.append(buttons,rejection);
   content.append(actions);
 }
 
 async function decideReview(decision, note = "") {
+  if (state.busy) return;
   const proposal = reviewProposal();
-  const id = encodeURIComponent(state.patientId || "");
+  const drafts = window.ClinicianReview.pending(state.patientId,proposal?.proposal_id);
+  if (drafts.length) {
+    notice("There are unsaved wording changes. Save or discard them in the open editor before publishing or rejecting this update.",true);
+    const editor = [...document.querySelectorAll(".review-edit")].find((item) => item.dataset.activityId === drafts[0].activity);
+    if (editor) { editor.open = true; editor.querySelector("input")?.focus(); }
+    return;
+  }
+  const patient = state.patientId;
+  const id = encodeURIComponent(patient || "");
   const endpoint = decision === "confirm" ? "confirm" : "reject";
-  const body = { proposal_id: proposal?.proposal_id || proposal?.id, note };
+  const body = { proposal_id: proposal?.proposal_id || proposal?.id, note, expected_edit_count:list(state.review?.edits).length };
   if (!body.proposal_id) { notice("This update has no review identifier. Refresh the record and try again.", true); return; }
+  if (state.reviewOperationError?.conflict) { notice("Refresh the review before deciding. Nothing has been published.",true); return; }
+  if (decision === "confirm" && !state.previewReady) { notice("Wait for the saved patient preview to open before publishing. If it cannot open, refresh the review.",true); return; }
   state.busy = true;
+  state.reviewOperationError = null;
   updateControls();
   try {
     await api(`/api/patients/${id}/review/${endpoint}`, { method: "POST", body: JSON.stringify(body) });
-    state.mode = state.role === "legacy" && decision === "confirm" ? "patient" : "review";
-    await refreshPatient({ quiet: true });
+    if (state.patientId !== patient) return;
+    const refreshed = await refreshPatient({ quiet: true });
+    window.ClinicianReview.decisionNote(patient,body.proposal_id,"");
     const message = decision === "confirm"
-      ? state.role === "legacy" ? "The update is confirmed and now appears in the patient pathway." : "Published. The patient page is updating now."
-      : state.role === "legacy" ? "The update was rejected. The patient pathway remains unchanged." : "The current patient pathway stays unchanged.";
+      ? `Update published.${refreshed ? " The patient page now shows this saved update." : " The workspace could not refresh; use Refresh to see its current state."}`
+      : `Update not published. The patient's previously published care remains unchanged.${refreshed ? "" : " Use Refresh to update this workspace."}`;
     notice(message);
     announce(message);
   } catch (error) {
-    notice(error.message, true);
+    if (state.patientId !== patient) return;
+    state.reviewOperationError = {message:`This action did not complete. ${error.message} No publication has been confirmed. Refresh the review to check the current state.`,conflict:/out of date|no longer pending|changed|conflict/i.test(error.message)};
+    renderPathway(); notice(state.reviewOperationError.message,true);
   } finally {
     state.busy = false;
     updateControls();
@@ -1687,100 +1276,6 @@ function sourceButton(key, callback) {
   return button;
 }
 
-function safeKnowledgeUrl(value) {
-  try { const url = new URL(value); return ["https:", "http:"].includes(url.protocol) ? url.href : null; } catch { return null; }
-}
-
-function openActivity(activity, trigger) {
-  if (document.body.dataset.presentation === "patient" && typeof PatientUI !== "undefined") { PatientUI.openActivity(activity, trigger); return; }
-  const returnToActivity = () => openActivity(activity);
-  showDrawer(activity.title || "Care activity", "Activity details", trigger);
-  const body = elements["drawer-body"];
-  const tags = node("div", "drawer-meta");
-  [human(activity.activity_type), human(activity.status), human(activity.phase)].filter(Boolean).forEach((label) => tags.append(node("span", "drawer-tag", label)));
-  body.append(tags);
-  const patientExplanation = textValue(activity.patient_explanation || activity.patientExplanation);
-  if (patientExplanation) {
-    const explanation = drawerSection("Why this step is in your pathway");
-    explanation.append(node("p", "summary-copy", patientExplanation));
-    body.append(explanation);
-  }
-  const timeSection = drawerSection("Recorded times");
-  const times = [["Clinical time", activity.clinical_time], ["Planned start", activity.planned_start || activity.scheduled_start], ["Planned end", activity.planned_end || activity.scheduled_end], ["Arrival", activity.arrival_time], ["Started", activity.performed_start], ["Finished", activity.performed_end]].filter(([, value]) => value).map(([label, value]) => [label, formatDate(value)]);
-  if (times.length) { timeSection.append(detailGrid(times)); body.append(timeSection); }
-  const factsSection = drawerSection("Facts & source evidence");
-  const facts = list(activity.facts);
-  if (!facts.length) factsSection.append(node("p", "drawer-empty", "No individual fact details were provided for this activity."));
-  const renderedFactTexts = new Set();
-  const renderedEvidence = new Set();
-  const evidenceKey = (value) => textValue(value).trim().replace(/\s+/g, " ");
-  facts.forEach((fact) => {
-    const article = node("article", "fact");
-    const factText = fact.text || "Recorded fact";
-    const factKey = evidenceKey(factText);
-    if (!renderedFactTexts.has(factKey)) {
-      article.append(node("p", "fact-text", factText));
-      renderedFactTexts.add(factKey);
-    }
-    list(fact.evidence_quotes).forEach((quote) => {
-      const evidenceText = typeof quote === "string" ? quote : textValue(quote.quote || quote.text);
-      const key = evidenceKey(evidenceText);
-      if (key && !renderedEvidence.has(key) && key !== factKey) {
-        article.append(node("blockquote", "evidence-quote", evidenceText));
-        renderedEvidence.add(key);
-      }
-    });
-    const details = list(fact.details);
-    if (details.length) {
-      const fields = node("details", "payload-tree fact-fields");
-      fields.append(node("summary", "", `Recorded fields (${details.length})`));
-      const values = node("div");
-      details.forEach((detail) => {
-        values.append(detailGrid([[detail.name || "Detail", detail.value]]));
-        if (detail.evidence_quote) {
-          const key = evidenceKey(detail.evidence_quote);
-          if (key && !renderedEvidence.has(key) && key !== factKey) {
-            values.append(node("blockquote", "evidence-quote", detail.evidence_quote));
-            renderedEvidence.add(key);
-          }
-        }
-      });
-      fields.append(values);
-      article.append(fields);
-    }
-    const keys = [...new Set([fact.source_key, ...list(fact.source_keys)].filter(Boolean))];
-    keys.forEach((key) => article.append(sourceButton(key, returnToActivity)));
-    if (fact.fact_id) article.append(node("p", "fact-id", `Fact ${fact.fact_id}`));
-    factsSection.append(article);
-  });
-  body.append(factsSection);
-  const knowledge = list(activity.knowledge)
-    .map((item) => ({ ...item, url: item.url || item.source?.url }))
-    .filter((item) => safeKnowledgeUrl(item.url));
-  if (knowledge.length) {
-    const section = drawerSection("Understand this part of your care");
-    knowledge.forEach((item) => {
-      const link = node("a", "knowledge-link");
-      link.href = safeKnowledgeUrl(item.url);
-      link.target = "_blank";
-      link.rel = "noopener noreferrer";
-      link.append(node("strong", "", item.displayTitle || item.title || "Read more"));
-      const language = item.sourceLanguage || item.source_language || item.source?.sourceLanguage;
-      const languageCode = String(language || "").toLowerCase().split(/[-_]/)[0];
-      const languageName = { en: "English", fi: "Finnish", sv: "Swedish" }[languageCode] || language;
-      link.append(node("span", "", [languageName, item.version ? `Version ${item.version}` : null, "Opens in a new tab ↗"].filter(Boolean).join(" · ")));
-      section.append(link);
-    });
-    body.append(section);
-  }
-  const keys = list(activity.source_keys);
-  if (keys.length) {
-    const section = drawerSection("Linked source records");
-    keys.forEach((key) => section.append(sourceButton(key, returnToActivity)));
-    body.append(section);
-  }
-}
-
 function openSources(trigger) {
   showDrawer("Clinical source records", "The evidence library", trigger);
   const body = elements["drawer-body"];
@@ -1807,16 +1302,30 @@ function openSource(key, back) {
   }
   if (!source) { body.append(node("p", "drawer-empty", `Source ${key} is linked to this step but is not available in the received source library.`)); return; }
   const payload = source.sourcePayload || source.source_payload || {};
-  body.append(detailGrid([["Source key", source.key], ["Source system", source.identity?.systemId], ["Patient at source", source.identity?.sourcePatientId], ["Record ID", source.identity?.recordId], ["Revision", source.revisionId], ["Previous revision", source.predecessorRevisionId], ["Operation", human(source.operation)], ["Author role", human(source.authorRole || source.author_role)], ["Clinical time", formatDate(source.clinicalTime || source.clinical_time)], ["Authored", formatDate(source.authoredAt || source.authored_at)], ["Received", formatDate(source.received_at || source.receivedAt)], ["Revision effective", formatDate(source.revisionEffectiveAt)], ["Current revision", source.is_head === undefined ? null : source.is_head ? "Yes" : "No"], ["Active record", source.active === undefined ? null : source.active ? "Yes" : "No"], ["Organisation", source.organizationId], ["Unit", source.unitId]]));
+  const context = node("div", "source-reading-context");
+  context.append(node("p", "", formatDate(source.clinicalTime || source.clinical_time) || "Clinical date not recorded"));
+  const author = [human(source.authorRole || source.author_role), source.organizationId || source.organization_id].filter(Boolean).join(" · ");
+  if (author) context.append(node("p", "", author));
+  body.append(context);
+  if (source.is_head === false || source.active === false) {
+    const status = node("p", "source-reading-status");
+    status.textContent = [source.is_head === false ? "Earlier source version — not the current revision." : "",
+      source.active === false ? "This source is marked inactive." : ""].filter(Boolean).join(" ");
+    body.append(status);
+  }
   const documentSection = drawerSection("Source document");
+  documentSection.classList.add("source-reading-document");
   const content = payload.content || payload.text || payload.body || payload.note;
   if (typeof content === "string") documentSection.append(node("div", "source-content", content));
   else if (Array.isArray(content)) content.forEach((part) => documentSection.append(node("p", "source-content", textValue(part.text || part.content || part))));
   else documentSection.append(node("p", "drawer-empty", "This source was received as structured clinical data. Expand its fields below to inspect the original values."));
+  body.append(documentSection);
+  const background = node("details", "payload-tree source-background");
+  background.append(node("summary", "", "Source background and version"),
+    detailGrid([["Source key", source.key], ["Source system", source.identity?.systemId], ["Patient at source", source.identity?.sourcePatientId], ["Record ID", source.identity?.recordId], ["Revision", source.revisionId], ["Previous revision", source.predecessorRevisionId], ["Operation", human(source.operation)], ["Author role", human(source.authorRole || source.author_role)], ["Clinical time", formatDate(source.clinicalTime || source.clinical_time)], ["Authored", formatDate(source.authoredAt || source.authored_at)], ["Received", formatDate(source.received_at || source.receivedAt)], ["Revision effective", formatDate(source.revisionEffectiveAt)], ["Current revision", source.is_head === undefined ? null : source.is_head ? "Yes" : "No"], ["Active record", source.active === undefined ? null : source.active ? "Yes" : "No"], ["Organisation", source.organizationId], ["Unit", source.unitId]]));
   const fields = node("details", "payload-tree");
   fields.append(node("summary", "", "Original source fields"), node("pre", "", JSON.stringify(payload, null, 2)));
-  documentSection.append(fields);
-  body.append(documentSection);
+  body.append(background, fields);
 }
 
 async function refreshPatient({ quiet = false, automatic = false } = {}) {
@@ -1859,7 +1368,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     state.review = state.role !== "patient" && results[2]?.status === "fulfilled" ? results[2].value : null;
     state.reviewError = state.role !== "patient" && results[2]?.status === "rejected" ? results[2].reason : null;
     state.lastPublishedVersion = state.view?.version || state.lastPublishedVersion;
-    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, state.mode, state.patientId, state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
+    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, list(state.review?.edits).length, state.patientId, state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
     if (!automatic || state.renderSignature !== renderSignature) {
       renderPathway();
       state.renderSignature = renderSignature;
@@ -1894,7 +1403,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
 
 function selectCase(id) {
   if (state.role === "patient") return;
-  state.mode = state.role === "clinician" ? "review" : "patient";
+  state.reviewOperationError = null;
   state.selectedCase = careStories().find((item) => item.id === id) || null;
   if (!state.selectedCase) return;
   state.patientId = state.role === "patient" && routePatientId ? routePatientId : canonicalPatient();
@@ -2026,7 +1535,7 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
   notice("");
   updateControls();
   displayJob({ status: "queued", progress: { message } });
-  if (demoOperation && state.mode === "review" && !reviewProposal()) renderReview();
+  if (demoOperation && !reviewProposal()) renderReview();
   announce("Preparing a pathway update. The patient view changes after confirmation.");
   try {
     const created = await api(endpoint, { method: "POST", body: JSON.stringify(body) });
@@ -2042,7 +1551,7 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
         acceptDemoState(demo, demoCaseId, demoPatientId);
       } catch (error) { state.demoReady = false; state.demoError = error; }
       updateControls();
-      if (state.mode === "review" && !reviewProposal()) renderReview();
+      if (!reviewProposal()) renderReview();
     }
     let job;
     do {
@@ -2075,12 +1584,10 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
         description: "Original source records, organized into a pathway for review.",
       };
       if (!state.recordImports.some((record) => record.patient_id === resultPatientId)) state.recordImports.push(state.selectedCase);
-      state.mode = "review";
       renderStoryOptions();
     }
     if (resultPatientId) state.patientId = resultPatientId;
     rememberStorySelection();
-    try { state.patients = list((await api("/api/patients")).patients); } catch { /* The current patient remains available if the index is temporarily unavailable. */ }
     const refreshed = await refreshPatient({ quiet: true });
     renderCaseControls();
     const message = wordingOnly ? result.message || "Patient wording has been checked."
@@ -2106,32 +1613,7 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
     state.job = null;
     elements["job-panel"].hidden = true;
     updateControls();
-    if (usesDemoState() && state.mode === "review" && !reviewProposal()) renderReview();
-  }
-}
-
-async function playSequence() {
-  if (state.playing) {
-    state.playing = false;
-    updateControls();
-    announce("Sequence paused.");
-    return;
-  }
-  if (!hasNextDelivery()) return;
-  state.playing = true;
-  updateControls();
-  announce("Playing the care sequence.");
-  try {
-    while (state.playing && hasNextDelivery()) {
-      const result = await startJob("advance");
-      if (!result) break;
-      if (reviewProposal() || state.view?.review_pending) break;
-      if (state.playing && hasNextDelivery()) await new Promise((resolve) => window.setTimeout(resolve, 950));
-    }
-  } finally {
-    state.playing = false;
-    updateControls();
-    if (state.view?.scenario_progress?.complete || (state.view?.delivery_progress && !hasNextDelivery())) announce("The care sequence is complete.");
+    if (usesDemoState() && !reviewProposal()) renderReview();
   }
 }
 
@@ -2147,7 +1629,6 @@ async function resetPatient() {
     confirmLabel: "Reset this case",
   })) return;
   if (resetPatientId !== state.patientId || (usesDemoState() && (resetRunId !== state.demo?.run_id || resetCatalogSignature !== confirmedScenarioCatalog()?.signature || !state.demoReady || state.refreshingPatient || !state.demo?.actions?.reset))) { notice("The current demo changed or its status is not confirmed. Refresh before resetting.", true); return; }
-  state.playing = false;
   state.busy = true;
   const imported = isImportedStory();
   updateControls();
@@ -2183,8 +1664,38 @@ async function resetPatient() {
 
 async function initialize() {
   applyRoleChrome();
-  if (state.role === "patient") await initializePatient();
+  if (previewRequested) await initializeClinicianPreview();
+  else if (state.role === "patient") await initializePatient();
   else await initializeClinician();
+}
+
+async function initializeClinicianPreview() {
+  state.patientId = routePatientId;
+  state.selectedCase = {id:routePatientId,patient_id:routePatientId,name:"Patient preview"};
+  const content = elements["pathway-content"];
+  elements["refresh-button"].hidden = true;
+  if (!previewAllowed || !routePatientId) {
+    content.setAttribute("aria-busy","false");
+    content.replaceChildren(emptyState("Open the preview from pathway review", "This unpublished preview is available only inside its clinician review. It is not a patient care link.")); return;
+  }
+  try {
+    const expected = previewQuery.get("preview_edits");
+    const snapshot = await api(`/api/patients/${encodeURIComponent(routePatientId)}/review/preview?proposal_id=${encodeURIComponent(previewProposalId)}${expected !== null ? `&expected_edits=${encodeURIComponent(expected)}` : ""}`);
+    if (!snapshot.preview || snapshot.patient_id !== routePatientId || snapshot.proposal_id !== previewProposalId) throw new Error("This preview does not match the selected patient and proposal.");
+    clinicianPreviewSnapshot = snapshot; state.view = snapshot.pathway; state.sources = list(snapshot.sources); state.selectedCase.name = state.view.patient_name || "Patient preview";
+    renderPathway();
+    notice("Preview — not published. Contact requests cannot be submitted here.");
+    document.querySelectorAll("a.brand").forEach((link) => { link.removeAttribute("href"); });
+    const disableContactSubmissions = () => document.querySelectorAll(".patient-contact-form button[type=submit]").forEach((button) => {
+      button.disabled = true; if (button.textContent !== "Preview only — request cannot be sent") button.textContent = "Preview only — request cannot be sent";
+    });
+    new MutationObserver(disableContactSubmissions).observe(document.body,{childList:true,subtree:true}); disableContactSubmissions();
+    document.addEventListener("submit",(event) => { event.preventDefault(); event.stopImmediatePropagation(); notice("Preview only — no request was sent."); },true);
+    window.parent.postMessage({type:"pathway-preview-ready",patientId:routePatientId,proposalId:previewProposalId,editCount:snapshot.edit_count},window.location.origin);
+  } catch (error) {
+    content.setAttribute("aria-busy","false"); content.replaceChildren(emptyState("This preview could not be opened", `${error.message} Refresh the review in the clinician workspace. The patient page is unchanged.`));
+    window.parent.postMessage({type:"pathway-preview-failed",patientId:routePatientId,proposalId:previewProposalId},window.location.origin);
+  }
 }
 
 async function initializePatient() {
@@ -2208,9 +1719,9 @@ async function initializePatient() {
 }
 
 async function initializeClinician() {
-  const results = await Promise.allSettled([api("/api/cases"), api("/api/patients"), api("/api/health"), api("/api/record-trials"), api("/api/record-imports")]);
-  if (results[2].status === "fulfilled") {
-    const health = results[2].value;
+  const results = await Promise.allSettled([api("/api/cases"), api("/api/health"), api("/api/record-trials"), api("/api/record-imports")]);
+  if (results[1].status === "fulfilled") {
+    const health = results[1].value;
     const configured = health.configured === true;
     elements["service-status"].textContent = configured ? "Care records ready" : "Care records need attention";
     elements["service-dot"].classList.add(configured ? "ready" : "unavailable");
@@ -2218,7 +1729,6 @@ async function initializeClinician() {
     elements["service-status"].textContent = "Care records unavailable";
     elements["service-dot"].classList.add("unavailable");
   }
-  if (results[1].status === "fulfilled") state.patients = list(results[1].value.patients);
   if (results[0].status === "rejected") {
     elements["case-select"].replaceChildren(node("option", "", "Care stories unavailable"));
     elements["pathway-content"].setAttribute("aria-busy", "false");
@@ -2227,8 +1737,8 @@ async function initializeClinician() {
     return;
   }
   state.cases = list(results[0].value.cases);
-  if (results[3].status === "fulfilled") state.recordTrials = list(results[3].value.trials).map((trial) => ({ ...trial, _record_kind: "trial" }));
-  if (results[4].status === "fulfilled") state.recordImports = list(results[4].value.imports).map((record) => ({ ...record, id: record.patient_id, _record_kind: "import", description: "Original source records, organized into a pathway for review." }));
+  if (results[2].status === "fulfilled") state.recordTrials = list(results[2].value.trials).map((trial) => ({ ...trial, _record_kind: "trial" }));
+  if (results[3].status === "fulfilled") state.recordImports = list(results[3].value.imports).map((record) => ({ ...record, id: record.patient_id, _record_kind: "import", description: "Original source records, organized into a pathway for review." }));
   renderRecordCatalogControls();
   if (!careStories().length) {
     elements["pathway-content"].setAttribute("aria-busy", "false");
@@ -2243,10 +1753,11 @@ async function initializeClinician() {
 }
 
 function startPatientPolling() {
-  if (state.role === "clinician" || state.role === "legacy") {
+  if (previewRequested) return;
+  if (state.role === "clinician") {
     if (state.pollTimer) window.clearInterval(state.pollTimer);
     state.pollTimer = window.setInterval(() => {
-      if (!state.busy && document.visibilityState !== "hidden" && typeof PatientUI !== "undefined") PatientUI.clinicianContacts();
+      if (!state.busy && document.visibilityState !== "hidden") refreshClinicianCallbacks();
       if (!state.busy && document.visibilityState !== "hidden") pollDemoState();
     }, 4000);
     return;
@@ -2301,23 +1812,23 @@ async function pollDemoState() {
 }
 
 function bindClinicianEvents() {
-  elements["case-select"].addEventListener("change", (event) => selectCase(event.target.value));
-  elements["patient-select"].addEventListener("change", (event) => {
-    state.patientId = event.target.value;
-    clearDemoState();
-    const matchingCase = careStories().find((item) => (item.patient_id || item.patientId) === state.patientId);
-    if (matchingCase && matchingCase.id !== state.selectedCase?.id) {
-      state.selectedCase = matchingCase;
-      elements["case-select"].value = matchingCase.id;
-      rememberStorySelection();
-      renderCaseControls();
-    }
-    state.view = null;
-    state.sources = [];
-    state.activeTrack = null;
-    renderLoading();
-    notice("");
-    refreshPatient({ quiet: true });
+  window.addEventListener("message",(event) => {
+    const frame = document.querySelector(".review-preview-frame");
+    const data = event.data;
+    if (!["pathway-preview-ready","pathway-preview-failed"].includes(data?.type) || event.origin !== window.location.origin || event.source !== frame?.contentWindow || data?.patientId !== state.patientId || data?.proposalId !== reviewProposal()?.proposal_id) return;
+    const feedback = document.querySelector(".review-preview-status");
+    state.previewReady = data.type === "pathway-preview-ready" && data.editCount === list(state.review?.edits).length;
+    if (feedback) feedback.textContent = state.previewReady ? "Saved proposal preview. This is not the currently published patient page." : "Preview unavailable or changed. Refresh the review before publishing.";
+    updateControls();
+  });
+  window.addEventListener("beforeunload",(event) => {
+    if (!window.ClinicianReview.pending().length) return;
+    event.preventDefault(); event.returnValue = "";
+  });
+  elements["case-select"].addEventListener("change", async (event) => {
+    const target = event.target.value;
+    if (window.ClinicianReview.pending(state.patientId,reviewProposal()?.proposal_id).length && !await askConfirmation({title:"Keep your wording draft and switch?",message:"Your unsaved wording is kept in this browser tab for this patient and proposal. Return to the same proposal to continue, or discard changes in the editor before switching.",confirmLabel:"Keep draft and switch"})) { event.target.value = state.selectedCase?.id || ""; return; }
+    selectCase(target);
   });
   elements["scenario-select"].addEventListener("change", () => {
     if (usesDemoState()) {
@@ -2334,12 +1845,9 @@ function bindClinicianEvents() {
   $("record-import-file").addEventListener("change", readImportFile);
   $("record-import-form").addEventListener("submit", submitRecordImport);
   elements["advance-button"].addEventListener("click", () => startJob("advance"));
-  elements["play-button"].addEventListener("click", playSequence);
   elements["import-button"].addEventListener("click", () => startJob("import"));
   elements["scenario-button"].addEventListener("click", () => startJob("scenario"));
   elements["reset-button"].addEventListener("click", resetPatient);
-  elements["patient-view-button"].addEventListener("click", () => { state.mode = "patient"; renderPathway(); });
-  elements["review-view-button"].addEventListener("click", () => { state.mode = "review"; renderPathway(); });
   elements["sources-button"].addEventListener("click", (event) => openSources(event.currentTarget));
   elements["confirmation-cancel"].addEventListener("click", () => elements["confirmation-dialog"].close("cancel"));
   elements["confirmation-confirm"].addEventListener("click", () => elements["confirmation-dialog"].close("confirm"));

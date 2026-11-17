@@ -13,6 +13,7 @@ const { JSDOM } = require("jsdom");
 const web = path.join(__dirname, "..", "pathway_generator", "web");
 const html = fs.readFileSync(path.join(web, "index.html"), "utf8");
 const formatSource = fs.readFileSync(path.join(web, "ui", "format.js"), "utf8");
+const clinicianSource = fs.readFileSync(path.join(web, "ui", "clinician-review.js"), "utf8");
 const originalApp = fs.readFileSync(path.join(web, "app.js"), "utf8");
 assert.match(originalApp, /\binitialize\(\);\s*$/);
 const app = originalApp.replace(/\binitialize\(\);\s*$/, "");
@@ -62,13 +63,13 @@ function activity(id, title, sourceKey, text = title) {
     patient_explanation: text };
 }
 
-function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], onPost = null } = {}) {
+function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], contacts = {requests:[]}, onPost = null } = {}) {
   const dom = new JSDOM(html, { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
   const context = dom.getInternalVMContext();
   const requests = [];
   const errors = [];
-  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources) };
+  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources), contacts:clone(contacts) };
   const originalTimeout = window.setTimeout.bind(window);
   window.setTimeout = (callback, milliseconds, ...args) => originalTimeout(callback, milliseconds === 850 ? 0 : milliseconds, ...args);
   window.scrollTo = () => {};
@@ -90,6 +91,7 @@ function runtime({ route = "/clinician", currentDemo = demo(), currentView = vie
     else if (endpoint.endsWith("/pathway")) payload = server.view;
     else if (endpoint.endsWith("/sources")) payload = { sources: server.sources };
     else if (endpoint.endsWith("/review")) payload = server.review;
+    else if (endpoint.endsWith("/contacts")) payload = server.contacts;
     else if (endpoint === "/api/record-trials") payload = { trials: [] };
     else if (endpoint === "/api/record-imports") payload = { imports: [] };
     else if (endpoint === "/api/patients") payload = { patients: [] };
@@ -98,6 +100,7 @@ function runtime({ route = "/clinician", currentDemo = demo(), currentView = vie
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
   vm.runInContext(formatSource, context, { filename: "ui/format.js" });
+  vm.runInContext(clinicianSource, context, { filename: "ui/clinician-review.js" });
   vm.runInContext(app, context, { filename: "app.js" });
   window.__initial = clone({
     cases: [{ id: "demo-case", patient_id: "demo-patient", name: "Demo patient", delivery_count: 28,
@@ -148,7 +151,13 @@ test("根入口使用医护角色，不再启动实际医患同页切换", (t) =
   const r = runtime({route:"/"}); t.after(r.close);
   assert.equal(r.window.document.body.dataset.role, "clinician");
   assert.equal(r.window.document.body.dataset.presentation, "clinician");
-  assert.equal(r.$("review-view-button").hidden, true);
+  for (const id of ["review-view-button","patient-view-button","patient-select","play-button","knowledge-admin-link"]) {
+    assert.equal(r.$(id),null,`${id}没有继续留在DOM中依赖隐藏`);
+  }
+  assert.equal(r.window.document.querySelector('link[href^="/styles.css"]'),null);
+  for (const name of ["renderOverview","renderTrackTimeline","renderPatientPathway","renderUpdateSummary","activityCard","playSequence"]) {
+    assert.equal(r.run(`typeof ${name}`),"undefined",`${name}旧后备实现已退出`);
+  }
   assert.equal(r.$("other-view-link").getAttribute("href"), "/patient/demo-patient");
   assert.match(r.$("page-title").textContent, /Pathway review/);
 });
@@ -533,7 +542,7 @@ test("a changed patient display fallback has a readable before and after even wh
   const r = wordingReviewRuntime(before, after); t.after(r.close);
   const cards = r.window.document.querySelectorAll(".review-updated");
   assert.equal(cards.length, 1);
-  const columns = cards[0].querySelectorAll(".review-before-after > div");
+  const columns = cards[0].querySelectorAll(".review-comparison-values > div");
   assert.match(columns[0].textContent, /The wound is fully epithelialized\./);
   assert.match(columns[1].textContent, /The wound is fully covered with new skin\./);
   assert.notEqual(columns[0].querySelector("p").textContent, columns[1].querySelector("p").textContent);
@@ -552,12 +561,13 @@ test("new word explanations and grounded responsibility are visible review chang
     source_title: "About MRI", source_url: "https://example.org/mri" }] } };
   const r = wordingReviewRuntime(before, after); t.after(r.close);
   const card = r.window.document.querySelector(".review-updated");
-  const columns = card.querySelectorAll(".review-before-after > div");
-  assert.match(columns[0].textContent, /Not previously shown/);
-  assert.match(columns[1].textContent, /The radiology team performed the scan/);
-  assert.match(columns[1].textContent, /Word explanation: MRI/);
-  assert.match(columns[1].textContent, /A scan that uses a magnet and radio waves/);
-  assert.match(columns[1].textContent, /https:\/\/example.org\/mri/);
+  const beforeColumns = [...card.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n");
+  const proposedColumns = [...card.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n");
+  assert.match(beforeColumns, /Not previously shown/);
+  assert.match(proposedColumns, /The radiology team performed the scan/);
+  assert.match(card.textContent, /Word explanation: MRI/);
+  assert.match(proposedColumns, /A scan that uses a magnet and radio waves/);
+  assert.match(proposedColumns, /https:\/\/example.org\/mri/);
 });
 
 test("normal clinical review still detects changed appointment timing", (t) => {
@@ -570,4 +580,280 @@ test("normal clinical review still detects changed appointment timing", (t) => {
     review: { proposal: { proposal_id: "clinical-proposal", view: proposed }, current } }); t.after(r.close);
   assert.equal(r.window.document.querySelectorAll(".review-updated").length, 1);
   assert.doesNotMatch(r.content(), /Only patient wording is being updated/);
+});
+
+function pendingReview(before, after, overrides = {}) {
+  return {status:"pending", current:view(before ? [before] : []), proposed:view([after]), edits:[],
+    proposal:{proposal_id:"saved-proposal",status:"pending",source_revision:1}, ...overrides};
+}
+
+function enterWording(r, title, explanation, reason = "Use clearer words") {
+  const form = r.window.document.querySelector(".review-edit-form");
+  const fields = form.querySelectorAll(".review-edit-input");
+  [title,explanation,reason].forEach((value,index) => {
+    fields[index].value = value; fields[index].dispatchEvent(new r.window.Event("input",{bubbles:true}));
+  });
+  return form;
+}
+
+function previewReady(r, changes = {}, eventChanges = {}) {
+  const frame = r.window.document.querySelector(".review-preview-frame");
+  r.window.dispatchEvent(new r.window.MessageEvent("message",{
+    origin:r.window.location.origin,source:frame.contentWindow,
+    data:{type:"pathway-preview-ready",patientId:"demo-patient",proposalId:"saved-proposal",editCount:0,...changes},
+    ...eventChanges,
+  }));
+}
+
+test("更正换了事实编号仍逐项比较日期、地点和同名的多条记录", (t) => {
+  const before = activity("call","Nurse call","old-source","Your nurse will call.");
+  before.planned_start = "2026-02-10T10:00:00+02:00";
+  before.patient_display = {location:"North clinic"};
+  before.facts[0].details = [{name:"Preparation",value:"Bring medicines"},{name:"Preparation",value:"Bring a glucose record"}];
+  const after = clone(before); after.planned_start = "2026-02-11T10:00:00+02:00";
+  after.patient_display.location = "Central clinic";
+  after.facts[0].fact_id = "a-new-revision-id";
+  after.facts[0].details[0].value = "Bring medicines and pump";
+  const r = runtime({currentView:view([before]),review:pendingReview(before,after)}); t.after(r.close);
+  const rows = [...r.window.document.querySelectorAll(".review-comparison-row")];
+  assert.equal(rows.filter((row) => row.querySelector("h4").textContent === "Scheduled start").length,1);
+  assert.match(rows.find((row) => row.querySelector("h4").textContent === "Scheduled start").textContent,/10 February 2026.*11 February 2026/);
+  assert.match(rows.find((row) => row.querySelector("h4").textContent === "Location").textContent,/North clinic.*Central clinic/);
+  const preparation = rows.find((row) => row.querySelector("h4").textContent === "Preparation");
+  assert.match(preparation.querySelector(".review-comparison-value:first-child").textContent,/Bring a glucose record\nBring medicines/);
+  assert.match(preparation.querySelector(".review-comparison-value:last-child").textContent,/Bring a glucose record\nBring medicines and pump/);
+  assert.doesNotMatch(r.content(),/2026-02-11T/);
+});
+
+test("标题说明草稿刷新不丢，未保存不能发布，一次请求保存两项并重开同版本预览", async (t) => {
+  const original = activity("scan","Foot scan","scan-source","Original patient explanation.");
+  const published = view();
+  const r = runtime({currentView:published,review:pendingReview(null,original),onPost:async(request,server) => {
+    assert.equal(request.endpoint,"/api/patients/demo-patient/review/edit");
+    assert.deepEqual(request.body,{proposal_id:"saved-proposal",activity_id:"scan",title:"Your scan result",
+      patient_explanation:"The scan did not show an infection.",expected_title:"Foot scan",
+      expected_patient_explanation:"Original patient explanation.",note:"Use clearer words"});
+    const updated = clone(original); updated.title = request.body.title; updated.patient_explanation = request.body.patient_explanation;
+    server.review = pendingReview(null,updated,{edits:[{activity_id:"scan",field:"title"},{activity_id:"scan",field:"patient_explanation"}]});
+    return {review:server.review};
+  }}); t.after(r.close);
+  enterWording(r,"Your scan result","The scan did not show an infection.");
+  r.run("renderPathway();updateControls()");
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Your scan result");
+  assert.match(r.content(),/Unsaved changes.*preview still shows saved wording/);
+  previewReady(r);
+  await r.run("decideReview('confirm')");
+  assert.equal(r.writes().length,0);
+  assert.match(r.$("notice-text").textContent,/unsaved wording changes/i);
+  r.window.document.querySelector(".review-edit-form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
+  await r.idle();
+  assert.equal(r.writes().length,1);
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Your scan result");
+  assert.match(r.window.document.querySelector(".review-preview-frame").src,/preview_proposal=saved-proposal&preview_edits=2$/);
+  assert.equal(r.window.document.querySelector(".button-confirm").disabled,true);
+  assert.deepEqual(r.server.view,published,"措辞保存不修改已发布患者内容");
+  assert.match(r.$("notice-text").textContent,/Wording saved.*nothing has been published/);
+});
+
+test("保存失败保留整份草稿，刷新后仍能继续输入和保存", async (t) => {
+  const original = activity("scan","Foot scan","scan-source","Original wording.");
+  const r = runtime({review:pendingReview(null,original),onPost:async() => {throw new Error("Network unavailable");}}); t.after(r.close);
+  const form = enterWording(r,"My title","My explanation","My reason");
+  form.dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true})); await r.idle();
+  assert.match(r.content(),/Saving could not be confirmed.*Your draft is kept/);
+  await r.run("refreshPatient({quiet:true})");
+  const fields = r.window.document.querySelectorAll(".review-edit-input");
+  assert.deepEqual([...fields].map((field) => field.value),["My title","My explanation","My reason"]);
+  assert.equal(r.run("ClinicianReview.pending().length"),1);
+});
+
+test("别处保存了新措辞时保留本人的稿，明确比较确认后才能以最新版本保存", async (t) => {
+  const original = activity("scan","Foot scan","scan-source","Original wording.");
+  const r = runtime({review:pendingReview(null,original),onPost:async(request,server) => {
+    assert.equal(request.body.expected_title,"A colleague's saved title");
+    assert.equal(request.body.expected_patient_explanation,"A colleague's saved explanation");
+    const updated = clone(original); updated.title = request.body.title; updated.patient_explanation = request.body.patient_explanation;
+    server.review = pendingReview(null,updated,{edits:[{activity_id:"scan"},{activity_id:"scan"},{activity_id:"scan"}]});
+    return {review:server.review};
+  }}); t.after(r.close);
+  enterWording(r,"My draft title","My draft explanation");
+  const changed = clone(original); changed.title = "A colleague's saved title"; changed.patient_explanation = "A colleague's saved explanation";
+  r.server.review = pendingReview(null,changed,{edits:[{activity_id:"scan"}]});
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
+  assert.match(r.window.document.querySelector(".review-draft-conflict").textContent,/A colleague's saved title.*A colleague's saved explanation/);
+  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,true);
+  r.window.document.querySelector(".review-edit-rebase").click();
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
+  assert.equal(r.writes().length,0,"确认保留只调整比较基线，不静默保存或发布");
+  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,false);
+  r.window.document.querySelector(".review-edit-form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true})); await r.idle();
+  assert.equal(r.writes().length,1);
+});
+
+test("干净编辑器随新保存值更新，不会把旧措辞标成已保存", async (t) => {
+  const original = activity("scan","Foot scan","scan-source","Original wording.");
+  const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
+  const changed = clone(original); changed.title = "Latest saved title";
+  r.server.review = pendingReview(null,changed,{edits:[{activity_id:"scan"}]});
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Latest saved title");
+  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,true);
+  assert.equal(r.run("ClinicianReview.pending().length"),0);
+});
+
+test("只接纳当前iframe本人提案编辑版本的预览就绪消息，轮询新编辑会退出旧预览", async (t) => {
+  const original = activity("scan","Foot scan","scan-source");
+  const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
+  const button = () => r.window.document.querySelector(".button-confirm");
+  assert.equal(button().disabled,true);
+  previewReady(r,{patientId:"another-patient"}); assert.equal(button().disabled,true);
+  previewReady(r,{proposalId:"another-proposal"}); assert.equal(button().disabled,true);
+  previewReady(r,{editCount:1}); assert.equal(button().disabled,true);
+  previewReady(r,{}, {origin:"http://unrelated.example"}); assert.equal(button().disabled,true);
+  previewReady(r,{}, {source:r.window}); assert.equal(button().disabled,true);
+  previewReady(r); assert.equal(button().disabled,false);
+  await r.run("refreshPatient({quiet:true,automatic:true})");
+  const oldFrame = r.window.document.querySelector(".review-preview-frame");
+  previewReady(r);
+  r.server.review.edits.push({activity_id:"scan"});
+  await r.run("refreshPatient({quiet:true,automatic:true})");
+  assert.notEqual(r.window.document.querySelector(".review-preview-frame"),oldFrame);
+  assert.match(r.window.document.querySelector(".review-preview-frame").src,/preview_edits=1$/);
+  assert.equal(button().disabled,true);
+  previewReady(r,{editCount:1}); assert.equal(button().disabled,false);
+});
+
+test("不发布理由随重绘保留，其他患者的未保存稿也会触发离开提醒", (t) => {
+  const original = activity("scan","Foot scan","scan-source");
+  const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
+  const note = r.window.document.querySelector(".review-note"); note.value="Please clarify this source"; note.dispatchEvent(new r.window.Event("input"));
+  enterWording(r,"My unsaved title","My unsaved explanation");
+  r.run("renderPathway();updateControls()");
+  assert.equal(r.window.document.querySelector(".review-note").value,"Please clarify this source");
+  r.patch({patientId:"another-patient",review:null});
+  const event = new r.window.Event("beforeunload",{cancelable:true}); r.window.dispatchEvent(event);
+  assert.equal(event.defaultPrevented,true);
+});
+
+test("回电请求未处理优先、标记与护理发布分开，加载失败保留已有问题", async (t) => {
+  const r = runtime({contacts:{requests:[
+    {request_id:"done",status:"handled",message:"Old handled request",created_at:"2026-02-01T10:00:00Z"},
+    {request_id:"new",status:"received",message:"Which medicine should I use?",created_at:"2026-02-04T10:00:00Z"},
+  ]}}); t.after(r.close); await r.tick();
+  const cards = r.window.document.querySelectorAll(".clinician-callback-item");
+  assert.match(cards[0].textContent,/Which medicine should I use/);
+  assert.match(cards[1].textContent,/Old handled request/);
+  assert.match(r.window.document.querySelector(".clinician-callbacks").textContent,/does not record a completed phone call or confirm treatment/);
+  const previousFetch = r.window.fetch;
+  r.window.fetch = async(url,options) => {if(String(url).endsWith("/contacts")) throw new Error("Unavailable");return previousFetch(url,options);};
+  await r.run("refreshClinicianCallbacks()");
+  assert.match(r.window.document.querySelector(".clinician-callbacks").textContent,/could not be refreshed.*Which medicine should I use/s);
+  assert.equal(r.window.document.querySelectorAll(".clinician-callback-item").length,2);
+  assert.equal(r.writes().length,0);
+});
+
+test("患者预览可切换手机与工作区宽度，不换提案或发出发布请求", (t) => {
+  const r = runtime({review:pendingReview(null,activity("scan","Foot scan","scan-source"))}); t.after(r.close);
+  const frame = r.window.document.querySelector(".review-preview-frame");
+  const wide = r.window.document.querySelector('.review-preview-sizes [data-layout="desktop"]');
+  assert.equal(wide.getAttribute("aria-pressed"),"false");
+  wide.click();
+  assert.equal(r.window.document.querySelector(".review-workspace").dataset.previewLayout,"desktop");
+  assert.equal(wide.getAttribute("aria-pressed"),"true");
+  assert.equal(r.window.document.querySelector(".review-preview-frame"),frame);
+  assert.equal(r.writes().length,0);
+});
+
+test("请求标记已成功但列表刷新失败时，仍明确显示该请求已处理", async (t) => {
+  let marked = false;
+  const r = runtime({contacts:{requests:[{request_id:"new",status:"received",message:"Please explain my medicine",created_at:"2026-02-04T10:00:00Z"}]},
+    onPost:async(request) => {assert.equal(request.endpoint,"/api/patients/demo-patient/contacts/new/complete");marked=true;return {status:"handled"};}}); t.after(r.close);
+  await r.tick();
+  const previousFetch = r.window.fetch;
+  r.window.fetch = async(url,options) => {if(marked && String(url).endsWith("/contacts")) throw new Error("List unavailable");return previousFetch(url,options);};
+  r.window.document.querySelector(".clinician-callback-button").click();
+  await r.tick(); await r.tick();
+  assert.equal(r.window.document.querySelector(".clinician-callback-state").textContent,"Request handled");
+  assert.equal(r.window.document.querySelector(".clinician-callback-button").hidden,true);
+  assert.match(r.window.document.querySelector(".clinician-callbacks").textContent,/No phone call was recorded/);
+  assert.match(r.window.document.querySelector(".callback-load-error").textContent,/could not be refreshed/);
+  assert.equal(r.writes().length,1);
+});
+
+test("页头来源库可查看每份原文并返回，审核草稿和未发布预览保持", (t) => {
+  const received = source("scan-source","Scan report");
+  received.sourcePayload.content = "The original report text remains available.";
+  const original = activity("scan","Foot scan","scan-source");
+  const r = runtime({sources:[received],review:pendingReview(null,original)}); t.after(r.close);
+  enterWording(r,"My draft title","My draft explanation");
+  const frame = r.window.document.querySelector(".review-preview-frame");
+  assert.equal(r.$("sources-button").closest(".header-actions")?.className,"header-actions");
+  assert.equal(r.$("sources-button").disabled,false);
+  assert.equal(r.$("source-count").textContent,"1");
+  r.$("sources-button").click();
+  assert.equal(r.$("detail-dialog").open,true);
+  assert.match(r.$("drawer-body").textContent,/Scan report/);
+  r.$("drawer-body").querySelector(".source-entry").click();
+  assert.match(r.$("drawer-body").textContent,/The original report text remains available/);
+  assert.match(r.$("drawer-body").querySelector(".payload-tree pre").textContent,/The original report text remains available/);
+  r.$("drawer-body").querySelector(".drawer-back").click();
+  assert.equal(r.$("drawer-title").textContent,"Clinical source records");
+  r.$("close-drawer").click();
+  assert.equal(r.$("detail-dialog").open,false);
+  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
+  assert.equal(r.window.document.querySelector(".review-preview-frame"),frame);
+  assert.equal(r.writes().length,0);
+});
+
+test("专业端先读临床日期作者与原文，完整来源背景和原字段默认收起且无丢失", (t) => {
+  const received = source("triage-source","Telephone triage note");
+  const originalText = "The patient reports cough and fever. A same-day face-to-face assessment was arranged.";
+  Object.assign(received,{identity:{systemId:"clinic-system",sourcePatientId:"local-patient",recordId:"triage-record"},
+    predecessorRevisionId:"earlier-revision",operation:"correct",authorRole:"triage_nurse",organizationId:"North Health Centre",unitId:"telephone-triage",
+    authoredAt:"2026-02-04T08:15:00+02:00",received_at:"2026-02-04T08:22:00+02:00",revisionEffectiveAt:"2026-02-04T08:21:00+02:00",is_head:true,active:true});
+  received.sourcePayload.content = originalText;
+  const r = runtime({sources:[received]}); t.after(r.close);
+  r.$("sources-button").click(); r.$("drawer-body").querySelector(".source-entry").click();
+  const body = r.$("drawer-body");
+  assert.equal(r.$("drawer-title").textContent,"Telephone triage note");
+  const context = body.querySelector(".source-reading-context");
+  assert.match(context.textContent,/4 February 2026.*Triage nurse.*North Health Centre/);
+  const record = body.querySelector(".source-reading-document");
+  assert.equal(record.querySelector(".source-content").textContent,originalText,"原文不改写或截断");
+  assert.equal(record.closest("details"),null,"来源正文不要求先展开");
+  assert.equal(body.querySelector(":scope > .detail-grid"),null,"完整元数据不能先于正文直接占满阅读层");
+  const background = body.querySelector(".source-background");
+  assert.equal(background.open,false);
+  assert.equal(background.querySelectorAll("dt").length,16,"保留原先全部16项完整背景与版本");
+  const metadata = Object.fromEntries([...background.querySelectorAll("dt")].map((label) => [label.textContent,label.nextElementSibling.textContent]));
+  assert.equal(metadata["Source key"],"triage-source");
+  assert.equal(metadata["Source system"],"clinic-system");
+  assert.equal(metadata["Patient at source"],"local-patient");
+  assert.equal(metadata["Record ID"],"triage-record");
+  assert.equal(metadata.Revision,"revision-triage-source");
+  assert.equal(metadata["Previous revision"],"earlier-revision");
+  assert.equal(metadata["Current revision"],"Yes");
+  assert.equal(metadata["Active record"],"Yes");
+  assert.equal(metadata.Unit,"telephone-triage");
+  assert.ok(context.compareDocumentPosition(record) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.ok(record.compareDocumentPosition(background) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  const fields = [...body.querySelectorAll(":scope > details")].find((item) => item.querySelector("summary").textContent === "Original source fields");
+  assert.equal(fields.open,false);
+  assert.deepEqual(JSON.parse(fields.querySelector("pre").textContent),received.sourcePayload);
+  assert.ok(background.compareDocumentPosition(fields) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(r.writes().length,0);
+});
+
+test("旧版本和停用身份在原文前直接可见，结构资料原字段仍可完整查看", (t) => {
+  const received = source("old-source","Earlier appointment record");
+  received.is_head = false; received.active = false;
+  received.sourcePayload = {title:"Earlier appointment record",documentType:"Appointment",scheduledTime:"2026-02-11T10:00:00+02:00",location:"North clinic"};
+  const r = runtime({sources:[received]}); t.after(r.close);
+  r.$("sources-button").click(); r.$("drawer-body").querySelector(".source-entry").click();
+  const status = r.$("drawer-body").querySelector(".source-reading-status");
+  assert.match(status.textContent,/Earlier source version.*not the current revision.*marked inactive/);
+  assert.equal(status.closest("details"),null,"不能把旧版本身份藏在背景中");
+  assert.match(r.$("drawer-body").querySelector(".source-reading-document").textContent,/received as structured clinical data/);
+  assert.deepEqual(JSON.parse(r.$("drawer-body").querySelector(".payload-tree pre").textContent),received.sourcePayload);
 });

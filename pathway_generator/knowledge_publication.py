@@ -172,6 +172,9 @@ class KnowledgeSnapshotStore:
                         if source_id in existing_source_ids:
                             catalog["sources"] = [item for item in catalog.get("sources", []) if item.get("sourceId") != source_id]
                             catalog.setdefault("sources", []).append(deepcopy(source))
+                    # 新来源在任何目录中都不存在时，也必须与引用它的条目一起发布。
+                    if source_id not in {item.get("sourceId") for item in target.get("sources", [])}:
+                        target.setdefault("sources", []).append(deepcopy(source))
             target.setdefault("entries", []).append(deepcopy(entry))
             for catalog in (explanations, links):
                 referenced = set()

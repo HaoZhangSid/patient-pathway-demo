@@ -29,11 +29,11 @@
 - 主代理负责患者是否理解、信息是否有用以及视觉质量。可以把技术检查交给另一位 AI，但不能把测试数量当成主要进度或产品质量证明。
 - 面向身体不舒服、焦虑、不熟悉医学、阅读较慢的人设计。减少他们需要查找、记忆和猜测的内容。重要时间、地点、准备事项、结果和负责方要出现在患者能看见的页面中。
 - 重要的患者页面变化要参考真实可比的医疗界面和[患者体验方向](docs/patient-experience-direction-2026-11-10.md)。只换颜色不能解决体验问题。
-- 三端视觉和界面语言遵循[三端界面与语言规范](docs/interface-design-system.md)，以团队设计师的 Figma 为主要视觉参考。规范仍处于研究草案，不能把规范完成写成页面改造完成；迁移时共用基础和组件、替换对应旧样式，不继续叠加独立主题。病例事实、自动整理和审核边界不因套用设计稿改变。
+- 三端视觉和界面语言遵循[三端界面与语言规范](docs/interface-design-system.md)，以团队设计师的 Figma 为主要视觉参考。规范记录设计依据与实施范围，页面实现、主代理复核和独立患者验收必须分别记录；不能把规范完成写成页面改造完成；迁移时共用基础和组件、替换对应旧样式，不继续叠加独立主题。病例事实、自动整理和审核边界不因套用设计稿改变。
 
 ## 仓库整理
 
-- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/interface-design-system.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
+- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/interface-design-system.md`、`docs/patient-information-design.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
 - 保留链接到的 Nordic/NHS 界面调研和 `artifacts/patient-ui-research-2026-11-10/` 视觉参考，也保留当前合成/FHIR 病例输入和维护中的知识来源。
 - 提取过时文档中的仍然有效决定后，删除过期的带日期计划、完成的交接说明、测试报告、输出快照和临时数据库。不要保留多份并行的当前状态。
 

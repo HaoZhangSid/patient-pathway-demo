@@ -14,7 +14,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from .config import ROOT
-from .knowledge_matching import _matches, activity_concepts
+from .knowledge_matching import match_legacy_knowledge, legacy_knowledge_context
 from .patient_explanations import _validated_catalog, load_patient_explanations
 from .knowledge_publication import (KnowledgeSnapshotStore, PublishedRevisionConflict,
                                     load_published_knowledge_snapshot)
@@ -45,6 +45,25 @@ def _kind(entry: dict) -> str:
 
 def _identifier(entry: dict) -> str:
     return str(entry.get("explanationId") or entry.get("knowledgeId") or "")
+
+
+def _publication_status(entry: dict, kind: str | None = None) -> str:
+    """外链的来源核验状态与发布生命周期是两件事。"""
+    if (kind or _kind(entry)) == "link":
+        return entry.get("publicationState") or ("retired" if entry.get("status") == "retired" else "active")
+    return entry.get("status", "active")
+
+
+def _publication_candidate(entry: dict) -> dict:
+    """草稿身份不进入正式目录；发布和预览使用同一候选内容。"""
+    candidate = deepcopy(entry)
+    if _kind(candidate) == "explanation":
+        candidate["status"] = "active"
+    else:
+        candidate["publicationState"] = "active"
+        if candidate.get("status") in {"draft", "retired"}:
+            candidate.pop("status")
+    return candidate
 
 
 def _merge_sources(base_sources: list[dict], draft_sources: list[dict]) -> tuple[list[dict], list[str]]:
@@ -104,12 +123,16 @@ def _draft_issues(entry: dict, sources: list[dict], source_issues: list[str], st
         audiences = entry.get("audiences", ["patient"])
         if not isinstance(audiences, list) or not audiences or not set(audiences).issubset(_AUDIENCES):
             issues.append("Choose at least one supported audience.")
+        elif isinstance(entry.get("contentBlocks"), list):
+            for audience in audiences:
+                if not any(audience in block.get("audiences", audiences) for block in entry["contentBlocks"] if isinstance(block, dict)):
+                    issues.append(f"Add content for the selected {audience} audience, or remove that audience from the article.")
         try:
             candidate = {
                 "catalogId": "patient-explanations", "version": "draft", "language": "en",
                 "reviewedAt": "draft", "policy": {},
                 "sources": [source for source in sources if isinstance(source, dict) and source.get("sourceId") in raw_refs],
-                "entries": [{**entry, "explanationId": identifier or "draft"}],
+                "entries": [{**_publication_candidate(entry), "explanationId": identifier or "draft"}],
             }
             _validated_catalog(json.dumps(candidate, ensure_ascii=False).encode("utf-8"))
         except (ValueError, TypeError, KeyError, json.JSONDecodeError) as exc:
@@ -138,6 +161,8 @@ def _row(entry: dict, revision: int, dirty: bool, kind: str, status: str | None 
     audiences = entry.get("audiences")
     if not isinstance(audiences, list):
         audiences = [entry.get("audience")] if entry.get("audience") else ["patient"]
+    if kind == "link":
+        audiences = ["patient"]
     tags = entry.get("topicTags", [])
     return {"id": _identifier(entry), "revision": revision, "title": entry.get("title") or entry.get("displayTitle") or "Untitled knowledge",
             "kind": kind, "audiences": audiences, "status": status or entry.get("status") or entry.get("publicationState") or "active",
@@ -183,6 +208,11 @@ class DraftStore:
                 updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
             )""")
             db.execute("ALTER TABLE knowledge_drafts ADD COLUMN base_published_revision TEXT") if "base_published_revision" not in {row[1] for row in db.execute("PRAGMA table_info(knowledge_drafts)")} else None
+            db.execute("""CREATE TABLE IF NOT EXISTS knowledge_draft_revisions (
+                knowledge_id TEXT PRIMARY KEY, revision INTEGER NOT NULL)""")
+            db.execute("""INSERT INTO knowledge_draft_revisions(knowledge_id,revision)
+                SELECT knowledge_id,revision FROM knowledge_drafts WHERE TRUE
+                ON CONFLICT(knowledge_id) DO UPDATE SET revision=MAX(revision,excluded.revision)""")
         self.snapshots = KnowledgeSnapshotStore(self.path, explanations=self.explanations, links=self.link_catalog)
 
     def _connect(self):
@@ -199,20 +229,21 @@ class DraftStore:
     def _decode(row) -> dict:
         return {"id": row[0], "kind": row[1], "revision": row[2], "entry": json.loads(row[3]),
                 "sources": json.loads(row[4]), "base": json.loads(row[5]) if row[5] else None, "updated_at": row[6],
-                "base_published_revision": row[7] if len(row) > 7 else None}
+                "base_published_revision": row[7] if len(row) > 7 else None, "is_draft": True}
 
     def get(self, identifier: str) -> dict | None:
         with closing(self._connect()) as db, db:
             row = db.execute("SELECT knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
+            last_revision = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
         if row:
             return self._decode(row)
         base = self._base(identifier)
         if not base:
             return None
         kind, entry, sources = base
-        return {"id": identifier, "kind": kind, "revision": 0, "entry": entry,
+        return {"id": identifier, "kind": kind, "revision": last_revision[0] if last_revision else 0, "entry": entry,
                 "sources": sources, "base": deepcopy(entry), "updated_at": None,
-                "base_published_revision": self.snapshots.item_revision(identifier)}
+                "base_published_revision": self.snapshots.item_revision(identifier), "is_draft": False}
 
     def list(self, *, query: str = "", audience: str = "", kind: str = "") -> list[dict]:
         current_snapshot = self.snapshots.current()
@@ -253,7 +284,8 @@ class DraftStore:
             draft_rows.append(row)
         return sorted(draft_rows, key=lambda item: (item["title"].casefold(), item["id"]))
 
-    def save(self, identifier: str, kind: str, entry: dict, sources: list[dict] | None, base_revision: int | None) -> dict:
+    def save(self, identifier: str, kind: str, entry: dict, sources: list[dict] | None, base_revision: int | None,
+             expected_published_revision: str | None = None) -> dict:
         entry = _entry_with_id(entry, kind)
         if _identifier(entry) != identifier:
             raise ValueError("The item ID cannot be changed while editing.")
@@ -269,6 +301,9 @@ class DraftStore:
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
             row = db.execute("SELECT knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
+            published_revision = self.snapshots.item_revision(identifier)
+            if (row or self._base(identifier) or expected_published_revision is not None) and expected_published_revision != published_revision:
+                raise PublishedRevisionConflict(published_revision, self.snapshots.current()["snapshot_id"])
             if row:
                 current = self._decode(row)
                 if base_revision != current["revision"]:
@@ -279,6 +314,10 @@ class DraftStore:
                 previous_sources = current["sources"]
                 revision = current["revision"] + 1
             else:
+                counter = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
+                last_revision = counter[0] if counter else 0
+                if base_revision != last_revision and not (base_revision is None and last_revision == 0):
+                    raise RevisionConflict(last_revision)
                 base = self._base(identifier)
                 if base:
                     base_kind, base_entry, previous_sources = base
@@ -289,7 +328,7 @@ class DraftStore:
                         raise RevisionConflict(0)
                     base_entry = None
                     previous_sources = []
-                revision = 1
+                revision = last_revision + 1
             source_map = ({item["sourceId"]: deepcopy(item) for item in previous_sources
                            if isinstance(item, dict) and isinstance(item.get("sourceId"), str)}
                           if not supplied_sources else {})
@@ -309,30 +348,10 @@ class DraftStore:
                  json.dumps(saved_sources, ensure_ascii=False, sort_keys=True),
                  json.dumps(base_entry, ensure_ascii=False, sort_keys=True) if base_entry is not None else None,
                  base_published_revision))
+            db.execute("""INSERT INTO knowledge_draft_revisions(knowledge_id,revision) VALUES(?,?)
+                ON CONFLICT(knowledge_id) DO UPDATE SET revision=excluded.revision""", (identifier, revision))
             db.commit()
         return self.get(identifier)
-
-    def all_matching_catalogs(self) -> tuple[dict, dict]:
-        current = self.snapshots.current()
-        explanations = deepcopy(current["explanations"])
-        links = deepcopy(current["links"])
-        with closing(self._connect()) as db, db:
-            rows = db.execute("SELECT knowledge_id,kind,entry_json,sources_json FROM knowledge_drafts").fetchall()
-        for identifier, kind, entry_json, sources_json in rows:
-            entry, sources = json.loads(entry_json), json.loads(sources_json)
-            target = explanations if kind == "explanation" else links
-            source_ids = set(entry.get("sourceIds", [])) if kind == "explanation" else {entry.get("sourceId")}
-            base_sources = {row.get("sourceId"): row for row in target.get("sources", [])}
-            for source in sources:
-                source_id = source.get("sourceId")
-                if source_id:
-                    target["sources"] = [row for row in target.get("sources", []) if row.get("sourceId") != source_id]
-                    target.setdefault("sources", []).append(deepcopy(source))
-            target["entries"] = [row for row in target.get("entries", []) if _identifier(row) != identifier]
-            # Drafts are included only in admin preview, never in patient-facing loads.
-            entry["status"] = "active"
-            target.setdefault("entries", []).append(entry)
-        return explanations, links
 
     def detail(self, identifier: str) -> dict | None:
         draft = self.get(identifier)
@@ -342,12 +361,15 @@ class DraftStore:
         published = self.snapshots.item(identifier, current_snapshot)
         published_entry = published[1] if published else None
         return {"revision": draft["revision"], "entry": draft["entry"], "sources": draft["sources"],
+                "dirty": draft["is_draft"],
                 "kind": draft["kind"], "base": draft["base"], "updated_at": draft["updated_at"],
                 "base_published_revision": draft["base_published_revision"],
                 "published_revision": self.snapshots.item_revision(identifier, current_snapshot),
                 "published_snapshot_id": current_snapshot["snapshot_id"],
                 "published_version": published_entry.get("version") if published_entry else None,
-                "status": (published_entry or draft["entry"]).get("status") or (published_entry or draft["entry"]).get("publicationState") or "draft"}
+                "published_entry": deepcopy(published_entry),
+                "published_sources": deepcopy(published[2] if published else []),
+                "status": _publication_status(published_entry, draft["kind"]) if published_entry else "draft"}
 
     def publish(self, identifier: str, base_revision: int, base_published_revision: str | None, note: str = "") -> dict:
         draft = self.get(identifier)
@@ -358,7 +380,7 @@ class DraftStore:
         expected_base = base_published_revision if base_published_revision is not None else draft["base_published_revision"]
         if expected_base != draft["base_published_revision"]:
             raise PublishedRevisionConflict(self.snapshots.item_revision(identifier), self.snapshots.current()["snapshot_id"])
-        entry = deepcopy(draft["entry"])
+        entry = _publication_candidate(draft["entry"])
         if draft["kind"] == "explanation":
             source_ids = set(entry.get("sourceIds", []))
         else:
@@ -370,14 +392,43 @@ class DraftStore:
         result = self.snapshots.publish(identifier, draft["kind"], entry, sources,
                                         base_published_revision if base_published_revision is not None else draft["base_published_revision"], note)
         with closing(self._connect()) as db, db:
-            db.execute("DELETE FROM knowledge_drafts WHERE knowledge_id=?", (identifier,))
+            # 发布只消费确认的草稿版本。发布期间保存的新改动必须保留。
+            deleted = db.execute("DELETE FROM knowledge_drafts WHERE knowledge_id=? AND revision=?", (identifier, base_revision))
+            if deleted.rowcount:
+                db.execute("UPDATE knowledge_draft_revisions SET revision=MAX(revision,?) WHERE knowledge_id=?", (base_revision + 1, identifier))
+            published_revision = self.snapshots.item_revision(identifier, self.snapshots.by_id(result["snapshot_id"]))
+            db.execute("""UPDATE knowledge_drafts SET base_entry_json=?,base_published_revision=?
+                WHERE knowledge_id=? AND revision>? AND base_published_revision=?""",
+                (json.dumps(entry, ensure_ascii=False, sort_keys=True), published_revision,
+                 identifier, base_revision, expected_base))
         return result
 
     def restore(self, identifier: str, snapshot_id: str, base_published_revision: str | None, note: str = "Restored an earlier published version") -> dict:
+        if (self.get(identifier) or {}).get("is_draft"):
+            raise ValueError("This item has unpublished draft changes. Publish or discard them before restoring an earlier version.")
         return self.snapshots.restore(identifier, snapshot_id, base_published_revision, note)
 
     def retire(self, identifier: str, base_published_revision: str | None, note: str = "Knowledge item retired") -> dict:
+        if (self.get(identifier) or {}).get("is_draft"):
+            raise ValueError("This item has unpublished draft changes. Publish or discard them before retiring it.")
         return self.snapshots.retire(identifier, base_published_revision, note)
+
+    def discard(self, identifier: str, base_revision: int) -> bool:
+        """只丢弃用户确认的草稿，不覆盖其它窗口刚保存的版本。"""
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN IMMEDIATE")
+            row = db.execute("SELECT revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
+            if not row:
+                counter = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
+                current_revision = counter[0] if counter else 0
+                if base_revision != current_revision:
+                    raise RevisionConflict(current_revision)
+                return False
+            if row[0] != base_revision:
+                raise RevisionConflict(row[0])
+            db.execute("DELETE FROM knowledge_drafts WHERE knowledge_id=? AND revision=?", (identifier, base_revision))
+            db.execute("UPDATE knowledge_draft_revisions SET revision=MAX(revision,?) WHERE knowledge_id=?", (base_revision + 1, identifier))
+        return True
 
 
 class RevisionConflict(Exception):
@@ -388,6 +439,7 @@ class RevisionConflict(Exception):
 class DraftSave(BaseModel):
     model_config = ConfigDict(extra="allow")
     base_revision: int | None = None
+    base_published_revision: str
     entry: dict[str, Any]
     sources: list[dict[str, Any]] | None = None
 
@@ -424,11 +476,16 @@ class RetireRequest(BaseModel):
     note: str = "Knowledge item retired"
 
 
+class DiscardRequest(BaseModel):
+    base_revision: int
+
+
 def _preview_matches(published_views: list[dict], entry: dict, sources: list[dict], store: DraftStore) -> dict:
     errors = _draft_issues(entry, sources, [], store)
     if errors:
         return {"issues": errors, "matches": [], "non_matches": []}
-    explanations, links = store.all_matching_catalogs()
+    # 只比较正式目录与当前候选，不把其它尚未发布的草稿混入影响范围。
+    explanations, links = map(deepcopy, store.current_catalogs())
     kind = _kind(entry)
     if kind == "explanation":
         explanations["entries"] = [row for row in explanations.get("entries", []) if _identifier(row) != _identifier(entry)]
@@ -439,34 +496,31 @@ def _preview_matches(published_views: list[dict], entry: dict, sources: list[dic
     matches = []
     non_matches = []
     for view in published_views:
-        context = set()
-        for candidate_track in view.get("tracks", []):
-            for candidate in candidate_track.get("activities", []):
-                facts = [fact for fact in candidate.get("facts", [])
-                         if fact.get("fact_type") in {"diagnosis", "context"}
-                         and not fact.get("is_negated") and not fact.get("is_historical")
-                         and fact.get("status") in {"confirmed", "active", "reported"}]
-                context.update(activity_concepts({"facts": facts}, explanations))
+        from .presentation import _knowledge_attachments, _is_laboratory_report
+        activities = [activity for track in view.get("tracks", []) for activity in track.get("activities", [])]
+        by_id = {activity["id"]: activity for activity in activities if activity.get("id")}
+        representatives = {report.get("activity_id") for report in (view.get("patient_summary") or {}).get("results", [])
+                           if _is_laboratory_report(by_id.get(report.get("activity_id"), {}))}
+        attachments = {audience: _knowledge_attachments(activities, explanations, representatives, audience)
+                       for audience in sorted(_AUDIENCES)}
+        link_entries = {_identifier(row): row for row in links.get("entries", [])}
+        link_context = legacy_knowledge_context(view)
         for track in view.get("tracks", []):
             for activity in track.get("activities", []):
-                decorated = {**activity, "context_concept_keys": sorted(context)}
-                matching_catalog = explanations if kind == "explanation" else links
-                match_context = {"current_flu": bool({"influenza", "flu"} & context),
-                                 "known_diabetes": bool({"type1_diabetes", "type2_diabetes", "diabetes"} & context)}
-                matched = _matches(decorated, entry, matching_catalog, match_context)
-                if kind == "explanation":
-                    audiences = entry.get("audiences", ["patient"])
-                    blocks = entry.get("contentBlocks")
-                    has_patient_block = not isinstance(blocks, list) or any(
-                        "patient" in block.get("audiences", audiences) for block in blocks if isinstance(block, dict))
-                    matched = matched and "patient" in audiences and has_patient_block
                 item = {"patient_id": view.get("patient_id"), "patient_name": view.get("patient_name"),
+                        "track_id": track.get("id") or activity.get("track_id"), "activity_id": activity.get("id"),
                         "track": track.get("title"), "step": activity.get("patient_display", {}).get("patient_title") or activity.get("title"),
                         "clinical_time": activity.get("clinical_time")}
-                if matched:
-                    matches.append({**item, "reason": "记录中的事项符合这条知识设置的概念、步骤类型和状态条件。"})
+                audiences = entry.get("audiences", ["patient"]) if kind == "explanation" else ["patient"]
+                matched_audiences = []
+                for audience in audiences:
+                    selected = attachments[audience].get(activity.get("id"), []) if kind == "explanation" else match_legacy_knowledge(activity, link_entries, link_context)
+                    if _identifier(entry) in selected:
+                        matched_audiences.append(audience)
+                if matched_audiences:
+                    matches.append({**item, "audiences": matched_audiences, "reason": "Shown for these audiences under the same selection and placement rules used by the patient page."})
                 else:
-                    non_matches.append({**item, "reason": "记录中的事项不符合这条知识设置的概念、步骤类型或状态条件。"})
+                    non_matches.append({**item, "audiences": audiences, "reason": "Not selected for these audiences and step under the patient page's matching and placement rules."})
     return {"issues": [], "matches": matches, "non_matches": non_matches}
 
 
@@ -484,16 +538,29 @@ def _patient_preview(published_views: list[dict], entry: dict, sources: list[dic
         current_entry, current_result = {}, {"matches": []}
 
     def match_key(item: dict) -> tuple:
-        return (item.get("patient_id"), item.get("track"), item.get("step"), item.get("clinical_time"))
+        return (item.get("patient_id"), item.get("track_id"), item.get("activity_id"))
 
-    before = {match_key(item): item for item in current_result.get("matches", [])}
-    after = {match_key(item): item for item in result.get("matches", [])}
-    result["added_matches"] = [after[key] for key in sorted(set(after) - set(before), key=str)]
-    result["removed_matches"] = [before[key] for key in sorted(set(before) - set(after), key=str)]
+    def audience_placements(items):
+        return {(*match_key(item), audience): {**item, "audiences": [audience]}
+                for item in items for audience in item.get("audiences", ["patient"])}
+
+    def grouped_placements(items):
+        grouped = {}
+        for item in items:
+            key = match_key(item)
+            if key not in grouped:
+                grouped[key] = {**item, "audiences": []}
+            grouped[key]["audiences"].extend(item["audiences"])
+        return list(grouped.values())
+
+    before = audience_placements(current_result.get("matches", []))
+    after = audience_placements(result.get("matches", []))
+    result["added_matches"] = grouped_placements(after[key] for key in sorted(set(after) - set(before), key=str))
+    result["removed_matches"] = grouped_placements(before[key] for key in sorted(set(before) - set(after), key=str))
 
     def display_value(value):
         if value in (None, "", [], {}):
-            return "（无）"
+            return "(none)"
         return json.dumps(value, ensure_ascii=False, sort_keys=True) if isinstance(value, (dict, list)) else str(value)
 
     changes = []
@@ -506,15 +573,15 @@ def _patient_preview(published_views: list[dict], entry: dict, sources: list[dic
             changes.append({"field": key, "before": display_value(before_value), "after": display_value(after_value)})
     source_ids = set(entry.get("sourceIds", [])) if _kind(entry) == "explanation" else {entry.get("sourceId")}
     draft_sources = [source for source in sources if source.get("sourceId") in source_ids]
-    before_sources = [{key: source.get(key) for key in ("sourceId", "title", "publisher", "url", "language", "evidenceExcerpt")
-                       if source.get(key) not in (None, "")} for source in current_sources]
-    after_sources = [{key: source.get(key) for key in ("sourceId", "title", "publisher", "url", "language", "evidenceExcerpt")
-                      if source.get(key) not in (None, "")} for source in draft_sources]
+    before_sources = deepcopy(current_sources)
+    after_sources = deepcopy(draft_sources)
     if before_sources != after_sources:
         changes.append({"field": "sources", "before": display_value(before_sources), "after": display_value(after_sources)})
     result["changes"] = changes
-    result["before_match_count"] = len(before)
-    result["after_match_count"] = len(after)
+    result["before_match_count"] = len(current_result.get("matches", []))
+    result["after_match_count"] = len(result.get("matches", []))
+    result["before_audience_placement_count"] = len(before)
+    result["after_audience_placement_count"] = len(after)
     return result
 
 
@@ -564,13 +631,21 @@ def create_knowledge_admin_router(draft_store: DraftStore, pathway_store):
     def history(knowledge_id: str):
         if not draft_store.get(knowledge_id):
             raise HTTPException(404, "Knowledge item not found.")
-        rows = draft_store.snapshots.history(knowledge_id)
-        current_revision = draft_store.snapshots.item_revision(knowledge_id)
+        raw_rows = draft_store.snapshots.history(knowledge_id)
+        rows = []
+        for row in raw_rows:
+            if rows and row.get("item_revision") == rows[-1].get("item_revision"):
+                # 全库中其它条目发布不会成为本条目的新版本；保留实际变化日期。
+                rows[-1]["published_at"] = row["published_at"]
+                rows[-1]["note"] = row["note"]
+            else:
+                rows.append(deepcopy(row))
         return {"history": [{**row, "published_revision": row.get("item_revision"),
+                             "sources": (draft_store.snapshots.item(knowledge_id, draft_store.snapshots.by_id(row["snapshot_id"])) or (None, None, []))[2],
                              "version": (row.get("entry") or {}).get("version"),
-                             "status": ((row.get("entry") or {}).get("status") or (row.get("entry") or {}).get("publicationState"))}
-                            | {"is_current": row.get("item_revision") == current_revision}
-                            for row in rows]}
+                             "status": _publication_status(row.get("entry") or {})}
+                            | {"is_current": index == 0}
+                            for index, row in enumerate(rows)]}
 
     @router.post("/entries")
     def create_entry(body: DraftCreate):
@@ -595,12 +670,24 @@ def create_knowledge_admin_router(draft_store: DraftStore, pathway_store):
         if kind not in {"explanation", "link"}:
             raise HTTPException(422, "Choose an explanation or an external information link.")
         try:
-            draft_store.save(knowledge_id, kind, body.entry, body.sources if "sources" in body.model_fields_set else None, body.base_revision)
+            draft_store.save(knowledge_id, kind, body.entry, body.sources if "sources" in body.model_fields_set else None, body.base_revision, body.base_published_revision)
         except RevisionConflict as exc:
             raise HTTPException(409, {"message": "This knowledge item changed in another window. Reload it before saving.", "current_revision": exc.current_revision}) from None
+        except PublishedRevisionConflict as exc:
+            raise HTTPException(409, {"message": "The published article changed in another window. Your edits are preserved locally. Reload before saving.", "current_published_revision": exc.current_revision, "snapshot_id": exc.snapshot_id}) from None
         except (ValueError, TypeError) as exc:
             raise HTTPException(422, str(exc)) from None
         return draft_store.detail(knowledge_id)
+
+    @router.delete("/entries/{knowledge_id}/draft")
+    def discard_draft(knowledge_id: str, body: DiscardRequest):
+        if not draft_store.get(knowledge_id):
+            raise HTTPException(404, "Knowledge item not found.")
+        try:
+            draft_store.discard(knowledge_id, body.base_revision)
+        except RevisionConflict as exc:
+            raise HTTPException(409, {"message": "The draft changed in another window. Reload before discarding it.", "current_revision": exc.current_revision}) from None
+        return {"discarded": True, "entry": draft_store.detail(knowledge_id)}
 
     @router.post("/entries/{knowledge_id}/publish")
     def publish_entry(knowledge_id: str, body: PublishRequest):
@@ -663,7 +750,7 @@ def create_knowledge_admin_router(draft_store: DraftStore, pathway_store):
             view = pathway_store.published_view(patient["patient_id"])
             if view:
                 views.append(view)
-        result = _patient_preview(views, entry, merged, draft_store)
+        result = _patient_preview(views, _publication_candidate(entry), merged, draft_store)
         if conflicts:
             result["issues"] = list(dict.fromkeys([*result.get("issues", []), *conflicts]))
             result["matches"] = []

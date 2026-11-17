@@ -320,14 +320,19 @@ class ReviewDecision(BaseModel):
     proposal_id: str
     note: str | None = None
     reviewer: str = "demo_clinician"
+    expected_edit_count: int | None = Field(default=None, ge=0)
 
 
 class ReviewEdit(BaseModel):
     model_config = ConfigDict(extra="forbid")
     proposal_id: str
     activity_id: str
-    field: str
-    value: str
+    field: str | None = None
+    value: str | None = None
+    title: str | None = None
+    patient_explanation: str | None = None
+    expected_title: str | None = None
+    expected_patient_explanation: str | None = None
     note: str | None = None
     reviewer: str = "demo_clinician"
 
@@ -795,6 +800,32 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def review_history(patient_id: str):
         return {"proposals": service.store.proposal_history(patient_id), "published_versions": service.store.published_history(patient_id), "edits": service.store.proposal_edits(patient_id)}
 
+    @app.get("/api/patients/{patient_id}/review/preview")
+    def review_preview(patient_id: str, proposal_id: str, expected_edits: int | None = None):
+        try:
+            snapshot = service.store.review_preview_snapshot(patient_id, proposal_id)
+            if expected_edits is not None and snapshot["edit_count"] != expected_edits:
+                raise ValueError("The saved proposal wording has changed. Refresh the review to preview it.")
+            proposed = snapshot.pop("view")
+            # 预览通过同一来源核验及展示组件，只读整理，不进行发布或模型调用。
+            from .source_coverage import publication_ref
+            reference = publication_ref(proposed, publication_id=proposal_id, source_revision=snapshot["source_revision"])
+            history = service.store.source_history(patient_id)
+            coverage, _ = service.publication_reads.read(proposed, history, publication_ref=reference,
+                history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
+            if not coverage.complete:
+                raise ValueError("This proposal's source coverage could not be verified. Refresh the review before previewing or publishing.")
+            contacts = published_contacts(proposed, history, publication_ref=reference)
+            proposed = add_care_steps(deepcopy(proposed), load_published_knowledge_snapshot(knowledge_drafts.snapshots))
+            proposed["patient_name"] = record_patient_name(patient_id)
+            proposed["review_pending"] = False
+            proposed["update_status"] = "preview"
+            return JSONResponse({**snapshot, "pathway": proposed, "sources": coverage.historical_sources,
+                                 "contacts": {**contacts, "requests": []}, "preview": True},
+                                headers={"Cache-Control": "no-store"})
+        except ValueError as exc:
+            raise HTTPException(409, str(exc), headers={"Cache-Control": "no-store"}) from None
+
     @app.post("/api/patients/{patient_id}/wording-review", status_code=202)
     async def prepare_wording_review(patient_id: str):
         if service.store.pending_proposal(patient_id):
@@ -806,7 +837,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     @app.post("/api/patients/{patient_id}/review/confirm")
     def confirm_review(patient_id: str, body: ReviewDecision):
         try:
-            result = service.store.decide_proposal(patient_id, body.proposal_id, "approved", body.note, body.reviewer)
+            result = service.store.decide_proposal(patient_id, body.proposal_id, "approved", body.note, body.reviewer, expected_edit_count=body.expected_edit_count)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
         return {"status": "approved", "patient_id": patient_id, "proposal_id": body.proposal_id,
@@ -815,7 +846,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     @app.post("/api/patients/{patient_id}/review/reject")
     def reject_review(patient_id: str, body: ReviewDecision):
         try:
-            result = service.store.decide_proposal(patient_id, body.proposal_id, "rejected", body.note, body.reviewer)
+            result = service.store.decide_proposal(patient_id, body.proposal_id, "rejected", body.note, body.reviewer, expected_edit_count=body.expected_edit_count)
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
         return {"status": "rejected", "patient_id": patient_id, "proposal_id": body.proposal_id,
@@ -824,13 +855,20 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     @app.post("/api/patients/{patient_id}/review/edit")
     @app.patch("/api/patients/{patient_id}/review/edit")
     def edit_review(patient_id: str, body: ReviewEdit):
-        if body.field not in {"title", "patient_explanation"}:
+        combined = body.title is not None or body.patient_explanation is not None
+        if combined:
+            if (body.field is not None or body.value is not None
+                    or any(value is None for value in (body.title, body.patient_explanation, body.expected_title, body.expected_patient_explanation))):
+                raise HTTPException(422, "Save both wording fields and their original saved values together.")
+        elif body.field not in {"title", "patient_explanation"} or body.value is None:
             raise HTTPException(422, "Only the patient-facing title or explanation can be edited in this prototype.")
         try:
-            result = service.store.edit_activity_field(patient_id, body.proposal_id, body.activity_id, body.field, body.value, body.note or "", body.reviewer)
+            result = (service.store.edit_activity_wording(patient_id, body.proposal_id, body.activity_id,
+                        body.title, body.patient_explanation, body.expected_title, body.expected_patient_explanation,
+                        body.note or "", body.reviewer) if combined else
+                      service.store.edit_activity_field(patient_id, body.proposal_id, body.activity_id, body.field, body.value, body.note or "", body.reviewer))
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
-        service.store.update_proposal_view(patient_id, body.proposal_id, result["view"])
         return {"status": "pending", "patient_id": patient_id, "proposal_id": body.proposal_id,
                 "edit": {key: value for key, value in result.items() if key != "view"},
                 "review": review(patient_id)}
@@ -1065,16 +1103,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return FileResponse(candidate, media_type=media_type, headers=no_store)
     @app.get("/app.js")
     def javascript(): return FileResponse(web / "app.js", media_type="text/javascript", headers=no_store)
-    @app.get("/styles.css")
-    def css(): return FileResponse(web / "styles.css", media_type="text/css", headers=no_store)
     @app.get("/patient-ui.js")
     def patient_javascript(): return FileResponse(web / "patient-ui.js", media_type="text/javascript", headers=no_store)
-    @app.get("/patient.css")
-    def patient_css(): return FileResponse(web / "patient.css", media_type="text/css", headers=no_store)
     @app.get("/knowledge-admin.js")
     def knowledge_javascript(): return FileResponse(web / "knowledge-admin.js", media_type="text/javascript", headers=no_store)
-    @app.get("/knowledge-admin.css")
-    def knowledge_css(): return FileResponse(web / "knowledge-admin.css", media_type="text/css", headers=no_store)
     @app.get("/knowledge-media/{asset_path:path}")
     def knowledge_media(asset_path: str):
         media_root = (Path(__file__).resolve().parents[1] / "data" / "knowledge" / "media").resolve()

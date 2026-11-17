@@ -1,0 +1,70 @@
+/* 患者共用内容原语。所有业务组件使用同一字号、状态和展开规则。 */
+.patient-body { font-size: 1.125rem; line-height: 1.65; margin: 0 0 .75rem; overflow-wrap: anywhere; max-width: 72ch; }
+.patient-section { padding: 1.5rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); min-width: 0; box-shadow: var(--shadow-card); }
+.patient-section h3, .patient-arrangement h3 { font-size: 1.25rem; line-height: 1.4; margin: 0 0 1rem; }
+.patient-section-title { display: flex; align-items: center; gap: .75rem; color: var(--color-brand-ink); margin-bottom: 1rem; }
+.patient-section-title :is(h2,h3) { margin: 0; font-size: 1.25rem; line-height: 1.4; }
+.patient-section-title svg { flex: none; }
+.patient-section-intro { font-size: 1.0625rem; line-height: 1.6; color: var(--color-muted); margin: 0 0 1.25rem; max-width: 64ch; }
+.patient-arrangement { background: var(--color-surface); padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); min-width: 0; box-shadow: var(--shadow-card); }
+.patient-action-title { font-size: 1.5rem; line-height: 1.35; margin: 0 0 1.25rem; }
+.patient-info-row { display: flex; gap: .75rem; margin: 0 0 1rem; align-items: flex-start; min-width: 0; }
+.patient-info-row svg { color: var(--color-action); flex: none; margin-top: .25rem; }
+.patient-info-row > div { min-width: 0; }
+.patient-info-label { display: block; color: var(--color-muted); font-size: .875rem; line-height: 1.5; margin-bottom: .25rem; }
+.patient-info-value { display: block; font-size: 1.125rem; font-weight: 550; line-height: 1.55; overflow-wrap: anywhere; }
+.patient-preparation { padding: 1rem; background: var(--color-info-surface); border-radius: var(--radius-control); margin: 1.25rem 0 .5rem; }
+.patient-preparation > strong { font-size: 1.125rem; }
+.patient-bullets { padding-left: 1.375rem; margin: .75rem 0 0; font-size: 1.125rem; line-height: 1.65; }
+.patient-bullets li + li { margin-top: .625rem; }
+.patient-bullets li { overflow-wrap: anywhere; }
+.patient-more { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); margin: 0 0 1rem; overflow: hidden; }
+.patient-more > summary { padding: 1rem 1.25rem; cursor: pointer; color: var(--color-action); font-size: 1.0625rem; font-weight: 600; line-height: 1.5; min-height: 3.5rem; }
+.patient-more > div, .patient-more > .patient-section { margin: 0 1.25rem 1.25rem; }
+.patient-more > .patient-section { border: 0; padding: 0; box-shadow: none; }
+.patient-more .patient-result { margin-top: .75rem; }
+.patient-more[open] > summary { border-bottom: 1px solid var(--color-line); margin-bottom: 1rem; }
+.patient-status { display: inline-block; background: var(--color-canvas); color: var(--color-muted); padding: .25rem .5rem; font-size: .875rem; line-height: 1.5; font-weight: 550; border-radius: var(--radius-control); white-space: normal; }
+.patient-status.status-complete { background: var(--color-success-surface); color: var(--color-success); }
+.patient-status.status-planned { background: var(--color-info-surface); color: var(--color-action); }
+.patient-status.status-stopped { background: var(--color-canvas); color: var(--color-muted); }
+.patient-status.status-active { background: var(--color-brand-surface); color: var(--color-brand-ink); }
+.patient-responsibility { font-size: 1rem; line-height: 1.6; color: var(--color-muted); margin: .375rem 0 .75rem; font-weight: 600; }
+.patient-responsibility span { display: block; font-weight: 400; margin-top: .25rem; }
+.patient-follow-up-action, .patient-change-note { margin: .75rem 0 1rem; padding: 1rem; border-left: 3px solid var(--color-brand); background: var(--color-info-surface); color: var(--color-ink); font-size: 1.0625rem; line-height: 1.6; }
+.patient-correction { display: flex; gap: .75rem; background: var(--color-warning-surface); border: 1px solid var(--color-warning); border-radius: var(--radius-control); padding: 1rem; margin-top: 1.25rem; font-size: 1.125rem; line-height: 1.6; }
+.patient-correction svg { flex: none; color: var(--color-warning); }
+.patient-correction p { margin: .375rem 0 0; }
+.patient-pending { font-size: 1.0625rem; line-height: 1.6; padding: 1rem; border-left: 4px solid var(--color-brand); background: var(--color-info-surface); margin-bottom: 1.25rem; border-radius: 0 var(--radius-control) var(--radius-control) 0; }
+.patient-later { margin-bottom: 1.25rem; }
+.patient-later-arrangements { margin-bottom: 1.5rem; display: grid; gap: 1rem; }
+.patient-later-arrangements > h3 { font-size: 1.25rem; line-height: 1.4; margin: 0; }
+.patient-source-links { display: grid; gap: .5rem; }
+.patient-record-context { font-size: 1rem; font-weight: 600; color: var(--color-muted); border-top: 1px solid var(--color-line); padding-top: 1rem; margin: 1.5rem 0 .5rem; line-height: 1.6; }
+.patient-detail-note { font-size: 1.125rem; background: var(--color-info-surface); padding: 1rem; border-radius: var(--radius-control); line-height: 1.65; margin: 1.25rem 0; }
+.patient-back { margin-bottom: 1rem; }
+.patient-word-help { margin: 1.25rem 0; padding: 1rem; border-left: 3px solid var(--color-brand); background: var(--color-info-surface); color: var(--color-ink); font-size: 1.125rem; line-height: 1.65; }
+.patient-word-help h4 { margin: 0 0 .75rem; font-size: 1.125rem; }
+.patient-word-help dl { margin: 0; }
+.patient-word-help dt { font-weight: 650; margin-top: .75rem; }
+.patient-word-help dd { margin: .25rem 0 0; }
+.patient-word-help summary { cursor: pointer; min-height: 3rem; display: flex; align-items: center; text-decoration: underline; }
+.patient-word-help .patient-record-context { margin: 0; }
+.patient-word-help-toggle { margin: .5rem 0 0; border-color: var(--color-line); background: var(--color-canvas); }
+.patient-word-help-toggle > summary { min-height: 3rem; padding: .75rem 1rem; font-size: 1rem; }
+.patient-word-help-toggle[open] > summary { margin-bottom: 0; }
+.patient-word-help-toggle > .patient-word-help { margin: 0; border: 0; padding: .75rem 1rem; background: transparent; }
+body[data-presentation="patient"] .notice { background: var(--color-info-surface); border-color: var(--color-line); color: var(--color-ink); padding: 1rem; border-radius: var(--radius-card); }
+body[data-presentation="patient"] .notice p { font-size: 1.125rem; line-height: 1.6; }
+body[data-presentation="patient"] .notice .text-button { font-size: 1rem; color: var(--color-action); min-height: 2.75rem; }
+body[data-presentation="patient"] .notice.error { background: var(--color-danger-surface); border-color: var(--color-danger); }
+body[data-presentation="patient"] .empty-state { border: 1px solid var(--color-line); background: var(--color-surface); border-radius: var(--radius-card); min-height: 13.75rem; padding: 2rem; }
+body[data-presentation="patient"] .empty-state h2 { font-size: 1.625rem; }
+body[data-presentation="patient"] .empty-state p { font-size: 1.125rem; line-height: 1.65; color: var(--color-muted); max-width: 60ch; }
+@media (max-width: 40rem) {
+  .patient-section, .patient-arrangement { padding: 1.25rem 1rem; }
+  .patient-info-row { gap: .625rem; }
+  .patient-more > summary { padding: 1rem; }
+  .patient-more > div, .patient-more > .patient-section { margin: 0 1rem 1.25rem; }
+  body[data-presentation="patient"] .empty-state { padding: 1.5rem 1rem; }
+}
