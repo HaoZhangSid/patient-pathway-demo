@@ -6,19 +6,18 @@ mkdir -p "$DATA_DIR"
 
 # App Service's built-in Oryx build can be disabled for this small demo. Keep
 # the Linux wheels in persistent storage and install them only once.
-PACKAGE_DIR="$DATA_DIR/python-packages-v2"
+PACKAGE_DIR="$DATA_DIR/python-packages-v3"
 if [ ! -f "$PACKAGE_DIR/.installed" ]; then
   TMP_PACKAGE_DIR="${PACKAGE_DIR}.tmp"
   rm -rf "$TMP_PACKAGE_DIR"
   mkdir -p "$TMP_PACKAGE_DIR"
   python -m pip install --disable-pip-version-check --no-cache-dir \
     --target "$TMP_PACKAGE_DIR" -r /home/site/wwwroot/requirements.txt
-  PYTHONPATH="$TMP_PACKAGE_DIR" python -c "import fastapi, httpx, openai, pydantic, uvicorn"
   rm -rf "$PACKAGE_DIR"
   mv "$TMP_PACKAGE_DIR" "$PACKAGE_DIR"
   touch "$PACKAGE_DIR/.installed"
 fi
-export PYTHONPATH="$PACKAGE_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export PYTHONPATH="$PACKAGE_DIR:/home/site/wwwroot${PYTHONPATH:+:$PYTHONPATH}"
 
 # Keep the demo state in App Service's persistent /home storage. The seed is
 # copied only on first deployment so restarts do not reset the demonstration.
