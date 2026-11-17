@@ -77,6 +77,25 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .confirmation-dialog h2 { font-size: 1.5rem; }
 .confirmation-dialog p { margin: 1rem 0 1.5rem; color: var(--color-muted); font-size: 1rem; }
 .confirmation-actions { display: flex; justify-content: flex-end; flex-wrap: wrap; gap: .75rem; }
+.playback-workspace { display: grid; gap: 1.25rem; }
+.playback-intro, .playback-link-panel, .playback-patient-heading { padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.playback-intro h2, .playback-patient-heading h2 { margin-bottom: .5rem; }
+.playback-description, .playback-patient-heading p, .playback-link-panel p { color: var(--color-muted); max-width: 70ch; }
+.playback-meta { display: grid; grid-template-columns: max-content minmax(0,1fr); gap: .35rem 1rem; margin: 1rem 0 0; font-size: .9rem; }
+.playback-meta dt { color: var(--color-muted); }
+.playback-meta dd { margin: 0; overflow-wrap: anywhere; }
+.playback-controls { display: flex; align-items: end; flex-wrap: wrap; gap: .75rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-info-surface); }
+.playback-jump-label { display: grid; gap: .35rem; color: var(--color-muted); font-size: .875rem; }
+.playback-jump { min-height: 3rem; min-width: min(22rem, 100%); }
+.playback-link-panel { background: var(--color-info-surface); }
+.playback-link-panel strong { display: block; margin-bottom: .25rem; }
+.playback-patient-preview { min-width: 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-canvas); }
+.playback-preview-note { margin: 0 0 1rem; color: var(--color-muted); font-size: .9rem; }
+.playback-patient-preview .patient-page { max-width: none; }
+.playback-patient-preview .patient-contact-button { pointer-events: none; }
+.playback-banner { padding: 1rem 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--color-line); border-left: .3rem solid var(--color-action); border-radius: var(--radius-card); background: var(--color-info-surface); }
+.playback-banner strong { display: block; margin-bottom: .25rem; }
+.playback-banner p { margin: 0; color: var(--color-muted); }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @keyframes ui-pulse { to { opacity: .45; } }
 @media (max-width: 40rem) {
@@ -84,6 +103,8 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
   .detail-drawer { border-radius: 0; width: 100%; }
   .drawer-header, .drawer-body { padding: 1rem; }
   .confirmation-actions { display: grid; grid-template-columns: 1fr; }
+  .playback-controls { align-items: stretch; flex-direction: column; }
+  .playback-controls .button, .playback-jump { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

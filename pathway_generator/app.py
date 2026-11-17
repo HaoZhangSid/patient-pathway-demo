@@ -48,6 +48,22 @@ def _activity_facts(view: dict) -> list[dict]:
     return list(by_id.values())
 
 
+def _patient_view_copy(view: dict) -> dict:
+    """Return a detached patient-safe copy without changing the stored snapshot."""
+    patient_view = deepcopy(view)
+    for track in patient_view.get("tracks", []):
+        for activity in track.get("activities", []):
+            activity.pop("history", None)
+            activity.pop("identity_aliases", None)
+    patient_view.get("last_update", {}).pop("change_details", None)
+    patient_view.pop("generation", None)
+    return patient_view
+
+
+def _playback_id(patient_id: str) -> str:
+    return f"{patient_id}:published-history:v1"
+
+
 def _has_confirmed_activity_edit(view: dict, activity: dict, store, patient_id: str) -> bool:
     """Whether splitting this published activity would orphan an approved edit."""
     activity_id = activity.get("id")
@@ -707,14 +723,67 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         if audience == "patient":
             # Audit snapshots remain in storage and in the clinician response.
             # Patient details keep current facts, sources, reports and steps.
-            for track in view.get("tracks", []):
-                for activity in track.get("activities", []):
-                    activity.pop("history", None)
-                    activity.pop("identity_aliases", None)
-            view.get("last_update", {}).pop("change_details", None)
-            view.pop("generation", None)
-            return JSONResponse(view)
+            return JSONResponse(_patient_view_copy(view))
         return view
+
+    @app.get("/api/patients/{patient_id}/playback")
+    def playback_manifest(patient_id: str):
+        """Read-only manifest of the patient's already published versions."""
+        history = list(service.store.iter_published_history(patient_id))
+        if not history:
+            raise HTTPException(404, "No published care pathway versions are available for this patient.")
+        playback_id = _playback_id(patient_id)
+        return {
+            "playback_id": playback_id,
+            "patient_id": patient_id,
+            "total": len(history),
+            "steps": [
+                {
+                    "step": index,
+                    "snapshot_id": item["id"],
+                    "source_revision": item["revision"],
+                    "proposal_id": item["proposal_id"],
+                    "published_at": item["published_at"],
+                }
+                for index, item in enumerate(history)
+            ],
+        }
+
+    @app.get("/api/patients/{patient_id}/playback/{step}")
+    def playback_step(patient_id: str, step: int, playback_id: str | None = None):
+        """Read one published snapshot for manual patient-facing review.
+
+        This endpoint deliberately never rebuilds, publishes, resets, or calls a
+        model. The returned pathway is a detached patient-safe copy of the
+        stored publication snapshot.
+        """
+        expected = _playback_id(patient_id)
+        if playback_id is not None and playback_id != expected:
+            raise HTTPException(409, "This playback link belongs to a different patient.")
+        history = list(service.store.iter_published_history(patient_id))
+        if not history:
+            raise HTTPException(404, "No published care pathway versions are available for this patient.")
+        if step < 0 or step >= len(history):
+            raise HTTPException(404, "This playback step does not exist.")
+        item = history[step]
+        pathway = _patient_view_copy(item["view"])
+        if (patient_id in {case.patient_id for case in cases.values()}
+                or patient_id in {trial.patient_id for trial in record_trials.values()}
+                or IMPORT_ID.fullmatch(patient_id)):
+            pathway["patient_name"] = record_patient_name(patient_id)
+        return {
+            "playback_id": expected,
+            "patient_id": patient_id,
+            "step": step,
+            "total": len(history),
+            "step_meta": {
+                "snapshot_id": item["id"],
+                "source_revision": item["revision"],
+                "proposal_id": item["proposal_id"],
+                "published_at": item["published_at"],
+            },
+            "pathway": pathway,
+        }
 
     @app.get("/api/patients/{patient_id}/sources")
     def sources(patient_id: str): return {"sources": service.store.source_history(patient_id)}
@@ -1080,10 +1149,14 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     # Role-specific templates share the same service and published state.
     @app.get("/clinician")
     def clinician_page(): return FileResponse(web / "index.html")
+    @app.get("/clinician/playback/{patient_id}")
+    def clinician_playback_page(patient_id: str): return FileResponse(web / "index.html")
     @app.get("/knowledge")
     def knowledge_page(): return FileResponse(web / "knowledge.html")
     @app.get("/patient")
     def patient_page_without_id(): return FileResponse(web / "patient.html")
+    @app.get("/patient/{patient_id}/playback")
+    def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")
     def patient_page(patient_id: str): return FileResponse(web / "patient.html")
     # The demo is edited and reloaded while two browser tabs are open. Do not

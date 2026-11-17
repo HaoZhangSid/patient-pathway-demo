@@ -423,6 +423,11 @@ const PatientUI = (() => {
   function contactButton(label, activity, service = null, report = null, medicationGap = null, className = "patient-link") {
     const b = button(label, (trigger) => showContact(activity, service, report, medicationGap, trigger), className);
     b.dataset.patientContactAddress = contactAddress(activity, service || contactServiceFor(activity), report, medicationGap);
+    if (state.playbackReadOnly) {
+      b.disabled = true;
+      b.title = "Playback view — no contact request can be sent";
+      b.setAttribute("aria-label", `${label}. Playback view; contact requests are disabled.`);
+    }
     return b;
   }
   function sourceLink(label, key, back = null) {
@@ -1751,12 +1756,21 @@ const PatientUI = (() => {
     if (activities.length && contactData?.routes?.length) body.append(contactButton("Ask about this part of your care", activities[0]));
   }
   function render() {
+    if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
     if (contactPatient !== state.patientId) { contactData = null; contactVersion = null; }
+    if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
     const content = elements["pathway-content"];
     const previousScroll = window.scrollY;
     const focused = document.activeElement;
     const focusLabel = content.contains(focused) ? focused?.textContent : null;
     const wrapper = node("div", "patient-page");
+    if (state.playbackReadOnly) {
+      const banner = node("aside", "playback-banner");
+      const total = Number(state.playbackManifest?.total || 0);
+      banner.append(node("strong", "", `Read-only playback · Published version ${Number(state.playbackStep || 0) + 1} of ${total || "?"}`),
+        node("p", "", "This is a review copy of information already shared with the patient. It does not send messages or contact requests."));
+      wrapper.append(banner);
+    }
     const tracks = list(state.view?.tracks);
     const summary = currentSummary(state.view?.patient_summary || {});
     const knownPatientId = state.selectedCase?.patient_id || state.selectedCase?.patientId;
@@ -1926,7 +1940,7 @@ const PatientUI = (() => {
     if (focusLabel) [...content.querySelectorAll("button, summary, a")].find((el) => el.textContent === focusLabel)?.focus({preventScroll:true});
     if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
     updatePageNavigation();
-    loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id);
+    if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
   }
   function updatePageNavigation() {
     const hash = ["#patient-journey", "#patient-records", "#patient-contact"].includes(window.location.hash) ? window.location.hash : "#patient-overview";
@@ -2364,6 +2378,7 @@ const PatientUI = (() => {
   function contactSection() {
     const section = node("section", "patient-contact"); section.id = "patient-contact";
     section.append(icon("phone", 26), node("h2", "", "Questions about your care?"));
+    if (state.playbackReadOnly) section.append(node("p", "patient-detail-note", "This is a read-only playback of published information. Contact requests are disabled here."));
     const slot = node("div", "patient-contact-slot"); slot.id = "patient-contact-slot"; section.append(slot);
     fillContacts(slot); return section;
   }
