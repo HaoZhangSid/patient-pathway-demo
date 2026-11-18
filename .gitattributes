@@ -1,0 +1,2 @@
+# Linux启动脚本在Windows检出和发布打包时也必须保持LF换行。
+*.sh text eol=lf
