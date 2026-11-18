@@ -1282,6 +1282,9 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def clinician_playback_page(patient_id: str): return FileResponse(web / "index.html")
     @app.get("/knowledge")
     def knowledge_page(): return FileResponse(web / "knowledge.html")
+    @app.get("/help")
+    def user_guide_page():
+        return FileResponse(web / "user-guide.html", headers={"Cache-Control": "no-store, max-age=0"})
     @app.get("/patient")
     def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback")

@@ -1,0 +1,57 @@
+/* 使用现有三端基础；只定义手册的阅读布局。 */
+.user-guide { --font-body: "DM Sans", "Segoe UI", "Microsoft YaHei", sans-serif; --font-heading: "Manrope", "Segoe UI", "Microsoft YaHei", sans-serif; }
+.guide-main { max-width: 76rem; margin-inline: auto; }
+.guide-main .page-header { margin-bottom: 1.25rem; }
+.guide-subtitle { color: var(--color-muted); margin-bottom: 0; max-width: 60ch; }
+.guide-languages { flex: none; }
+.guide-languages a { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem .875rem; border-radius: .5rem; color: var(--color-muted); text-decoration: none; }
+.guide-languages a[aria-current="true"] { background: var(--color-action); color: var(--color-on-dark); font-weight: 600; }
+.guide-intro { color: var(--color-muted); max-width: 75ch; margin-bottom: 1.5rem; }
+.guide-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1.5rem; }
+.guide-task { display: flex; flex-direction: column; align-items: start; padding: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); color: var(--color-ink); background: var(--color-surface); text-decoration: none; }
+.guide-task:first-child { border-top: 3px solid var(--color-action); }
+.guide-task:last-child { border-top: 3px solid var(--color-brand); }
+.guide-task:hover { border-color: var(--color-action); background: var(--color-info-surface); }
+.guide-task h2 { font-size: 1.25rem; margin-bottom: .5rem; }
+.guide-task p { color: var(--color-muted); flex: 1; margin-bottom: 1rem; }
+.guide-task span { font-weight: 650; color: var(--color-action); }
+.guide-toc { display: flex; flex-wrap: wrap; gap: .25rem 1.5rem; padding-block: .25rem 1rem; border-bottom: 1px solid var(--color-line); }
+.guide-toc a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.guide-section { padding-block: 2rem; border-bottom: 1px solid var(--color-line); scroll-margin-top: 1rem; }
+.guide-section h2 { font-size: 1.5rem; margin-bottom: .75rem; }
+.guide-section > p, .guide-steps, .guide-note, .guide-detail, .guide-faq { max-width: 76ch; }
+.guide-steps { margin: 1rem 0 1.5rem; padding-left: 1.75rem; }
+.guide-steps li { padding-left: .375rem; margin-bottom: .875rem; }
+.guide-section code { display: inline; border: 1px solid var(--color-line); border-radius: .25rem; padding: .05rem .25rem; background: var(--color-surface); font: 600 .9375em/1.5 var(--font-body); color: var(--color-ink); overflow-wrap: anywhere; }
+.guide-links { display: flex; flex-wrap: wrap; gap: .75rem; margin-block: 1rem; }
+.guide-note { padding: 1rem 1.25rem; border-left: 3px solid var(--color-brand); background: var(--color-brand-surface); border-radius: 0 var(--radius-control) var(--radius-control) 0; margin-block: 1rem; }
+.guide-note p { margin: 0; }
+.guide-note.is-caution { border-color: var(--color-warning); background: var(--color-warning-surface); }
+.guide-detail, .guide-faq { border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-surface); margin-top: .75rem; }
+.guide-detail summary, .guide-faq summary { padding: 1rem; cursor: pointer; font-weight: 600; }
+.guide-detail > div, .guide-faq > div { padding: 0 1rem 1rem; }
+.guide-detail p:last-child, .guide-faq p:last-child { margin-bottom: 0; }
+.guide-detail ol { margin-bottom: 0; padding-left: 1.5rem; }
+.guide-detail li { margin-block: .75rem; }
+.guide-page-list { margin: 1.5rem 0; }
+.guide-page-list > div { display: grid; grid-template-columns: 11rem minmax(0, 1fr); gap: 1rem; padding-block: .75rem; border-bottom: 1px solid var(--color-line); }
+.guide-page-list dt { font-weight: 650; }
+.guide-page-list dd { margin: 0; color: var(--color-muted); }
+.guide-footer { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 1rem; margin-top: 1.5rem; padding-bottom: 1rem; color: var(--color-muted); font-size: .875rem; }
+.guide-footer p { margin: 0; }
+@media (max-width: 48rem) {
+  .guide-main .page-header { gap: 1rem; }
+  .guide-task-grid { grid-template-columns: minmax(0, 1fr); }
+  .guide-task { padding: 1.25rem; }
+  .guide-task p { margin-bottom: .75rem; }
+  .guide-section { padding-block: 1.5rem; }
+  .guide-toc { gap: .25rem 1rem; }
+  .guide-page-list > div { grid-template-columns: minmax(0, 1fr); gap: .25rem; }
+  .guide-links .button { width: 100%; }
+}
+@media print {
+  .professional-sidebar, .guide-languages, .guide-links, .guide-footer > a { display: none; }
+  .professional-shell { display: block; }
+  .guide-main { padding: 0; max-width: none; }
+  .guide-detail, .guide-faq { break-inside: avoid; }
+}

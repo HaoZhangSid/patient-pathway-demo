@@ -1847,6 +1847,11 @@ function renderPatientPlaybackShell() {
     setPlaybackKind(sourceMode ? "published" : "source");
   });
   help.append(mode);
+  const guide = node("a", "patient-link", "Full user guide · 使用说明");
+  guide.href = "/help#review";
+  const guideRow = node("p");
+  guideRow.append(guide);
+  help.append(guideRow);
   const stepTitle = node("p", "patient-playback-step-description", playbackStepDescription(state.playbackMeta, reviewKind));
   shell.append(summary, controls, stepTitle, change, help);
   if (!state.playbackResizeObserver && typeof ResizeObserver !== "undefined") {
