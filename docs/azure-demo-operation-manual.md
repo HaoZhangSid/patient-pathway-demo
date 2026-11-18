@@ -92,25 +92,18 @@ https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-t1d-foo
 
 ## 6. 手动回看每个阶段
 
-无需同时操作医护端和患者端。打开患者回放地址即可：
+打开一个回看链接即可，不需要同时操作医护端和患者端：
 
-- 流感：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-flu-001/playback?mode=source&step=0>
-- 糖尿病：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-t1d-foot-001/playback?mode=source&step=0>
+- 流感：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-flu-001/playback?step=0>
+- 糖尿病：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-t1d-foot-001/playback?step=0>
 
-底部独立的 `Read-only review` 工具条用于检查，普通患者地址不显示它。
+1. 点 `Next` 看下一步，点 `Previous` 回上一步；中间的步骤下拉框可以直接跳步。
+2. 在上方打开 `Reports`、`Appointments` 或 `History`，查看同一步在不同页面中的内容。
+3. 点 `How to use` 查看简短帮助；点 `Exit review` 返回当前正式患者页。
 
-1. `Next` 前进一步；`Previous` 后退一步。不提供自动播放。
-2. 点 `Options` 展开选项；在 `Choose a source record` 中直接跳到某条来源。
-3. 可在上方患者导航打开 `Reports`、`Appointments` 或 `History`，继续查看选中步骤在各页的内容。
-4. 检查工具条会说明当前页面相比刚才的步骤是否有可见变化。部分预约或补充记录不会改变首页，此时可打开相应页面或详情；没有变化不代表切换失败。
-5. `Exit review` 回到当前正式患者页面。
+默认是按已批准记录还原的完整过程；帮助中的 `View published page archive` 才是实际发布保存过的页面，数量可能较少，在其中显示为 `Page`，可用 `Back to full journey` 返回。
 
-`What are you reviewing?` 有两种明确不同的模式：
-
-- `Published versions (what patients saw)`：实际保存过的发布版本。一次完整历史导入后只发布一次，就只有一个版本；不能据此判断病例只有一步。
-- `Source records (reconstructed)`：根据已批准事实，按来源截止点重建的完整步骤，适合检查记录逐渐到达时页面怎样变化；它不是患者真实发布历史，也不会重新调用AI生成。
-
-上述直达链接明确选择来源重建。未指定模式的回放链接默认打开真实发布版本。只读回放不接收记录、不发布、不调用AI，也不能提交回电请求。真正逐条生成新内容，应在医护端选择逐步模拟，再接收、审核和发布。
+回看不会自动播放，也不会生成或发布新内容。相邻步骤的首页可能相同，工具条会明确提示；需要真正逐条生成、审核和发布时，请回医护首页选择逐步模拟。
 
 ## 7. 知识库页面
 

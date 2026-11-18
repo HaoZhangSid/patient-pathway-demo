@@ -97,22 +97,21 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .playback-patient-preview .patient-page { max-width: none; }
 .playback-patient-preview .patient-contact-button { pointer-events: none; }
 /* 检查工具固定在患者页面外；正文仍使用正式患者页面的布局。 */
-body.has-playback-review { padding-bottom: 11rem; }
-body.has-playback-review :focus-visible { scroll-margin-bottom: 12rem; }
-.playback-review-shell { position: fixed; z-index: 20; bottom: max(.75rem, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(70rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: .5rem; padding: .875rem 1.25rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-dialog); font-size: 1rem; }
-.playback-review-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; }
-.playback-review-heading { display: grid; gap: .15rem; min-width: 0; }
-.playback-review-label { font-size: .8rem; color: var(--color-muted); }
-.playback-review-heading strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
-.playback-review-description, .playback-review-change { margin: 0; color: var(--color-muted); line-height: 1.45; }
-.playback-review-change { font-size: .875rem; }
-.patient-playback-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem 1rem; padding-top: .875rem; border-top: 1px solid var(--color-line); }
-.patient-playback-controls > p, .patient-playback-controls > a { grid-column: 1 / -1; }
-.patient-playback-step-description { margin: 0; color: var(--color-ink); line-height: 1.45; }
-.patient-playback-actions { display: flex; flex-shrink: 0; gap: .5rem; }
-.patient-playback-actions .button { min-width: 5.5rem; min-height: 2.75rem; padding: .5rem .75rem; }
-.patient-playback-field { display: grid; gap: .35rem; min-width: 0; color: var(--color-muted); font-size: .875rem; }
-.patient-playback-select { width: 100%; min-height: 2.75rem; }
+body.has-playback-review { padding-bottom: var(--playback-review-height, 14rem); }
+body.has-playback-review :focus-visible { scroll-margin-bottom: var(--playback-review-height, 14rem); }
+.playback-review-shell { position: fixed; z-index: 20; bottom: max(.5rem, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(64rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: .375rem; padding: .625rem 1rem .75rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-dialog); font-size: 1rem; }
+.playback-review-summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; min-width: 0; }
+.playback-review-label { font-size: .875rem; color: var(--color-ink); }
+.playback-review-links { display: flex; align-items: center; gap: .875rem; }
+.playback-review-links .text-button, .playback-review-links .patient-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .25rem 0; font-size: .875rem; white-space: nowrap; }
+.playback-review-change { margin: 0; color: var(--color-muted); font-size: .8125rem; line-height: 1.4; }
+.patient-playback-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; }
+.patient-playback-controls .button { min-width: 5rem; min-height: 3rem; padding: .5rem .75rem; }
+.patient-playback-step-description { margin: 0; color: var(--color-ink); font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; }
+.patient-playback-select { width: 100%; min-width: 0; min-height: 3rem; padding: .5rem 1.75rem .5rem .625rem; font-size: .875rem; font-weight: 600; text-overflow: ellipsis; }
+.playback-review-help { border-top: 1px solid var(--color-line); padding-top: .625rem; max-height: 30dvh; overflow-y: auto; font-size: .875rem; line-height: 1.5; }
+.playback-review-help p { margin: 0 0 .5rem; }
+.playback-archive-link { text-align: left; min-height: 2.75rem; padding: .25rem 0; font-size: .875rem; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @keyframes ui-pulse { to { opacity: .45; } }
 @media (max-width: 40rem) {
@@ -122,15 +121,10 @@ body.has-playback-review :focus-visible { scroll-margin-bottom: 12rem; }
   .confirmation-actions { display: grid; grid-template-columns: 1fr; }
   .playback-controls { align-items: stretch; flex-direction: column; }
   .playback-controls .button, .playback-jump { width: 100%; }
-  body.has-playback-review { padding-bottom: 13rem; }
-  .playback-review-shell { width: calc(100% - 1rem); padding: .75rem; }
-  .playback-review-summary { display: grid; gap: .5rem; }
-  .playback-review-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
-  .playback-review-label { max-width: 13rem; }
-  .playback-review-heading strong { font-size: 1rem; white-space: nowrap; }
-  .patient-playback-controls { grid-template-columns: 1fr; gap: .8rem; }
-  .patient-playback-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .patient-playback-actions .button { min-width: 0; width: 100%; }
+  .playback-review-shell { width: calc(100% - 1rem); padding: .375rem .75rem .625rem; }
+  .playback-review-label, .playback-review-links .text-button, .playback-review-links .patient-link { font-size: .8125rem; }
+  .playback-review-links { gap: .75rem; }
+  .patient-playback-controls .button { min-width: 0; padding: .5rem .625rem; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
