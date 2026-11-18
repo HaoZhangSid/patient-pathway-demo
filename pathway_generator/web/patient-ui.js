@@ -2202,18 +2202,18 @@ const PatientUI = (() => {
       const banner = node("aside", "playback-banner");
       const total = Number(state.playbackManifest?.total || 0);
       const sourceMode = state.playbackKind === "source";
-      banner.append(node("strong", "", `Read-only playback · ${sourceMode ? "Source record" : "Published version"} ${Number(state.playbackStep || 0) + 1} of ${total || "?"}`),
+      banner.append(node("strong", "", `Patient view check · ${sourceMode ? "Source record" : "Published version"} ${Number(state.playbackStep || 0) + 1} of ${total || "?"}`),
         node("p", "", sourceMode
-          ? "This is a reconstructed demo step from approved facts. It does not send messages or contact requests."
-          : "This is a review copy of information already shared with the patient. It does not send messages or contact requests."));
+          ? "This is a reconstructed development step. Use the controls below to inspect what the patient view would say. No records or messages are changed."
+          : "This is a read-only copy of information already shared with the patient. Use the controls below to inspect each published step."));
       const syncStatus = node("p", `playback-sync-status${state.playbackPeerConnected ? " is-connected" : ""}`);
       syncStatus.setAttribute("role", "status");
       if (state.playbackTransitioning) {
         syncStatus.classList.add("is-loading");
         syncStatus.textContent = "Loading the selected playback step…";
       } else syncStatus.textContent = state.playbackPeerConnected
-        ? "Connected to the clinician playback controller. This page follows its step changes."
-        : "Waiting for the clinician playback controller. Open this link from the clinician playback page in the same browser.";
+        ? "A clinician playback controller is also open. This page can still be controlled directly below."
+        : "Use Previous, Play, Next or the step list below to inspect this patient view.";
       banner.append(syncStatus);
       wrapper.append(banner);
     }

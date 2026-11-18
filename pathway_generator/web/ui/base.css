@@ -99,6 +99,13 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .playback-banner { padding: 1rem 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--color-line); border-left: .3rem solid var(--color-action); border-radius: var(--radius-card); background: var(--color-info-surface); }
 .playback-banner strong { display: block; margin-bottom: .25rem; }
 .playback-banner p { margin: 0; color: var(--color-muted); }
+.patient-playback-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 1rem; margin: 0 0 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); }
+.patient-playback-heading h2 { margin: .15rem 0 .25rem; font-size: 1.25rem; }
+.patient-playback-step-description { margin: 0; color: var(--color-muted); line-height: 1.45; }
+.patient-playback-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
+.patient-playback-actions .button { min-width: 5.5rem; }
+.patient-playback-field { display: grid; gap: .35rem; min-width: 0; color: var(--color-muted); font-size: .875rem; }
+.patient-playback-select { width: 100%; min-height: 2.75rem; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
 @keyframes ui-pulse { to { opacity: .45; } }
 @media (max-width: 40rem) {
@@ -108,6 +115,9 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
   .confirmation-actions { display: grid; grid-template-columns: 1fr; }
   .playback-controls { align-items: stretch; flex-direction: column; }
   .playback-controls .button, .playback-jump { width: 100%; }
+  .patient-playback-controls { grid-template-columns: 1fr; align-items: stretch; gap: .8rem; }
+  .patient-playback-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .patient-playback-actions .button { min-width: 0; width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
