@@ -1,6 +1,6 @@
 # Azure 公网演示操作手册
 
-最后更新：2026-11-17
+最后更新：2026-11-18
 
 ## 1. 演示地址
 
@@ -90,13 +90,27 @@ https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-t1d-foo
 
 页面中的时间按芬兰本地时间显示，并会注明 `All times are local to Finland.`。
 
-## 6. 回放演示
+## 6. 手动回看每个阶段
 
-如果要逐步展示患者页面如何变化，可以从医护端进入回放，使用 `Previous`、`Next` 或 `Play`。
+无需同时操作医护端和患者端。打开患者回放地址即可：
 
-回放页面会根据当前选中的步骤显示当时已经发布的患者内容。第一次只有一个已发布步骤时，`Previous` 会被禁用；点击 `Next` 后出现下一步，患者回放页面会同步变化。
+- 流感：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-flu-001/playback?mode=source&step=0>
+- 糖尿病：<https://patient-pathway-demo-azure.azurewebsites.net/patient/syn-patient-t1d-foot-001/playback?mode=source&step=0>
 
-回放只用于演示和检查，不代表患者可以自行修改病例。
+底部独立的 `Read-only review` 工具条用于检查，普通患者地址不显示它。
+
+1. `Next` 前进一步；`Previous` 后退一步。不提供自动播放。
+2. 点 `Options` 展开选项；在 `Choose a source record` 中直接跳到某条来源。
+3. 可在上方患者导航打开 `Reports`、`Appointments` 或 `History`，继续查看选中步骤在各页的内容。
+4. 检查工具条会说明当前页面相比刚才的步骤是否有可见变化。部分预约或补充记录不会改变首页，此时可打开相应页面或详情；没有变化不代表切换失败。
+5. `Exit review` 回到当前正式患者页面。
+
+`What are you reviewing?` 有两种明确不同的模式：
+
+- `Published versions (what patients saw)`：实际保存过的发布版本。一次完整历史导入后只发布一次，就只有一个版本；不能据此判断病例只有一步。
+- `Source records (reconstructed)`：根据已批准事实，按来源截止点重建的完整步骤，适合检查记录逐渐到达时页面怎样变化；它不是患者真实发布历史，也不会重新调用AI生成。
+
+上述直达链接明确选择来源重建。未指定模式的回放链接默认打开真实发布版本。只读回放不接收记录、不发布、不调用AI，也不能提交回电请求。真正逐条生成新内容，应在医护端选择逐步模拟，再接收、审核和发布。
 
 ## 7. 知识库页面
 

@@ -96,14 +96,21 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .playback-preview-note { margin: 0 0 1rem; color: var(--color-muted); font-size: .9rem; }
 .playback-patient-preview .patient-page { max-width: none; }
 .playback-patient-preview .patient-contact-button { pointer-events: none; }
-.playback-banner { padding: 1rem 1.25rem; margin-bottom: 1.25rem; border: 1px solid var(--color-line); border-left: .3rem solid var(--color-action); border-radius: var(--radius-card); background: var(--color-info-surface); }
-.playback-banner strong { display: block; margin-bottom: .25rem; }
-.playback-banner p { margin: 0; color: var(--color-muted); }
-.patient-playback-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: end; gap: 1rem; margin: 0 0 1.25rem; padding: 1rem 1.25rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); }
-.patient-playback-heading h2 { margin: .15rem 0 .25rem; font-size: 1.25rem; }
-.patient-playback-step-description { margin: 0; color: var(--color-muted); line-height: 1.45; }
-.patient-playback-actions { display: flex; justify-content: flex-end; gap: .5rem; flex-wrap: wrap; }
-.patient-playback-actions .button { min-width: 5.5rem; }
+/* 检查工具固定在患者页面外；正文仍使用正式患者页面的布局。 */
+body.has-playback-review { padding-bottom: 11rem; }
+body.has-playback-review :focus-visible { scroll-margin-bottom: 12rem; }
+.playback-review-shell { position: fixed; z-index: 20; bottom: max(.75rem, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(70rem, calc(100% - 2rem)); max-height: calc(100dvh - 2rem); overflow-y: auto; overscroll-behavior: contain; display: grid; gap: .5rem; padding: .875rem 1.25rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-dialog); font-size: 1rem; }
+.playback-review-summary { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-width: 0; }
+.playback-review-heading { display: grid; gap: .15rem; min-width: 0; }
+.playback-review-label { font-size: .8rem; color: var(--color-muted); }
+.playback-review-heading strong { font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+.playback-review-description, .playback-review-change { margin: 0; color: var(--color-muted); line-height: 1.45; }
+.playback-review-change { font-size: .875rem; }
+.patient-playback-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: .75rem 1rem; padding-top: .875rem; border-top: 1px solid var(--color-line); }
+.patient-playback-controls > p, .patient-playback-controls > a { grid-column: 1 / -1; }
+.patient-playback-step-description { margin: 0; color: var(--color-ink); line-height: 1.45; }
+.patient-playback-actions { display: flex; flex-shrink: 0; gap: .5rem; }
+.patient-playback-actions .button { min-width: 5.5rem; min-height: 2.75rem; padding: .5rem .75rem; }
 .patient-playback-field { display: grid; gap: .35rem; min-width: 0; color: var(--color-muted); font-size: .875rem; }
 .patient-playback-select { width: 100%; min-height: 2.75rem; }
 @keyframes ui-spin { to { transform: rotate(360deg); } }
@@ -115,7 +122,13 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
   .confirmation-actions { display: grid; grid-template-columns: 1fr; }
   .playback-controls { align-items: stretch; flex-direction: column; }
   .playback-controls .button, .playback-jump { width: 100%; }
-  .patient-playback-controls { grid-template-columns: 1fr; align-items: stretch; gap: .8rem; }
+  body.has-playback-review { padding-bottom: 13rem; }
+  .playback-review-shell { width: calc(100% - 1rem); padding: .75rem; }
+  .playback-review-summary { display: grid; gap: .5rem; }
+  .playback-review-heading { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+  .playback-review-label { max-width: 13rem; }
+  .playback-review-heading strong { font-size: 1rem; white-space: nowrap; }
+  .patient-playback-controls { grid-template-columns: 1fr; gap: .8rem; }
   .patient-playback-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .patient-playback-actions .button { min-width: 0; width: 100%; }
 }
