@@ -129,6 +129,18 @@ test("首页以已整理的当前情况为准，保留本人行动、等待及�
   assert.equal(buttons(current, route.label).length, 0, "当前情况不再内嵌第二个回拨入口");
 });
 
+test("首页总能找到完整就医路径，并能直接进入历史页", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  const section = r.document.querySelector(".patient-home-history-link");
+  const link = section?.querySelector('a[data-patient-page="history"]');
+  assert.ok(section, "首页应把完整路径入口放在当前情况和行动之后");
+  assert.equal(link?.textContent.trim(), "View your full care pathway");
+  assert.equal(new URL(link.href).pathname, "/patient/home-patient/history");
+  link.click(); await r.settle();
+  assert.equal(r.document.getElementById("page-title").textContent, "Care history");
+  assert.ok(r.document.querySelector(".patient-page-history .patient-journey"));
+});
+
 test("所有当前状态共用当前情况和下一安排骨架，顺序不随状态改变", async (t) => {
   for (const kind of ["waiting", "result", "assessment", "care", "home_care", "arranged", "corrected"]) {
     await t.test(kind, async (subtest) => {

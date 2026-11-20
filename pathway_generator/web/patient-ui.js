@@ -163,6 +163,13 @@ const PatientUI = (() => {
     link.append(icon("arrow", 18));
     return link;
   }
+  function homeHistoryLink() {
+    const section = node("section", "patient-home-history-link");
+    section.append(node("p", "patient-card-eyebrow", "Your full care pathway"),
+      node("p", "patient-section-intro", "See the visits, tests, results and instructions recorded during your care."),
+      pageLink("View your full care pathway", "history"));
+    return section;
+  }
   function pageTitle(page, patientName) {
     return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
       : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"New information"}[page] || "Your care");
@@ -3012,6 +3019,7 @@ const PatientUI = (() => {
       : "Your care team is checking new information. The confirmed arrangements below still apply."));
     overview.append(renderHome(summary, tracks)); pageContent.append(overview);
     const priorities = renderHomePriorities(summary); if (priorities) pageContent.append(priorities);
+    pageContent.append(homeHistoryLink());
     const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [summary.next_arrangement,
       ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
       ...list(summary.sections?.scheduled)].filter(Boolean)
@@ -3197,6 +3205,7 @@ const PatientUI = (() => {
       if (page === "home") {
         pageContent.append(overview);
         const priorities = renderHomePriorities(summary); if (priorities) pageContent.append(priorities);
+        pageContent.append(homeHistoryLink());
         if (nextColumn.childNodes.length) pageContent.append(nextColumn);
         if (recentCare.childNodes.length) pageContent.append(recentCare);
         const contact = node("div", "patient-home-contact"); contact.append(pageLink("Questions about your care?", "contact")); pageContent.append(contact);
