@@ -437,38 +437,10 @@
       "notes": null
     },
     {
-      "arrangementId": "t1d-home-first",
-      "patientId": "syn-patient-t1d-foot-001",
-      "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
-      "quote": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-      "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
-      "providerGroup": "org-demo-regional-public-hospital",
-      "normalized": {
-        "kind": "home_visit_booking",
-        "status": "booked",
-        "start": "2025-10-09T08:00:00+03:00",
-        "end": "2025-10-09T10:00:00+03:00",
-        "arrival": null,
-        "location": "Patient home; address unknown",
-        "preparation": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-        "nodeIds": [
-          "n-community-wound-care",
-          "n-home-wound-care"
-        ],
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
-      },
-      "completionEvidence": {
-        "sourceRecordId": "doc-t1d-032-community-wound-summary",
-        "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
-        "clinicalTime": "2025-11-13T15:00:00+02:00"
-      },
-      "notes": "Completion evidence is aggregate nursing summary, not signed individual visit record or exact arrival."
-    },
-    {
       "arrangementId": "t1d-daily-initial",
       "patientId": "syn-patient-t1d-foot-001",
       "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
-      "quote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+      "quote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.",
       "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
       "providerGroup": "org-demo-regional-public-hospital",
       "normalized": {
@@ -477,11 +449,10 @@
         "start": "2025-10-09",
         "end": "2025-10-10",
         "arrival": null,
-        "location": "Community nursing",
-        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "location": "Health-centre wound-care service; exact unit not recorded",
+        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.",
         "nodeIds": [
-          "n-community-wound-care",
-          "n-home-wound-care"
+          "n-community-wound-care"
         ],
         "periodMeaning": "care_order_coverage_not_individual_appointment_period"
       },
@@ -492,7 +463,7 @@
       "arrangementId": "t1d-daily-continued",
       "patientId": "syn-patient-t1d-foot-001",
       "sourceRecordId": "doc-t1d-019-wound-review-48h",
-      "quote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+      "quote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
       "sourceClinicalTime": "2025-10-10T10:00:00+03:00",
       "providerGroup": "org-demo-regional-public-hospital",
       "normalized": {
@@ -501,20 +472,19 @@
         "start": "2025-10-10",
         "end": "2025-10-19",
         "arrival": null,
-        "location": "Community nursing or wound clinic",
+        "location": "Health-centre wound-care service; hospital wound clinic on booked review days",
         "preparation": null,
         "nodeIds": [
-          "n-community-wound-care",
-          "n-home-wound-care"
+          "n-community-wound-care"
         ],
         "periodMeaning": "care_order_coverage_not_individual_appointment_period"
       },
       "completionEvidence": {
         "sourceRecordId": "doc-t1d-032-community-wound-summary",
-        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "clinicalTime": "2025-11-13T15:00:00+02:00"
       },
-      "notes": "Daily through 19 October; clinic dressing replaces same-day home change."
+      "notes": "Daily through 19 October; clinic dressing replaces any separate nursing change on the same day. No individual dressing-visit times are recorded."
     },
     {
       "arrangementId": "t1d-wound-oct17",
@@ -547,7 +517,7 @@
       "arrangementId": "t1d-mwf-dressings",
       "patientId": "syn-patient-t1d-foot-001",
       "sourceRecordId": "doc-t1d-020-wound-review-week",
-      "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+      "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
       "sourceClinicalTime": "2025-10-17T10:00:00+03:00",
       "providerGroup": "org-demo-regional-public-hospital",
       "normalized": {
@@ -556,17 +526,16 @@
         "start": "2025-10-20",
         "end": null,
         "arrival": null,
-        "location": "Community nursing",
+        "location": "Health-centre wound-care service; exact unit not recorded",
         "preparation": null,
         "nodeIds": [
           "n-community-wound-care",
-          "n-home-wound-care"
         ],
         "periodMeaning": "care_order_coverage_not_individual_appointment_period"
       },
       "completionEvidence": {
         "sourceRecordId": "doc-t1d-032-community-wound-summary",
-        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "clinicalTime": "2025-11-13T15:00:00+02:00"
       },
       "notes": "Monday/Wednesday/Friday; source 032 retrospectively confirms through 5 November, not known at initial order."

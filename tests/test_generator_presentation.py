@@ -489,14 +489,14 @@ class PresentationTests(unittest.TestCase):
         self.assertIn('Wear the protective shoe whenever standing or walking, and do not walk barefoot.', merged[0]['texts'])
         self.assertIn('summary-fact', merged[0]['fact_ids'])
 
-    def test_current_dressing_card_drops_expired_home_visit_details_after_review(self):
+    def test_current_dressing_card_uses_recorded_service_without_inventing_home_visits(self):
         nurse = {
             'id': 'nurse-handover', 'track_id': 'foot', 'status': 'active',
             'clinical_time': '2025-10-08T12:50:00+03:00', 'source_keys': ['handover'],
             'facts': [{
                 'fact_id': 'nurse-plan', 'fact_type': 'instruction', 'patient_action': False,
                 'authored_at': '2025-10-08T12:50:00+03:00',
-                'text': 'Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.',
+                'text': 'Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.',
                 'source_key': 'handover',
             }, {
                 'fact_id': 'protect', 'fact_type': 'instruction', 'patient_action': True,
@@ -504,7 +504,7 @@ class PresentationTests(unittest.TestCase):
             }, {
                 'fact_id': 'nurse-plan-summary', 'fact_type': 'instruction', 'patient_action': False,
                 'authored_at': '2025-10-08T12:50:00+03:00',
-                'text': 'Until the 10 October wound-clinic review, the district nurse is to change the dressing daily, removing the old dressing, gently cleansing with sterile saline, and applying the prescribed non-adherent contact layer and absorbent cover. Replace earlier if wet or soiled.',
+                'text': 'Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily, removing the old dressing, gently cleansing with sterile saline, and applying the prescribed non-adherent contact layer and absorbent cover. Replace earlier if wet or soiled.',
                 'source_key': 'handover',
             }],
         }
@@ -513,7 +513,7 @@ class PresentationTests(unittest.TestCase):
             'clinical_time': '2025-10-10T10:00:00+03:00', 'source_keys': ['review'],
             'facts': [{
                 'fact_id': 'continued-plan', 'fact_type': 'instruction',
-                'text': "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+                'text': "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
                 'source_key': 'review',
             }],
         }
@@ -523,9 +523,10 @@ class PresentationTests(unittest.TestCase):
             'facts': [{'fact_id': 'dressing-done', 'fact_type': 'procedure', 'status': 'performed',
                        'text': 'The wound dressing was changed.', 'clinical_time': '2025-10-10T10:00:00+03:00'}],
         }
-        item = {'activity_id': 'nurse-handover', 'track_id': 'foot', 'patient_title': 'Home wound dressing care',
+        item = {'activity_id': 'nurse-handover', 'track_id': 'foot', 'patient_title': 'Wound dressing care',
                 'patient_text': nurse['facts'][0]['text'], 'texts': [nurse['facts'][0]['text']],
-                'preparation': [nurse['facts'][0]['text']], 'source_keys': ['handover'], 'fact_ids': ['nurse-plan', 'protect']}
+                'preparation': [nurse['facts'][0]['text']], 'source_keys': ['handover'], 'fact_ids': ['nurse-plan', 'protect'],
+                'scheduled_start': '2025-10-09T08:00:00+03:00', 'scheduled_end': '2025-10-09T10:00:00+03:00', 'arrival_time': None}
         related = [{'activity_id': 'review-plan', 'source_keys': ['review']}]
         items = _patient_dressing_instructions([item], {a['id']: a for a in (nurse, continued, review)}, related)
         current = items[0]
@@ -534,7 +535,9 @@ class PresentationTests(unittest.TestCase):
         current_nurse_text = ' '.join(current['care_team_instruction_lines'])
         self.assertNotIn('10 October', current_nurse_text)
         self.assertNotIn('9 October', current_nurse_text)
-        self.assertIn('district nurse changes the dressing daily through 19 October', ' '.join(current['instruction_lines']))
+        self.assertIn('wound-care service changes the dressing daily through 19 October', ' '.join(current['instruction_lines']))
+        self.assertNotIn('home visit', ' '.join(current['instruction_lines']).lower())
+        self.assertNotIn('district nurse', ' '.join(current['instruction_lines']).lower())
         self.assertEqual(len(current['care_team_instruction_lines']), 1)
         self.assertIn('cleanse gently with sterile saline', ' '.join(current['care_team_instruction_lines']))
 

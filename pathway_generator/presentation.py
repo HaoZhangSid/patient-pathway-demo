@@ -578,8 +578,6 @@ def _practical_preparation(rows: list[str], activity: dict, location: str | None
             and not re.search(r"bring|wear|metal|implant|food|water|medicine|dose|wheelchair|sedation|contrast|do not walk|unless|\bif\b", row, re.I))]
     if any(re.fullmatch(r"No fasting is requested\.?", row, re.I) for row in result):
         result = [row for row in result if not re.fullmatch(r"No fasting is requested for this (?:wound )?review\.?", row, re.I)]
-    if re.search(r"first home dressing visit", activity.get("title", ""), re.I):
-        result = [re.sub(r"until that visit", "until the first home dressing visit", row, flags=re.I) for row in result]
     return result
 
 
@@ -2319,74 +2317,61 @@ def _group_medicine_instructions(items: list[dict], activities: dict, related: l
 
 
 def _patient_dressing_instructions(items: list[dict], activities: dict, related: list[dict] | None = None) -> list[dict]:
-    """Separate patient protection from the nurse's technical dressing procedure."""
+    """Separate patient protection from the care service's technical dressing procedure."""
     continued_facts = [fact for row in (related or []) for fact in activities.get(row.get("activity_id"), {}).get("facts", [])
                        if re.search(r"continued one dressing change daily through", fact.get("text", ""), re.I)]
     for item in items:
         activity = activities.get(item.get("activity_id"), {})
         facts = activity.get("facts", [])
-        nurse_facts = [fact for fact in facts if re.search(r"district nurse is to change the dressing daily", fact.get("text", ""), re.I)]
-        if not nurse_facts:
+        care_facts = [fact for fact in facts if re.search(r"(?:district nurse|wound-care service) is to change the dressing daily", fact.get("text", ""), re.I)]
+        if not care_facts:
             continue
         patient_facts = [fact for fact in facts if fact.get("fact_type") == "instruction" and fact.get("patient_action")
-                         and not re.search(r"district nurse|remove the old dressing|cleans.{0,20}saline|contact layer", fact.get("text", ""), re.I)]
-        retention = [fact for candidate in activities.values() if candidate.get("track_id") == activity.get("track_id")
-                     and candidate.get("status") not in _TERMINAL_STATUSES
-                     for fact in candidate.get("facts", []) if fact.get("fact_type") == "instruction"
-                     and re.fullmatch(r"Leave the hospital dressing in place until the first home dressing visit unless it becomes wet, soiled or displaced\.?", fact.get("text", ""), re.I)
-                     and fact.get("source_key") in activity.get("source_keys", [])]
+                         and not re.search(r"district nurse|wound-care service|remove the old dressing|cleans.{0,20}saline|contact layer", fact.get("text", ""), re.I)]
         later_dressing_change = any(candidate.get("track_id") == activity.get("track_id")
                                     and fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES
                                     and re.search(r"dressing (?:was )?changed", fact.get("text", ""), re.I)
                                     and (_activity_instant(fact.get("occurred_at") or fact.get("clinical_time") or candidate.get("clinical_time"))
-                                         or datetime.min.replace(tzinfo=timezone.utc)) > (_activity_instant(nurse_facts[0].get("authored_at")) or datetime.min.replace(tzinfo=timezone.utc))
+                                         or datetime.min.replace(tzinfo=timezone.utc)) > (_activity_instant(care_facts[0].get("authored_at")) or datetime.min.replace(tzinfo=timezone.utc))
                                     for candidate in activities.values() for fact in candidate.get("facts", []))
-        nurse_text = nurse_facts[0].get("text", "")
-        until = re.search(r"Until (the .+?review), the district nurse is to change the dressing daily", nurse_text, re.I)
+        care_text = care_facts[0].get("text", "")
+        until = re.search(r"Until (the .+?review), the (?P<service>district nurse|wound-care service) is to change the dressing daily", care_text, re.I)
         if not until:
             continue
+        service = until.group("service")
+        # A daily care order describes frequency, not a booked appointment slot.
+        item["scheduled_start"] = item["scheduled_end"] = item["arrival_time"] = None
         if continued_facts and later_dressing_change:
             continued_text = continued_facts[0].get("text", "")
             through = re.search(r"through (\d{1,2} [A-Za-z]+(?: \d{4})?)", continued_text, re.I)
-            nurse_summary = "The district nurse changes the dressing daily" + (f" through {through.group(1)}." if through else ".")
+            care_summary = f"The {service} changes the dressing daily" + (f" through {through.group(1)}." if through else ".")
         else:
-            nurse_summary = "The district nurse is to change the dressing daily until " + until.group(1) + "."
-        lines = list(dict.fromkeys([*(fact["text"] for fact in retention), nurse_summary,
+            care_summary = f"The {service} is to change the dressing daily until {until.group(1)}."
+        lines = list(dict.fromkeys([care_summary,
                                    *(fact["text"] for fact in patient_facts)]))
         current_patient_preparation = item.get("preparation", [])
-        current_nurse_instructions = list(dict.fromkeys(fact["text"] for fact in nurse_facts))
+        current_care_instructions = list(dict.fromkeys(fact["text"] for fact in care_facts))
         if continued_facts and later_dressing_change:
             clinic_day = next((fact for fact in continued_facts
                                if re.search(r"wound-clinic dressing change counts", fact.get("text", ""), re.I)), None)
-            lines = [nurse_summary]
+            lines = [care_summary]
             if clinic_day:
-                lines.append("A wound-clinic dressing change counts as that day's change; a second home change is not needed on clinic days.")
+                lines.append("A wound-clinic dressing change counts as that day's change; a separate nursing change is not needed on clinic days.")
             lines.extend(fact["text"] for fact in patient_facts)
-            # The first home-visit window is historical after the clinic
-            # review; do not leave its date attached to the ongoing plan.
-            item["scheduled_start"] = item["scheduled_end"] = item["arrival_time"] = None
-            # Keep the source fact in the audit trail, but do not show its
-            # expired date as a live instruction after the review. Preserve
-            # the procedure details for the care-team disclosure.
-            current_patient_preparation = list(dict.fromkeys(
-                fact["text"] for fact in patient_facts
-                if not re.search(r"first home dressing visit|leave the hospital dressing in place until", fact.get("text", ""), re.I)
-            ))
-            current_nurse_instructions = []
-            for fact in nurse_facts:
+            current_patient_preparation = list(dict.fromkeys(fact["text"] for fact in patient_facts))
+            current_care_instructions = []
+            for fact in care_facts:
                 procedure = fact.get("text", "")
-                procedure = re.sub(r"^(?:Dressing plan:\s*)?(?:Until the .+? review,\s*)?(?:the district nurse is to change the dressing daily[:,]?\s*)?", "", procedure, flags=re.I)
+                procedure = re.sub(r"^(?:Dressing plan:\s*)?(?:Until the .+? review,\s*)?(?:the (?:district nurse|wound-care service) is to change the dressing daily[:,]?\s*)?", "", procedure, flags=re.I)
                 procedure = re.sub(r"\s*Do not soak the wound\.?\s*$", "", procedure, flags=re.I).strip()
                 if procedure:
-                    current_nurse_instructions = [f"The nurse's dressing steps: {procedure[0].upper() + procedure[1:]}"]
+                    current_care_instructions = [f"Dressing-care steps: {procedure[0].upper() + procedure[1:]}"]
                     break
         item.update({"patient_title": "Protect your wound", "patient_text": lines[0], "texts": lines,
-                     "instruction_lines": lines, "responsibility": "Patient: protect the dressing. Nurse: dressing changes.",
+                     "instruction_lines": lines, "responsibility": "Patient: protect the dressing. Wound-care service: dressing changes.",
                      "responsibility_label": None, "hide_activity_time": True,
                      "preparation": current_patient_preparation,
-                     "care_team_instruction_lines": current_nurse_instructions,
-                     "fact_ids": sorted(set(item.get("fact_ids", [])) | {fact["fact_id"] for fact in retention if fact.get("fact_id")}),
-                     "source_keys": sorted(set(item.get("source_keys", [])) | {fact["source_key"] for fact in retention if fact.get("source_key")})})
+                     "care_team_instruction_lines": current_care_instructions})
         if continued_facts and later_dressing_change:
             continued_ids = {fact.get("fact_id") for fact in continued_facts}
             item["fact_ids"] = sorted(set(item.get("fact_ids", [])) | continued_ids)

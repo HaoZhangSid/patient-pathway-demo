@@ -294,7 +294,6 @@ def build_case(path, name, audit, directory):
         relate("doc-t1d-006-emergency-assessment", "fulfills-referral", "arr-t1d-ed-referral-original")
         relate("doc-t1d-014-mri-report", "report-of", "arr-t1d-mri-original")
         relate("doc-t1d-032-community-wound-summary", "handover-from", "doc-t1d-029-discharge-care-instructions")
-        relate("arr-t1d-home-first-original", "accepted-handover", "doc-t1d-029-discharge-care-instructions")
         relate("arr-t1d-daily-continued-original", "continues-plan", "arr-t1d-daily-initial-original")
         relate("arr-t1d-mwf-dressings-original", "supersedes-plan", "arr-t1d-daily-continued-original")
         relate("arr-t1d-weekly-conditional-original", "conditional-successor-plan", "arr-t1d-mwf-dressings-original")
@@ -334,9 +333,9 @@ def build_case(path, name, audit, directory):
         record("t1d-community-care-closed", "org-demo-community-nursing", "2025-11-14T09:20:00+02:00", payload={
             "recordType": "CommunityNursingClosure", "status": "completed", "effectiveDate": "2025-11-14",
             "woundStatus": "Fully epithelialized", "dressingOrdersStatus": "ended", "communityServiceStatus": "closed",
-            "orderingRole": "Wound physician", "nextDressingHomeVisit": None, "diabetesCareStatus": "continuing",
+            "orderingRole": "Wound physician", "diabetesCareStatus": "continuing",
             "preventiveFootFollowUpService": "Diabetes clinic",
-            "content": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary dressing service. No further wound-dressing home visit is booked. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
+            "content": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary wound-care service. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
             "authoringOrigin": "new_fictional_closure_source_to_make_nursing_responsibility_explicit"},
             links=[{"relation": "based-on-review", "recordKey": "doc-t1d-021-wound-healed"},
                    {"relation": "closes-plan", "recordKey": "arr-t1d-weekly-conditional-implementation"}],
