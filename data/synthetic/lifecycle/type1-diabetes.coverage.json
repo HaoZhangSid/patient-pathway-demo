@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "442903e0ef8875843e3da188c478e50cd6c896bfd2856e61c532ee505c69bcfc",
+  "inputsSha256": "4d210e20ad6bb9615c40c5d137e0624ba3484ebe5ab94b38b9d78043e1625aa5",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -2412,8 +2412,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 141,
-            "end": 324,
-            "quote": "Completion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+            "end": 349,
+            "quote": "Completion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -2494,7 +2494,7 @@
         {
           "evidence": {
             "pointer": "/completionQuote",
-            "value": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+            "value": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
           },
           "disposition": "historical_context",
           "pathwayTargets": [

@@ -1166,8 +1166,8 @@
       "facts": [
         {
           "factId": "fact-doc-t1d-012-preoperative-assessment-01",
-          "fact": "The patient consented to operative drainage and debridement under general anaesthesia.",
-          "exactQuote": "The patient consented to operative drainage and debridement under general anaesthesia.",
+          "fact": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation.",
+          "exactQuote": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation.",
           "assertionIds": [
             "assert-t1d-012-01"
           ],
@@ -1281,8 +1281,8 @@
       "facts": [
         {
           "factId": "fact-doc-t1d-013-operative-note-01",
-          "fact": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
-          "exactQuote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+          "fact": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
+          "exactQuote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "assertionIds": [
             "assert-t1d-013-01"
           ],

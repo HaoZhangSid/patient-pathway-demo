@@ -887,7 +887,7 @@
       "clinicalTime": "2025-10-05T18:30:00+03:00",
       "receivedAt": "2025-10-05T18:40:00+03:00",
       "sourceSystem": "synthetic-case-source",
-      "content": "Document: Preoperative and anaesthesia assessment.\nConsent and plan: The patient consented to operative drainage and debridement under general anaesthesia.\nDiabetes management: The anaesthesia note assigns perioperative glucose monitoring and insulin management to the anaesthesia and diabetes teams under a separate charted order.\nPlan: The diabetes and anaesthesia teams will confirm the individual pump order before theatre, and the anaesthesia team will record glucose measurements and insulin delivery.\nPreparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.\nCommunication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.\nTransfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
+      "content": "Document: Preoperative and anaesthesia assessment.\nConsent and plan: The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation.\nDiabetes management: The anaesthesia note assigns perioperative glucose monitoring and insulin management to the anaesthesia and diabetes teams under a separate charted order.\nPlan: The diabetes and anaesthesia teams will confirm the individual pump order before theatre, and the anaesthesia team will record glucose measurements and insulin delivery.\nPreparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.\nCommunication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.\nTransfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
       "contentHash": "063e12f71e5d001b5e15e75f13820e5262bd2e521ce3ca5dc579a997bc230e15",
       "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
     },
@@ -908,7 +908,7 @@
       "clinicalTime": "2025-10-06T10:35:00+03:00",
       "receivedAt": "2025-10-06T10:45:00+03:00",
       "sourceSystem": "synthetic-case-source",
-      "content": "Document: Operative report.\nProcedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.\nFindings: A localized plantar subcutaneous cavity superficial to the plantar fascia contained purulent material and non-viable subcutaneous tissue; no extension into tendon or bone was seen.\nFindings: Non-viable infected soft tissue was removed until viable tissue was seen.\nFindings: No tendon or bone was exposed and no bone was removed.\nSpecimens: A deep tissue specimen from the cleaned wound bed was sent for microbiology.\nDisposition: The wound was left open and covered with a dressing for continued wound care.\nComplications: No immediate operative complication was recorded.",
+      "content": "Document: Operative report.\nProcedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.\nFindings: A localized plantar subcutaneous cavity superficial to the plantar fascia contained purulent material and non-viable subcutaneous tissue; no extension into tendon or bone was seen.\nFindings: Non-viable infected soft tissue was removed until viable tissue was seen.\nFindings: No tendon or bone was exposed and no bone was removed.\nSpecimens: A deep tissue specimen from the cleaned wound bed was sent for microbiology.\nDisposition: The wound was left open and covered with a dressing for continued wound care.\nComplications: No immediate operative complication was recorded.",
       "contentHash": "e911985e3cd91d84aacfb7dca30e365715b70ab106f764e4b60fca90e50a29df"
     },
     {
@@ -3744,7 +3744,7 @@
           "dataOrigin": "synthetic",
           "candidateResourceType": "Communication",
           "assertionType": "documented_decision",
-          "fact": "The patient consented to operative drainage and debridement under general anaesthesia.",
+          "fact": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation.",
           "evidence": [
             "doc-t1d-012-preoperative-assessment#Consent and plan"
           ],
@@ -3753,12 +3753,12 @@
               "sourceDocumentId": "doc-t1d-012-preoperative-assessment",
               "sourceRecordId": "SYN-T1D-FOOT-SRC-012",
               "section": "Consent and plan",
-              "quote": "The patient consented to operative drainage and debridement under general anaesthesia."
+              "quote": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
             }
           ],
           "reviewState": "needs_review",
           "candidateValue": {
-            "text": "The patient consented to operative drainage and debridement under general anaesthesia."
+            "text": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
           },
           "sourceDocumentIds": [
             "doc-t1d-012-preoperative-assessment"
@@ -4140,7 +4140,7 @@
           "dataOrigin": "synthetic",
           "candidateResourceType": "Procedure",
           "assertionType": "observed",
-          "fact": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+          "fact": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "evidence": [
             "doc-t1d-013-operative-note#Procedure"
           ],
@@ -4149,12 +4149,12 @@
               "sourceDocumentId": "doc-t1d-013-operative-note",
               "sourceRecordId": "SYN-T1D-FOOT-SRC-013",
               "section": "Procedure",
-              "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+              "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
             }
           ],
           "reviewState": "needs_review",
           "candidateValue": {
-            "text": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+            "text": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
           },
           "sourceDocumentIds": [
             "doc-t1d-013-operative-note"
@@ -8594,7 +8594,7 @@
           "sourceDocumentId": "doc-t1d-013-operative-note",
           "sourceRecordId": "SYN-T1D-FOOT-SRC-013",
           "section": "Procedure",
-          "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+          "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
         }
       ],
       "demoReviewState": "accepted_in_simulated_demo_workflow",
@@ -8753,7 +8753,7 @@
           "sourceRecordId": "SYN-T1D-FOOT-SRC-012",
           "sourceDocumentId": "doc-t1d-012-preoperative-assessment",
           "section": "Consent and plan",
-          "quote": "The patient consented to operative drainage and debridement under general anaesthesia."
+          "quote": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
         }
       ],
       "demoReviewState": "accepted_in_simulated_demo_workflow",
@@ -8764,7 +8764,7 @@
       "effectiveDateTime": "2025-10-05T18:30:00+03:00",
       "subject": "Patient/syn-patient-t1d-foot-001",
       "code": {
-        "text": "The patient consented to operative drainage and debridement under general anaesthesia.",
+        "text": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation.",
         "coding": [],
         "codingStatus": "pending_authoritative_verification"
       },
@@ -8772,7 +8772,7 @@
       "sent": "2025-10-05T18:30:00+03:00",
       "payload": [
         {
-          "contentString": "The patient consented to operative drainage and debridement under general anaesthesia."
+          "contentString": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
         }
       ],
       "sender": {
@@ -12332,7 +12332,7 @@
           "sourceRecordId": "SYN-T1D-FOOT-SRC-013",
           "sourceDocumentId": "doc-t1d-013-operative-note",
           "section": "Procedure",
-          "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+          "quote": "On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
         },
         {
           "sourceRecordId": "SYN-T1D-FOOT-SRC-013",
@@ -17026,7 +17026,7 @@
       {
         "nodeId": "n-operative-debridement",
         "language": "en",
-        "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+        "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
         "sourceReferences": [
           "doc-t1d-013-operative-note",
           "doc-t1d-012-preoperative-assessment"
@@ -20445,7 +20445,7 @@
               "nodeId": "n-preoperative-preparation",
               "title": "Preparation for tomorrow's procedure",
               "status": "active",
-              "text": "You consented to drainage and debridement under general anaesthesia. The nurse reviewed: no solid food from midnight; clear water permitted until 07:30. The anaesthesia and diabetes teams will confirm the individual insulin plan before theatre. Staff will manage insulin while you are anaesthetised.",
+              "text": "You consented to drainage and debridement under regional anaesthesia with monitored sedation. The nurse reviewed: no solid food from midnight; clear water permitted until 07:30. The anaesthesia and diabetes teams will confirm the individual insulin plan before theatre. Staff will manage insulin while you are anaesthetised.",
               "sourceReferences": [
                 "doc-t1d-012-preoperative-assessment",
                 "doc-t1d-027-iv-antibiotic-order"
@@ -21147,7 +21147,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -21549,7 +21549,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -21981,7 +21981,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -22424,7 +22424,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -22878,7 +22878,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -23339,7 +23339,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -23794,7 +23794,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -24255,7 +24255,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -24724,7 +24724,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -25203,7 +25203,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -25727,7 +25727,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -26287,7 +26287,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -26884,7 +26884,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -27519,7 +27519,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -28181,7 +28181,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -28847,7 +28847,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -29542,7 +29542,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -30299,7 +30299,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -31082,7 +31082,7 @@
               "nodeId": "n-operative-debridement",
               "title": "Drainage and debridement completed",
               "status": "completed",
-              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under general anaesthesia. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
+              "text": "The surgeon drained the abscess and removed non-viable infected soft tissue under regional anaesthesia with monitored sedation. No tendon or bone was exposed and no bone was removed. The wound was left open with a dressing. A deep tissue sample was sent for culture; no immediate complication was recorded.",
               "sourceReferences": [
                 "doc-t1d-013-operative-note",
                 "doc-t1d-012-preoperative-assessment"
@@ -32990,6 +32990,12 @@
       "status": "resolved",
       "reason": "Sources 027/028 supply the intravenous order and each actual dose; source 018 supplies the complete oral prescription.",
       "impact": "The former omission is resolved; qualified case review is still separate."
+    },
+    {
+      "issueId": "dq-t1d-anaesthesia-setting",
+      "status": "documented_not_error",
+      "reason": "The synthetic case was revised after a Finnish nursing-context review: the short, superficial plantar soft-tissue procedure is recorded under regional anaesthesia with monitored sedation rather than general anaesthesia. This is a realism revision, not qualified clinical validation.",
+      "impact": "The procedure setting is more coherent with the declared lesion and short operation; an appropriately qualified clinician still needs to review the complete case."
     },
     {
       "issueId": "dq-t1d-diagnosis-codes",

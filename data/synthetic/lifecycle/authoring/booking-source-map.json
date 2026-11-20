@@ -4,7 +4,7 @@
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
     "case-a-influenza-v0.1.json": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
-    "case-b-type1-diabetes-foot-debridement-v0.1.json": "9316bb6b7c868eb3cac86e15f0fe8893fafd2b58a8f8af9b309a3773557a9ce2"
+    "case-b-type1-diabetes-foot-debridement-v0.1.json": "4941aba50e9d09de5df4f020e156e0382c45b7471ac79ce100a72406b5ccb158"
   },
   "limitations": [
     "Provider groups are proposed fictional stable identities, not existing source-system identifiers.",
@@ -275,7 +275,7 @@
       },
       "completionEvidence": {
         "sourceRecordId": "doc-t1d-013-operative-note",
-        "quote": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+        "quote": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
         "clinicalTime": "2025-10-06T10:35:00+03:00"
       },
       "notes": "Morning planned, exact planned theatre transfer/start unknown. Do not use note signing time as operation start."

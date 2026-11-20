@@ -212,12 +212,12 @@
         "sent": "2025-10-05T18:30:00+03:00",
         "payload": [
           {
-            "contentString": "The patient consented to operative drainage and debridement under general anaesthesia."
+            "contentString": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
           }
         ],
         "note": [
           {
-            "text": "The patient consented to operative drainage and debridement under general anaesthesia."
+            "text": "The patient consented to operative drainage and debridement under regional anaesthesia with monitored sedation."
           }
         ],
         "subject": {

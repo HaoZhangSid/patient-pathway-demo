@@ -3,7 +3,7 @@
   "caseId": "type1-diabetes",
   "patientId": "syn-patient-t1d-foot-001",
   "baseFixturePath": "../case-b-type1-diabetes-foot-debridement-v0.1.json",
-  "baseFixtureSha256": "9316bb6b7c868eb3cac86e15f0fe8893fafd2b58a8f8af9b309a3773557a9ce2",
+  "baseFixtureSha256": "4941aba50e9d09de5df4f020e156e0382c45b7471ac79ce100a72406b5ccb158",
   "baseCoverageLedgerPath": "../coverage/case-b-type1-diabetes-foot-debridement-v0.1.coverage.json",
   "factCoverageLedgerPath": "type1-diabetes.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
@@ -320,7 +320,7 @@
         "sourceRecordId": "doc-t1d-012-preoperative-assessment",
         "contentHash": "063e12f71e5d001b5e15e75f13820e5262bd2e521ce3ca5dc579a997bc230e15"
       },
-      "payloadHash": "c6ff4cbd31bdd9c7fa35941137e3c76e4d4e19c38f1195fef7f0fb8a0b62bd9c"
+      "payloadHash": "8b2137ae7a7754cb9fad39fae53f2ca7ddd3b3f0ed096a5ee02088f87459bd59"
     },
     {
       "key": "doc-t1d-013-operative-note",
@@ -352,7 +352,7 @@
         "sourceRecordId": "doc-t1d-013-operative-note",
         "contentHash": "e911985e3cd91d84aacfb7dca30e365715b70ab106f764e4b60fca90e50a29df"
       },
-      "payloadHash": "08a606d66838a28345039d38086bd888ce735713c5636260ce3a8eb486c7cf8e"
+      "payloadHash": "96a7c3fc1054a7b65e4b8880069f8c41c6ecb14fe621bd0f376196b9c1924111"
     },
     {
       "key": "doc-t1d-014-mri-report",
@@ -2764,7 +2764,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.\nCompletion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+          "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.\nCompletion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-operative-debridement",
@@ -2821,7 +2821,7 @@
         },
         {
           "pointer": "/completionQuote",
-          "value": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+          "value": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-operative-debridement",
@@ -2841,7 +2841,7 @@
         "periodMeaning": "date_only_no_clock_time",
         "location": "Hospital theatre; exact location unknown",
         "preparation": "Preparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.",
-        "content": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.\nCompletion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia.",
+        "content": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.\nCompletion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
         "originDocumentId": "doc-t1d-011-surgical-consult",
         "originQuote": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.",
         "unknowns": [
@@ -2851,9 +2851,9 @@
         "completionSourceId": "doc-t1d-013-operative-note",
         "completionEvidenceClinicalTime": "2025-10-06T10:35:00+03:00",
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under general anaesthesia."
+        "completionQuote": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation."
       },
-      "payloadHash": "09c990814dfc654b191a000df4af33a74d644da62421bd524d5146da486ecebe",
+      "payloadHash": "b3647049afefa51a9032a0377944298124ee7f672ce8f39196a07063fd8d7649",
       "revisionEffectiveAt": "2025-10-06T10:35:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
