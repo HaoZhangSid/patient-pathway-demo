@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "4d210e20ad6bb9615c40c5d137e0624ba3484ebe5ab94b38b9d78043e1625aa5",
+  "inputsSha256": "57ca23183990977db60437415443a4faf36a1f7fdfbe06b0fda3452623ec6a44",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -4568,7 +4568,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -4619,8 +4619,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 290,
-            "quote": "The district nurse will receive the discharge wound plan."
+            "end": 294,
+            "quote": "The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -4640,7 +4640,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -4781,7 +4781,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -4832,8 +4832,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 291,
-            "quote": "The district nurse will receive the discharge wound plan.\n"
+            "end": 295,
+            "quote": "The wound-care service will receive the discharge wound plan.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -4844,8 +4844,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 291,
-            "end": 415,
+            "start": 295,
+            "end": 419,
             "quote": "Completion record: Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed."
           },
           "disposition": "pathway_fact",
@@ -4866,7 +4866,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -4935,205 +4935,6 @@
       ]
     },
     {
-      "recordKey": "arr-t1d-home-first-original",
-      "basis": "inline_source",
-      "facts": [
-        {
-          "evidence": {
-            "pointer": "/recordType",
-            "value": "HospitalArrangement"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-t1d-home-first-original-fact-001"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrangementId",
-            "value": "t1d-home-first"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-t1d-home-first-original-fact-002"
-        },
-        {
-          "evidence": {
-            "pointer": "/patientIdAtSource",
-            "value": "type1-diabetes-local-001"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-t1d-home-first-original-fact-003"
-        },
-        {
-          "evidence": {
-            "pointer": "/kind",
-            "value": "home_visit_booking"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-004"
-        },
-        {
-          "evidence": {
-            "pointer": "/status",
-            "value": "booked"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-005"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledStart",
-            "value": "2025-10-09T08:00:00+03:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-006"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledEnd",
-            "value": "2025-10-09T10:00:00+03:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-007"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrivalTime",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-008"
-        },
-        {
-          "evidence": {
-            "pointer": "/periodMeaning",
-            "value": "arrival_or_contact_window_not_actual_activity_duration"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-009"
-        },
-        {
-          "evidence": {
-            "pointer": "/location",
-            "value": "Patient home; address unknown"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-010"
-        },
-        {
-          "evidence": {
-            "pointer": "/preparation",
-            "value": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-011"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 0,
-            "end": 198,
-            "quote": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-012"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 198,
-            "end": 295,
-            "quote": "Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-013"
-        },
-        {
-          "evidence": {
-            "pointer": "/originDocumentId",
-            "value": "doc-t1d-029-discharge-care-instructions"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-t1d-home-first-original-fact-014"
-        },
-        {
-          "evidence": {
-            "pointer": "/originQuote",
-            "value": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced."
-          },
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-015"
-        },
-        {
-          "evidence": {
-            "pointer": "/unknowns",
-            "value": []
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ],
-          "factId": "arr-t1d-home-first-original-fact-016"
-        },
-        {
-          "evidence": {
-            "pointer": "/authoringOrigin",
-            "value": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-t1d-home-first-original-fact-017"
-        }
-      ]
-    },
-    {
       "recordKey": "arr-t1d-daily-initial-original",
       "basis": "inline_source",
       "facts": [
@@ -5171,8 +4972,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-004"
         },
@@ -5183,8 +4983,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-005"
         },
@@ -5195,8 +4994,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-006"
         },
@@ -5207,8 +5005,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-007"
         },
@@ -5219,8 +5016,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-008"
         },
@@ -5231,32 +5027,29 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing"
+            "value": null
           },
-          "disposition": "pathway_fact",
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-010"
         },
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
+            "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-011"
         },
@@ -5264,27 +5057,25 @@
           "evidence": {
             "pointer": "/content",
             "start": 0,
-            "end": 280,
-            "quote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. "
+            "end": 284,
+            "quote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-012"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 280,
-            "end": 302,
+            "start": 284,
+            "end": 306,
             "quote": "Do not soak the wound."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-013"
         },
@@ -5300,24 +5091,22 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
+            "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-015"
         },
         {
           "evidence": {
-            "pointer": "/unknowns",
-            "value": []
+            "pointer": "/unknowns/0",
+            "value": "The source does not specify where the daily dressing changes will take place or individual appointment times."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-original-fact-016"
         },
@@ -5370,8 +5159,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-004"
         },
@@ -5382,8 +5170,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-005"
         },
@@ -5394,8 +5181,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-006"
         },
@@ -5406,8 +5192,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-007"
         },
@@ -5418,8 +5203,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-008"
         },
@@ -5430,20 +5214,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing or wound clinic"
+            "value": null
           },
-          "disposition": "pathway_fact",
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-010"
         },
@@ -5454,8 +5236,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-011"
         },
@@ -5468,8 +5249,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-012"
         },
@@ -5478,12 +5258,11 @@
             "pointer": "/content",
             "start": 145,
             "end": 261,
-            "quote": "A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days."
+            "quote": "A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-013"
         },
@@ -5499,24 +5278,22 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days."
+            "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-015"
         },
         {
           "evidence": {
-            "pointer": "/unknowns",
-            "value": []
+            "pointer": "/unknowns/0",
+            "value": "The source does not specify where the daily dressing changes will take place or individual appointment times."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-original-fact-016"
         },
@@ -5994,8 +5771,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-004"
         },
@@ -6006,8 +5782,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-005"
         },
@@ -6018,8 +5793,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-006"
         },
@@ -6030,8 +5804,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-007"
         },
@@ -6042,8 +5815,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-008"
         },
@@ -6054,20 +5826,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing"
+            "value": "Health-centre wound-care service; exact unit not recorded"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-010"
         },
@@ -6078,8 +5848,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-011"
         },
@@ -6087,27 +5856,25 @@
           "evidence": {
             "pointer": "/content",
             "start": 0,
-            "end": 239,
-            "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. "
+            "end": 266,
+            "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-012"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 239,
-            "end": 287,
-            "quote": "The community service accepted the updated plan."
+            "start": 266,
+            "end": 322,
+            "quote": "The community nursing service accepted the updated plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-013"
         },
@@ -6123,12 +5890,11 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan."
+            "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-015"
         },
@@ -6139,8 +5905,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-original-fact-016"
         },
@@ -8575,8 +8340,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-004"
         },
@@ -8587,8 +8351,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-005"
         },
@@ -8599,8 +8362,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-006"
         },
@@ -8611,8 +8373,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-007"
         },
@@ -8623,8 +8384,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-008"
         },
@@ -8635,32 +8395,29 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing"
+            "value": null
           },
-          "disposition": "pathway_fact",
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-010"
         },
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
+            "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-011"
         },
@@ -8668,181 +8425,168 @@
           "evidence": {
             "pointer": "/content",
             "start": 0,
-            "end": 280,
-            "quote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. "
+            "end": 284,
+            "quote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-012"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 280,
-            "end": 303,
+            "start": 284,
+            "end": 307,
             "quote": "Do not soak the wound.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-013"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 303,
-            "end": 358,
+            "start": 307,
+            "end": 362,
             "quote": "Implementation reported in community nursing handover:\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-014"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 358,
-            "end": 415,
+            "start": 362,
+            "end": 419,
             "quote": "Document: Community nursing wound-care handover summary.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-015"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 415,
-            "end": 639,
-            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. "
+            "start": 419,
+            "end": 660,
+            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-016"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 639,
-            "end": 708,
+            "start": 660,
+            "end": 729,
             "quote": "No purulence or spreading erythema was recorded during these visits.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-017"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 708,
-            "end": 843,
+            "start": 729,
+            "end": 864,
             "quote": "Wound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-018"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 843,
-            "end": 922,
+            "start": 864,
+            "end": 943,
             "quote": "The off-loading shoe remained in use pending the hospital wound-clinic review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-019"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 922,
-            "end": 1134,
+            "start": 943,
+            "end": 1155,
             "quote": "Handover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-020"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1134,
-            "end": 1291,
+            "start": 1155,
+            "end": 1312,
             "quote": "Documented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-021"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1291,
-            "end": 1462,
+            "start": 1312,
+            "end": 1483,
             "quote": "The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-022"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1462,
-            "end": 1638,
-            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. "
+            "start": 1483,
+            "end": 1671,
+            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-023"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1638,
-            "end": 1714,
-            "quote": "Community visits were three times weekly from 20 October through 5 November."
+            "start": 1671,
+            "end": 1755,
+            "quote": "Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-024"
         },
@@ -8858,24 +8602,22 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
+            "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-026"
         },
         {
           "evidence": {
-            "pointer": "/unknowns",
-            "value": []
+            "pointer": "/unknowns/0",
+            "value": "The source does not specify where the daily dressing changes will take place or individual appointment times."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-027"
         },
@@ -8904,20 +8646,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-030"
         },
         {
           "evidence": {
             "pointer": "/implementationEvidence",
-            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-initial-implementation-fact-031"
         }
@@ -8961,8 +8701,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-004"
         },
@@ -8973,8 +8712,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-005"
         },
@@ -8985,8 +8723,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-006"
         },
@@ -8997,8 +8734,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-007"
         },
@@ -9009,8 +8745,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-008"
         },
@@ -9021,20 +8756,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing or wound clinic"
+            "value": null
           },
-          "disposition": "pathway_fact",
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-010"
         },
@@ -9045,8 +8778,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-011"
         },
@@ -9059,8 +8791,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-012"
         },
@@ -9069,12 +8800,11 @@
             "pointer": "/content",
             "start": 145,
             "end": 262,
-            "quote": "A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.\n"
+            "quote": "A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-013"
         },
@@ -9087,8 +8817,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-014"
         },
@@ -9101,8 +8830,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-015"
         },
@@ -9110,125 +8838,116 @@
           "evidence": {
             "pointer": "/content",
             "start": 374,
-            "end": 598,
-            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. "
+            "end": 615,
+            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-016"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 598,
-            "end": 667,
+            "start": 615,
+            "end": 684,
             "quote": "No purulence or spreading erythema was recorded during these visits.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-017"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 667,
-            "end": 802,
+            "start": 684,
+            "end": 819,
             "quote": "Wound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-018"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 802,
-            "end": 881,
+            "start": 819,
+            "end": 898,
             "quote": "The off-loading shoe remained in use pending the hospital wound-clinic review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-019"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 881,
-            "end": 1093,
+            "start": 898,
+            "end": 1110,
             "quote": "Handover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-020"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1093,
-            "end": 1250,
+            "start": 1110,
+            "end": 1267,
             "quote": "Documented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-021"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1250,
-            "end": 1421,
+            "start": 1267,
+            "end": 1438,
             "quote": "The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-022"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1421,
-            "end": 1597,
-            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. "
+            "start": 1438,
+            "end": 1626,
+            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-023"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1597,
-            "end": 1673,
-            "quote": "Community visits were three times weekly from 20 October through 5 November."
+            "start": 1626,
+            "end": 1710,
+            "quote": "Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-024"
         },
@@ -9244,24 +8963,22 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days."
+            "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-026"
         },
         {
           "evidence": {
-            "pointer": "/unknowns",
-            "value": []
+            "pointer": "/unknowns/0",
+            "value": "The source does not specify where the daily dressing changes will take place or individual appointment times."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-027"
         },
@@ -9290,20 +9007,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-030"
         },
         {
           "evidence": {
             "pointer": "/implementationEvidence",
-            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-daily-continued-implementation-fact-031"
         }
@@ -9347,8 +9062,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-004"
         },
@@ -9359,8 +9073,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-005"
         },
@@ -9371,8 +9084,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-006"
         },
@@ -9383,8 +9095,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-007"
         },
@@ -9395,8 +9106,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-008"
         },
@@ -9407,20 +9117,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-009"
         },
         {
           "evidence": {
             "pointer": "/location",
-            "value": "Community nursing"
+            "value": "Health-centre wound-care service; exact unit not recorded"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-010"
         },
@@ -9431,8 +9139,7 @@
           },
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-011"
         },
@@ -9440,181 +9147,168 @@
           "evidence": {
             "pointer": "/content",
             "start": 0,
-            "end": 239,
-            "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. "
+            "end": 266,
+            "quote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-012"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 239,
-            "end": 288,
-            "quote": "The community service accepted the updated plan.\n"
+            "start": 266,
+            "end": 323,
+            "quote": "The community nursing service accepted the updated plan.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-013"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 288,
-            "end": 343,
+            "start": 323,
+            "end": 378,
             "quote": "Implementation reported in community nursing handover:\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-014"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 343,
-            "end": 400,
+            "start": 378,
+            "end": 435,
             "quote": "Document: Community nursing wound-care handover summary.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-015"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 400,
-            "end": 624,
-            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. "
+            "start": 435,
+            "end": 676,
+            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-016"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 624,
-            "end": 693,
+            "start": 676,
+            "end": 745,
             "quote": "No purulence or spreading erythema was recorded during these visits.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-017"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 693,
-            "end": 828,
+            "start": 745,
+            "end": 880,
             "quote": "Wound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-018"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 828,
-            "end": 907,
+            "start": 880,
+            "end": 959,
             "quote": "The off-loading shoe remained in use pending the hospital wound-clinic review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-019"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 907,
-            "end": 1119,
+            "start": 959,
+            "end": 1171,
             "quote": "Handover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-020"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1119,
-            "end": 1276,
+            "start": 1171,
+            "end": 1328,
             "quote": "Documented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-021"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1276,
-            "end": 1447,
+            "start": 1328,
+            "end": 1499,
             "quote": "The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-022"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1447,
-            "end": 1623,
-            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. "
+            "start": 1499,
+            "end": 1687,
+            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-023"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1623,
-            "end": 1699,
-            "quote": "Community visits were three times weekly from 20 October through 5 November."
+            "start": 1687,
+            "end": 1771,
+            "quote": "Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-024"
         },
@@ -9630,12 +9324,11 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan."
+            "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-026"
         },
@@ -9646,8 +9339,7 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-027"
         },
@@ -9676,20 +9368,18 @@
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-030"
         },
         {
           "evidence": {
             "pointer": "/implementationEvidence",
-            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ],
           "factId": "arr-t1d-mwf-dressings-implementation-fact-031"
         }
@@ -9882,8 +9572,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 480,
-            "end": 704,
-            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. "
+            "end": 721,
+            "quote": "Dressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -9895,8 +9585,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 704,
-            "end": 773,
+            "start": 721,
+            "end": 790,
             "quote": "No purulence or spreading erythema was recorded during these visits.\n"
           },
           "disposition": "pathway_fact",
@@ -9909,8 +9599,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 773,
-            "end": 908,
+            "start": 790,
+            "end": 925,
             "quote": "Wound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. "
           },
           "disposition": "pathway_fact",
@@ -9923,8 +9613,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 908,
-            "end": 987,
+            "start": 925,
+            "end": 1004,
             "quote": "The off-loading shoe remained in use pending the hospital wound-clinic review.\n"
           },
           "disposition": "pathway_fact",
@@ -9937,8 +9627,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 987,
-            "end": 1199,
+            "start": 1004,
+            "end": 1216,
             "quote": "Handover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\n"
           },
           "disposition": "pathway_fact",
@@ -9951,8 +9641,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1199,
-            "end": 1356,
+            "start": 1216,
+            "end": 1373,
             "quote": "Documented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. "
           },
           "disposition": "pathway_fact",
@@ -9965,8 +9655,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1356,
-            "end": 1527,
+            "start": 1373,
+            "end": 1544,
             "quote": "The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\n"
           },
           "disposition": "pathway_fact",
@@ -9979,9 +9669,9 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1527,
-            "end": 1703,
-            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. "
+            "start": 1544,
+            "end": 1732,
+            "quote": "Care-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -9993,9 +9683,9 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 1703,
-            "end": 1779,
-            "quote": "Community visits were three times weekly from 20 October through 5 November."
+            "start": 1732,
+            "end": 1816,
+            "quote": "Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -10070,7 +9760,7 @@
         {
           "evidence": {
             "pointer": "/implementationEvidence",
-            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+            "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -10198,19 +9888,6 @@
         },
         {
           "evidence": {
-            "pointer": "/nextDressingHomeVisit",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-t1d-active",
-            "n-wound-resolved"
-          ],
-          "factId": "t1d-community-care-closed-fact-008"
-        },
-        {
-          "evidence": {
             "pointer": "/diabetesCareStatus",
             "value": "continuing"
           },
@@ -10220,7 +9897,7 @@
             "n-t1d-active",
             "n-wound-resolved"
           ],
-          "factId": "t1d-community-care-closed-fact-009"
+          "factId": "t1d-community-care-closed-fact-008"
         },
         {
           "evidence": {
@@ -10233,7 +9910,7 @@
             "n-t1d-active",
             "n-wound-resolved"
           ],
-          "factId": "t1d-community-care-closed-fact-010"
+          "factId": "t1d-community-care-closed-fact-009"
         },
         {
           "evidence": {
@@ -10248,7 +9925,7 @@
             "n-t1d-active",
             "n-wound-resolved"
           ],
-          "factId": "t1d-community-care-closed-fact-011"
+          "factId": "t1d-community-care-closed-fact-010"
         },
         {
           "evidence": {
@@ -10263,14 +9940,29 @@
             "n-t1d-active",
             "n-wound-resolved"
           ],
-          "factId": "t1d-community-care-closed-fact-012"
+          "factId": "t1d-community-care-closed-fact-011"
         },
         {
           "evidence": {
             "pointer": "/content",
             "start": 191,
-            "end": 283,
-            "quote": "The community nurse acknowledged the instruction and closed the temporary dressing service. "
+            "end": 285,
+            "quote": "The community nurse acknowledged the instruction and closed the temporary wound-care service. "
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "n-community-wound-care",
+            "n-t1d-active",
+            "n-wound-resolved"
+          ],
+          "factId": "t1d-community-care-closed-fact-012"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 285,
+            "end": 381,
+            "quote": "Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -10282,42 +9974,12 @@
         },
         {
           "evidence": {
-            "pointer": "/content",
-            "start": 283,
-            "end": 331,
-            "quote": "No further wound-dressing home visit is booked. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-t1d-active",
-            "n-wound-resolved"
-          ],
-          "factId": "t1d-community-care-closed-fact-014"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 331,
-            "end": 427,
-            "quote": "Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-t1d-active",
-            "n-wound-resolved"
-          ],
-          "factId": "t1d-community-care-closed-fact-015"
-        },
-        {
-          "evidence": {
             "pointer": "/authoringOrigin",
             "value": "new_fictional_closure_source_to_make_nursing_responsibility_explicit"
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "t1d-community-care-closed-fact-016"
+          "factId": "t1d-community-care-closed-fact-014"
         }
       ]
     },
@@ -10898,7 +10560,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -11109,7 +10771,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -11333,7 +10995,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -11496,7 +11158,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -11547,8 +11209,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 290,
-            "quote": "The district nurse will receive the discharge wound plan."
+            "end": 294,
+            "quote": "The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -11568,7 +11230,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -11709,7 +11371,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -11760,8 +11422,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 291,
-            "quote": "The district nurse will receive the discharge wound plan.\n"
+            "end": 295,
+            "quote": "The wound-care service will receive the discharge wound plan.\n"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -11772,8 +11434,8 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 291,
-            "end": 365,
+            "start": 295,
+            "end": 369,
             "quote": "An incompatible second payload was transmitted under the same revision ID."
           },
           "disposition": "pathway_fact",
@@ -11794,7 +11456,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -11935,7 +11597,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -11986,8 +11648,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 290,
-            "quote": "The district nurse will receive the discharge wound plan."
+            "end": 294,
+            "quote": "The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -12007,7 +11669,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [
@@ -12148,7 +11810,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -12199,8 +11861,8 @@
           "evidence": {
             "pointer": "/content",
             "start": 233,
-            "end": 290,
-            "quote": "The district nurse will receive the discharge wound plan."
+            "end": 294,
+            "quote": "The wound-care service will receive the discharge wound plan."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -12220,7 +11882,7 @@
         {
           "evidence": {
             "pointer": "/originQuote",
-            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan."
+            "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan."
           },
           "disposition": "historical_context",
           "pathwayTargets": [

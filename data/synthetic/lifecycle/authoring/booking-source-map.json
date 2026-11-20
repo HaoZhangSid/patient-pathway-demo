@@ -4,7 +4,7 @@
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
     "case-a-influenza-v0.1.json": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
-    "case-b-type1-diabetes-foot-debridement-v0.1.json": "4941aba50e9d09de5df4f020e156e0382c45b7471ac79ce100a72406b5ccb158"
+    "case-b-type1-diabetes-foot-debridement-v0.1.json": "dba132cdd35c830c0aee2c12161ed3ceb1cb2cf6e58a953343fd48f2422dcbaf"
   },
   "limitations": [
     "Provider groups are proposed fictional stable identities, not existing source-system identifiers.",
@@ -413,7 +413,7 @@
       "arrangementId": "t1d-wound-oct10",
       "patientId": "syn-patient-t1d-foot-001",
       "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
-      "quote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+      "quote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
       "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
       "providerGroup": "org-demo-regional-public-hospital",
       "normalized": {
@@ -423,7 +423,7 @@
         "end": null,
         "arrival": "2025-10-10T09:50:00+03:00",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "nodeIds": [
           "n-wound-review-48h"
         ],
@@ -440,7 +440,7 @@
       "arrangementId": "t1d-daily-initial",
       "patientId": "syn-patient-t1d-foot-001",
       "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
-      "quote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.",
+      "quote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
       "sourceClinicalTime": "2025-10-08T12:50:00+03:00",
       "providerGroup": "org-demo-regional-public-hospital",
       "normalized": {
@@ -449,12 +449,15 @@
         "start": "2025-10-09",
         "end": "2025-10-10",
         "arrival": null,
-        "location": "Health-centre wound-care service; exact unit not recorded",
-        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.",
+        "location": null,
+        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
         "nodeIds": [
           "n-community-wound-care"
         ],
-        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ]
       },
       "completionEvidence": null,
       "notes": "Daily until 10 October review; not a set of separately booked visits."
@@ -472,12 +475,15 @@
         "start": "2025-10-10",
         "end": "2025-10-19",
         "arrival": null,
-        "location": "Health-centre wound-care service; hospital wound clinic on booked review days",
+        "location": null,
         "preparation": null,
         "nodeIds": [
           "n-community-wound-care"
         ],
-        "periodMeaning": "care_order_coverage_not_individual_appointment_period"
+        "periodMeaning": "care_order_coverage_not_individual_appointment_period",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ]
       },
       "completionEvidence": {
         "sourceRecordId": "doc-t1d-032-community-wound-summary",
@@ -529,7 +535,7 @@
         "location": "Health-centre wound-care service; exact unit not recorded",
         "preparation": null,
         "nodeIds": [
-          "n-community-wound-care",
+          "n-community-wound-care"
         ],
         "periodMeaning": "care_order_coverage_not_individual_appointment_period"
       },

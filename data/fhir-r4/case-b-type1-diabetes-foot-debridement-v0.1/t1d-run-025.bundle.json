@@ -825,7 +825,7 @@
         },
         "status": "active",
         "intent": "plan",
-        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "created": "2025-10-08T12:50:00+03:00",
         "subject": {
           "reference": "Patient/syn-patient-t1d-foot-001"

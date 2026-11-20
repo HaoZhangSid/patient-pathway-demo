@@ -91,6 +91,13 @@ def field_coverage(payload, targets):
     return result
 
 
+def arrangement_unknowns(normalized):
+    """Retain authored unknowns and add a missing activity end when needed."""
+    return list(normalized.get("unknowns", [])) + (
+        ["The activity end is not documented."] if normalized["end"] is None else []
+    )
+
+
 def main():
     audit = json.loads(AUTHORING.read_text(encoding="utf-8"))
     orgs = audit["providerGroups"] + [{"groupId": "org-demo-discharge-pharmacy", "name": "Regional hospital discharge pharmacy"}]
@@ -242,14 +249,14 @@ def build_case(path, name, audit, directory):
                    "periodMeaning": norm["periodMeaning"], "location": norm["location"],
                    "preparation": norm["preparation"], "content": arrangement["quote"],
                    "originDocumentId": sid, "originQuote": arrangement["quote"],
-                   "unknowns": ["The activity end is not documented."] if norm["end"] is None else [],
+                   "unknowns": arrangement_unknowns(norm),
                    "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"}
         key = "arr-" + arrangement["arrangementId"] + "-original"
         record(key, org, sources[sid]["authoredAt"], payload=payload, logical="ARR-" + arrangement["arrangementId"],
                targets=norm["nodeIds"], links=[{"relation": "corroborates-same-arrangement", "recordKey": sid}], author=sources[sid]["authorRole"])
         additions.setdefault(sid, []).append(key)
         completion = arrangement["completionEvidence"]
-        # Aggregate home-nursing summaries do not prove a signed individual visit.
+        # Aggregate community-nursing summaries do not prove a signed individual visit.
         if completion and norm["kind"] in {"appointment", "expected_contact_window", "procedure_order", "urgent_referral_and_transfer", "device_management_order", "monitoring_order"}:
             csid = completion["sourceRecordId"]
             assert completion["quote"] in sources[csid]["content"]
@@ -685,11 +692,11 @@ def build_case(path, name, audit, directory):
         nursingfork = through("doc-t1d-032-community-wound-summary")
         add("nursing-frequency", "implemented_nursing_plan_transitions", nursingfork,
             checks=[view("n-community-wound-care", "replace_old_frequencies_by_documented_implementation", ["arr-t1d-daily-initial-implementation", "arr-t1d-daily-continued-implementation", "arr-t1d-mwf-dressings-implementation", "arr-t1d-weekly-conditional-implementation", "doc-t1d-032-community-wound-summary"],
-                         "Daily care ended on 19 October; Monday/Wednesday/Friday visits ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Hospital dressings on 10 and 17 October replace that day's home visit; do not show simultaneous old frequencies.", ["doc-t1d-013-operative-note", "doc-t1d-028-iv-administration-chart"])])
+                         "Daily dressing care ended on 19 October; health-centre appointments on Mondays, Wednesdays and Fridays ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Wound-clinic changes on 10 and 17 October counted as that day's single dressing change; do not show a second nursing change or simultaneous old frequencies.", ["doc-t1d-013-operative-note", "doc-t1d-028-iv-administration-chart"])])
         closurefork = next(i for i, d in enumerate(baseline) if d["deliveryId"] == "t1d-community-closure-delivery")
         add("nursing-closure", "temporary_service_closed_chronic_care_continues", closurefork,
             [copy.deepcopy(baseline[closurefork])], checks=[view("n-community-wound-care", "close_temporary_dressing_service", ["t1d-community-care-closed", "doc-t1d-021-wound-healed"],
-                         "No further wound-dressing home visit is booked after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.", ["doc-t1d-001-baseline", "doc-t1d-024-insulin-device-plan"])])
+                         "No further wound-dressing service is planned after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.", ["doc-t1d-001-baseline", "doc-t1d-024-insulin-device-plan"])])
         add("mri-before-report", "performed_test_before_diagnostic_report", through("doc-t1d-034-mri-device-completion"),
             checks=[view("n-mri-device-management", "complete_scan_and_devices_report_pending", ["doc-t1d-034-mri-device-completion", "arr-t1d-mri-request-fulfilled", "arr-t1d-mri-device-fulfilled"],
                          {"scanStart": "2025-10-07T11:05:00+03:00", "scanEnd": "2025-10-07T11:35:00+03:00", "deviceCareComplete": "2025-10-07T13:45:00+03:00", "diagnosticReport": "not_yet_received"})])

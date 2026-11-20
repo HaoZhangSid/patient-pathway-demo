@@ -157,7 +157,7 @@
             "attachment": {
               "contentType": "text/plain",
               "language": "en",
-              "data": "RG9jdW1lbnQ6IFdvdW5kLWNsaW5pYyByZXZpZXcgbm90ZS4KV291bmQgYXNzZXNzbWVudDogVGhlIGxlZnQgcGxhbnRhciB3b3VuZCBtZWFzdXJlZCAxLjIgYnkgMC44IGNlbnRpbWV0cmVzIGFuZCBoYWQgYSBjbGVhbiBncmFudWxhdGluZyBiZWQuCldvdW5kIGFzc2Vzc21lbnQ6IE5vIHB1cnVsZW5jZSBvciBzcHJlYWRpbmcgZXJ5dGhlbWEgd2FzIHJlY29yZGVkIGF0IHRoaXMgcmV2aWV3LgpDYXJlIGRlbGl2ZXJlZDogVGhlIGRyZXNzaW5nIHdhcyBjaGFuZ2VkIGFuZCB0aGUgcGF0aWVudCB3YXMgcmVtaW5kZWQgdG8gdXNlIHRoZSBwcmVzY3JpYmVkIG9mZi1sb2FkaW5nIGRldmljZS4KUGxhbjogQSBmdXJ0aGVyIHdvdW5kLWNsaW5pYyByZXZpZXcgd2FzIGFycmFuZ2VkIGZvciAxNyBPY3RvYmVyLgpEcmVzc2luZyBvcmRlciBhbmQgY29vcmRpbmF0aW9uOiBBZnRlciByZXZpZXdpbmcgdGhlIG51cnNlIGZpbmRpbmdzLCB0aGUgd291bmQgcGh5c2ljaWFuIGNvbnRpbnVlZCBvbmUgZHJlc3NpbmcgY2hhbmdlIGRhaWx5IHRocm91Z2ggMTkgT2N0b2Jlci4gQSB3b3VuZC1jbGluaWMgZHJlc3NpbmcgY2hhbmdlIGNvdW50cyBhcyB0aGF0IGRheSdzIGNoYW5nZSwgc28gYSBkdXBsaWNhdGUgaG9tZSBjaGFuZ2UgaXMgbm90IG5lZWRlZCBvbiBjbGluaWMgZGF5cy4KTmV4dCBib29raW5nOiBUaGUgbmV4dCB3b3VuZCByZXZpZXcgd2FzIGJvb2tlZCBmb3IgMTcgT2N0b2JlciBhdCAxMDowMCBhdCBSZWdpb25hbCBQdWJsaWMgSG9zcGl0YWwsIG91dHBhdGllbnQgZW50cmFuY2UgQiwgbGV2ZWwgMSwgV291bmQgQ2xpbmljIHJlY2VwdGlvbiAyLiBBcnJpdmUgYXQgMDk6NTAgd2l0aCB0aGUgb2ZmLWxvYWRpbmcgc2hvZSwgbWVkaWNhdGlvbiBsaXN0IGFuZCBnbHVjb3NlIG1ldGVyOyBubyBmYXN0aW5nIGlzIHJlcXVlc3RlZC4=",
+              "data": "RG9jdW1lbnQ6IFdvdW5kLWNsaW5pYyByZXZpZXcgbm90ZS4KV291bmQgYXNzZXNzbWVudDogVGhlIGxlZnQgcGxhbnRhciB3b3VuZCBtZWFzdXJlZCAxLjIgYnkgMC44IGNlbnRpbWV0cmVzIGFuZCBoYWQgYSBjbGVhbiBncmFudWxhdGluZyBiZWQuCldvdW5kIGFzc2Vzc21lbnQ6IE5vIHB1cnVsZW5jZSBvciBzcHJlYWRpbmcgZXJ5dGhlbWEgd2FzIHJlY29yZGVkIGF0IHRoaXMgcmV2aWV3LgpDYXJlIGRlbGl2ZXJlZDogVGhlIGRyZXNzaW5nIHdhcyBjaGFuZ2VkIGFuZCB0aGUgcGF0aWVudCB3YXMgcmVtaW5kZWQgdG8gdXNlIHRoZSBwcmVzY3JpYmVkIG9mZi1sb2FkaW5nIGRldmljZS4KUGxhbjogQSBmdXJ0aGVyIHdvdW5kLWNsaW5pYyByZXZpZXcgd2FzIGFycmFuZ2VkIGZvciAxNyBPY3RvYmVyLgpEcmVzc2luZyBvcmRlciBhbmQgY29vcmRpbmF0aW9uOiBBZnRlciByZXZpZXdpbmcgdGhlIG51cnNlIGZpbmRpbmdzLCB0aGUgd291bmQgcGh5c2ljaWFuIGNvbnRpbnVlZCBvbmUgZHJlc3NpbmcgY2hhbmdlIGRhaWx5IHRocm91Z2ggMTkgT2N0b2Jlci4gQSB3b3VuZC1jbGluaWMgZHJlc3NpbmcgY2hhbmdlIGNvdW50cyBhcyB0aGF0IGRheSdzIGNoYW5nZSwgc28gYSBzZWNvbmQgbnVyc2luZyBjaGFuZ2UgaXMgbm90IG5lZWRlZCBvbiBjbGluaWMgZGF5cy4KTmV4dCBib29raW5nOiBUaGUgbmV4dCB3b3VuZCByZXZpZXcgd2FzIGJvb2tlZCBmb3IgMTcgT2N0b2JlciBhdCAxMDowMCBhdCBSZWdpb25hbCBQdWJsaWMgSG9zcGl0YWwsIG91dHBhdGllbnQgZW50cmFuY2UgQiwgbGV2ZWwgMSwgV291bmQgQ2xpbmljIHJlY2VwdGlvbiAyLiBBcnJpdmUgYXQgMDk6NTAgd2l0aCB0aGUgb2ZmLWxvYWRpbmcgc2hvZSwgbWVkaWNhdGlvbiBsaXN0IGFuZCBnbHVjb3NlIG1ldGVyOyBubyBmYXN0aW5nIGlzIHJlcXVlc3RlZC4=",
               "title": "Wound-clinic review note",
               "creation": "2025-10-10T10:00:00+03:00"
             }
@@ -473,7 +473,7 @@
         },
         "status": "completed",
         "intent": "plan",
-        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "created": "2025-10-08T12:50:00+03:00",
         "subject": {
           "reference": "Patient/syn-patient-t1d-foot-001"
@@ -555,7 +555,7 @@
         "sent": "2025-10-10T10:00:00+03:00",
         "payload": [
           {
-            "contentString": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days."
+            "contentString": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days."
           }
         ],
         "subject": {

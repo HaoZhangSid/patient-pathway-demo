@@ -570,6 +570,34 @@ class LifecyclePackageTests(unittest.TestCase):
                 self.assertEqual(report["factCoverageLedger"]["status"], "pass")
 
 
+class WoundDressingLocationSourceTests(unittest.TestCase):
+    """Keep unknown early locations distinct from the later booked service site."""
+
+    def test_daily_location_stays_unknown_and_later_health_centre_is_preserved(self):
+        from pathway_generator.cases import load_cases
+
+        records = load_cases()["type1-diabetes"].records
+        for key in ("arr-t1d-daily-initial-original", "arr-t1d-daily-continued-original"):
+            with self.subTest(arrangement=key):
+                payload = records[key].sourcePayload
+                self.assertIsNone(payload["location"])
+                self.assertTrue(any("where the daily dressing changes" in item for item in payload["unknowns"]))
+                self.assertTrue(any("individual appointment times" in item for item in payload["unknowns"]))
+
+        later = records["arr-t1d-mwf-dressings-original"].sourcePayload
+        self.assertIn("health-centre", later["location"].lower())
+        self.assertEqual(later["scheduledStart"], "2025-10-20")
+        self.assertNotIn("arr-t1d-home-first-original", records)
+
+    def test_lifecycle_builder_preserves_unknowns_when_adding_missing_end(self):
+        from scripts.build_lifecycle_fixtures import arrangement_unknowns
+
+        self.assertEqual(
+            arrangement_unknowns({"unknowns": ["Location is not recorded."], "end": None}),
+            ["Location is not recorded.", "The activity end is not documented."],
+        )
+
+
 class MriSchedulingResponsibilitySourceTests(unittest.TestCase):
     """核对作者新增的安排来源边界，不把数据检查当作生成或患者验收。"""
 
@@ -594,7 +622,9 @@ class MriSchedulingResponsibilitySourceTests(unittest.TestCase):
         self.assertEqual(self.order.sourcePayload["status"], "requested")
         self.assertIsNone(self.order.sourcePayload["scheduledStart"])
         self.assertIsNone(self.order.sourcePayload["scheduledEnd"])
-        self.assertEqual(len(queue), 79)
+        self.assertEqual(len(queue), 78)
+        queued_keys = {key for delivery in queue for key in delivery["recordKeys"]}
+        self.assertNotIn("arr-t1d-home-first-original", queued_keys)
         self.assertEqual(len(self.case.baseline), 37)
 
     def test_relation_identifies_one_exact_order_and_one_responsibility_paragraph(self):

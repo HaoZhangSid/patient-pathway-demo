@@ -1873,8 +1873,8 @@
         },
         {
           "factId": "fact-t1d-019-logistics-01",
-          "fact": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
-          "exactQuote": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+          "fact": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
+          "exactQuote": "After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
           "assertionIds": [
             "assert-t1d-019-logistics-01"
           ],
@@ -1993,8 +1993,8 @@
         },
         {
           "factId": "fact-t1d-020-logistics-01",
-          "fact": "The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
-          "exactQuote": "The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+          "fact": "The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
+          "exactQuote": "The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
           "assertionIds": [
             "assert-t1d-020-logistics-01"
           ],
@@ -3295,8 +3295,8 @@
       "facts": [
         {
           "factId": "fact-assert-t1d-029-01",
-          "fact": "Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
-          "exactQuote": "Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "fact": "Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "exactQuote": "Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "assertionIds": [
             "assert-t1d-029-01"
           ],
@@ -3311,7 +3311,7 @@
             "n-wound-resolved"
           ],
           "disposition": "projected",
-          "reason": "The source fact is preserved in the referenced projection or its source-backed history. Patient visibility is specified separately in each received-event snapshot."
+          "reason": "The source preserves the daily instruction and explicitly leaves its location and per-visit times unknown until a later record provides the health-centre schedule from 20 October."
         },
         {
           "factId": "fact-assert-t1d-029-02",
@@ -3369,8 +3369,8 @@
         },
         {
           "factId": "fact-assert-t1d-029-05",
-          "fact": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-          "exactQuote": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "fact": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+          "exactQuote": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "assertionIds": [
             "assert-t1d-029-05"
           ],
@@ -3450,23 +3450,6 @@
           "pathwayNodeIds": [
             "n-discharge",
             "n-wound-review-48h"
-          ],
-          "disposition": "projected",
-          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
-        },
-        {
-          "factId": "fact-t1d-029-logistics-02",
-          "fact": "Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-          "exactQuote": "Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-          "assertionIds": [
-            "assert-t1d-029-logistics-02"
-          ],
-          "projectionIds": [
-            "Communication/communication-t1d-029-logistics-02"
-          ],
-          "pathwayNodeIds": [
-            "n-discharge",
-            "n-home-wound-care"
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
@@ -3768,8 +3751,8 @@
       "facts": [
         {
           "factId": "fact-assert-t1d-032-01",
-          "fact": "The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
-          "exactQuote": "The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
+          "fact": "The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
+          "exactQuote": "The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.",
           "assertionIds": [
             "assert-t1d-032-01"
           ],
@@ -3836,8 +3819,8 @@
         },
         {
           "factId": "fact-t1d-032-logistics-02",
-          "fact": "The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
-          "exactQuote": "The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "fact": "The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
+          "exactQuote": "The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "assertionIds": [
             "assert-t1d-032-logistics-02"
           ],

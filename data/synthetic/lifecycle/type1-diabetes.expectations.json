@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "4d210e20ad6bb9615c40c5d137e0624ba3484ebe5ab94b38b9d78043e1625aa5",
+  "inputsSha256": "57ca23183990977db60437415443a4faf36a1f7fdfbe06b0fda3452623ec6a44",
   "reviewType": "authored_evaluation_expectations_not_generator_output",
   "scenarios": [
     {
@@ -12,7 +12,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -79,7 +78,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -202,7 +200,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary",
             "t1d-pharmacy-dispense",
@@ -248,7 +245,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -315,7 +311,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -438,7 +433,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary",
             "t1d-pharmacy-dispense",
@@ -484,7 +478,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -546,7 +539,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -615,7 +607,6 @@
             "arr-t1d-daily-initial-implementation",
             "arr-t1d-ed-referral-fulfilled",
             "arr-t1d-foot-recall-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
@@ -681,7 +672,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -726,7 +716,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -836,7 +825,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -896,7 +884,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -909,7 +896,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -954,7 +940,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -1064,7 +1049,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1077,7 +1061,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -1122,7 +1105,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -1228,7 +1210,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1241,7 +1222,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -1286,7 +1266,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -1396,7 +1375,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1456,7 +1434,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1469,7 +1446,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -1514,7 +1490,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -1621,7 +1596,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1634,7 +1608,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -1679,7 +1652,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -1789,7 +1761,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1849,7 +1820,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -1885,7 +1855,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -1930,7 +1899,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2039,7 +2007,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2052,7 +2019,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2097,7 +2063,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2205,7 +2170,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2218,7 +2182,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2264,7 +2227,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2372,7 +2334,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2385,7 +2346,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2430,7 +2390,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2537,7 +2496,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2550,7 +2508,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2595,7 +2552,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2702,7 +2658,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2715,7 +2670,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2760,7 +2714,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -2867,7 +2820,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -2880,7 +2832,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -2925,7 +2876,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -3031,7 +2981,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3044,7 +2993,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -3090,7 +3038,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -3198,7 +3145,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3211,7 +3157,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -3257,7 +3202,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -3367,7 +3311,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3427,7 +3370,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -3472,7 +3414,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -3582,7 +3523,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3642,7 +3582,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3665,7 +3604,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -3710,7 +3648,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -3819,7 +3756,6 @@
             "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -3833,7 +3769,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -3886,7 +3821,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -4004,7 +3938,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary",
             "t1d-pharmacy-dispense",
@@ -4027,7 +3960,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -4073,7 +4005,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -4184,7 +4115,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary"
           ]
@@ -4197,7 +4127,6 @@
         "arr-t1d-daily-initial-original",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -4242,7 +4171,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -4315,7 +4243,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -4373,7 +4300,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -4448,7 +4374,7 @@
             "arr-t1d-weekly-conditional-implementation",
             "doc-t1d-032-community-wound-summary"
           ],
-          "expected": "Daily care ended on 19 October; Monday/Wednesday/Friday visits ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Hospital dressings on 10 and 17 October replace that day's home visit; do not show simultaneous old frequencies.",
+          "expected": "Daily dressing care ended on 19 October; health-centre appointments on Mondays, Wednesdays and Fridays ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Wound-clinic changes on 10 and 17 October counted as that day's single dressing change; do not show a second nursing change or simultaneous old frequencies.",
           "preserveKeys": [
             "doc-t1d-013-operative-note",
             "doc-t1d-028-iv-administration-chart"
@@ -4465,7 +4391,6 @@
         "arr-t1d-daily-initial-implementation",
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-mri-device-fulfilled",
         "arr-t1d-mri-fulfilled",
@@ -4527,7 +4452,6 @@
         "arr-t1d-ed-referral-fulfilled",
         "arr-t1d-ed-referral-original",
         "arr-t1d-foot-recall-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-labs-2025-fulfilled",
         "arr-t1d-labs-2025-original",
         "arr-t1d-mri-device-fulfilled",
@@ -4602,7 +4526,7 @@
             "t1d-community-care-closed",
             "doc-t1d-021-wound-healed"
           ],
-          "expected": "No further wound-dressing home visit is booked after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.",
+          "expected": "No further wound-dressing service is planned after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.",
           "preserveKeys": [
             "doc-t1d-001-baseline",
             "doc-t1d-024-insulin-device-plan"

@@ -553,7 +553,7 @@
         },
         "status": "completed",
         "intent": "plan",
-        "description": "Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "description": "Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
         "created": "2025-10-08T12:50:00+03:00",
         "subject": {
           "reference": "Patient/syn-patient-t1d-foot-001"

@@ -175,7 +175,7 @@
             "attachment": {
               "contentType": "text/plain",
               "language": "en",
-              "data": "RG9jdW1lbnQ6IERpc2NoYXJnZSB3b3VuZCwgbW9iaWxpdHksIG1lZGljYXRpb24gYW5kIGFwcG9pbnRtZW50IGluc3RydWN0aW9ucy4KRHJlc3NpbmcgcGxhbjogVW50aWwgdGhlIDEwIE9jdG9iZXIgd291bmQtY2xpbmljIHJldmlldywgdGhlIGRpc3RyaWN0IG51cnNlIGlzIHRvIGNoYW5nZSB0aGUgZHJlc3NpbmcgZGFpbHk6IHJlbW92ZSB0aGUgb2xkIGRyZXNzaW5nLCBjbGVhbnNlIGdlbnRseSB3aXRoIHN0ZXJpbGUgc2FsaW5lLCBhcHBseSB0aGUgcHJlc2NyaWJlZCBub24tYWRoZXJlbnQgY29udGFjdCBsYXllciBhbmQgYWJzb3JiZW50IGNvdmVyLCBhbmQgcmVwbGFjZSBpdCBlYXJsaWVyIGlmIHdldCBvciBzb2lsZWQuIERvIG5vdCBzb2FrIHRoZSB3b3VuZC4KTW9iaWxpdHkgcGxhbjogVGhlIHBoeXNpb3RoZXJhcGlzdCBmaXR0ZWQgYSByZW1vdmFibGUgZm9yZWZvb3Qgb2ZmLWxvYWRpbmcgc2hvZSBhbmQgY3J1dGNoZXMuIFVzZSB0aGUgc2hvZSB3aGVuZXZlciBzdGFuZGluZyBvciB3YWxraW5nOyBsaW1pdCB3YWxraW5nIHRvIGVzc2VudGlhbCBzaG9ydCBkaXN0YW5jZXMsIHVzZSBoZWVsIHdlaWdodC1iZWFyaW5nIGFzIGRlbW9uc3RyYXRlZCwgYW5kIGRvIG5vdCB3YWxrIGJhcmVmb290LiBSZXZpZXcgbG9hZGluZyBhdCB0aGUgd291bmQgY2xpbmljIGJlZm9yZSBpbmNyZWFzaW5nIGFjdGl2aXR5LgpTdXBwb3J0IGFuZCB3b3JrOiBUaGUgcGF0aWVudCBkZW1vbnN0cmF0ZWQgc2FmZSB1c2Ugb2YgY3J1dGNoZXMgYW5kIHRoZSBzaG9lLiBIZXIgc3BvdXNlIHdpbGwgaGVscCB3aXRoIHRyYW5zcG9ydCBhbmQgc2hvcHBpbmcuIFRoZSBwaHlzaWNpYW4gaXNzdWVkIHNpY2sgbGVhdmUgdGhyb3VnaCAxOSBPY3RvYmVyOyB0aGUgc3RhbmRpbmcgam9iIHJlcXVpcmVzIHJlYXNzZXNzbWVudCBiZWZvcmUgcmV0dXJuLgpNZWRpY2F0aW9uIHJlY29uY2lsaWF0aW9uOiBUaGUgZGlzY2hhcmdlIG51cnNlIHJlY29uY2lsZWQgdGhlIHVuY2hhbmdlZCBOb3ZvUmFwaWQgcHVtcCBwbGFuIGFuZCBuZXcgZmx1Y2xveGFjaWxsaW4gcHJlc2NyaXB0aW9uIHdpdGggdGhlIHBhdGllbnQ7IG5vIG90aGVyIG5ldyByZWd1bGFyIG1lZGljaW5lIHdhcyBwcmVzY3JpYmVkLiBUaGUgcGF0aWVudCByZXBvcnRlZCBubyBwYWluIGF0IHJlc3QgYW5kIGRpZCBub3QgcmVxdWVzdCB0YWtlLWhvbWUgYW5hbGdlc2lhOyBzaGUgd2FzIHRvIGNvbnRhY3QgdGhlIHdvdW5kIHRlYW0gZm9yIGluY3JlYXNpbmcgcGFpbi4KRm9sbG93LXVwIGJvb2tpbmc6IFRoZSByZWdpb25hbCBwdWJsaWMgaG9zcGl0YWwgd291bmQgY2xpbmljIGJvb2tlZCAxMCBPY3RvYmVyIDIwMjUgYXQgMTA6MDAuIEFycml2ZSB0ZW4gbWludXRlcyBlYXJseSBhbmQgYnJpbmcgdGhlIG9mZi1sb2FkaW5nIHNob2UsIG1lZGljYXRpb24gbGlzdCBhbmQgZ2x1Y29zZSBtZXRlci4gTm8gZmFzdGluZyBpcyByZXF1ZXN0ZWQgZm9yIHRoaXMgd291bmQgcmV2aWV3LiBUaGUgZGlzdHJpY3QgbnVyc2Ugd2lsbCByZWNlaXZlIHRoZSBkaXNjaGFyZ2Ugd291bmQgcGxhbi4KV2hlbiB0byBzZWVrIGhlbHA6IENvbnRhY3QgdGhlIHdvdW5kIGNsaW5pYyBkdXJpbmcgb3BlbmluZyBob3VycyBmb3IgaW5jcmVhc2luZyByZWRuZXNzLCBwYWluLCBkcmFpbmFnZSBvciBwcm9ibGVtcyB3aXRoIHRoZSBkcmVzc2luZyBvciBzaG9lLiBPdXRzaWRlIG9wZW5pbmcgaG91cnMgdXNlIHB1YmxpYyBtZWRpY2FsIGhlbHBsaW5lIDExNjExNyBmb3IgdXJnZW50IGFkdmljZTsgY2FsbCAxMTIgZm9yIGEgbGlmZS10aHJlYXRlbmluZyBlbWVyZ2VuY3kuIERvIG5vdCB3YWl0IGZvciB0aGUgYm9va2VkIHJldmlldyBpZiB0aGUgZm9vdCByYXBpZGx5IHdvcnNlbnMgb3IgZmV2ZXIgZGV2ZWxvcHMuCkRpYWJldGVzIG1vbml0b3Jpbmc6IENvbnRpbnVlIHRoZSByZWNvbmNpbGVkIHB1bXAgcGxhbi4gQ29uZmlybSB1bmV4cGVjdGVkIHNlbnNvciByZWFkaW5ncyB3aXRoIHRoZSBtZXRlciBhbmQgY29udGFjdCB0aGUgZGlhYmV0ZXMgc2VydmljZSBvciB1cmdlbnQgY2FyZSBmb3IgcGVyc2lzdGVudCBoaWdoIGdsdWNvc2UsIGtldG9uZXMsIHZvbWl0aW5nIG9yIGluYWJpbGl0eSB0byBtYWludGFpbiBmb29kIG9yIGZsdWlkcy4KQ291bnNlbGxpbmcgb3V0Y29tZTogVGhlIHBhdGllbnQgYW5kIHNwb3VzZSByZXBlYXRlZCBiYWNrIHRoZSBhbnRpYmlvdGljIHNjaGVkdWxlLCBkcmVzc2luZyBhcnJhbmdlbWVudHMsIG9mZi1sb2FkaW5nIGluc3RydWN0aW9uLCBhcHBvaW50bWVudCBhbmQgdXJnZW50LWNvbnRhY3Qgcm91dGVzOyB0aGUgbnVyc2UgZG9jdW1lbnRlZCB1bmRlcnN0YW5kaW5nIGJlZm9yZSBkaXNjaGFyZ2UuCkFwcG9pbnRtZW50IGxvY2F0aW9uOiBUaGUgMTAgT2N0b2JlciAxMDowMCB3b3VuZCBhcHBvaW50bWVudCBpcyBhdCBSZWdpb25hbCBQdWJsaWMgSG9zcGl0YWwsIG91dHBhdGllbnQgZW50cmFuY2UgQiwgbGV2ZWwgMSwgV291bmQgQ2xpbmljIHJlY2VwdGlvbiAyLiBVc2UgdGhlIG91dHBhdGllbnQgbGlmdCBmcm9tIGVudHJhbmNlIEI7IGNoZWNrIGluIGF0IHJlY2VwdGlvbiAyIGF0IDA5OjUwLiBUaGUgc3BvdXNlIHdpbGwgcHJvdmlkZSB0cmFuc3BvcnQuCkhvbWUtY2FyZSBoYW5kb3ZlcjogQ29tbXVuaXR5IG51cnNpbmcgYWNjZXB0ZWQgdGhlIHJlZmVycmFsIGFuZCBib29rZWQgdGhlIGZpcnN0IGhvbWUgZHJlc3NpbmcgdmlzaXQgZm9yIDkgT2N0b2JlciBiZXR3ZWVuIDA4OjAwIGFuZCAxMDowMDsgdGhlIG51cnNlIHdpbGwgY2FsbCB0aGUgY29uZmlybWVkIGNvbnRhY3QgYmVmb3JlIGFycml2YWwuIExlYXZlIHRoZSBob3NwaXRhbCBkcmVzc2luZyBpbiBwbGFjZSB1bnRpbCB0aGF0IHZpc2l0IHVubGVzcyBpdCBiZWNvbWVzIHdldCwgc29pbGVkIG9yIGRpc3BsYWNlZC4KRGF5dGltZSBjb250YWN0IHJvdXRlOiBGb3Igd291bmQtY2xpbmljIHF1ZXN0aW9ucyBvciBhIHByb2JsZW0gd2l0aCB0aGUgZHJlc3Npbmcgb3Igc2hvZSwgdXNlIHRoZSB3b3VuZC1udXJzZSBjYWxsYmFjayBhY3Rpb24gaW4gdGhpcyBjYXJlIHJlY29yZCBvbiB3ZWVrZGF5cyAwODowMC0xNTowMC4gVGhlIHVuaXQgbW9uaXRvcnMgcmVxdWVzdHMgZHVyaW5nIHRob3NlIGhvdXJzOyBpZiB1cmdlbnQgaGVscCBjYW5ub3QgYmUgb2J0YWluZWQgcHJvbXB0bHksIGNhbGwgMTE2MTE3IHJhdGhlciB0aGFuIHdhaXRpbmcgZm9yIGEgY2FsbGJhY2su",
+              "data": "RG9jdW1lbnQ6IERpc2NoYXJnZSB3b3VuZCwgbW9iaWxpdHksIG1lZGljYXRpb24gYW5kIGFwcG9pbnRtZW50IGluc3RydWN0aW9ucy4KRHJlc3NpbmcgcGxhbjogVW50aWwgdGhlIDEwIE9jdG9iZXIgd291bmQtY2xpbmljIHJldmlldywgdGhlIHdvdW5kLWNhcmUgc2VydmljZSBpcyB0byBjaGFuZ2UgdGhlIGRyZXNzaW5nIGRhaWx5OiByZW1vdmUgdGhlIG9sZCBkcmVzc2luZywgY2xlYW5zZSBnZW50bHkgd2l0aCBzdGVyaWxlIHNhbGluZSwgYXBwbHkgdGhlIHByZXNjcmliZWQgbm9uLWFkaGVyZW50IGNvbnRhY3QgbGF5ZXIgYW5kIGFic29yYmVudCBjb3ZlciwgYW5kIHJlcGxhY2UgaXQgZWFybGllciBpZiB3ZXQgb3Igc29pbGVkLiBEbyBub3Qgc29hayB0aGUgd291bmQuCk1vYmlsaXR5IHBsYW46IFRoZSBwaHlzaW90aGVyYXBpc3QgZml0dGVkIGEgcmVtb3ZhYmxlIGZvcmVmb290IG9mZi1sb2FkaW5nIHNob2UgYW5kIGNydXRjaGVzLiBVc2UgdGhlIHNob2Ugd2hlbmV2ZXIgc3RhbmRpbmcgb3Igd2Fsa2luZzsgbGltaXQgd2Fsa2luZyB0byBlc3NlbnRpYWwgc2hvcnQgZGlzdGFuY2VzLCB1c2UgaGVlbCB3ZWlnaHQtYmVhcmluZyBhcyBkZW1vbnN0cmF0ZWQsIGFuZCBkbyBub3Qgd2FsayBiYXJlZm9vdC4gUmV2aWV3IGxvYWRpbmcgYXQgdGhlIHdvdW5kIGNsaW5pYyBiZWZvcmUgaW5jcmVhc2luZyBhY3Rpdml0eS4KU3VwcG9ydCBhbmQgd29yazogVGhlIHBhdGllbnQgZGVtb25zdHJhdGVkIHNhZmUgdXNlIG9mIGNydXRjaGVzIGFuZCB0aGUgc2hvZS4gSGVyIHNwb3VzZSB3aWxsIGhlbHAgd2l0aCB0cmFuc3BvcnQgYW5kIHNob3BwaW5nLiBUaGUgcGh5c2ljaWFuIGlzc3VlZCBzaWNrIGxlYXZlIHRocm91Z2ggMTkgT2N0b2JlcjsgdGhlIHN0YW5kaW5nIGpvYiByZXF1aXJlcyByZWFzc2Vzc21lbnQgYmVmb3JlIHJldHVybi4KTWVkaWNhdGlvbiByZWNvbmNpbGlhdGlvbjogVGhlIGRpc2NoYXJnZSBudXJzZSByZWNvbmNpbGVkIHRoZSB1bmNoYW5nZWQgTm92b1JhcGlkIHB1bXAgcGxhbiBhbmQgbmV3IGZsdWNsb3hhY2lsbGluIHByZXNjcmlwdGlvbiB3aXRoIHRoZSBwYXRpZW50OyBubyBvdGhlciBuZXcgcmVndWxhciBtZWRpY2luZSB3YXMgcHJlc2NyaWJlZC4gVGhlIHBhdGllbnQgcmVwb3J0ZWQgbm8gcGFpbiBhdCByZXN0IGFuZCBkaWQgbm90IHJlcXVlc3QgdGFrZS1ob21lIGFuYWxnZXNpYTsgc2hlIHdhcyB0byBjb250YWN0IHRoZSB3b3VuZCB0ZWFtIGZvciBpbmNyZWFzaW5nIHBhaW4uCkZvbGxvdy11cCBib29raW5nOiBUaGUgcmVnaW9uYWwgcHVibGljIGhvc3BpdGFsIHdvdW5kIGNsaW5pYyBib29rZWQgMTAgT2N0b2JlciAyMDI1IGF0IDEwOjAwLiBBcnJpdmUgdGVuIG1pbnV0ZXMgZWFybHkgYW5kIGJyaW5nIHRoZSBvZmYtbG9hZGluZyBzaG9lLCBtZWRpY2F0aW9uIGxpc3QgYW5kIGdsdWNvc2UgbWV0ZXIuIE5vIGZhc3RpbmcgaXMgcmVxdWVzdGVkIGZvciB0aGlzIHdvdW5kIHJldmlldy4gVGhlIHdvdW5kLWNhcmUgc2VydmljZSB3aWxsIHJlY2VpdmUgdGhlIGRpc2NoYXJnZSB3b3VuZCBwbGFuLgpXaGVuIHRvIHNlZWsgaGVscDogQ29udGFjdCB0aGUgd291bmQgY2xpbmljIGR1cmluZyBvcGVuaW5nIGhvdXJzIGZvciBpbmNyZWFzaW5nIHJlZG5lc3MsIHBhaW4sIGRyYWluYWdlIG9yIHByb2JsZW1zIHdpdGggdGhlIGRyZXNzaW5nIG9yIHNob2UuIE91dHNpZGUgb3BlbmluZyBob3VycyB1c2UgcHVibGljIG1lZGljYWwgaGVscGxpbmUgMTE2MTE3IGZvciB1cmdlbnQgYWR2aWNlOyBjYWxsIDExMiBmb3IgYSBsaWZlLXRocmVhdGVuaW5nIGVtZXJnZW5jeS4gRG8gbm90IHdhaXQgZm9yIHRoZSBib29rZWQgcmV2aWV3IGlmIHRoZSBmb290IHJhcGlkbHkgd29yc2VucyBvciBmZXZlciBkZXZlbG9wcy4KRGlhYmV0ZXMgbW9uaXRvcmluZzogQ29udGludWUgdGhlIHJlY29uY2lsZWQgcHVtcCBwbGFuLiBDb25maXJtIHVuZXhwZWN0ZWQgc2Vuc29yIHJlYWRpbmdzIHdpdGggdGhlIG1ldGVyIGFuZCBjb250YWN0IHRoZSBkaWFiZXRlcyBzZXJ2aWNlIG9yIHVyZ2VudCBjYXJlIGZvciBwZXJzaXN0ZW50IGhpZ2ggZ2x1Y29zZSwga2V0b25lcywgdm9taXRpbmcgb3IgaW5hYmlsaXR5IHRvIG1haW50YWluIGZvb2Qgb3IgZmx1aWRzLgpDb3Vuc2VsbGluZyBvdXRjb21lOiBUaGUgcGF0aWVudCBhbmQgc3BvdXNlIHJlcGVhdGVkIGJhY2sgdGhlIGFudGliaW90aWMgc2NoZWR1bGUsIGRyZXNzaW5nIGFycmFuZ2VtZW50cywgb2ZmLWxvYWRpbmcgaW5zdHJ1Y3Rpb24sIGFwcG9pbnRtZW50IGFuZCB1cmdlbnQtY29udGFjdCByb3V0ZXM7IHRoZSBudXJzZSBkb2N1bWVudGVkIHVuZGVyc3RhbmRpbmcgYmVmb3JlIGRpc2NoYXJnZS4KQXBwb2ludG1lbnQgbG9jYXRpb246IFRoZSAxMCBPY3RvYmVyIDEwOjAwIHdvdW5kIGFwcG9pbnRtZW50IGlzIGF0IFJlZ2lvbmFsIFB1YmxpYyBIb3NwaXRhbCwgb3V0cGF0aWVudCBlbnRyYW5jZSBCLCBsZXZlbCAxLCBXb3VuZCBDbGluaWMgcmVjZXB0aW9uIDIuIFVzZSB0aGUgb3V0cGF0aWVudCBsaWZ0IGZyb20gZW50cmFuY2UgQjsgY2hlY2sgaW4gYXQgcmVjZXB0aW9uIDIgYXQgMDk6NTAuIFRoZSBzcG91c2Ugd2lsbCBwcm92aWRlIHRyYW5zcG9ydC4KRGF5dGltZSBjb250YWN0IHJvdXRlOiBGb3Igd291bmQtY2xpbmljIHF1ZXN0aW9ucyBvciBhIHByb2JsZW0gd2l0aCB0aGUgZHJlc3Npbmcgb3Igc2hvZSwgdXNlIHRoZSB3b3VuZC1udXJzZSBjYWxsYmFjayBhY3Rpb24gaW4gdGhpcyBjYXJlIHJlY29yZCBvbiB3ZWVrZGF5cyAwODowMC0xNTowMC4gVGhlIHVuaXQgbW9uaXRvcnMgcmVxdWVzdHMgZHVyaW5nIHRob3NlIGhvdXJzOyBpZiB1cmdlbnQgaGVscCBjYW5ub3QgYmUgb2J0YWluZWQgcHJvbXB0bHksIGNhbGwgMTE2MTE3IHJhdGhlciB0aGFuIHdhaXRpbmcgZm9yIGEgY2FsbGJhY2su",
               "title": "Discharge wound, mobility, medication and appointment instructions",
               "creation": "2025-10-08T12:50:00+03:00"
             }
@@ -210,7 +210,7 @@
         },
         "status": "active",
         "intent": "plan",
-        "description": "Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "description": "Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
         "created": "2025-10-08T12:50:00+03:00",
         "subject": {
           "reference": "Patient/syn-patient-t1d-foot-001"
@@ -728,7 +728,7 @@
         },
         "status": "active",
         "intent": "plan",
-        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "description": "The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "created": "2025-10-08T12:50:00+03:00",
         "subject": {
           "reference": "Patient/syn-patient-t1d-foot-001"
@@ -839,91 +839,6 @@
         "target": [
           {
             "reference": "Communication/communication-t1d-029-logistics-01"
-          }
-        ],
-        "recorded": "2025-10-08T13:05:00+03:00",
-        "agent": [
-          {
-            "who": {
-              "display": "Hospital information system"
-            },
-            "type": {
-              "coding": [
-                {
-                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
-                  "code": "assembler"
-                }
-              ]
-            }
-          }
-        ],
-        "entity": [
-          {
-            "role": "source",
-            "what": {
-              "reference": "DocumentReference/doc-t1d-029-discharge-care-instructions"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "resource": {
-        "resourceType": "Communication",
-        "id": "communication-t1d-029-logistics-02",
-        "meta": {
-          "tag": [
-            {
-              "system": "https://visual-pathway.example.org/codes/data-origin",
-              "code": "synthetic",
-              "display": "Synthetic test data"
-            }
-          ]
-        },
-        "status": "completed",
-        "category": [
-          {
-            "text": "recorded appointment, access or care-coordination instructions"
-          }
-        ],
-        "sent": "2025-10-08T12:50:00+03:00",
-        "payload": [
-          {
-            "contentString": "Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced."
-          }
-        ],
-        "subject": {
-          "reference": "Patient/syn-patient-t1d-foot-001"
-        },
-        "encounter": {
-          "reference": "Encounter/enc-inpatient-2025-10-05-08"
-        },
-        "sender": {
-          "display": "Ward nurse, physiotherapist and surgical ward physician"
-        },
-        "recipient": [
-          {
-            "reference": "Patient/syn-patient-t1d-foot-001"
-          }
-        ]
-      }
-    },
-    {
-      "resource": {
-        "resourceType": "Provenance",
-        "id": "provenance-2768d79fdbfef69893a22647512b10e3b143b884ad36e43c",
-        "meta": {
-          "tag": [
-            {
-              "system": "https://visual-pathway.example.org/codes/data-origin",
-              "code": "synthetic",
-              "display": "Synthetic test data"
-            }
-          ]
-        },
-        "target": [
-          {
-            "reference": "Communication/communication-t1d-029-logistics-02"
           }
         ],
         "recorded": "2025-10-08T13:05:00+03:00",

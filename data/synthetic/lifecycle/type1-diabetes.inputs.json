@@ -3,7 +3,7 @@
   "caseId": "type1-diabetes",
   "patientId": "syn-patient-t1d-foot-001",
   "baseFixturePath": "../case-b-type1-diabetes-foot-debridement-v0.1.json",
-  "baseFixtureSha256": "4941aba50e9d09de5df4f020e156e0382c45b7471ac79ce100a72406b5ccb158",
+  "baseFixtureSha256": "dba132cdd35c830c0aee2c12161ed3ceb1cb2cf6e58a953343fd48f2422dcbaf",
   "baseCoverageLedgerPath": "../coverage/case-b-type1-diabetes-foot-debridement-v0.1.coverage.json",
   "factCoverageLedgerPath": "type1-diabetes.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
@@ -318,9 +318,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-012-preoperative-assessment",
-        "contentHash": "063e12f71e5d001b5e15e75f13820e5262bd2e521ce3ca5dc579a997bc230e15"
+        "contentHash": "c7670eac9d2edf05cc5c0afa649b1708175d98fa2c2b125fff7abfa3d1470728"
       },
-      "payloadHash": "8b2137ae7a7754cb9fad39fae53f2ca7ddd3b3f0ed096a5ee02088f87459bd59"
+      "payloadHash": "aa019f2b37cef4d3ec7fb87e3c33849483fb3a42accbc29930ef0b8215b03be0"
     },
     {
       "key": "doc-t1d-013-operative-note",
@@ -350,9 +350,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-013-operative-note",
-        "contentHash": "e911985e3cd91d84aacfb7dca30e365715b70ab106f764e4b60fca90e50a29df"
+        "contentHash": "76f23dd30d785a4eedcecbe21f442f6b3cb851f86a6b44696a6d7c5f68626442"
       },
-      "payloadHash": "96a7c3fc1054a7b65e4b8880069f8c41c6ecb14fe621bd0f376196b9c1924111"
+      "payloadHash": "bf66f9fbb54c46a07b2ed07398b18d38da39696ee7df455b268e400d6b983c4e"
     },
     {
       "key": "doc-t1d-014-mri-report",
@@ -498,9 +498,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-019-wound-review-48h",
-        "contentHash": "d5079e07a44397b841c07a08cee751a172325bf34d5d733b8772c8433d85c060"
+        "contentHash": "51e9957425c5d9d3ec43a823954fad3080c00821c3c85e83248afd577a1dc39b"
       },
-      "payloadHash": "079f5920a9071b55957ea1a61e016bf1a39e4aacd6746d3ef839a5b5d8168979"
+      "payloadHash": "18d4508b4d5f4b24a7f9b96609c2dcee428023d5e68de98e4b0376e06d381015"
     },
     {
       "key": "doc-t1d-020-wound-review-week",
@@ -521,9 +521,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-020-wound-review-week",
-        "contentHash": "fcb44d39bee938715fdb8be3a100cfe9a2f061c38db5b6541ca4d1ed0e8b385f"
+        "contentHash": "0aaf9dd2b9e68416bc6889308817311e6eebff911aa9c104cad00873dc4ce239"
       },
-      "payloadHash": "61277f1700e45cfc039f799e23e87e6105f18b1b5d948b4d2de7a5576886dca4"
+      "payloadHash": "e1599db54a8b1062fbe5cb68aa27d14323258b08d27ef72d0b357e53f9286a0f"
     },
     {
       "key": "doc-t1d-021-wound-healed",
@@ -743,9 +743,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-029-discharge-care-instructions",
-        "contentHash": "784595e3ec171a38efde4ea4562653130efd96af4235fa629439ec4d44f10961"
+        "contentHash": "5c1fa4c5554c817019e643a8a042dbf8ccba91ca52f0cd3cf8e25aae3ac1bf7d"
       },
-      "payloadHash": "5d14c9673d79d8dfcacfc7f9cea77fc9f1721217f2bf64755645b012d0d22860"
+      "payloadHash": "66f590c76894259bff12e3688d691150975f4d9a5f229b74a9e2988af2003b6d"
     },
     {
       "key": "doc-t1d-030-ward-diabetes-chart",
@@ -822,9 +822,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-032-community-wound-summary",
-        "contentHash": "46402836b31e0253cafe41c1747d50cda51e77e3fa7c60d832144f58f19349bc"
+        "contentHash": "87dcef1faa87dc368f11f4ad18da028e8f3eb0121df6bd8cc7b71b1beeded35f"
       },
-      "payloadHash": "cfd5c6abbb4490747d4e15b3dd595d5098b8c8b9beb9acc4403b4a4d9e47be97"
+      "payloadHash": "023639a61a2d795acea538071ac7b669feff897bb0968585e6a42cdbfafc0f1a"
     },
     {
       "key": "doc-t1d-033-mri-appointment-device-plan",
@@ -4437,7 +4437,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4445,7 +4445,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4459,7 +4459,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4491,16 +4491,16 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "ace4f06a0ad1a309d1fd54b360d6923407489aa23dec38f97d7e3b3868c6d8c2"
+      "payloadHash": "faaeeab9aa6362204b6f3617c30a6a8c00bb4894ef788df64ff61faca60ec4b2"
     },
     {
       "key": "arr-t1d-wound-oct10-fulfilled",
@@ -4600,7 +4600,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4608,7 +4608,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.\nCompletion record: Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.\nCompletion record: Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4622,7 +4622,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -4680,10 +4680,10 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.\nCompletion record: Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.\nCompletion record: Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
@@ -4693,185 +4693,9 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Wound assessment: The left plantar wound measured 1.2 by 0.8 centimetres and had a clean granulating bed."
       },
-      "payloadHash": "9da20e8b81ccadb867c6fb0afd193ed67741ab335baad302560a7b3559489453",
+      "payloadHash": "e414d3de28b5576bb888bfaf190d719d474f828f719abed364a7099108ef333a",
       "revisionEffectiveAt": "2025-10-10T10:00:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-home-first-original",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-home-first"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Ward nurse, physiotherapist and surgical ward physician",
-      "authoredAt": "2025-10-08T12:50:00+03:00",
-      "clinicalTime": "2025-10-08T12:50:00+03:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-029-discharge-care-instructions"
-        },
-        {
-          "relation": "accepted-handover",
-          "recordKey": "doc-t1d-029-discharge-care-instructions"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-home-first",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "home_visit_booking",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "booked",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-10-09T08:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": "2025-10-09T10:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "arrival_or_contact_window_not_actual_activity_duration",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Patient home; address unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-029-discharge-care-instructions",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/unknowns",
-          "value": [],
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-home-first",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "home_visit_booking",
-        "status": "booked",
-        "scheduledStart": "2025-10-09T08:00:00+03:00",
-        "scheduledEnd": "2025-10-09T10:00:00+03:00",
-        "arrivalTime": null,
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
-        "location": "Patient home; address unknown",
-        "preparation": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-        "content": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-        "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Home-care handover: Community nursing accepted the referral and booked the first home dressing visit for 9 October between 08:00 and 10:00; the nurse will call the confirmed contact before arrival. Leave the hospital dressing in place until that visit unless it becomes wet, soiled or displaced.",
-        "unknowns": [],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "14abfd3da14b0e5b05c46498d4a4cc388347d6fa085721335f630b3e36010c3e"
     },
     {
       "key": "arr-t1d-daily-initial-original",
@@ -4918,8 +4742,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -4927,8 +4750,7 @@
           "value": "ordered",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -4936,8 +4758,7 @@
           "value": "2025-10-09",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -4945,8 +4766,7 @@
           "value": "2025-10-10",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -4954,8 +4774,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -4963,35 +4782,31 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing",
-          "disposition": "pathway_fact",
+          "value": null,
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/preparation",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5002,20 +4817,18 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
-          "pointer": "/unknowns",
-          "value": [],
+          "pointer": "/unknowns/0",
+          "value": "The source does not specify where the daily dressing changes will take place or individual appointment times.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5035,15 +4848,17 @@
         "scheduledEnd": "2025-10-10",
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing",
-        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
-        "content": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "location": null,
+        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "content": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
-        "unknowns": [],
+        "originQuote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "79bdba4a6e3e158067933c43917a8bbd8d83ed552e3a0e786a07af95740fdfce"
+      "payloadHash": "407c7d15fd6748519afd33bdaf36c3a316314536b9ce86e5426ccb16458f7b92"
     },
     {
       "key": "arr-t1d-daily-continued-original",
@@ -5094,8 +4909,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5103,8 +4917,7 @@
           "value": "ordered",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5112,8 +4925,7 @@
           "value": "2025-10-10",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5121,8 +4933,7 @@
           "value": "2025-10-19",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5130,8 +4941,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5139,17 +4949,15 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing or wound clinic",
-          "disposition": "pathway_fact",
+          "value": null,
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5157,17 +4965,15 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5178,20 +4984,18 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
-          "pointer": "/unknowns",
-          "value": [],
+          "pointer": "/unknowns/0",
+          "value": "The source does not specify where the daily dressing changes will take place or individual appointment times.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5211,15 +5015,17 @@
         "scheduledEnd": "2025-10-19",
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing or wound clinic",
+        "location": null,
         "preparation": null,
-        "content": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+        "content": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
         "originDocumentId": "doc-t1d-019-wound-review-48h",
-        "originQuote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
-        "unknowns": [],
+        "originQuote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "eb50370ad9fef4167066cd7be55d21f01fb5bd857d50eaf6b5a6711be452d77b"
+      "payloadHash": "a60a3cbf6ec4c576e2ebbaf919c471f68140063088e01c0619e060633e22aad4"
     },
     {
       "key": "arr-t1d-wound-oct17-original",
@@ -5628,8 +5434,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5637,8 +5442,7 @@
           "value": "ordered",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5646,8 +5450,7 @@
           "value": "2025-10-20",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5655,8 +5458,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5664,8 +5466,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5673,17 +5474,15 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing",
+          "value": "Health-centre wound-care service; exact unit not recorded",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5691,17 +5490,15 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5712,11 +5509,10 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5724,8 +5520,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -5745,17 +5540,17 @@
         "scheduledEnd": null,
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing",
+        "location": "Health-centre wound-care service; exact unit not recorded",
         "preparation": null,
-        "content": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+        "content": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
         "originDocumentId": "doc-t1d-020-wound-review-week",
-        "originQuote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+        "originQuote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "08938d4081c3b44a68f9588fe76ac7e05f199e39a1df7a6c15d2bb0f60a73c1a"
+      "payloadHash": "659c2dec5994bc919e52b3bc0f2a0787e7cd8c0eb74f1a058324dad3fc7a75ff"
     },
     {
       "key": "arr-t1d-wound-nov14-original",
@@ -7765,8 +7560,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7774,8 +7568,7 @@
           "value": "completed",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7783,8 +7576,7 @@
           "value": "2025-10-09",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7792,8 +7584,7 @@
           "value": "2025-10-10",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7801,8 +7592,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7810,35 +7600,31 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing",
-          "disposition": "pathway_fact",
+          "value": null,
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/preparation",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7849,20 +7635,18 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+          "value": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
-          "pointer": "/unknowns",
-          "value": [],
+          "pointer": "/unknowns/0",
+          "value": "The source does not specify where the daily dressing changes will take place or individual appointment times.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7882,17 +7666,15 @@
           "value": "2025-10-10",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/implementationEvidence",
-          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         }
       ],
@@ -7906,18 +7688,20 @@
         "scheduledEnd": "2025-10-10",
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing",
-        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
-        "content": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "location": null,
+        "preparation": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "content": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Dressing plan: Until the 10 October wound-clinic review, the district nurse is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
-        "unknowns": [],
+        "originQuote": "Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound.",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "implementationEvidenceSourceId": "doc-t1d-032-community-wound-summary",
         "actualCoverageEnd": "2025-10-10",
-        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
       },
-      "payloadHash": "4d4a6731e82886ebd601eb0aa252c48d7ed7414959d5c938bb980d463327f8fe",
+      "payloadHash": "9a208118ee37244282576d96e739b4f4875057a616cf6b62d2d5b3131f59a8a2",
       "revisionEffectiveAt": "2025-11-13T15:00:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -7970,8 +7754,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7979,8 +7762,7 @@
           "value": "completed",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7988,8 +7770,7 @@
           "value": "2025-10-10",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -7997,8 +7778,7 @@
           "value": "2025-10-19",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8006,8 +7786,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8015,17 +7794,15 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing or wound clinic",
-          "disposition": "pathway_fact",
+          "value": null,
+          "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8033,17 +7810,15 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8054,20 +7829,18 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
+          "value": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
-          "pointer": "/unknowns",
-          "value": [],
+          "pointer": "/unknowns/0",
+          "value": "The source does not specify where the daily dressing changes will take place or individual appointment times.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8087,17 +7860,15 @@
           "value": "2025-10-19",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/implementationEvidence",
-          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         }
       ],
@@ -8111,18 +7882,20 @@
         "scheduledEnd": "2025-10-19",
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing or wound clinic",
+        "location": null,
         "preparation": null,
-        "content": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "content": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "originDocumentId": "doc-t1d-019-wound-review-48h",
-        "originQuote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a duplicate home change is not needed on clinic days.",
-        "unknowns": [],
+        "originQuote": "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
+        "unknowns": [
+          "The source does not specify where the daily dressing changes will take place or individual appointment times."
+        ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "implementationEvidenceSourceId": "doc-t1d-032-community-wound-summary",
         "actualCoverageEnd": "2025-10-19",
-        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
       },
-      "payloadHash": "61bba561bc191a1cbbb2294dc77120f58dcadef972a527a3d1870aedbf666596",
+      "payloadHash": "6398fe80dcb4ae0a2bbe98a9b2825407e0b74de8b6a73aa12295ab720ba2bf9f",
       "revisionEffectiveAt": "2025-11-13T15:00:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -8175,8 +7948,7 @@
           "value": "recurring_nursing_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8184,8 +7956,7 @@
           "value": "completed",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8193,8 +7964,7 @@
           "value": "2025-10-20",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8202,8 +7972,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8211,8 +7980,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8220,17 +7988,15 @@
           "value": "care_order_coverage_not_individual_appointment_period",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/location",
-          "value": "Community nursing",
+          "value": "Health-centre wound-care service; exact unit not recorded",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8238,17 +8004,15 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/content",
-          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8259,11 +8023,10 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+          "value": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8271,8 +8034,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
@@ -8292,17 +8054,15 @@
           "value": "2025-11-05",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         },
         {
           "pointer": "/implementationEvidence",
-          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-community-wound-care",
-            "n-home-wound-care"
+            "n-community-wound-care"
           ]
         }
       ],
@@ -8316,20 +8076,20 @@
         "scheduledEnd": null,
         "arrivalTime": null,
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
-        "location": "Community nursing",
+        "location": "Health-centre wound-care service; exact unit not recorded",
         "preparation": null,
-        "content": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "content": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "originDocumentId": "doc-t1d-020-wound-review-week",
-        "originQuote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then community nursing on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community service accepted the updated plan.",
+        "originQuote": "Dressing-frequency order: The wound physician reviewed the nurse findings and authorised daily dressing care through 19 October, then wound-care appointments at the health centre on Mondays, Wednesdays and Fridays from 20 October while drainage continued to reduce. The community nursing service accepted the updated plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "implementationEvidenceSourceId": "doc-t1d-032-community-wound-summary",
         "actualCoverageEnd": "2025-11-05",
-        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November."
+        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November."
       },
-      "payloadHash": "e10ba38575808ea15728eca0f4ab99e0e654865890e69fd27f15ef076deb68af",
+      "payloadHash": "5dfd7f7d0698078ebcf7f769b323291e45e55b2285f67f1ff8887ff284bed8b9",
       "revisionEffectiveAt": "2025-11-13T15:00:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -8451,7 +8211,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-community-wound-care",
@@ -8505,7 +8265,7 @@
         },
         {
           "pointer": "/implementationEvidence",
-          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+          "value": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-community-wound-care",
@@ -8543,7 +8303,7 @@
         "periodMeaning": "care_order_coverage_not_individual_appointment_period",
         "location": "Community nursing; hospital review on 14 November",
         "preparation": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.",
-        "content": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "content": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.\nImplementation reported in community nursing handover:\nDocument: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "originDocumentId": "doc-t1d-031-interim-phone-review",
         "originQuote": "Conditional dressing order: The physician authorised community nurses to reassess dressing frequency on 7 November: if the wound was superficial with minimal drainage and no increasing redness, pus or pain, they could reduce care to a weekly review; otherwise continue three visits weekly and contact the wound clinic. The 14 November hospital review remained booked.",
         "unknowns": [
@@ -8552,11 +8312,11 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "implementationEvidenceSourceId": "doc-t1d-032-community-wound-summary",
         "actualCoverageEnd": null,
-        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then three visits a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced the home change for that day. Community visits were three times weekly from 20 October through 5 November.",
+        "implementationEvidence": "Document: Community nursing wound-care handover summary.\nDressing care: The community nursing summary records daily saline cleansing and non-adherent absorbent dressings from 9 through 19 October, then wound-care visits three times a week while drainage reduced, and weekly review from 7 November. No purulence or spreading erythema was recorded during these visits.\nWound progression: The nursing wound measurements were 0.5 by 0.3 cm on 24 October and a superficial 0.2 by 0.1 cm area on 7 November. The off-loading shoe remained in use pending the hospital wound-clinic review.\nHandover: The community nurse sent the wound measurements and dressing-care summary to the wound clinic for the 14 November review; no new medicine or change in weight-bearing was ordered by the community nurse.\nDocumented plan implementation: At the 7 November nursing assessment the wound was superficial with minimal drainage and no increasing redness, pus or pain. The nurse applied the physician's 20 October conditional plan and reduced care to weekly review; the hospital appointment on 14 November would provide that week's review.\nCare-coordination clarification: The daily dressing summary includes the wound-clinic changes on 10 and 17 October; those clinic changes replaced any separate nursing change for that day. Community nursing visits were three times weekly from 20 October through 5 November.",
         "actualCoverageStart": "2025-11-07",
         "criteriaConfirmed": true
       },
-      "payloadHash": "c1ef045dcafc7cc309579f14481f813492d97b9944658d5362bcd92b94e53a3a",
+      "payloadHash": "7f89a38cfa91c4f56219829084508d98dc748b25457051df3833334881769910",
       "revisionEffectiveAt": "2025-11-13T15:00:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -8653,16 +8413,6 @@
           ]
         },
         {
-          "pointer": "/nextDressingHomeVisit",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-community-wound-care",
-            "n-wound-resolved",
-            "n-t1d-active"
-          ]
-        },
-        {
           "pointer": "/diabetesCareStatus",
           "value": "continuing",
           "disposition": "pathway_fact",
@@ -8684,7 +8434,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary dressing service. No further wound-dressing home visit is booked. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
+          "value": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary wound-care service. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-community-wound-care",
@@ -8707,13 +8457,12 @@
         "dressingOrdersStatus": "ended",
         "communityServiceStatus": "closed",
         "orderingRole": "Wound physician",
-        "nextDressingHomeVisit": null,
         "diabetesCareStatus": "continuing",
         "preventiveFootFollowUpService": "Diabetes clinic",
-        "content": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary dressing service. No further wound-dressing home visit is booked. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
+        "content": "Community nursing closure after the hospital wound review. The wound physician confirmed that the wound was fully epithelialized and ended the temporary wound-dressing orders on 14 November. The community nurse acknowledged the instruction and closed the temporary wound-care service. Preventive foot-risk follow-up remains with the diabetes clinic; type 1 diabetes care continues.",
         "authoringOrigin": "new_fictional_closure_source_to_make_nursing_responsibility_explicit"
       },
-      "payloadHash": "89bf377a20f8c295fe92fa2df603e4816cb3a96bf786bbccff43f3a11119fdb1"
+      "payloadHash": "c4824fb6e2bfcd220a26708f362edaac22fd9922981b317c114c588b1462bed1"
     },
     {
       "key": "t1d-mri-scheduling-responsibility",
@@ -9111,7 +8860,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9154,14 +8903,14 @@
         "preparation": "Arrive at 10:20 with the off-loading shoe, medicine list and glucose meter. No fasting is requested.",
         "content": "Booking correction signed by the scheduling nurse: the earlier booking time was transcribed incorrectly. The agreed appointment is 2025-10-10T10:30:00+03:00. The patient was informed of the corrected record. Other recorded care remains unchanged.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged."
       },
-      "payloadHash": "fc4b6ec28f8ff909446bb07e199707597a659879ce3cd0d160e2ce6748c83663",
+      "payloadHash": "450231b8e90d5bb1592122611178e949b33e51f9ebf0bfccf03e3590800194a2",
       "revisionEffectiveAt": "2025-10-08T13:25:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -9285,7 +9034,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9328,14 +9077,14 @@
         "preparation": "Arrive at 13:50 with the shoe, medicine list and meter. No fasting. Existing dressing and urgent-contact instructions continue; call the wound team for worsening symptoms rather than waiting.",
         "content": "Rescheduling notice: the service and patient agreed to move the appointment to 2025-10-10T14:00:00+03:00. The old slot is replaced. No additional medicine or fasting instruction was issued.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "Service moved the booking and agreed the replacement with the patient."
       },
-      "payloadHash": "1654b45ad400880bf0a4cfc862838ac6fb8a1df56661f6cb8406a0895462b62e",
+      "payloadHash": "39ffb86d908669ba488ecbbff569ac6232a62880eeaa5f2d3e1da6cbd79f453b",
       "revisionEffectiveAt": "2025-10-08T13:25:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -9459,7 +9208,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9510,7 +9259,7 @@
         "preparation": null,
         "content": "Cancellation notice: the booked slot is cancelled. The service will contact the patient to agree a replacement; there is no new date. Existing clinical care and urgent-contact instructions remain in force. This does not record recovery or completion.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
@@ -9518,7 +9267,7 @@
         "changeReason": "Patient and service cancelled this slot; replacement date not yet agreed.",
         "replacementBooking": null
       },
-      "payloadHash": "e0b7ccdfa3a15632d9f3645d7de9b0361e984e7edfb3f00b9dabfeb40d815d40",
+      "payloadHash": "f31fab6a978a17525da1e5badae1ed0f05ad53f59c9bcffd3c6d32cdfd6c20f5",
       "revisionEffectiveAt": "2025-10-08T13:25:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -9620,7 +9369,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9628,7 +9377,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9642,7 +9391,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9674,16 +9423,16 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "ace4f06a0ad1a309d1fd54b360d6923407489aa23dec38f97d7e3b3868c6d8c2"
+      "payloadHash": "faaeeab9aa6362204b6f3617c30a6a8c00bb4894ef788df64ff61faca60ec4b2"
     },
     {
       "key": "type1-diabetes-same-revision-different-payload",
@@ -9783,7 +9532,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "t1d-wound-oct10"
@@ -9791,7 +9540,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.\nAn incompatible second payload was transmitted under the same revision ID.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.\nAn incompatible second payload was transmitted under the same revision ID.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "t1d-wound-oct10"
@@ -9805,7 +9554,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "t1d-wound-oct10"
@@ -9837,16 +9586,16 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.\nAn incompatible second payload was transmitted under the same revision ID.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.\nAn incompatible second payload was transmitted under the same revision ID.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "8f0ee4232d64717cd5047dc8b7f48b6a7b40096a120c37a9a3f3a0156a6df461"
+      "payloadHash": "09998a572f8f90b5fad5c107dee4dff3a977df8a84c8864edad16cf708a0faa0"
     },
     {
       "key": "type1-diabetes-unlinked-patient",
@@ -9946,7 +9695,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9954,7 +9703,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -9968,7 +9717,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -10000,16 +9749,16 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "ace4f06a0ad1a309d1fd54b360d6923407489aa23dec38f97d7e3b3868c6d8c2"
+      "payloadHash": "faaeeab9aa6362204b6f3617c30a6a8c00bb4894ef788df64ff61faca60ec4b2"
     },
     {
       "key": "type1-diabetes-different-system-same-local-ids",
@@ -10109,7 +9858,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -10117,7 +9866,7 @@
         },
         {
           "pointer": "/content",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -10131,7 +9880,7 @@
         },
         {
           "pointer": "/originQuote",
-          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+          "value": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
           "disposition": "historical_context",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -10163,16 +9912,16 @@
         "arrivalTime": "2025-10-10T09:50:00+03:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Regional Public Hospital, outpatient entrance B, level 1, Wound Clinic reception 2",
-        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
-        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "preparation": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
+        "content": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "originDocumentId": "doc-t1d-029-discharge-care-instructions",
-        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The district nurse will receive the discharge wound plan.",
+        "originQuote": "Follow-up booking: The regional public hospital wound clinic booked 10 October 2025 at 10:00. Arrive ten minutes early and bring the off-loading shoe, medication list and glucose meter. No fasting is requested for this wound review. The wound-care service will receive the discharge wound plan.",
         "unknowns": [
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "ace4f06a0ad1a309d1fd54b360d6923407489aa23dec38f97d7e3b3868c6d8c2"
+      "payloadHash": "faaeeab9aa6362204b6f3617c30a6a8c00bb4894ef788df64ff61faca60ec4b2"
     },
     {
       "key": "type1-diabetes-report-amended",
@@ -11120,7 +10869,6 @@
       "recordKeys": [
         "doc-t1d-029-discharge-care-instructions",
         "arr-t1d-wound-oct10-original",
-        "arr-t1d-home-first-original",
         "arr-t1d-daily-initial-original"
       ],
       "mode": "incremental",
@@ -11303,7 +11051,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original",
             "doc-t1d-017-discharge-summary",
             "t1d-pharmacy-dispense",
@@ -11357,7 +11104,6 @@
             "arr-t1d-daily-initial-implementation",
             "arr-t1d-ed-referral-fulfilled",
             "arr-t1d-foot-recall-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
@@ -11530,7 +11276,6 @@
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-daily-initial-original"
           ],
           "mode": "historical_import",
@@ -11860,7 +11605,6 @@
             "arr-t1d-daily-initial-original",
             "arr-t1d-ed-referral-fulfilled",
             "arr-t1d-foot-recall-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
@@ -11908,7 +11652,6 @@
             "arr-t1d-daily-initial-original",
             "arr-t1d-ed-referral-fulfilled",
             "arr-t1d-foot-recall-original",
-            "arr-t1d-home-first-original",
             "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
