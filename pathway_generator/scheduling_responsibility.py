@@ -8,7 +8,7 @@ from .instruction_replacement import _not_after, _verified
 from .patient_copy import patient_text
 
 
-VERSION = "scheduling-responsibility-1.1"
+VERSION = "scheduling-responsibility-1.2"
 RELATION = "scheduling-responsibility-for"
 _TERMINAL = {"completed", "performed", "final", "cancelled", "stopped", "refuted", "unknown"}
 _SCHEDULE = re.compile(r"\b(?:will|is assigned to|are assigned to|is responsible for)\s+"
@@ -37,6 +37,24 @@ def scheduling_scope_documents(documents):
         for key, reference in document.get("scheduling_reference_documents", {}).items():
             result.setdefault(key, reference)
     return result
+
+
+def scheduling_identity_facts(documents, as_of):
+    """已核旧申请/预约仅作准确关系与阶段证据，不加入当前医疗事实。"""
+    values, blocked = {}, set()
+    for key, document in scheduling_scope_documents(documents).items():
+        for fact in document.get("scheduling_identity_facts") or []:
+            if (not isinstance(fact, dict) or fact.get("source_key") != key
+                    or fact.get("fact_type") not in {"order", "appointment"}
+                    or not fact.get("fact_id") or not _verified(fact, {key: document}, as_of)):
+                continue
+            identifier = fact["fact_id"]
+            if identifier in values and values[identifier] != fact:
+                values.pop(identifier, None)
+                blocked.add(identifier)
+            elif identifier not in blocked:
+                values[identifier] = fact
+    return list(values.values())
 
 
 def missing_scheduling_references(documents):
@@ -96,8 +114,11 @@ def retain_scheduling_references(documents, references, as_of):
                                    and (not relation.get("revisionId") or relation["revisionId"] == link["revisionId"])
                                    for relation in candidate.get("links") or [])):
                     continue
-                # 仅保留当前预约明确列出的旧版本，不能从同名历史预约猜测。
-                if any(current.get("source_identity") == candidate.get("source_identity")
+                # 准确已核的旧预约事实也可证明当时确已排期；只留在关系专用引用。
+                verified_identity = any(fact.get("fact_type") == "appointment"
+                    and fact.get("explicit_id") == candidate.get("arrangementId")
+                    for fact in scheduling_identity_facts({key: candidate}, as_of))
+                if verified_identity or any(current.get("source_identity") == candidate.get("source_identity")
                        and current.get("arrangementId") == candidate.get("arrangementId")
                        and any(alias.get("key") == key
                                and alias.get("source_revision") == candidate.get("source_revision")
@@ -134,6 +155,7 @@ def _episode(fact, document):
 def _visible(fact, documents, as_of):
     source = documents.get(fact.get("source_key"), {})
     return bool(_verified(fact, documents, as_of) and fact.get("status") not in _TERMINAL
+                and (fact.get("instruction_scope") or {}).get("context_basis") != "unresolved"
                 and _not_after(fact.get("clinical_time"), as_of)
                 and _not_after(source.get("clinical_time"), as_of))
 
@@ -304,7 +326,14 @@ def _historical_target(link, rows, documents, as_of):
     if not original:
         return None
     matches = []
-    for owner, fact in rows:
+    # 回看旧申请时，末态current facts可能只保留尚未到达的fulfilled修订。
+    # 原申请仍可作身份锚；它没有生成旧任务或改写当前状态的权力。
+    candidates = [fact for _, fact in rows]
+    if not any(fact.get("fact_type") == "order" and fact.get("explicit_id") == link["targetArrangementId"]
+               and fact.get("source_identity") == original["source_identity"] for fact in candidates):
+        candidates += [fact for fact in scheduling_identity_facts(documents, as_of)
+                       if fact.get("fact_type") == "order"]
+    for fact in candidates:
         current = documents.get(fact.get("source_key"), {})
         if (fact.get("fact_type") != "order" or fact.get("explicit_id") != link["targetArrangementId"]
                 or fact.get("source_identity") != original["source_identity"]

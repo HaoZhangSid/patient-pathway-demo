@@ -3,7 +3,7 @@
 "use strict";
 
 const PatientUI = (() => {
-  const {patientTimeParts, formatDate} = window.PathwayFormat;
+  const {patientTimeParts, formatPatientDate:formatDate, formatSystemTime} = window.PathwayFormat;
   const node = (tag, className = "", content = null) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -26,8 +26,56 @@ const PatientUI = (() => {
   let lastExplanationAttempt = 0;
   const expanded = new Set();
   const selectedCareTracks = new Map();
+  let expandedReadNotificationsPatient = null;
 
   const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates"]);
+  const patientNavigationItems = [["Home", "home"], ["My care", "care"], ["Appointments", "appointments"], ["Reports", "reports"], ["History", "history"], ["Health profile", "profile"], ["New information", "updates"], ["Contact", "contact"]];
+  const compactNavigation = window.matchMedia?.("(max-width: 79.999rem)");
+  let navigationExpanded = false;
+  let navigationBound = false;
+
+  function setNavigationExpanded(open) {
+    const navigation = document.getElementById("patient-navigation");
+    const toggle = document.getElementById("patient-menu-toggle");
+    if (!navigation || !toggle) return;
+    navigationExpanded = Boolean(open);
+    navigation.hidden = Boolean(compactNavigation?.matches && !navigationExpanded);
+    toggle.setAttribute("aria-expanded", String(navigationExpanded));
+  }
+
+  function ensurePatientNavigation(wrapper) {
+    const navigation = document.getElementById("patient-navigation");
+    const host = navigation || wrapper;
+    if (!host.querySelector(".patient-page-nav")) {
+      const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
+      patientNavigationItems.forEach(([label, target]) => {
+        const link = node("a", "", label); link.dataset.patientPage = target;
+        if (target === "updates") { const badge = node("span", "patient-nav-badge has-unread"); badge.setAttribute("aria-hidden", "true"); link.append(badge); }
+        nav.append(link);
+      });
+      host.append(nav);
+    }
+    const toggle = document.getElementById("patient-menu-toggle");
+    if (navigation && toggle && !navigationBound) {
+      navigationBound = true;
+      toggle.hidden = false;
+      toggle.addEventListener("click", () => setNavigationExpanded(!navigationExpanded));
+      document.querySelector(".patient-brand-inner")?.addEventListener("keydown", (event) => {
+        if (event.key !== "Escape" || !compactNavigation?.matches || !navigationExpanded) return;
+        event.preventDefault(); setNavigationExpanded(false); toggle.focus({preventScroll:true});
+      });
+      compactNavigation?.addEventListener("change", () => {
+        const focusInNavigation = navigation.contains(document.activeElement);
+        if (compactNavigation.matches) setNavigationExpanded(focusInNavigation);
+        else {
+          const focusOnToggle = document.activeElement === toggle;
+          setNavigationExpanded(false);
+          if (focusOnToggle) navigation.querySelector('[aria-current="page"]')?.focus({preventScroll:true});
+        }
+      });
+      setNavigationExpanded(false);
+    }
+  }
   function currentPatientPage() {
     let page = patientPages.has(state.patientPage) ? state.patientPage : "home";
     const legacy = {"#patient-overview":"home", "#patient-journey":"history", "#patient-records":"history", "#patient-contact":"contact"}[window.location.hash];
@@ -35,10 +83,7 @@ const PatientUI = (() => {
       page = legacy;
       state.patientPage = page;
       if (state.patientId) {
-        const target = state.playbackReadOnly
-          ? `/patient/${encodeURIComponent(state.patientId)}/playback?section=${encodeURIComponent(page)}${state.playbackManifest?.playback_id ? `&playback_id=${encodeURIComponent(state.playbackManifest.playback_id)}` : ""}`
-          : `/patient/${encodeURIComponent(state.patientId)}/${page}`;
-        window.history.replaceState(null, "", target);
+        window.history.replaceState(null, "", patientPageHref(page));
       }
     }
     return page;
@@ -50,13 +95,70 @@ const PatientUI = (() => {
       if (page !== "home") query.set("section", page);
       if (state.playbackKind) query.set("mode", state.playbackKind);
       if (state.playbackManifest?.playback_id) query.set("playback_id", state.playbackManifest.playback_id);
+      const session = new URLSearchParams(window.location.search).get("review_session");
+      if (session) query.set("review_session", session);
       return `/patient/${encodeURIComponent(state.patientId)}/playback?${query.toString()}`;
+    }
+    const preview = new URLSearchParams(window.location.search);
+    if (preview.get("preview_proposal")) {
+      const query = new URLSearchParams({preview_proposal:preview.get("preview_proposal")});
+      if (preview.has("preview_edits")) query.set("preview_edits", preview.get("preview_edits"));
+      return `/patient/${encodeURIComponent(state.patientId)}${page === "home" ? "" : `/${page}`}?${query.toString()}`;
     }
     if (page === "home") return `/patient/${encodeURIComponent(state.patientId)}`;
     return `/patient/${encodeURIComponent(state.patientId)}/${page}`;
   }
+  function patientPageFromUrl(value) {
+    let url;
+    try { url = value instanceof URL ? value : new URL(value, window.location.href); }
+    catch { return null; }
+    if (url.origin !== window.location.origin) return null;
+    const parts = url.pathname.split("/").filter(Boolean);
+    if (parts[0] !== "patient" || !parts[1]) return null;
+    let patient;
+    try { patient = decodeURIComponent(parts[1]); } catch { return null; }
+    if (patient !== state.patientId) return null;
+    const playback = parts[2] === "playback";
+    if (playback !== Boolean(state.playbackReadOnly)) return null;
+    const pathPage = playback ? parts[3] : parts[2];
+    const queryPage = url.searchParams.get("section");
+    const page = patientPages.has(pathPage) ? pathPage
+      : patientPages.has(queryPage) ? queryPage : "home";
+    return {page, url};
+  }
+  function navigatePatientPage(page, url, scrollTop = 0) {
+    state.patientPage = page;
+    render();
+    window.scrollTo({top:scrollTop, behavior:"instant"});
+    const title = elements["page-title"];
+    title.setAttribute("tabindex", "-1");
+    title.focus({preventScroll:true});
+    announce(pageTitle(page, state.view?.patient_name || "Your care"));
+  }
+  function handlePatientPageClick(event) {
+    if (state.role !== "patient" || !state.patientId || event.defaultPrevented
+        || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.target?.closest?.("a[data-patient-page]");
+    if (!link || link.hasAttribute("download") || (link.target && link.target !== "_self")) return;
+    const target = patientPageFromUrl(link.href);
+    if (!target) return;
+    event.preventDefault();
+    if (target.url.href === window.location.href) return;
+    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.replaceState({...previous, patientScrollY:window.scrollY}, "", window.location.href);
+    window.history.pushState({patientPage:target.page,patientScrollY:0}, "", target.url.pathname + target.url.search + target.url.hash);
+    navigatePatientPage(target.page, target.url, 0);
+  }
+  function handlePatientPagePopState(event) {
+    if (state.role !== "patient" || !state.patientId) return;
+    const target = patientPageFromUrl(window.location.href);
+    if (!target) return;
+    state.patientPage = target.page;
+    navigatePatientPage(target.page, target.url, Math.max(0, Number(event.state?.patientScrollY) || 0));
+  }
   function pageLink(label, page) {
     const link = node("a", "patient-link", label);
+    link.dataset.patientPage = page;
     link.href = patientPageHref(page);
     link.append(icon("arrow", 18));
     return link;
@@ -76,6 +178,8 @@ const PatientUI = (() => {
   let detailOrigin = null;
   let closedDetailOrigin = null;
   const originalDocuments = new Map();
+  // 通知保存当时分享的报告；当前报告仍由实时报告入口负责。
+  const notificationReports = new Map();
   const sortedIds = (values) => [...new Set(list(values).filter(Boolean))].sort();
   const cloneRoute = (route) => route ? JSON.parse(JSON.stringify(route)) : null;
   function itemIdentity(item = {}) {
@@ -114,7 +218,7 @@ const PatientUI = (() => {
   }
   function summaryItems() {
     const summary = state.view?.patient_summary || {};
-    return [...list(summary.today), ...Object.values(summary.sections || {}).flatMap(list),
+    return [...list(summary.overview?.actions), ...list(summary.home?.actions), ...list(summary.today), ...Object.values(summary.sections || {}).flatMap(list),
       ...list(summary.arrangements), ...list(summary.follow_up_information), ...list(summary.ended_instructions), ...list(summary.upcoming_instructions),
       ...list(summary.care_note_dates), ...list(summary.information_groups).flatMap((group) => list(group.items)),
       summary.next_arrangement, summary.primary_next_action].filter(Boolean);
@@ -145,6 +249,8 @@ const PatientUI = (() => {
       activity:[route.activityId], "care-note":[route.activityId], action:[route.identity],
       journey:[route.trackId, route.eventId], "care-team":[route.activityId, route.factIds, route.otherFactIds],
       "patient-event":[route.eventId, route.eventRevision],
+      "notification-report":[route.notificationId],
+      "notification-record":[route.notificationId],
       source:[route.documentKey], contact:[route.sessionId],
     };
     return JSON.stringify(stableContent([route.patientId || state.patientId, route.type, addresses[route.type] || []]));
@@ -284,10 +390,19 @@ const PatientUI = (() => {
   function closeDetails() {
     if (detailOrigin) closedDetailOrigin = detailOrigin;
     detailOrigin = null;
-    detailRoute = null; originalDocuments.clear();
+    detailRoute = null; originalDocuments.clear(); notificationReports.clear();
     detailFrames.length = 0;
     contactSessions.forEach((session) => {session.active = false;}); contactSessions.clear();
     updateDetailNavigation();
+  }
+  function resetDetails() {
+    // A different historical context must not inherit details or return links.
+    closeDetails();
+    closedDetailOrigin = null;
+    state.returnFocus = null;
+    if (elements["detail-dialog"].open) elements["detail-dialog"].close();
+    elements["drawer-body"].replaceChildren();
+    document.body.style.overflow = "";
   }
   function showDetailUnavailable(route) {
     showDrawer("This information has changed", "Your care");
@@ -311,9 +426,13 @@ const PatientUI = (() => {
         const session = contactSessions.get(route.sessionId);
         if (session?.active && session.patientId === state.patientId) { renderContactSession(session); return; }
       }
+      if (route.type === "notification-report") { renderNotificationReport(route, trigger); return; }
+      if (route.type === "notification-record" && route.notification) {
+        renderNotificationRecord(route.notification, trigger, route); return;
+      }
       if (route.type === "patient-event") {
         const event = patientContentEvent(route.eventId);
-        if (event && (!route.eventRevision || Number(route.eventRevision) === Number(event.event_revision))) {
+        if (event && (route.eventRevision == null || String(route.eventRevision) === String(event.event_revision))) {
           renderPatientEventDetails(event, trigger); return;
         }
       }
@@ -364,8 +483,20 @@ const PatientUI = (() => {
         const source = originalDocuments.get(route.documentKey);
         if (source) { renderSource(route.sourceKey, route.back ? () => openDetail(route.back) : null, source); return; }
       }
+      if (route.notificationFallback) {
+        renderNotificationRecord(route.notificationFallback, trigger); return;
+      }
       showDetailUnavailable(route);
-    } finally { renderingDetail = wasRendering; }
+    } finally {
+      if (route.notificationReadError && route.patientId === state.patientId && elements["detail-dialog"].open
+        && !elements["drawer-body"].querySelector(".patient-notification-read-error")) {
+        const note = node("p", "patient-detail-note patient-notification-read-error", route.notificationReadError);
+        note.setAttribute("role", "status");
+        const heading = elements["drawer-body"].querySelector("#drawer-heading");
+        if (heading) heading.after(note); else elements["drawer-body"].prepend(note);
+      }
+      renderingDetail = wasRendering;
+    }
   }
   function detailFocusKey(element) {
     if (!element) return null;
@@ -555,7 +686,7 @@ const PatientUI = (() => {
   }
   function hasUncertainPatientInstructions(item) {
     const scope = item?.applicability;
-    if (scope?.state !== "unknown" || scope.reason === "scope_not_recorded") return false;
+    if (!["unknown", "uncertain"].includes(scope?.state)) return false;
     const activities = item.facts ? [item] : [...new Set([item.activity_id, ...list(item.activity_ids)].filter(Boolean))].map(findActivity).filter(Boolean);
     const included = new Set([...list(item.fact_ids), item.fact_id].filter(Boolean));
     return activities.some((activity) => list(activity.facts).some((fact) => {
@@ -808,7 +939,8 @@ const PatientUI = (() => {
   }
   function responsibleFor(item, options = {}) {
     if (!item.responsibility_label && !options.responsibilityLabel) return null;
-    const patientLabel = item.conditional || item.status === "conditional"
+    const scope = item.applicability?.state;
+    const patientLabel = (scope === "conditional" || (!scope && (item.conditional || item.status === "conditional")))
       ? "Only in the situation described below" : "For you to do";
     const labelText = options.responsibilityLabel || (item.responsibility_label === "You" ? patientLabel : item.responsibility_label);
     const label = node("p", "patient-responsibility", labelText);
@@ -817,26 +949,27 @@ const PatientUI = (() => {
   function appointmentCard(raw, heading = "Next arrangement", primary = false, options = {}) {
     const item = display(raw);
     const activity = findActivity(item.activity_id);
-    const card = node("section", `patient-arrangement${options.featured ? " patient-next-card" : ""}`);
+    const card = node("section", `patient-arrangement${options.featured ? " patient-next-card" : ""}${options.home ? " patient-home-arrangement" : ""}`);
     if (options.statusLabel) {
       const statusClass = options.statusTone ? ` status-${options.statusTone}` : "";
       card.append(node("span", `patient-status${statusClass}`, options.statusLabel));
     }
-    if (options.featured) {
-      card.append(node("p", "patient-card-eyebrow", heading));
-      const tile = node("span", "patient-icon-tile"); tile.append(icon(item.contact?.mode === "phone" ? "phone" : "calendar", 26)); card.append(tile);
+    if (options.featured && heading) {
+      const label = node("p", "patient-card-eyebrow"); label.append(icon(item.contact?.mode === "phone" ? "phone" : "calendar", 20), node("span", "", heading)); card.append(label);
     } else if (heading) { const top = node("div", "patient-section-title"); top.append(icon("calendar"), node(primary ? "h2" : "h3", "", heading)); card.append(top); }
     card.append(node(primary ? "h3" : "h4", "patient-action-title", item.patient_title || "Care appointment"));
+    const facts = options.home ? node("div", "patient-arrangement-facts") : card;
     const timing = timeLabel(item, options.compactTime === undefined ? !options.featured : options.compactTime);
-    if (timing) card.append(row("clock", item.contact.period_label || "When", timing));
-    if (item.arrival_time || item.local_arrival_time) card.append(row("clock", "Please arrive", clock(item.arrival_time) || item.local_arrival_time || formatDate(item.arrival_time)));
+    if (timing) facts.append(row("clock", item.contact.period_label || "When", timing));
+    if (item.arrival_time || item.local_arrival_time) facts.append(row("clock", "Please arrive", clock(item.arrival_time) || item.local_arrival_time || formatDate(item.arrival_time)));
     const who = item.contact.who_contacts_whom;
-    if (who) card.append(row("phone", "How it happens", who));
+    if (who) facts.append(row("phone", "How it happens", who));
+    if (options.featured && item.responsibility_text && item.responsibility_text !== who && !options.responsibilityShown && !options.context?.toLowerCase().includes(item.responsibility_text.toLowerCase())) facts.append(row("info", "Who is arranging this", item.responsibility_text));
+    if (item.contact.modality_note) facts.append(row("info", "To be confirmed", item.contact.modality_note));
+    if (item.location && !/^telephone\s*$/i.test(item.location)) facts.append(row("pin", "Where", item.location));
+    else if (item.contact?.mode === "in_person") facts.append(row("pin", "Where", "The care record does not include a location."));
+    if (options.home && facts.childNodes.length) card.append(facts);
     if (options.featured && options.context && options.context !== who) card.append(node("p", "patient-next-context", options.context));
-    if (options.featured && item.responsibility_text && item.responsibility_text !== who && !options.responsibilityShown && !options.context?.toLowerCase().includes(item.responsibility_text.toLowerCase())) card.append(row("info", "Who is arranging this", item.responsibility_text));
-    if (item.contact.modality_note) card.append(row("info", "To be confirmed", item.contact.modality_note));
-    if (item.location && !/^telephone\s*$/i.test(item.location)) card.append(row("pin", "Where", item.location));
-    else if (item.contact?.mode === "in_person") card.append(row("pin", "Where", "The care record does not include a location."));
     const operations = activity?.source_operations || {};
     if (Object.values(operations).includes("reschedule")) {
       card.append(node("p", "patient-change-note", "This replaces the earlier appointment. The earlier time is no longer active."));
@@ -913,17 +1046,18 @@ const PatientUI = (() => {
     if (!section.childNodes.length) section.append(listText(item.instruction_lines));
     return section;
   }
-  function instructionContext(item) {
+  function instructionContext(item, headingTag = null) {
     const lines = list(item.instruction_context?.context_items).map((entry) => entry.patient_text).filter(Boolean);
     if (!lines.length) return null;
-    const section = drawerSection("Safety and when to ask for help");
+    const section = headingTag ? node("section", "patient-instruction-safety") : drawerSection("Safety and when to ask for help");
+    if (headingTag) section.append(node(headingTag, "", "Safety and when to ask for help"));
     section.append(listText(lines));
     return section;
   }
   function actionList(items, title, className = "", limit = 3, options = {}) {
     if (!list(items).length) return null;
     const section = node("section", `patient-section ${className}`);
-    if (options.heading !== false) section.append(node("h3", "", title));
+    if (options.heading !== false) section.append(node(options.headingTag || "h3", "", title));
     if (options.intro) section.append(node("p", "patient-section-intro", options.intro));
     const taskPrefix = `patient-task-${`${title}-${className}`.toLowerCase().replace(/[^a-z0-9]+/g,"-")}`;
     const hasMedicine = items.some((item) => item.medicine_summary);
@@ -940,7 +1074,7 @@ const PatientUI = (() => {
       const item = display(raw), activity = findActivity(item.activity_id);
       const article = node("article", "patient-task");
       article.id = `${taskPrefix}-${itemIndex++}`;
-      article.append(node("h4", "", item.patient_title || item.title || "Care instruction"));
+      article.append(node(options.itemHeadingTag || "h4", "", item.patient_title || item.title || "Care instruction"));
       const responsibility = responsibleFor(item, options); if (responsibility) article.append(responsibility);
       if (!options.suppressUncertainty && hasUncertainPatientInstructions(item)) {
         article.append(node("p", "patient-section-intro", "The record does not make clear when these instructions apply. Ask your care team if you are unsure."));
@@ -949,6 +1083,10 @@ const PatientUI = (() => {
       if (item.medicine_summary) article.append(medicineInstructions(item));
       else if (list(item.instruction_lines).length) article.append(listText(item.instruction_lines));
       else if (text && text !== item.patient_title) article.append(node("p", "patient-body", text));
+      if (options.showInstructionContext) {
+        const safety = instructionContext(item, "h4");
+        if (safety) article.append(safety);
+      }
       if (item.needs_medication_confirmation) {
         const contact = node("div", "patient-inline-contact");
         contact.dataset.inlineContact = "true";
@@ -959,7 +1097,7 @@ const PatientUI = (() => {
       const timing = item.hide_activity_time ? "" : timeLabel(item);
       if (timing) article.append(node("p", "patient-task-time", timing));
       if (activity) article.append(navigationButton("Read full instructions", {type:"action", identity:itemIdentity(raw)}));
-      const support = knowledgeSlot(item, true, null, true);
+      const support = options.suppressKnowledge ? null : knowledgeSlot(item, true, null, true);
       if (support) article.append(support);
       return article;
     };
@@ -976,14 +1114,14 @@ const PatientUI = (() => {
     slot.dataset.inlineContact = "true"; slot.dataset.activityId = activityId; slot.dataset.message = message;
     return slot;
   }
-  function currentInformationGaps(summary, field = "current_information_gaps", title = "Details to check for your current care") {
+  function currentInformationGaps(summary, field = "current_information_gaps", title = "Details to check for your current care", options = {}) {
     const gaps = list(summary[field]);
     if (!gaps.length) return null;
     const section = node("section", "patient-section patient-current-gaps");
-    section.append(node("h3", "", title));
+    section.append(node(options.headingTag || "h3", "", title));
     gaps.forEach((gap) => {
       const article = node("article", "patient-task");
-      article.append(node("h4", "", gap.question_context?.instruction_title || gap.patient_title || "Care details need checking"));
+      article.append(node(options.itemHeadingTag || "h4", "", gap.question_context?.instruction_title || gap.patient_title || "Care details need checking"));
       if (gap.patient_text) article.append(node("p", "patient-body", gap.patient_text));
       if (gap.question_context) {
         article.dataset.medicationGapId = gap.question_context.gap_id;
@@ -999,6 +1137,106 @@ const PatientUI = (() => {
       section.append(article);
     });
     return section;
+  }
+  function distinctCareItems(items) {
+    const groups = new Map();
+    list(items).forEach((item) => {
+      const key = JSON.stringify(itemIdentity(item));
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(item);
+    });
+    return [...groups.values()].flatMap((group) => {
+      const single = uniqueItem(group, itemIdentity(group[0]));
+      // 身份相同但内容有冲突时保留，不能用活动编号吞掉另一条事实。
+      return single ? [single] : [...new Map(group.map((item) => [JSON.stringify(stableContent(item)), item])).values()];
+    });
+  }
+  function renderCarePage(summary) {
+    const page = node("div", "patient-care-content");
+    const home = summary.home || {};
+    const actions = Object.hasOwn(home, "actions") ? list(home.actions)
+      : Object.hasOwn(summary, "today") ? list(summary.today) : list(summary.sections?.now);
+    const current = [], conditional = [], later = [], uncertain = [];
+    distinctCareItems([...actions, ...list(summary.sections?.ongoing), ...list(summary.sections?.conditional),
+      ...list(summary.upcoming_instructions)]).forEach((raw) => {
+      const item = display(raw), scope = item.applicability?.state;
+      if (["ended", "replaced"].includes(scope) || ["stopped", "cancelled", "refuted"].includes(item.status)) return;
+      // 分区和原始conditional是旧展示信息，不能覆盖当前适用判断。
+      if (["unknown", "uncertain"].includes(scope) || item.needs_medication_confirmation
+        || (!scope && (Object.hasOwn(item, "applicability") || item.conditional || item.status === "conditional"))) uncertain.push(raw);
+      else if (scope === "upcoming" || scope === "future") later.push(raw);
+      else if (scope === "conditional") conditional.push(raw);
+      else current.push(raw);
+    });
+    const medicines = current.filter((raw) => {
+      const item = display(raw);
+      return item.medicine_summary || (item.activity_type || findActivity(item.activity_id)?.activity_type) === "medication";
+    });
+    const care = current.filter((item) => !medicines.includes(item));
+    const complete = home.kind === "complete" && !current.length;
+    if (complete) {
+      const note = node("div", "patient-care-intro patient-care-ended");
+      note.append(node("p", "patient-body", home.headline || "This care episode is complete."));
+      if (home.description) note.append(node("p", "patient-section-intro", home.description));
+      page.append(note);
+    }
+    const blocks = [];
+    const add = (panel, id, label) => { if (panel) { panel.id = id; blocks.push({panel, id, label}); } };
+    const gapList = distinctCareItems([...list(summary.current_information_gaps), ...list(summary.unresolved_information_gaps)]);
+    const check = currentInformationGaps({...summary, current_information_gaps:gapList}, "current_information_gaps", "Instructions to check", {headingTag:"h2", itemHeadingTag:"h3"});
+    const unclear = actionList(uncertain, "Instructions to check", "", Infinity, {
+      heading:!check, headingTag:"h2", itemHeadingTag:"h3", responsibilityLabel:"Check with your care team", showInstructionContext:true,
+      intro:"The record does not confirm when these instructions apply. Ask your care team if you are unsure.",
+    });
+    if (check && unclear) check.append(...unclear.childNodes);
+    add(check || unclear, "care-check", "Instructions to check");
+    const corrected = home.kind === "corrected";
+    const currentOptions = {headingTag:"h2", itemHeadingTag:"h3", showInstructionContext:true,
+      ...(corrected ? {intro:"These instructions were recorded before the report was corrected. No newer care decision is recorded yet.", responsibilityLabel:"Earlier recorded plan"} : {})};
+    add(actionList(medicines, "Current medicines", "patient-care-medicines", Infinity, currentOptions), "care-medicines", "Current medicines");
+    add(actionList(care, "Current care", "patient-care-instructions", Infinity, currentOptions), "care-instructions", "Current care");
+    if (!current.length && !complete) {
+      page.append(node("p", "patient-detail-note patient-care-empty", "No routine care instructions are listed here for now. Follow any instructions your care team has already given you. Ask them if you are unsure; an empty list does not mean you should stop treatment."));
+    }
+    const conditions = distinctCareItems(conditional);
+    if (conditions.length) {
+      const section = node("section", "patient-care-conditions");
+      section.append(node("h2", "", "Only in these situations"), node("p", "patient-section-intro", "These are conditional instructions, not tasks to do now. Read the situation described before using one."));
+      conditions.forEach((raw) => {
+        const item = display(raw);
+        const body = node("div", "patient-conditional-details");
+        if (item.medicine_summary) body.append(medicineInstructions(item));
+        else if (list(item.instruction_lines).length && item.instruction_lines.join(" ") !== item.patient_text) body.append(listText(item.instruction_lines));
+        const safety = instructionContext(item, "h4"); if (safety) body.append(safety);
+        if (item.clinical_time) body.append(node("p", "patient-recorded-date", `Recorded: ${formatDate(item.clinical_time)}`));
+        if (findActivity(item.activity_id)) body.append(navigationButton("Read full instructions", {type:"action", identity:itemIdentity(raw)}));
+        const support = knowledgeSlot(item, true, null, true); if (support) body.append(support);
+        const details = rememberedDetails(`care-condition-${JSON.stringify(itemIdentity(raw))}`, "", body, "patient-more patient-care-condition");
+        const heading = details.querySelector("summary");
+        heading.append(node("h3", "", item.patient_title || item.title || "Conditional care instruction"));
+        if (item.patient_text) heading.append(node("span", "patient-condition-summary", item.patient_text));
+        heading.append(node("span", "patient-condition-open", "Full instructions and care record"));
+        section.append(details);
+      });
+      add(section, "care-conditions", "Only in these situations");
+    }
+    add(actionList(distinctCareItems(later), "Instructions for later", "", Infinity, {
+      headingTag:"h2", itemHeadingTag:"h3", intro:"These instructions have not started yet. Use them only at the time and in the situation shown.",
+      responsibilityLabel:"Starts later", suppressUncertainty:true, showInstructionContext:true,
+    }), "care-later", "Instructions for later");
+    if (blocks.length > 3 || current.length > 4) {
+      const nav = node("nav", "patient-care-jump"); nav.setAttribute("aria-label", "On this care page");
+      blocks.forEach(({id, label}) => { const link = node("a", "patient-link", label); link.href = `#${id}`; nav.append(link); });
+      page.append(nav);
+    }
+    blocks.forEach(({panel}) => page.append(panel));
+    const earlier = node("section", "patient-care-earlier");
+    earlier.append(node("h2", "", "Earlier care"), node("p", "patient-section-intro", "Earlier care, instructions that have ended and original records are in your care history."), pageLink("View care history", "history"));
+    page.append(earlier);
+    const links = node("div", "patient-page-links patient-care-related");
+    links.append(pageLink("Test reports", "reports"), pageLink("Health profile", "profile"), pageLink("Ask your care team", "contact"));
+    page.append(links);
+    return page;
   }
   function recordedInformation(summary) {
     const groups = list(summary.information_groups);
@@ -1073,6 +1311,25 @@ const PatientUI = (() => {
   function careTeamRole(record, activity, fact) {
     return activity?.record_roles?.[fact.fact_id]?.record_role || record.record_roles?.[fact.fact_id]?.record_role || record.record_role;
   }
+  function careTeamClosureFor(activity) {
+    if (!activity?.id || activity.status !== "stopped") return null;
+    const closures = list(state.view?.tracks).flatMap((track) => list(track.activities)).filter((candidate) =>
+      candidate.id !== activity.id && list(candidate.relationships).some((relation) =>
+        relation.relation === "closes-plan" && relation.activity_id === activity.id));
+    return closures.length === 1 ? closures[0] : null;
+  }
+  function careTeamClosureNotice(activity) {
+    const closure = careTeamClosureFor(activity);
+    if (!closure) return null;
+    const endedAt = closure.clinical_time || closure.clinical_date;
+    return `This care plan ended${endedAt ? ` on ${formatDate(endedAt)}` : ""}. It is kept here for your history, not as a task to do now.`;
+  }
+  function careTeamEventClosureNotice(context, byId) {
+    if (!context?.only || !context.records.length) return null;
+    const notices = context.records.map((record) => careTeamClosureNotice(byId.get(record.activity_id)));
+    if (notices.some((notice) => !notice)) return null;
+    return new Set(notices).size === 1 ? notices[0] : null;
+  }
   function earlierCareTeamPlan(record, activity, fact) {
     return careTeamRole(record, activity, fact) === "care_team_plan"
       && activity?.instruction_applicability?.[fact.fact_id]?.state === "ended";
@@ -1086,8 +1343,10 @@ const PatientUI = (() => {
     const roles = new Set(records.flatMap((record) => list(activity.facts).filter((fact) => record.fact_ids.includes(fact.fact_id)).map((fact) => careTeamRole(record, activity, fact))));
     const selected = list(activity.facts).filter((fact) => ids.includes(fact.fact_id));
     const earlier = selected.length > 0 && selected.every((fact) => records.some((record) => record.fact_ids.includes(fact.fact_id) && earlierCareTeamPlan(record, activity, fact)));
-    return roles.size === 1 && roles.has("implementation_receipt") ? "Implementation recorded"
-      : roles.size === 1 && roles.has("care_team_plan") ? earlier ? "Earlier care-team plan" : "Care-team plan recorded" : "Care record";
+    const endedImplementation = roles.size === 1 && roles.has("implementation_receipt") && careTeamClosureFor(activity);
+    return endedImplementation ? "Earlier care-team record"
+      : roles.size === 1 && roles.has("implementation_receipt") ? "Implementation recorded"
+        : roles.size === 1 && roles.has("care_team_plan") ? earlier ? "Earlier care-team plan" : "Care-team plan recorded" : "Care record";
   }
   function combinedCareTeamRecord(activity, records) {
     const included = new Set(records.flatMap((record) => record.fact_ids));
@@ -1136,6 +1395,8 @@ const PatientUI = (() => {
     const body = elements["drawer-body"];
     if (options.back && detailFrames.length < 2) body.append(button("Back to care details", options.back, "patient-link patient-back"));
     body.append(node("span", "patient-status", careTeamState(activity, record.fact_ids) || "Care record"));
+    const closureNotice = careTeamClosureNotice(activity);
+    if (closureNotice) body.append(node("p", "patient-detail-note", closureNotice));
     body.append(node("p", "patient-detail-note", "The care-team sections below record what your team planned or carried out."));
     const dates = careTeamRecordedDates(record, activity);
     if (dates.length) body.append(row("calendar", "Recorded", dates.map((date) => formatDate(date)).join(" · ")));
@@ -1221,19 +1482,60 @@ const PatientUI = (() => {
       || results.findIndex((other) => other.report_id === result.report_id
         && other.report_revision === result.report_revision) === index);
   }
+  function reportDirectoryDate(result) {
+    const value = result.report_time || result.clinical_time;
+    if (!value) return {key:"", label:"Date not available", date:"Date not recorded"};
+    const parts = patientTimeParts(value);
+    // Use the Finland calendar day for instants at UTC month boundaries.
+    // Month/year-only records retain their precision; no day is invented.
+    const key = parts.day ? parts.day.slice(0, 7)
+      : parts.date !== "Date and time need checking" && /^\d{4}(?:-\d{2})?$/.test(String(value)) ? String(value) : "";
+    return {key, label:key ? formatDate(key) : "Date not available", date:formatDate(value)};
+  }
+  function reportDirectoryEntry(result) {
+    const entry = node("li", "patient-report-entry");
+    const title = result.patient_title || result.title || "Your test result";
+    const kind = result.source_kind === "formal_report" ? "Test report" : "Result in a care record";
+    const when = reportDirectoryDate(result);
+    const body = node("div", "patient-report-entry-body");
+    body.append(node("h3", "", title));
+    const meta = node("div", "patient-report-entry-meta");
+    meta.append(node("p", "patient-result-kind", kind));
+    if (result.source_label && result.source_label !== title && result.source_label !== kind && result.source_label !== "Care record") {
+      meta.append(node("p", "patient-result-source", result.source_label));
+    }
+    meta.append(node("p", "patient-completed-date", `${result.report_time_label || "Recorded"}: ${when.date}`));
+    body.append(meta);
+    if (result.corrected) body.append(node("p", "patient-report-card-notice", result.correction_kind === "amendment" ? "Updated report — current result below" : "Corrected report — current result below"));
+    if (result.corrected_at) body.append(node("p", "patient-completed-date", `${result.correction_kind === "amendment" ? "Updated" : "Corrected"}: ${formatDate(result.corrected_at)}`));
+    if (result.patient_text) body.append(node("p", "patient-result-copy", result.patient_text));
+    const open = navigationButton("View result and explanation", reportRoute(result), "patient-link patient-report-entry-link");
+    open.setAttribute("aria-label", `View result and explanation: ${title}. ${kind}. ${result.report_time_label || "Recorded"}: ${when.date}`);
+    open.append(icon("arrow", 18));
+    entry.append(body, open);
+    return entry;
+  }
   function renderReportsPage(summary) {
     const section = node("section", "patient-reports-page");
-    section.append(node("p", "patient-card-eyebrow", "Test reports"),
-      node("h2", "patient-page-heading", "Your test results"),
-      node("p", "patient-section-intro", "Results shared with you by your care team. Open a result to read its explanation, details and related records."));
     const items = reportItems(summary);
     if (!items.length) {
       section.append(emptyState("No test reports have been shared", "A report will appear here when your care team publishes it. This does not mean that no test was done."));
       return section;
     }
-    const listNode = node("div", "patient-report-list");
-    items.forEach((result) => listNode.append(resultCard(result)));
-    section.append(listNode);
+    const groups = new Map();
+    items.forEach((result) => {
+      const {key, label} = reportDirectoryDate(result);
+      if (!groups.has(key)) groups.set(key, {key, label, items:[]});
+      groups.get(key).items.push(result);
+    });
+    [...groups.values()].sort((a, b) => b.key.localeCompare(a.key)).forEach((group) => {
+      const month = node("section", "patient-report-month");
+      month.append(node("h2", "", group.label));
+      const entries = node("ul", "patient-report-directory");
+      group.items.forEach((result) => entries.append(reportDirectoryEntry(result)));
+      month.append(entries);
+      section.append(month);
+    });
     return section;
   }
   function appointmentItems(summary) {
@@ -1327,19 +1629,17 @@ const PatientUI = (() => {
   }
   function renderProfilePage(summary) {
     const section = node("section", "patient-profile-page");
-    section.append(node("p", "patient-card-eyebrow", "Health profile"),
-      node("h2", "patient-page-heading", "Useful information about your health"),
-      node("p", "patient-section-intro", "This page shows health information that may help your care team support you. It does not include private life details that are not needed for your care."));
+    section.append(node("p", "patient-section-intro", "Health information shared by your care team."));
     const items = list(summary?.profile_items);
     if (!items.length) {
       section.append(emptyState("No health profile information has been shared", "Your care team has not shared a health profile item here yet. This does not mean that a condition, device or allergy is absent from your medical record."));
       return section;
     }
     const groups = new Map([
-      ["condition", ["Long-term conditions", "Conditions recorded as current or ongoing"]],
-      ["device", ["Devices used in your care", "Devices currently recorded in your care information"]],
-      ["allergy", ["Medication allergies", "Allergy information recorded in your care record"]],
-      ["care_relevant_note", ["Important for your care", "Other information your care team needs for your care"]],
+      ["condition", "Long-term conditions"],
+      ["device", "Devices used in your care"],
+      ["allergy", "Medication allergies"],
+      ["care_relevant_note", "Important for your care"],
     ]);
     const grouped = new Map();
     items.forEach((item) => {
@@ -1348,14 +1648,13 @@ const PatientUI = (() => {
       grouped.get(key).push(item);
     });
     grouped.forEach((groupItems, key) => {
-      const meta = groups.get(key);
       const group = node("section", "patient-profile-group");
-      group.append(node("h3", "", meta[0]), node("p", "patient-section-intro", meta[1]));
+      group.append(node("h2", "", groups.get(key)));
       const listNode = node("div", "patient-profile-list");
       groupItems.forEach((item) => {
         const card = node("article", "patient-profile-card");
         const heading = node("div", "patient-profile-card-heading");
-        heading.append(node("h4", "", item.title || "Health information"));
+        heading.append(node("h3", "", item.title || "Health information"));
         if (item.status_label) heading.append(node("span", "patient-status", item.status_label));
         card.append(heading);
         if (item.patient_text) card.append(node("p", "patient-body", item.patient_text));
@@ -1366,7 +1665,10 @@ const PatientUI = (() => {
       });
       group.append(listNode); section.append(group);
     });
-    section.append(node("p", "patient-detail-note", "Your full care instructions and medicine details are shown in My care. Ask your care team if anything here is unclear or needs updating."));
+    const note = node("p", "patient-detail-note");
+    note.append("For your care instructions and medicines, go to ", pageLink("My care", "care"),
+      ". Ask your care team if anything here is unclear or needs updating.");
+    section.append(note);
     return section;
   }
   function resultReviewText(result) {
@@ -1385,26 +1687,39 @@ const PatientUI = (() => {
     // retain that context instead of guessing which report the patient meant.
     return matches.length === 1 ? matches[0] : null;
   }
-  function overviewResponsibility(home, summary) {
-    const group = node("div", "patient-now-responsibilities");
-    const action = home.action, waiting = home.waiting;
-    // The server chooses the source-backed action/waiting state. The browser
-    // must not turn a report into a promised call or an order into a booking.
-    if (action?.kind === "recorded" && action.text) {
-      const item = list(summary.today).find((entry) => entry.activity_id === action.activity_id || list(entry.activity_ids).includes(action.activity_id));
-      const copy = action.text.length <= 250 ? action.text : item?.patient_title;
-      if (copy && copy !== home.description) {
-        const line = node("p", "patient-now-action");
-        line.append(node("strong", "", "For you: "), node("span", "", copy)); group.append(line);
-      }
+  function renderHomePriorities(summary) {
+    const home = summary.home || {};
+    const group = node("div", "patient-home-priorities");
+    // 明确的空列表也是当前结论，不能从旧分区复活任务。
+    const actions = Object.hasOwn(home, "actions") ? list(home.actions)
+      : list(summary.today).length ? summary.today : list(summary.sections?.now);
+    const corrected = home.kind === "corrected";
+    const tasks = actionList(actions, corrected ? "Earlier recorded care instructions" : "What to do now", "patient-home-tasks", Infinity,
+      {suppressKnowledge:true, ...(corrected ? {
+        intro:"These instructions were recorded before the report was corrected. No newer care decision is recorded yet.",
+        responsibilityLabel:"Earlier recorded plan",
+      } : {})});
+    if (tasks) group.append(tasks);
+    // 兼容只有单项行动的旧发布结果；明确 actions:[] 时仍不回退。
+    if (!Object.hasOwn(home, "actions") && !actions.length && home.action?.kind === "recorded" && home.action.text) {
+      const panel = node("section", "patient-section patient-home-tasks");
+      panel.append(node("h3", "", corrected ? "Earlier recorded care instructions" : "What to do now"), node("p", "patient-body", home.action.text));
+      if (corrected) panel.prepend(node("p", "patient-section-intro", "These instructions were recorded before the report was corrected. No newer care decision is recorded yet."));
+      const activity = findActivity(home.action.activity_id);
+      if (activity) panel.append(navigationButton("Read full instructions", activityRoute(activity)));
+      group.append(panel);
     }
-    if (waiting?.text && waiting.text !== home.description) {
-      const line = node("p", "patient-now-action");
-      line.append(node("strong", "", "Waiting: "), node("span", "", waiting.text)); group.append(line);
+    const gaps = currentInformationGaps(summary); if (gaps) group.append(gaps);
+    const unresolved = currentInformationGaps(summary, "unresolved_information_gaps", "Medicine instructions to check");
+    if (unresolved) group.append(unresolved);
+    const waiting = home.waiting;
+    if (waiting?.text) {
+      const panel = node("section", "patient-section patient-home-waiting");
+      panel.append(node("h3", "", "What you are waiting for"), node("p", "patient-body", waiting.text));
+      if (waiting.responsibility_text) panel.append(node("p", "patient-waiting-owner", waiting.responsibility_text));
+      group.append(panel);
     }
-    if (waiting?.responsibility_text && waiting.responsibility_text !== waiting.text) {
-      group.append(node("p", "patient-waiting-owner", waiting.responsibility_text));
-    }
+    // 旧 sections.waiting 未经过当前适用性筛选，不能把它重新当作当前等待。
     return group.childNodes.length ? group : null;
   }
 
@@ -1430,7 +1745,7 @@ const PatientUI = (() => {
     if (stage && String(stage).toLowerCase() !== String(home.headline).toLowerCase()) {
       label.append(node("span", "patient-stage-tag", stage));
     }
-    title.append(label, node("h2", "", (home.kind === "arranged" && focus?.title) || home.headline || (focus ? `Your care: ${stageLabel(focus).toLowerCase()}` : "Your care pathway")));
+    title.append(label, node("h2", "", home.headline || (focus ? `Your care: ${stageLabel(focus).toLowerCase()}` : "Your care pathway")));
     header.append(tile, title); panel.append(header);
     const contents = node("div", "patient-now-content");
     let shownResultText = "";
@@ -1448,10 +1763,10 @@ const PatientUI = (() => {
         const link = navigationButton("View test result", reportRoute(result), "patient-link patient-home-result-link"); link.append(icon("arrow", 18)); contents.append(link);
       }
     }
-    const description = home.kind === "arranged" && summary.next_arrangement ? home.action?.text || home.headline : home.description;
+    // 预约全文移到同一预约卡。等待正文相同时只读一次；独立完成事实必须保留。
+    const description = (home.kind === "arranged" && home.activity_id && home.activity_id === summary.next_arrangement?.activity_id)
+      || (home.kind === "waiting" && home.waiting?.text === home.description) ? null : home.description;
     if (description && description !== shownResultText) contents.append(node("p", "patient-now-description", description));
-    const responsibility = home.kind === "corrected" ? null : overviewResponsibility({...home, description}, summary);
-    if (responsibility) contents.append(responsibility);
     appendArrangementNotes(contents, home.arrangement_notes || summary.arrangement_notes);
     if (home.kind === "corrected") {
       const report = home.report_id ? reportForActivity(home.activity_id, home.report_id) : list(summary.results).find((r) => r.corrected);
@@ -1471,100 +1786,383 @@ const PatientUI = (() => {
       next_arrangement: currentArrangements ? home.next_arrangement || null : raw.next_arrangement,
       arrangements: currentArrangements ? list(home.arrangements).length ? home.arrangements : home.next_arrangement ? [home.next_arrangement] : [] : raw.arrangements};
   }
-  function noNextArrangement(home) {
-    const card = node("section", "patient-next-card patient-next-empty");
-    card.append(node("p", "patient-card-eyebrow", "What's next?"));
-    const tile = node("span", "patient-icon-tile"); tile.append(icon(home.kind === "complete" ? "check" : "calendar", 26)); card.append(tile);
-    card.append(node("h3", "patient-action-title", home.kind === "complete" ? "No further arrangement recorded" : "No appointment shared here"));
-    card.append(node("p", "patient-body", home.kind === "complete"
-      ? "You can still read your completed care steps and results below."
-      : "This page does not include a next appointment. Keep following your recorded care instructions."));
-    const link = node("a", "patient-link", "Questions about your care?"); link.href = patientPageHref("contact"); link.append(icon("arrow", 18)); card.append(link);
-    return card;
-  }
   function patientNotifications() {
+    if (state.notifications?.patient_id && state.notifications.patient_id !== state.patientId) return [];
     return list(state.notifications?.items || state.notifications?.notifications);
   }
   function notificationIsUnread(item) {
     return !item.read_at && item.read !== true && item.is_read !== true;
   }
   function notificationUnreadCount() {
+    if (state.notifications?.patient_id && state.notifications.patient_id !== state.patientId) return 0;
     const reported = Number(state.notifications?.unread_count);
     return Number.isFinite(reported) ? reported : patientNotifications().filter(notificationIsUnread).length;
   }
-  function notificationIdentity(item) {
-    const target = item.target && typeof item.target === "object" ? item.target : {};
-    let identity = target.identity || item.target_identity || {};
-    if (typeof identity === "string") {
-      try { identity = JSON.parse(identity); } catch { identity = {}; }
-    }
-    return {...identity, ...target};
+  function notificationsUnavailable() {
+    return state.notifications?.status === "unavailable"
+      && (!state.notifications.patient_id || state.notifications.patient_id === state.patientId);
   }
-  function notificationTargetRoute(item) {
-    const target = notificationIdentity(item);
-    const routeName = String(target.route || item.target_route || "").toLowerCase();
-    const reportId = target.report_id || target.reportId || item.report_id || item.target_report_id;
-    const activityId = target.activity_id || target.activityId || item.activity_id || item.target_activity_id;
-    const eventId = target.event_id || target.eventId || item.event_id || item.target_event_id;
-    const eventRevision = target.event_revision || target.eventRevision || item.event_revision || item.target_event_revision;
-    if (reportId || routeName.includes("report") || item.kind === "result") return reportId ? {type:"report", reportId} : null;
-    if (eventId || routeName.includes("history") || routeName.includes("event")) return eventId ? {type:"patient-event", eventId, eventRevision} : null;
-    if (activityId || routeName.includes("appointment") || routeName.includes("care") || routeName.includes("contact")) {
-      return activityId ? {type:"activity", activityId} : null;
+  function notificationReportContext() {
+    return JSON.stringify([notificationContext(), state.view?.publication_ref || null,
+      state.view?.publication_id || null, state.view?.version ?? null]);
+  }
+  function notificationReportKey(route) { return JSON.stringify([state.patientId, route.notificationId]); }
+  function notificationReportSource(source, route, trigger, recordKind = "report") {
+    const revision = source.revisionId || source.source_revision || source.revision_id || "";
+    const documentKey = JSON.stringify([state.patientId, route.notificationId, route.notificationPublicationId,
+      source.key, source.identity || null, revision]);
+    originalDocuments.set(documentKey, JSON.parse(JSON.stringify(source)));
+    openDetail({type:"source", sourceKey:source.key, documentKey, historicalReport:true, notificationRecordKind:recordKind, back:cloneRoute(route)}, trigger);
+  }
+  function appendNotificationCurrentReport(body, current) {
+    const relationship = current?.relationship;
+    if (["same", "newer", "different"].includes(relationship) && current.report_id) {
+      body.append(button("View current report", (trigger) => {
+        const report = reportForActivity(null, current.report_id);
+        const expectedPublication = current.publication_ref?.publication_id;
+        const loadedPublication = state.view?.publication_ref?.publication_id || state.view?.publication_id;
+        if (report && current.report_revision != null && report.report_revision != null
+          && String(report.report_revision) === String(current.report_revision)
+          && (!expectedPublication || expectedPublication === loadedPublication)) {
+          openDetail(reportRoute(report), trigger); return;
+        }
+        body.querySelector(".patient-notification-current-unavailable")?.remove();
+        const note = node("div", "patient-notification-current-unavailable"); note.setAttribute("role", "status");
+        note.append(node("p", "patient-body", "Your current reports need to be loaded again."), pageLink("Open current reports", "reports"));
+        trigger.after(note);
+      }, "patient-primary"));
+    } else body.append(pageLink("Open current reports", "reports"));
+  }
+  function renderNotificationReport(route, trigger) {
+    showDrawer("Test result shared with you", "Report from this update", trigger);
+    const body = elements["drawer-body"];
+    if (state.playbackReadOnly) {
+      body.append(node("p", "patient-body", "Report updates are available from the current patient page. This journey review stays read-only."));
+      const exit = node("a", "patient-link", "Exit review"); exit.href = `/patient/${encodeURIComponent(state.patientId)}/updates`; body.append(exit); return;
+    }
+    const key = notificationReportKey(route), context = notificationReportContext();
+    let entry = notificationReports.get(key);
+    if (!entry || entry.context !== context) {
+      entry = {context, status:"loading", data:null}; notificationReports.set(key, entry);
+      const patientId = state.patientId;
+      const ownsRequest = () => notificationReports.get(key) === entry
+        && state.patientId === patientId && notificationReportContext() === context && !state.playbackReadOnly;
+      api(`/api/patients/${encodeURIComponent(patientId)}/notifications/${encodeURIComponent(route.notificationId)}/report`)
+        .then((data) => {
+          if (!ownsRequest()) return;
+          if (!data || data.patient_id !== patientId || data.notification_id !== route.notificationId
+            || (route.notificationPublicationId && data.publication_id !== route.notificationPublicationId)
+            || !["available", "unavailable"].includes(data.status)
+            || (data.status === "available" && (!data.report || data.report.source_kind !== "formal_report"
+              || (route.reportId && data.report.report_id !== route.reportId)
+              || (route.reportRevision != null && String(data.report.report_revision) !== String(route.reportRevision))))) {
+            throw Error("The report response does not match this update.");
+          }
+          entry.status = "ready"; entry.data = data;
+        }).catch(() => { if (ownsRequest()) entry.status = "error"; })
+        .finally(() => {
+          if (!ownsRequest() || !elements["detail-dialog"].open || detailRoute?.type !== "notification-report"
+            || detailRoute.notificationId !== route.notificationId) return;
+          const reading = captureDetailReading(); renderDetail(); updateDetailNavigation();
+          restoreDetailReading(reading, {focus:Boolean(reading.focusKey)});
+        });
+    }
+    if (entry.status === "loading") {
+      const loading = node("p", "patient-body", "Loading the report shared with this update…"); loading.setAttribute("role", "status"); body.append(loading); return;
+    }
+    if (entry.status === "error") {
+      body.append(node("p", "patient-body", "The report shared with this update could not be loaded."), button("Try loading this report again", () => {
+        notificationReports.delete(key); renderDetail(); updateDetailNavigation(); focusDetailTitle();
+      }, "patient-primary"));
+      return;
+    }
+    const data = entry.data, report = data.report;
+    if (data.change_kind === "withdrawn") showDrawer("Report withdrawn", "Report change", trigger);
+    if (data.available_at) body.append(node("p", "patient-completed-date", `Shared: ${formatSystemTime(data.available_at, {style:"readable", prefix:""})}`));
+    const relation = data.current?.relationship;
+    const relationshipText = {same:"This is the report shared with this update.",
+      newer:"This report was updated after this notice. Check the current report for the latest result.",
+      different:"The report in your current reports differs from the one shared here.",
+      withdrawn:data.status === "available" && report
+        ? "Your care team withdrew this report. The earlier result is kept below as a record."
+        : "Your care team withdrew this report.",
+      unavailable:"This report is not available in your current reports."}[relation]
+      || "The current version of this report could not be confirmed.";
+    body.append(node("p", relation === "same" ? "patient-detail-note" : "patient-change-note", relationshipText));
+    if (data.status === "available" && report) {
+      const result = drawerSection(data.change_kind === "withdrawn" ? "Earlier result — kept as a record" : "Result shared at the time"); result.classList.add("patient-report-result");
+      if (report.patient_title || report.title) result.append(node("p", "patient-result-kind", report.patient_title || report.title));
+      result.append(reportMetadata(report));
+      if (report.patient_text) result.append(node("p", "patient-body", report.patient_text));
+      const lines = list(report.patient_detail_lines || report.result_lines).filter((line) => line && line !== report.patient_text);
+      if (lines.length) result.append(rememberedDetails(`notification-report-lines-${route.notificationId}`, "Full result details", listText(lines)));
+      body.append(result);
+    } else body.append(node("p", "patient-body", "The report shared with this update is not available here."));
+    appendNotificationCurrentReport(body, data.current);
+    const records = list(data.original_records);
+    if (records.length) {
+      const originals = node("div", "patient-report-originals");
+      records.forEach((source) => originals.append(button(sourceTitle(source), (b) => notificationReportSource(source, route, b))));
+      body.append(rememberedDetails(`notification-report-originals-${route.notificationId}`, "Original report from this update", originals));
+    } else if (data.status === "available") body.append(node("p", "patient-detail-note", "The original report is not available here right now."));
+    const controls = list(data.control_records);
+    if (controls.length) {
+      const withdrawal = node("div", "patient-report-originals");
+      controls.forEach((source) => withdrawal.append(button(sourceTitle(source), (b) => notificationReportSource(source, route, b, "withdrawal"))));
+      body.append(rememberedDetails(`notification-report-withdrawal-${route.notificationId}`, "Withdrawal record", withdrawal));
+    }
+    body.append(pageLink("My current care", "care"));
+  }
+  function notificationIdentity(item) {
+    const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
+    const target = object(item.target);
+    let identity = target.identity ?? item.target_identity;
+    if (typeof identity === "string") {
+      try { const parsed = JSON.parse(identity); if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) identity = parsed; }
+      catch { /* Store also supplies plain identifiers, including numeric-looking strings. */ }
+    }
+    const typed = {...object(identity), ...target};
+    return {
+      schema:typed.schema, targetType:typed.type,
+      route:String(typed.route || item.target_route || "").toLowerCase(),
+      reportId:typed.report_id ?? typed.reportId ?? item.report_id ?? item.target_report_id,
+      reportRevision:typed.report_revision ?? typed.reportRevision,
+      // 旧活动通知的event_id可能是活动ID；新报告通知则是报告变化身份，
+      // 两者都不能因为字段同名就冒认为PatientEvent。
+      eventId:typed.event_id ?? typed.eventId,
+      eventRevision:typed.event_revision ?? typed.eventRevision,
+      activityId:typed.activity_id ?? typed.activityId ?? item.activity_id ?? item.target_activity_id,
+      plainIdentity:typeof identity === "string" ? identity : null,
+    };
+  }
+  function notificationActivity(target, item) {
+    if (target.activityId) return findActivity(target.activityId) || null;
+    // Store supplies this exact activity ID even when its plain target is a fact alias.
+    const storedActivity = item.event_id ? findActivity(item.event_id) : null;
+    if (storedActivity) return storedActivity;
+    for (const identity of [target.plainIdentity]) {
+      if (!identity) continue;
+      const matches = activeActivities().filter((activity) => activity.id === identity
+        || list(activity.identity_aliases).includes(identity)
+        || list(activity.facts).some((fact) => fact.explicit_id === identity));
+      if (matches.length === 1) return matches[0];
+      if (matches.length > 1) return null;
     }
     return null;
   }
+  function notificationTargetRoute(item) {
+    const target = notificationIdentity(item);
+    // 新契约即使缺版或类型异常也只能核对这条通知，不能偷换成当前报告。
+    if (target.schema === "notification-target-1") return {type:"notification-report", notificationId:item.notification_id,
+      notificationPublicationId:item.publication_id, reportId:target.reportId, reportRevision:target.reportRevision};
+    if (target.eventId) {
+      const event = patientContentEvent(target.eventId);
+      return event && (target.eventRevision == null || String(target.eventRevision) === String(event.event_revision))
+        ? {type:"patient-event", eventId:target.eventId, eventRevision:target.eventRevision} : null;
+    }
+    if (target.reportId) return reportForActivity(null, target.reportId) ? {type:"report", reportId:target.reportId} : null;
+    const activity = notificationActivity(target, item);
+    if (target.route.includes("report") || item.kind === "result") {
+      const report = target.plainIdentity ? reportForActivity(null, target.plainIdentity) : null;
+      const related = report || (activity ? reportForActivity(activity.id) : null);
+      return related ? {type:"report", reportId:related.report_id} : null;
+    }
+    return activity ? activityRoute(activity) : null;
+  }
   function notificationTargetPage(item) {
     const target = notificationIdentity(item);
-    const routeName = String(target.route || item.target_route || "").toLowerCase();
-    if (routeName.includes("report") || item.kind === "result") return "reports";
-    if (routeName.includes("appointment")) return "appointments";
-    if (routeName.includes("contact") || item.kind === "message") return "contact";
-    if (routeName.includes("care")) return "care";
-    return "history";
-  }
-  async function markNotificationRead(item) {
-    if (!item?.notification_id || state.playbackReadOnly || !notificationIsUnread(item)) return true;
-    try {
-      const response = await api(`/api/patients/${encodeURIComponent(state.patientId)}/notifications/${encodeURIComponent(item.notification_id)}/read`, {method:"POST", body:"{}"});
-      const updated = response.notification || response;
-      if (updated && Object.hasOwn(updated, "read_at")) item.read_at = updated.read_at;
-      if (response && Number.isFinite(Number(response.unread_count))) state.notifications.unread_count = Number(response.unread_count);
-      else state.notifications.unread_count = Math.max(0, notificationUnreadCount() - 1);
-      updatePageNavigation();
-      return true;
-    } catch (error) {
-      announce("This update could not be marked as read. It is still shown as new.");
-      return false;
+    if (target.eventId) return "history";
+    if (target.reportId) return "reports";
+    if (target.route) {
+      if (target.route.includes("report")) return "reports";
+      if (target.route.includes("appointment")) return "appointments";
+      if (target.route.includes("contact")) return "contact";
+      if (target.route.includes("care")) return "care";
+      return "history";
     }
+    return ({result:"reports", appointment:"appointments", message:"contact", care:"care"}[item.kind] || "history");
   }
-  async function openNotification(item, trigger) {
-    const route = notificationTargetRoute(item);
-    const read = await markNotificationRead(item);
-    if (!read) return;
-    if (route && (route.type === "report" || route.type === "activity" || route.type === "patient-event")) {
-      if (route.type === "activity" && !activityFromRoute(route)) {
-        window.location.href = patientPageHref(notificationTargetPage(item));
-        return;
-      }
-      if (route.type === "report" && !reportForActivity(null, route.reportId) && !reportForActivity(route.reportId)) {
-        window.location.href = patientPageHref(notificationTargetPage(item));
-        return;
-      }
-      if (route.type === "report" && !reportForActivity(null, route.reportId)) {
-        const related = reportForActivity(route.reportId);
-        if (related) { openDetail(reportRoute(related), trigger); return; }
-      }
-      openDetail(route, trigger);
+  function appendNotificationActivitySnapshot(body, snapshot, heading) {
+    if (!snapshot) return;
+    const section = drawerSection(heading);
+    if (snapshot.title) section.append(node("h3", "patient-subheading", snapshot.title));
+    if (snapshot.status_label) section.append(node("span", "patient-status", snapshot.status_label));
+    if (snapshot.explanation) section.append(node("p", "patient-body", snapshot.explanation));
+    const when = timeLabel(snapshot);
+    if (when) section.append(row("clock", snapshot.contact?.period_label || "When", when));
+    else if (snapshot.performed_start || snapshot.clinical_time) section.append(row("calendar", "Date", formatDate(snapshot.performed_start || snapshot.clinical_time)));
+    if (snapshot.arrival_time) section.append(row("clock", "Please arrive", clock(snapshot.arrival_time) || formatDate(snapshot.arrival_time)));
+    if (snapshot.contact?.who_contacts_whom) section.append(row("phone", "How it happens", snapshot.contact.who_contacts_whom));
+    if (snapshot.responsibility_text) section.append(row("info", "Who is arranging this", snapshot.responsibility_text));
+    if (snapshot.contact?.modality_note) section.append(row("info", "To be confirmed", snapshot.contact.modality_note));
+    if (snapshot.location) section.append(row("pin", "Where", snapshot.location));
+    if (list(snapshot.preparation).length) {
+      const preparation = node("div", "patient-preparation");
+      preparation.append(node("strong", "", "Before this step"), listText(snapshot.preparation));
+      section.append(preparation);
+    }
+    if (list(snapshot.facts).length) section.append(listText(snapshot.facts));
+    body.append(section);
+  }
+  function renderNotificationRecord(item, trigger, options = {}) {
+    if (options.activitySnapshotStatus === "current") {
+      showDrawer("Current care details", "My care", trigger);
+      const body = elements["drawer-body"];
+      body.append(node("p", "patient-detail-note", "This is the current published information checked for this notice."));
+      appendNotificationActivitySnapshot(body, options.activitySnapshot, "Current details");
+      body.append(pageLink("Open My care", "care"));
       return;
     }
-    window.location.href = patientPageHref(notificationTargetPage(item));
+    const title = item.title || item.patient_title || "New information from your care team";
+    showDrawer(title, "New information", trigger);
+    const body = elements["drawer-body"];
+    const stamp = notificationDate(item);
+    body.append(node("p", "patient-completed-date", `${stamp.label}: ${stamp.text}`));
+    const text = item.body || item.patient_text || item.text || item.message;
+    body.append(node("p", "patient-body", text || "The details of this update are not available."));
+    const snapshot = options.activitySnapshot;
+    if (options.activitySnapshotStatus === "changed" && snapshot) {
+      body.append(node("p", "patient-detail-note", "This care step was updated after this notice. The details below are from the earlier published version."));
+      appendNotificationActivitySnapshot(body, snapshot, "Details shared then");
+      if (options.currentActivitySnapshot) body.append(button("View current care details", (b) => openDetail({
+        type:"notification-record", notification:item, activitySnapshotStatus:"current",
+        activitySnapshot:options.currentActivitySnapshot}, b)));
+      else body.append(pageLink("Check current care instructions", "care"));
+    } else {
+      const unavailable = ["unavailable", "unresolved", "removed"].includes(options.activitySnapshotStatus);
+      const note = options.activitySnapshotStatus === "removed"
+        ? "This step is no longer in your current pathway. This notice is kept as a record."
+        : unavailable
+          ? "This is what your care team shared at the time. We could not check whether the details have since changed."
+          : "This is what your care team shared at the time. It may not be your current care information.";
+      body.append(node("p", "patient-detail-note", note));
+      const page = notificationTargetPage(item);
+      const label = ({reports:"Check current test reports", appointments:"Check current appointments", care:"Check current care instructions",
+        contact:"Open care team contact", history:"Open care history"})[page] || "Open care history";
+      body.append(pageLink(label, page));
+    }
+  }
+  function notificationContext() {
+    return JSON.stringify([state.patientId, currentPatientPage(), state.playbackReadOnly ? [state.playbackKind, state.playbackManifest?.playback_id, state.playbackStep] : "live"]);
+  }
+  function notificationInteractionActive(interaction) {
+    const active = document.activeElement;
+    return active === interaction.trigger || active === interaction.focus
+      || (active?.matches(".patient-notification-action")
+        && active.closest("[data-notification-id]")?.dataset.notificationId === interaction.notificationId);
+  }
+  function notificationSnapshotKey() {
+    return JSON.stringify([state.notifications?.publication_ref, state.notifications?.unread_count,
+      patientNotifications().map((entry) => [entry.notification_id, entry.read_at, entry.read, entry.is_read])]);
+  }
+  async function markNotificationRead(item, interaction) {
+    if (!item?.notification_id || state.playbackReadOnly || !notificationIsUnread(item)) return true;
+    const patientId = state.patientId;
+    const previousCount = notificationUnreadCount();
+    const snapshot = notificationSnapshotKey();
+    try {
+      const response = await api(`/api/patients/${encodeURIComponent(patientId)}/notifications/${encodeURIComponent(item.notification_id)}/read`, {method:"POST", body:"{}"});
+      if (notificationContext() !== interaction.context || state.patientId !== patientId || state.playbackReadOnly) return false;
+      const updated = response.notification || response;
+      if (!updated?.read_at || (updated.notification_id && updated.notification_id !== item.notification_id)
+        || (updated.patient_id && updated.patient_id !== patientId)) return false;
+      const sameSnapshot = snapshot === notificationSnapshotKey();
+      const currentItems = patientNotifications().filter((entry) => entry.notification_id === item.notification_id);
+      // The list may be refreshed while the read response is in flight. The
+      // notification we opened is still the user's requested content, so a
+      // missing replacement card must not turn the click into a no-op.
+      if (!currentItems.length) { interaction.stopFocusWatch?.(); return true; }
+      const wasUnread = currentItems.some(notificationIsUnread);
+      const currentCount = notificationUnreadCount();
+      item.read_at = updated.read_at;
+      currentItems.forEach((entry) => { entry.read_at = updated.read_at; });
+      if (sameSnapshot && response && Number.isFinite(Number(response.unread_count))) state.notifications.unread_count = Number(response.unread_count);
+      else state.notifications.unread_count = Math.max(0, (sameSnapshot ? previousCount : currentCount) - Number(wasUnread));
+      // Rendering replaces the clicked button and can move focus. That is an
+      // internal refresh, not the patient abandoning the detail they asked to
+      // read. Stop watching focus before the refresh; openNotification will
+      // still check the patient/page context after this request completes.
+      interaction.stopFocusWatch?.();
+      render();
+      announce("This update is marked as read.");
+      return true;
+    } catch { return false; }
+  }
+  async function openNotification(item, trigger) {
+    if (trigger.dataset.notificationOpening === "true") return;
+    if (item.patient_id && item.patient_id !== state.patientId) { announce("This update belongs to another patient. Refresh to check this patient's updates."); return; }
+    const interaction = {context:notificationContext(), patientId:state.patientId, trigger, focus:document.activeElement, notificationId:item.notification_id, interrupted:false};
+    const focusWatcher = () => {
+      if (!notificationInteractionActive(interaction)) interaction.interrupted = true;
+    };
+    interaction.stopFocusWatch = () => document.removeEventListener("focusin", focusWatcher, true);
+    document.addEventListener("focusin", focusWatcher, true);
+    // Keep the focused control in place while saving; disabling it can blur it.
+    trigger.dataset.notificationOpening = "true"; trigger.setAttribute("aria-busy", "true");
+    let read;
+    try { read = await markNotificationRead(item, interaction); }
+    finally {
+      interaction.stopFocusWatch?.();
+      delete trigger.dataset.notificationOpening; trigger.removeAttribute("aria-busy");
+    }
+    if (interaction.context !== notificationContext()) return;
+    const currentCard = [...elements["pathway-content"].querySelectorAll("[data-notification-id]")]
+      .find((entry) => entry.dataset.notificationId === item.notification_id);
+    const currentTrigger = currentCard?.querySelector(".patient-notification-action") || (trigger.isConnected ? trigger : elements["page-title"]);
+    const route = notificationTargetRoute(item);
+    const failure = "This update could not be marked as read. It is still unread. You can read the information below.";
+    let activitySnapshot = null;
+    if (route?.type === "activity") {
+      try {
+        const snapshot = await api(`/api/patients/${encodeURIComponent(state.patientId)}/notifications/${encodeURIComponent(item.notification_id)}/activity`);
+        if (snapshot?.patient_id === state.patientId && snapshot.notification_id === item.notification_id) activitySnapshot = snapshot;
+      } catch { activitySnapshot = null; }
+      if (interaction.context !== notificationContext() || state.patientId !== interaction.patientId) return;
+    }
+    if (interaction.interrupted || (!read && !notificationInteractionActive(interaction))) {
+      if (!read && currentCard) {
+        currentCard.querySelector(".patient-notification-read-error")?.remove();
+        currentCard.append(node("p", "patient-notification-read-error", "This update could not be marked as read. It is still unread."));
+      }
+      return;
+    }
+    if (route?.type === "activity" && activitySnapshot?.status !== "unchanged") {
+      openDetail({type:"notification-record", notification:item,
+        activitySnapshot:activitySnapshot?.status === "changed" ? activitySnapshot.historical_activity : null,
+        activitySnapshotStatus:activitySnapshot?.status || "unavailable",
+        currentActivitySnapshot:activitySnapshot?.status === "changed" ? activitySnapshot.current_activity : null,
+        notificationReadError:read ? null : failure}, currentTrigger);
+      announce("Update opened.");
+      return;
+    }
+    if (route) {
+      openDetail({...route, notificationReadError:read ? null : failure, notificationFallback:item}, currentTrigger);
+      announce(read ? "Update opened." : failure);
+      return;
+    }
+    if (!read) {
+      openDetail({type:"notification-record", notificationId:item.notification_id, notification:item,
+        notificationReadError:failure}, currentTrigger);
+      announce(failure); return;
+    }
+    openDetail({type:"notification-record", notificationId:item.notification_id, notification:item}, currentTrigger);
+    announce("Update opened.");
   }
   function notificationKindLabel(item) {
     return ({result:"Test result", appointment:"Appointment", care:"Care information", message:"Care team message", correction:"Correction"}[item.kind] || "New information");
   }
   function notificationDate(item) {
-    return item.available_at || item.published_at || item.occurred_at ? formatDate(item.available_at || item.published_at || item.occurred_at) : "Date not recorded";
+    const present = (value) => value !== null && value !== undefined && value !== "";
+    const shared = [item.available_at, item.published_at].find(present);
+    // 发布时间与医疗事件时间含义不同；已有坏值不能用另一种时间悄悄掩盖。
+    const recorded = shared === undefined && present(item.occurred_at);
+    const value = recorded ? item.occurred_at : shared;
+    const shown = recorded ? formatDate(value) : formatSystemTime(value, {style:"readable",prefix:""});
+    const text = shown === "Time not recorded" ? "time not recorded"
+      : shown === "Date and time need checking" ? "date and time need checking" : shown;
+    const dateTime = typeof value === "string" && value.length >= 7
+      && !["Time not recorded", "Date and time need checking"].includes(shown) ? value : null;
+    return {label:recorded ? "Recorded" : "Shared",text,dateTime};
   }
   function notificationCard(item, {compact = false} = {}) {
     const article = node("article", `patient-notification-card${notificationIsUnread(item) ? " is-unread" : ""}`);
@@ -1574,54 +2172,95 @@ const PatientUI = (() => {
     header.append(title);
     if (notificationIsUnread(item)) header.append(node("span", "patient-notification-badge", "New"));
     article.append(header);
+    const meta = node("div", "patient-notification-meta");
+    const stamp = notificationDate(item);
+    const time = node("time", "patient-notification-date", `${stamp.label} ${stamp.text}`);
+    if (stamp.dateTime) time.dateTime = stamp.dateTime;
+    meta.append(node("span", "patient-notification-kind", notificationKindLabel(item)), time);
+    article.append(meta);
     const body = item.body || item.patient_text || item.text || item.message;
     if (body) article.append(node("p", "patient-notification-body", body));
-    const meta = node("div", "patient-notification-meta");
-    meta.append(node("span", "patient-notification-kind", notificationKindLabel(item)), node("time", "patient-notification-date", notificationDate(item)));
-    if (item.priority === "action_needed") meta.append(node("span", "patient-notification-action-needed", "Action may be needed"));
-    article.append(meta);
     const action = button(item.action_label || "View details", (trigger) => openNotification(item, trigger), "patient-link patient-notification-action");
     article.append(action);
     if (compact) article.classList.add("is-compact");
     return article;
   }
+  async function markAllNotificationsRead(trigger) {
+    const patientId = state.patientId;
+    const context = notificationContext();
+    const itemIds = new Set(patientNotifications().map((item) => item.notification_id));
+    trigger.disabled = true;
+    try {
+      const response = await api(`/api/patients/${encodeURIComponent(patientId)}/notifications/read-all`, {method:"POST", body:"{}"});
+      if (context !== notificationContext()) return;
+      const acknowledged = response.read_at || (Number.isInteger(response.updated) && response.updated >= 0);
+      if (!acknowledged || (response.patient_id && response.patient_id !== patientId)) throw new Error("Read status was not confirmed.");
+      const confirmedAt = response.read_at || new Date().toISOString();
+      patientNotifications().filter((item) => itemIds.has(item.notification_id)).forEach((item) => { item.read_at = item.read_at || confirmedAt; });
+      const loadedUnread = patientNotifications().filter(notificationIsUnread).length;
+      state.notifications.unread_count = Number.isInteger(response.unread_count) && response.unread_count >= 0
+        ? Math.max(loadedUnread, response.unread_count) : loadedUnread;
+      render();
+      announce(state.notifications.unread_count ? "The earlier updates are marked as read. Newer unread updates are still shown." : "All updates are marked as read.");
+    } catch (error) {
+      if (context === notificationContext()) { trigger.disabled = false; announce("The updates could not be marked as read. Try again."); }
+    }
+  }
+  function markAllNotificationsButton() {
+    const markAll = button("Mark all as read", markAllNotificationsRead, "patient-link patient-notifications-mark-all");
+    markAll.dataset.patientFocusKey = "notifications-mark-all-read";
+    return markAll;
+  }
   function renderNotificationSummary() {
-    const items = patientNotifications().filter(notificationIsUnread).sort((a, b) => Number(b.priority === "action_needed") - Number(a.priority === "action_needed") || String(b.available_at || b.published_at || "").localeCompare(String(a.available_at || a.published_at || "")));
-    if (!items.length) return null;
+    const items = patientNotifications().filter(notificationIsUnread).sort((a, b) => String(b.available_at || b.published_at || "").localeCompare(String(a.available_at || a.published_at || "")));
+    if (!items.length && !notificationsUnavailable()) return null;
     const section = node("section", "patient-notification-summary");
     const count = notificationUnreadCount();
-    section.append(node("p", "patient-card-eyebrow", "New information"), node("h3", "patient-notification-summary-title", `${count} new ${count === 1 ? "update" : "updates"} since you last viewed your care`));
+    section.append(node("p", "patient-card-eyebrow", "New information"), node("h3", "patient-notification-summary-title", items.length ? `${count} unread ${count === 1 ? "update" : "updates"}` : "Updates could not be checked"));
+    section.append(node("p", "patient-notification-intro", "These updates show what your care team shared at the time."));
+    const actions = node("div", "patient-notifications-toolbar");
+    actions.append(pageLink("See current instructions in My care", "care"));
+    if (count && !state.playbackReadOnly) actions.append(markAllNotificationsButton());
+    section.append(actions);
+    if (notificationsUnavailable()) section.append(notificationLoadNotice());
     items.slice(0, 3).forEach((item) => section.append(notificationCard(item, {compact:true})));
     if (items.length > 3 || count > items.length) section.append(pageLink("View all new information", "updates"));
     return section;
+  }
+  function notificationLoadNotice() {
+    const box = node("div", "patient-notification-load-error"); box.setAttribute("role", "status");
+    box.append(node("p", "", patientNotifications().length
+      ? "Updates could not be checked. The previously loaded updates are shown below; their read status may have changed. Your loaded care information is still available."
+      : "Updates could not be checked. This does not mean there are no updates. Your loaded care information is still available."));
+    if (!state.playbackReadOnly) box.append(button("Try loading updates again", async (trigger) => { trigger.disabled = true; await refreshPatient({quiet:true}); if (trigger.isConnected) trigger.disabled = false; }));
+    return box;
   }
   function renderNotificationsPage() {
     const page = node("section", "patient-updates-page");
     const items = patientNotifications().slice().sort((a, b) => Number(notificationIsUnread(b)) - Number(notificationIsUnread(a)) || String(b.available_at || b.published_at || "").localeCompare(String(a.available_at || a.published_at || "")));
     const unread = notificationUnreadCount();
-    page.append(node("p", "patient-card-eyebrow", "New information"), node("h2", "patient-page-heading", "Updates about your care"), node("p", "patient-page-intro", "New reports, appointments, care instructions and messages from your care team appear here."));
-    if (unread) {
-      const markAll = button("Mark all as read", async (trigger) => {
-        trigger.disabled = true;
-        try {
-          const response = await api(`/api/patients/${encodeURIComponent(state.patientId)}/notifications/read-all`, {method:"POST", body:"{}"});
-          patientNotifications().forEach((item) => { item.read_at = item.read_at || response.read_at || new Date().toISOString(); });
-          state.notifications.unread_count = 0;
-          render();
-          announce("All updates are marked as read.");
-        } catch (error) { trigger.disabled = false; announce("The updates could not be marked as read. Try again."); }
-      }, "patient-link patient-notifications-mark-all");
-      page.append(markAll);
-    }
-    if (!items.length) {
+    page.append(node("p", "patient-page-intro", "These updates show what your care team shared at the time. An earlier update may describe care that has since changed."));
+    const toolbar = node("div", "patient-notifications-toolbar"); toolbar.append(pageLink("See current instructions in My care", "care")); page.append(toolbar);
+    if (notificationsUnavailable()) page.append(notificationLoadNotice());
+    if (unread && !state.playbackReadOnly) toolbar.append(markAllNotificationsButton());
+    if (!items.length && !notificationsUnavailable()) {
       const empty = emptyState("No new information", "When your care team publishes a new report, appointment, care instruction or message, it will appear here.");
       empty.classList.add("patient-notifications-empty"); page.append(empty); return page;
     }
-    const groups = [["action_needed", "Needs your action"], ["important", "Important care information"], ["routine", "Other new information"]];
-    groups.forEach(([priority, heading]) => {
-      const groupItems = items.filter((item) => (item.priority || "routine") === priority);
+    const groups = [[true, "Unread updates"], [false, "Read updates"]];
+    groups.forEach(([isUnread, heading]) => {
+      const groupItems = items.filter((item) => notificationIsUnread(item) === isUnread);
       if (!groupItems.length) return;
-      const group = node("section", "patient-notification-group"); group.append(node("h3", "patient-notification-group-title", heading));
+      const group = isUnread ? node("section", "patient-notification-group") : node("details", "patient-notification-group patient-notification-group-read");
+      if (isUnread) group.append(node("h2", "patient-notification-group-title", heading));
+      else {
+        group.open = expandedReadNotificationsPatient === state.patientId;
+        group.addEventListener("toggle", () => {
+          expandedReadNotificationsPatient = group.open ? state.patientId
+            : expandedReadNotificationsPatient === state.patientId ? null : expandedReadNotificationsPatient;
+        });
+        group.append(node("summary", "patient-notification-group-title", `${heading} (${groupItems.length})`));
+      }
       groupItems.forEach((item) => group.append(notificationCard(item)));
       page.append(group);
     });
@@ -1677,7 +2316,7 @@ const PatientUI = (() => {
     items.slice(0, 3).forEach((raw) => {
       const item = display(raw), activity = findActivity(item.activity_id);
       const li = node("li"); li.append(icon("check", 20));
-      const copy = node("div");
+      const copy = node("div", "patient-completed-copy");
       if (list(item.result_lines).length) copy.append(navigationButton(item.patient_title || item.title, reportRoute(item)));
       else if (activity) copy.append(navigationButton(item.patient_title || item.title, activityRoute(activity)));
       else copy.append(node("span", "", item.patient_title || item.title));
@@ -1760,6 +2399,16 @@ const PatientUI = (() => {
   function patientEventStatusClass(status) {
     return ["completed", "planned", "waiting", "cancelled"].includes(status) ? `patient-event-status-${status}` : "";
   }
+  function patientEventClosureNotice(event, events) {
+    const closures = list(events).filter((candidate) => candidate.event_id !== event.event_id
+      && list(candidate.relations).some((relation) => relation.kind === "closes-plan"
+        && relation.target_event_id === event.event_id
+        && relation.target_event_revision === event.event_revision));
+    if (!closures.length) return null;
+    const endedAt = closures.length === 1 ? patientEventTime(closures[0]) : "";
+    const date = endedAt && endedAt !== "Date and time not recorded" ? ` on ${endedAt}` : "";
+    return `This plan ended${date}. It is kept here for your history, not as a task to do now.`;
+  }
   function patientEventItems(event, key) {
     return list(event[key]).filter((item) => item && item.text);
   }
@@ -1778,36 +2427,59 @@ const PatientUI = (() => {
     section.append(node("p", "patient-card-eyebrow", "Care history"), node("h2", "", "What happened in your care"),
       node("p", "patient-section-intro", "The entries below are shown in the order they were recorded. Open one to see the full details."));
     const timeline = node("ol", "patient-story-list patient-content-event-list");
-    events.forEach((event) => {
+    events.forEach((event, index) => {
       const li = node("li", "patient-story-event patient-content-event");
       const marker = node("span", "patient-story-marker patient-story-marker-recorded"); marker.append(icon("report", 18));
       const card = node("article", "patient-story-card patient-content-event-card");
-      const heading = node("div", "patient-story-summary patient-content-event-summary");
+      const disclosure = node("details", "patient-story-disclosure patient-content-event-disclosure");
+      const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "content-history",
+        event.event_id || event.id || `position:${index}`, event.event_revision || ""]);
+      disclosure.dataset.patientSection = stableKey;
+      disclosure.open = expanded.has(stableKey);
+      const heading = node("summary", "patient-story-summary patient-content-event-summary");
       const top = node("div", "patient-story-top");
       top.append(node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, event.status_label || "Status not recorded"),
         node("span", "patient-story-date", patientEventTime(event)));
       heading.append(top, node("h3", "", event.title || "Care record"));
+      const closureNotice = patientEventClosureNotice(event, events);
+      if (closureNotice) heading.append(node("p", "patient-story-notice", closureNotice));
       const claims = patientEventItems(event, "claims");
       if (claims.length) heading.append(node("p", "patient-story-highlight", claims[0].text));
       const actions = patientEventItems(event, "actions");
       if (actions.length) heading.append(node("p", "patient-story-arrangement", `What you need to do: ${actions[0].text}`));
-      const body = node("div", "patient-story-content patient-content-event-content");
-      patientEventListSection(body, "What happened", {items:claims});
-      patientEventListSection(body, "What you need to do", {items:actions});
-      patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
-      patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
-      const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
-      if (missing.length) {
-        const missingSection = node("section", "patient-event-copy patient-event-missing");
-        missingSection.append(node("h4", "", "Not recorded in this care record"),
-          listText(missing.map((item) => item.reason || item.field)));
-        body.append(missingSection);
-      }
-      const route = event.legacy_detail_route;
-      if (route) body.append(navigationButton("Open related care details", route));
-      body.append(navigationButton("View this care record", patientEventRoute(event)));
-      if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
-      card.append(heading, body); li.append(marker, card); timeline.append(li);
+      const toggle = node("span", "patient-story-toggle");
+      toggle.append(node("span", "patient-story-show", "Open full details"), node("span", "patient-story-hide", "Hide details"), icon("chevron", 18));
+      heading.append(toggle);
+      disclosure.append(heading);
+      const buildBody = () => {
+        if (disclosure.querySelector(":scope > .patient-content-event-content")) return;
+        const body = node("div", "patient-story-content patient-content-event-content");
+        patientEventListSection(body, "What happened", {items:claims});
+        patientEventListSection(body, "What you need to do", {items:actions});
+        patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
+        patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
+        const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
+        if (missing.length) {
+          const missingSection = node("section", "patient-event-copy patient-event-missing");
+          missingSection.append(node("h4", "", "Not recorded in this care record"),
+            listText(missing.map((item) => item.reason || item.field)));
+          body.append(missingSection);
+        }
+        const route = event.legacy_detail_route;
+        if (route) body.append(navigationButton("Open related care details", route));
+        body.append(navigationButton("View this care record", patientEventRoute(event)));
+        if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
+        disclosure.append(body);
+      };
+      disclosure.addEventListener("toggle", () => {
+        if (!disclosure.isConnected) return;
+        if (disclosure.open) {
+          expanded.add(stableKey);
+          buildBody();
+        } else expanded.delete(stableKey);
+      });
+      card.append(disclosure); li.append(marker, card); timeline.append(li);
+      if (disclosure.open) buildBody();
     });
     section.append(timeline); return section;
   }
@@ -1816,6 +2488,8 @@ const PatientUI = (() => {
     const body = elements["drawer-body"];
     body.append(node("p", "patient-detail-note", event.status_label || "Status not recorded"));
     body.append(row("calendar", "When", patientEventTime(event)));
+    const closureNotice = patientEventClosureNotice(event, state.view?.patient_content?.events);
+    if (closureNotice) body.append(node("p", "patient-detail-note", closureNotice));
     patientEventListSection(body, "What happened", {items:patientEventItems(event, "claims")});
     patientEventListSection(body, "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
@@ -1881,6 +2555,7 @@ const PatientUI = (() => {
     const when = journeyTiming(event);
     const assessmentNote = journeyAssessmentNote(event, byId);
     const teamContext = careTeamEventContext(event, byId);
+    const closureNotice = careTeamEventClosureNotice(teamContext, byId);
     const status = teamContext.state || (assessmentNote ? "Earlier assessment" : event.status_label);
     const completed = !teamContext.state && !assessmentNote && event.kind === "completed";
     const planned = !teamContext.state && !assessmentNote && ["planned", "scheduled"].includes(event.kind);
@@ -1892,6 +2567,7 @@ const PatientUI = (() => {
     top.append(badge);
     if (when) { const date = node("span", "patient-story-date"); date.append(icon("calendar", 15), node("span", "", when)); top.append(date); }
     summary.append(top, node("h3", "", event.title || event.patient_title || "Your care"));
+    if (closureNotice) summary.append(node("p", "patient-story-notice", closureNotice));
     if (assessmentNote) summary.append(node("p", "patient-story-notice", assessmentNote));
     if (event.status_note && event.status_note !== assessmentNote) summary.append(node("p", "patient-story-notice", event.status_note));
     const highlights = list(event.highlights).filter((item) => item.text).filter((item) => {
@@ -1900,9 +2576,10 @@ const PatientUI = (() => {
       return !(event.status_note && /later (?:assessment confirmed it|test)/i.test(event.status_note) && item.kind === "diagnosis");
     });
     const body = node("div", "patient-story-content");
-    const remaining = node("div", "patient-story-highlights");
+    let bodyBuilt = false;
     let summaryWords = null;
-    highlights.slice(0, 3).forEach((item, index) => {
+    let firstCareTeamRecord = null;
+    const renderHighlight = (item, index) => {
       const row = node("div", "patient-story-highlight");
       const factIds = list(item.fact_ids);
       const activity = byId.get(item.activity_id);
@@ -1915,9 +2592,7 @@ const PatientUI = (() => {
           [item.title && item.title !== event.title ? item.title : ""]);
         if (words) { if (index === 0) summaryWords = words; else row.append(words); }
         row.append(node("span", "patient-story-item-status", careTeamState(activity, factIds) || "Care record"));
-        if (index === 0) { summary.append(row); body.append(button("View care-team record", (b) => openCareTeamRecord(record, b))); }
-        else { row.append(button("View care-team record", (b) => openCareTeamRecord(record, b))); remaining.append(row); }
-        return;
+        return {row, record};
       }
       const factId = factIds.length === 1 ? factIds[0] : null;
       const fact = list(activity?.facts).find((entry) => entry.fact_id === factId);
@@ -1938,9 +2613,13 @@ const PatientUI = (() => {
         row.prepend(node("span", `patient-story-item-status${oldInstruction ? " patient-story-item-status-history" : ""}`,
           oldInstruction ? "Earlier instruction · No longer current" : assessmentNote && /diagnosis/i.test(itemStatus) ? "Assessment recorded at the time" : itemStatus));
       }
-      (index === 0 ? summary : remaining).append(row);
-    });
-    if (remaining.childNodes.length) body.append(remaining);
+      return {row, record: null};
+    };
+    const firstHighlight = highlights[0] ? renderHighlight(highlights[0], 0) : null;
+    if (firstHighlight) {
+      summary.append(firstHighlight.row);
+      firstCareTeamRecord = firstHighlight.record;
+    }
     if (event.timing_note && event.kind !== "reported_history") summary.append(node("p", "patient-story-timing-note", event.timing_note));
     if (["planned", "earlier_plan"].includes(event.kind)) {
       if (event.contact?.who_contacts_whom) summary.append(node("p", "patient-story-arrangement", event.contact.who_contacts_whom));
@@ -1948,11 +2627,28 @@ const PatientUI = (() => {
     }
     const toggle = node("span", "patient-story-toggle");
     toggle.append(node("span", "patient-story-show", "More about this step"), node("span", "patient-story-hide", "Show less"), icon("chevron", 18)); summary.append(toggle);
-    const route = journeyRoute(event, byId, trackId);
-    if (route) body.append(navigationButton("View details", route));
-    const explanation = knowledgeSlot(event, true, shownExplanations); if (explanation) body.append(explanation);
+    const buildBody = () => {
+      if (bodyBuilt) return;
+      bodyBuilt = true;
+      if (firstCareTeamRecord) body.append(button("View care-team record", (b) => openCareTeamRecord(firstCareTeamRecord, b)));
+      const remaining = node("div", "patient-story-highlights");
+      highlights.slice(1, 3).forEach((item, offset) => {
+        const rendered = renderHighlight(item, offset + 1);
+        if (rendered.record) rendered.row.append(button("View care-team record", (b) => openCareTeamRecord(rendered.record, b)));
+        remaining.append(rendered.row);
+      });
+      if (remaining.childNodes.length) body.append(remaining);
+      const route = journeyRoute(event, byId, trackId);
+      if (route) body.append(navigationButton("View details", route));
+      const explanation = knowledgeSlot(event, true, shownExplanations); if (explanation) body.append(explanation);
+    };
+    disclosure.addEventListener("toggle", () => {
+      if (!disclosure.isConnected) return;
+      if (disclosure.open) buildBody();
+    });
     disclosure.append(summary, body); card.append(disclosure);
     if (summaryWords) card.append(summaryWords);
+    if (disclosure.open) buildBody();
     li.append(marker, card); return li;
   }
   function journeyTiming(event) {
@@ -2189,20 +2885,193 @@ const PatientUI = (() => {
     body.append(sourceDisclosure([...new Set([...list(event.source_keys), ...applicabilitySources])], () => openJourney(event, byId, undefined, trackId)));
     if (activities.length && contactData?.routes?.length) body.append(contactButton("Ask about this part of your care", activities[0]));
   }
+  const pageControls = "button,summary,a,input,textarea,select,[tabindex]";
+  function pageControlKey(element) {
+    if (element.dataset.patientFocusKey) return `command:${element.dataset.patientFocusKey}`;
+    if (element.dataset.patientDetailAddress) return `detail:${element.dataset.patientDetailAddress}`;
+    if (element.dataset.patientContactAddress) return `contact:${element.dataset.patientContactAddress}`;
+    if (element.dataset.track) return `track:${element.dataset.track}`;
+    if (element.id) return `id:${element.id}`;
+    if (element.tagName === "SUMMARY" && element.parentElement?.dataset.patientSection) return `summary:${element.parentElement.dataset.patientSection}`;
+    if (element.getAttribute("href")) return `link:${element.getAttribute("href")}`;
+    const owner = element.closest("[data-notification-id],[data-medication-gap-id],[data-patient-section]");
+    const identity = owner?.dataset.notificationId || owner?.dataset.medicationGapId || owner?.dataset.patientSection;
+    // A unique label is not evidence that the same object survived an update.
+    return identity ? JSON.stringify(["owned-command", identity, element.tagName,
+      element.getAttribute("aria-label") || element.textContent?.trim() || ""]) : null;
+  }
+  function pageControlScope(element, content) {
+    const scope = [];
+    for (let parent = element.parentElement; parent && parent !== content; parent = parent.parentElement) {
+      if (parent.dataset.patientSection) scope.push(`disclosure:${parent.dataset.patientSection}`);
+      else if (parent.id) scope.push(`id:${parent.id}`);
+    }
+    return JSON.stringify(scope);
+  }
+  function capturePageReading(content) {
+    const active = document.activeElement;
+    const focus = content.contains(active) && active.matches(pageControls) ? active : null;
+    const key = focus ? pageControlKey(focus) : null;
+    const scope = focus ? pageControlScope(focus, content) : null;
+    const matches = key ? [...content.querySelectorAll(pageControls)].filter((entry) => pageControlKey(entry) === key) : [];
+    return {context:content.firstElementChild?.dataset.patientReadingContext,
+      sections:[...content.querySelectorAll("details[data-patient-section]")].map((entry) => ({key:entry.dataset.patientSection, open:entry.open})),
+      focus:focus ? {key, scope, scoped:matches.length !== 1,
+        unique:matches.length === 1 || matches.filter((entry) => pageControlScope(entry, content) === scope).length === 1,
+        selection:typeof focus.selectionStart === "number" ? [focus.selectionStart, focus.selectionEnd, focus.selectionDirection] : null} : null};
+  }
+  function restorePageReading(content, reading) {
+    if (!reading.context) return;
+    const sameContext = reading.context === content.firstElementChild?.dataset.patientReadingContext;
+    if (sameContext) {
+      const sections = [...content.querySelectorAll("details[data-patient-section]")];
+      sections.forEach((entry) => {
+        const matches = reading.sections.filter((saved) => saved.key === entry.dataset.patientSection);
+        if (matches.length === 1 && sections.filter((other) => other.dataset.patientSection === entry.dataset.patientSection).length === 1) entry.open = matches[0].open;
+      });
+    }
+    if (!reading.focus) return;
+    const saved = reading.focus;
+    const matches = sameContext && saved.unique ? [...content.querySelectorAll(pageControls)]
+      .filter((entry) => pageControlKey(entry) === saved.key && (!saved.scoped || pageControlScope(entry, content) === saved.scope)) : [];
+    if (matches.length === 1 && !matches[0].disabled && !matches[0].closest("[hidden],[inert]")) {
+      const target = matches[0];
+      for (let parent = target.parentElement; parent && parent !== content; parent = parent.parentElement) {
+        if (parent.tagName === "DETAILS" && !parent.querySelector(":scope > summary")?.contains(target)) parent.open = true;
+      }
+      target.focus({preventScroll:true});
+      if (document.activeElement === target) {
+        if (saved.selection && typeof target.setSelectionRange === "function") target.setSelectionRange(...saved.selection);
+        target.scrollIntoView({block:"nearest", inline:"nearest", behavior:"instant"});
+        return;
+      }
+    }
+    // Never move to another same-named item after deletion or a context change.
+    const title = elements["page-title"];
+    title.setAttribute("tabindex", "-1"); title.focus();
+    if (sameContext) {
+      const message = "The page has updated. Check the current information below.";
+      content.firstElementChild?.prepend(node("p", "patient-detail-note patient-focus-update", message));
+      elements["live-status"].textContent = message;
+    }
+  }
+  function renderRecentCare(summary) {
+    const recentCare = node("div", "patient-recent-care");
+    const notificationSummary = renderNotificationSummary(); if (notificationSummary) recentCare.append(notificationSummary);
+    const updates = renderUpdates(summary); if (updates) recentCare.append(updates);
+    const recent = renderCompleted(summary); if (recent) recentCare.append(recent);
+    return recentCare;
+  }
+  function renderPatientRecords(summary) {
+    const records = node("section", "patient-records"); records.id = "patient-records";
+    records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
+    const resultConversations = renderResultConversations(summary); if (resultConversations) records.append(resultConversations);
+    const teamRecords = renderCareTeamRecords(summary); if (teamRecords) records.append(teamRecords);
+    const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [summary.next_arrangement,
+      ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
+      ...list(summary.sections?.scheduled)].filter(Boolean)
+      .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
+    const careNoteDates = [...list(summary.care_note_dates), ...arrangements.filter((item) => display(item).schedule_role === "care_note_date")]
+      .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
+    if (careNoteDates.length) {
+      const notes = node("div");
+      notes.append(node("p", "patient-section-intro", "These dates are mentioned in care notes. Open a note to read what was recorded."));
+      careNoteDates.forEach((raw) => {
+        const item = display(raw), entry = node("article", "patient-task");
+        entry.append(node("h4", "", item.patient_title || item.title || "Follow-up note"));
+        const when = timeLabel(item);
+        if (when) entry.append(row("calendar", "Recorded follow-up date", when));
+        entry.append(navigationButton("Read this care note", {type:"care-note", activityId:raw.activity_id || raw.id}));
+        notes.append(entry);
+      });
+      records.append(rememberedDetails("care-note-dates", "Follow-up dates in care notes", notes));
+    }
+    const followUpNotes = list(summary.follow_up_information);
+    if (followUpNotes.length) {
+      const notes = actionList(followUpNotes, "Follow-up notes", "", 2);
+      notes.prepend(node("p", "patient-body", "Booked appointments are listed above. These are additional notes from your care records."));
+      records.append(rememberedDetails("follow-up-notes", "Follow-up notes from your care records", notes));
+    }
+    const information = recordedInformation(summary); if (information) records.append(information);
+    const reports = reportItems(summary);
+    if (reports.length) {
+      const body = node("div"); reports.slice(0, 4).forEach((result) => body.append(resultCard(result)));
+      if (reports.length > 4) {
+        const earlier = node("div"); reports.slice(4).forEach((result) => earlier.append(resultCard(result)));
+        body.append(rememberedDetails("earlier-reports", "View earlier reports", earlier));
+      }
+      records.append(rememberedDetails("results", "Your results", body));
+    }
+    return records;
+  }
+  function renderHomePage(summary, tracks) {
+    const pageContent = node("div", "patient-page-content patient-page-home");
+    const overview = node("div", "patient-overview"); overview.id = "patient-overview";
+    if (state.view?.review_pending || state.view?.update_status === "under_review") overview.append(node("p", "patient-pending", state.view?.review_kind === "wording"
+      ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
+      : "Your care team is checking new information. The confirmed arrangements below still apply."));
+    overview.append(renderHome(summary, tracks)); pageContent.append(overview);
+    const priorities = renderHomePriorities(summary); if (priorities) pageContent.append(priorities);
+    const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [summary.next_arrangement,
+      ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
+      ...list(summary.sections?.scheduled)].filter(Boolean)
+      .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
+    const booked = arrangements.filter((item) => display(item).schedule_role !== "care_note_date");
+    const next = summary.next_arrangement && display(summary.next_arrangement).schedule_role !== "care_note_date"
+      ? summary.next_arrangement : booked[0];
+    const nextColumn = node("div", "patient-home-arrangements");
+    if (next) {
+      const context = summary.home?.kind === "arranged" && summary.home.activity_id === next.activity_id ? summary.home.description : null;
+      const appointment = appointmentCard(next, summary.home?.kind === "arranged" ? "" : "Next arrangement", true,
+        {featured:true, home:true, context});
+      appointment.id = "patient-next-arrangement"; nextColumn.append(appointment);
+    }
+    const later = booked.filter((item) => item.activity_id !== next?.activity_id);
+    if (later.length) {
+      const section = node("section", "patient-later-arrangements"); section.append(node("h3", "", "Later arrangements"));
+      later.forEach((item) => section.append(appointmentCard(item, "", false, {home:true, compactTime:false, suppressKnowledge:true})));
+      nextColumn.append(section);
+    }
+    if (nextColumn.childNodes.length) pageContent.append(nextColumn);
+    const recentCare = renderRecentCare(summary); if (recentCare.childNodes.length) pageContent.append(recentCare);
+    const contact = node("div", "patient-home-contact"); contact.append(pageLink("Questions about your care?", "contact")); pageContent.append(contact);
+    return pageContent;
+  }
+  function renderHistoryPage(summary, tracks) {
+    const pageContent = node("div", "patient-page-content patient-page-history");
+    const historyLinks = node("div", "patient-page-links"); historyLinks.append(pageLink("View test reports", "reports"));
+    pageContent.append(historyLinks);
+    const recentCare = renderRecentCare(summary); if (recentCare.childNodes.length) pageContent.append(recentCare);
+    const patientContent = state.view?.patient_content?.schema_version && list(state.view?.patient_content?.events).length
+      ? state.view.patient_content : null;
+    if (patientContent) pageContent.append(renderPatientContentHistory(patientContent));
+    else {
+      const journey = renderJourney(tracks); if (journey) pageContent.append(journey);
+      const records = renderPatientRecords(summary);
+      if (records.children.length > 2) pageContent.append(records);
+    }
+    return pageContent;
+  }
   function render() {
     if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
     if (contactPatient !== state.patientId) { contactData = null; contactVersion = null; }
     if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
     const content = elements["pathway-content"];
     const previousScroll = window.scrollY;
-    const focused = document.activeElement;
-    const focusLabel = content.contains(focused) ? focused?.textContent : null;
+    const reading = capturePageReading(content);
     const wrapper = node("div", "patient-page");
     const tracks = list(state.view?.tracks);
     const summary = currentSummary(state.view?.patient_summary || {});
     const knownPatientId = state.selectedCase?.patient_id || state.selectedCase?.patientId;
     const patientName = state.view?.patient_name || (knownPatientId === state.patientId ? state.selectedCase.name : "") || "Your care";
     const page = currentPatientPage();
+    wrapper.dataset.patientReadingContext = JSON.stringify([state.patientId, page, state.playbackReadOnly
+      ? [state.playbackKind, state.playbackManifest?.playback_id, state.playbackStep] : "live"]);
+    document.getElementById("main-content")?.classList.toggle("patient-home-main", page === "home");
+    document.getElementById("main-content")?.classList.toggle("patient-profile-main", page === "profile");
+    document.getElementById("main-content")?.classList.toggle("patient-care-main", page === "care");
+    document.getElementById("main-content")?.classList.toggle("patient-reports-main", page === "reports");
+    document.getElementById("main-content")?.classList.toggle("patient-updates-main", page === "updates");
     elements["page-title"].textContent = pageTitle(page, patientName);
     const identity = document.getElementById("patient-name");
     if (identity) identity.textContent = patientName;
@@ -2212,22 +3081,33 @@ const PatientUI = (() => {
     elements["record-version"].textContent = "All times are local to Finland.";
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
-    const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
-    const navPage = page;
-    [["Home", "home"], ["My care", "care"], ["Appointments", "appointments"], ["Reports", "reports"], ["History", "history"], ["Health profile", "profile"], ["New information", "updates"], ["Contact", "contact"]].forEach(([label, target]) => {
-      const a = node("a", "", label); a.href = patientPageHref(target); a.dataset.patientPage = target;
-      if (target === navPage) a.setAttribute("aria-current", "page");
-      if (target === "updates") {
-        const count = notificationUnreadCount();
-        const badge = node("span", `patient-nav-badge${count ? " has-unread" : ""}`, count ? String(count) : "");
-        badge.setAttribute("aria-hidden", "true");
-        a.append(badge);
-        a.setAttribute("aria-label", count ? `New information, ${count} unread` : "New information");
-      }
-      nav.append(a);
-    });
-    const navigation = document.getElementById("patient-navigation");
-    if (navigation) navigation.replaceChildren(nav); else wrapper.append(nav);
+    ensurePatientNavigation(wrapper);
+    updatePageNavigation();
+    if (tracks.some((track) => list(track.activities).length)) {
+      if (page === "home") wrapper.append(renderHomePage(summary, tracks));
+      else if (page === "history") wrapper.append(renderHistoryPage(summary, tracks));
+      else if (page === "care") {
+        const pageContent = node("div", "patient-page-content patient-page-care");
+        pageContent.append(renderCarePage(summary)); wrapper.append(pageContent);
+      } else if (page === "reports") {
+        const pageContent = node("div", "patient-page-content patient-page-reports");
+        pageContent.append(renderReportsPage(summary)); wrapper.append(pageContent);
+      } else if (page === "appointments") {
+        const pageContent = node("div", "patient-page-content patient-page-appointments");
+        pageContent.append(renderAppointmentsPage(summary)); wrapper.append(pageContent);
+      } else if (page === "profile") {
+        const pageContent = node("div", "patient-page-content patient-page-profile");
+        pageContent.append(renderProfilePage(summary)); wrapper.append(pageContent);
+      } else if (page === "updates") wrapper.append(renderNotificationsPage());
+      else if (page === "contact") wrapper.append(contactSection());
+      content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
+      attachInlineCallbackActions();
+      if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
+      restorePageReading(content, reading);
+      updatePageNavigation();
+      if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
+      return;
+    }
     if (!tracks.some((t) => list(t.activities).length)) {
       const pending = state.view?.review_pending || state.view?.status === "awaiting_review";
       const processing = state.view?.status === "updating";
@@ -2250,39 +3130,8 @@ const PatientUI = (() => {
         ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
         : "Your care team is checking new information. The confirmed arrangements below still apply."));
       overview.append(renderHome(summary, tracks));
-      const details = node("div", "patient-current-details");
       const records = node("section", "patient-records"); records.id = "patient-records";
-      const careExtra = node("div", "patient-care-extra");
       records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
-      const gaps = currentInformationGaps(summary); if (gaps) details.append(gaps);
-      const main = node("div", "patient-priority-grid");
-      const todayColumn = node("div", "patient-today-column");
-      const results = list(summary.results);
-      const currentResult = results.find((r) => r.review_status === "awaiting_discussion");
-      if (currentResult && summary.home?.kind !== "result") todayColumn.append(resultCard(currentResult, true));
-      const today = list(summary.today).length ? summary.today : list(summary.sections?.now);
-      const correctionPending = summary.home?.kind === "corrected";
-      const todayPanel = actionList(today, correctionPending ? "Recorded care instructions" : "What to do now", "patient-today", 3,
-        correctionPending ? {intro: "These instructions were recorded before the report was corrected. No newer care decision is recorded yet.", responsibilityLabel: "Earlier recorded plan"} : {});
-      if (todayPanel) todayColumn.append(todayPanel);
-      const conditionalMedicines = list(summary.sections?.conditional).filter((raw) => {
-        const item = display(raw);
-        return item.activity_type === "medication" && item.instruction_context;
-      });
-      const conditionalMedicinePanel = actionList(conditionalMedicines, "Medicine instructions", "patient-conditional-medicine", 2,
-        {intro:"Take this medicine only when the conditions below apply.",
-         responsibilityLabel:"Only as instructed", suppressUncertainty:true});
-      if (conditionalMedicinePanel) todayColumn.append(conditionalMedicinePanel);
-      const upcoming = actionList(list(summary.upcoming_instructions), "Instructions for later", "patient-upcoming", 2,
-        {intro: "These instructions start at the time shown. Follow any conditions in the instructions.",
-         responsibilityLabel: "Starts later", suppressUncertainty: true});
-      if (upcoming) todayColumn.append(upcoming);
-      const waiting = list(summary.sections?.waiting).filter((raw) => {
-        const item = display(raw), home = summary.home || {};
-        return !(home.kind === "waiting" && item.patient_title === home.headline && item.patient_text === home.description);
-      });
-      const waitPanel = actionList(waiting, "What you are waiting for", "patient-waiting", 2);
-      if (waitPanel) todayColumn.append(waitPanel);
       const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [
         summary.next_arrangement,
         ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
@@ -2293,13 +3142,12 @@ const PatientUI = (() => {
         .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
       const next = summary.next_arrangement && display(summary.next_arrangement).schedule_role !== "care_note_date"
         ? summary.next_arrangement : bookedArrangements[0];
-      const nextColumn = node("aside", "patient-next-column"); nextColumn.setAttribute("aria-label", "Your next arrangement");
-      const appointment = next ? appointmentCard(next, "What's next?", true, {featured:true, context:summary.home.kind === "arranged" ? summary.home.description : null, responsibilityShown:summary.home.kind === "arranged" && summary.home.action?.text === display(next).responsibility_text}) : noNextArrangement(summary.home);
-      appointment.id = "patient-next-arrangement"; nextColumn.append(appointment);
-      if (todayColumn.childNodes.length) main.append(todayColumn);
-      if (main.childNodes.length) details.append(main);
-      const unresolvedGaps = currentInformationGaps(summary, "unresolved_information_gaps", "Medicine instructions to check");
-      if (unresolvedGaps) details.append(unresolvedGaps);
+      const nextColumn = node("div", "patient-home-arrangements");
+      if (next) {
+        const context = summary.home.kind === "arranged" && summary.home.activity_id && summary.home.activity_id === next.activity_id ? summary.home.description : null;
+        const appointment = appointmentCard(next, summary.home.kind === "arranged" ? "" : "Next arrangement", true, {featured:true, home:true, context});
+        appointment.id = "patient-next-arrangement"; nextColumn.append(appointment);
+      }
       const recentCare = node("div", "patient-recent-care");
       const notificationSummary = renderNotificationSummary(); if (notificationSummary) recentCare.append(notificationSummary);
       const updates = renderUpdates(summary); if (updates) recentCare.append(updates);
@@ -2309,8 +3157,7 @@ const PatientUI = (() => {
       const later = bookedArrangements.filter((x) => x.activity_id !== next?.activity_id);
       if (later.length) {
         const section = node("section", "patient-later-arrangements"); section.append(node("h3", "", "Later arrangements"));
-        later.slice(0, 2).forEach((item) => section.append(appointmentCard(item, "")));
-        if (later.length > 2) { const rest = node("div"); later.slice(2).forEach((item) => rest.append(appointmentCard(item, ""))); section.append(rememberedDetails("later-arrangements", "Other planned appointments", rest)); }
+        later.forEach((item) => section.append(appointmentCard(item, "", false, {home:true, compactTime:false, suppressKnowledge:true})));
         nextColumn.append(section);
       }
       if (careNoteDates.length) {
@@ -2342,40 +3189,19 @@ const PatientUI = (() => {
         }
         records.append(rememberedDetails("results", "Your results", body));
       }
-      const ongoing = list(summary.sections?.ongoing).filter((x) => !today.some((a) => a.activity_id === x.activity_id));
-      if (ongoing.length) {
-        const groups = new Map();
-        ongoing.forEach((item) => {
-          const trackId = item.track_id || findActivity(item.activity_id)?.track_id || "general";
-          if (!groups.has(trackId)) groups.set(trackId, []); groups.get(trackId).push(item);
-        });
-        groups.forEach((items, trackId) => {
-          const track = tracks.find((t) => t.id === trackId);
-          const title = trackId !== "general" && track?.title ? `Ongoing ${track.title.toLowerCase()}` : "Other ongoing care";
-          const panel = actionList(items, title, "", 3, {heading:false});
-          careExtra.append(rememberedDetails(`ongoing-${trackId}`, title, panel));
-        });
-      }
-      const visibleInstructionIds = new Set([...conditionalMedicines, ...list(summary.upcoming_instructions)].flatMap((item) => [
-        ...list(item.fact_ids), ...list(item.instruction_context?.context_items).map((entry) => entry.fact_id),
-      ]));
-      const otherConditions = list(summary.sections?.conditional).filter((item) => !list(item.fact_ids).length
-        || !item.fact_ids.every((id) => visibleInstructionIds.has(id)));
-      const conditions = actionList(otherConditions, "Instructions for specific situations", "", 3,
-        {intro:"Each instruction applies only in the situation described below."});
-      if (conditions) careExtra.append(rememberedDetails("conditions", "Instructions for specific situations", conditions));
       const patientContent = state.view?.patient_content?.schema_version && list(state.view?.patient_content?.events).length
         ? state.view.patient_content : null;
       const journey = page === "history" && !patientContent ? renderJourney(tracks) : null;
       const eventHistory = page === "history" && patientContent ? renderPatientContentHistory(patientContent) : null;
       const pageContent = node("div", `patient-page-content patient-page-${page}`);
       if (page === "home") {
-        pageContent.append(overview, nextColumn);
+        pageContent.append(overview);
+        const priorities = renderHomePriorities(summary); if (priorities) pageContent.append(priorities);
+        if (nextColumn.childNodes.length) pageContent.append(nextColumn);
         if (recentCare.childNodes.length) pageContent.append(recentCare);
+        const contact = node("div", "patient-home-contact"); contact.append(pageLink("Questions about your care?", "contact")); pageContent.append(contact);
       } else if (page === "care") {
-        const careLinks = node("div", "patient-page-links"); careLinks.append(pageLink("View test reports", "reports"));
-        pageContent.append(node("p", "patient-card-eyebrow", "My care"), node("h2", "patient-page-heading", "What you need to do"), careLinks, details);
-        if (careExtra.childNodes.length) pageContent.append(careExtra);
+        pageContent.append(renderCarePage(summary));
       } else if (page === "history") {
         const historyLinks = node("div", "patient-page-links"); historyLinks.append(pageLink("View test reports", "reports"));
         pageContent.append(historyLinks);
@@ -2399,16 +3225,35 @@ const PatientUI = (() => {
     if (page === "contact") wrapper.append(contactSection());
     content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
     attachInlineCallbackActions();
-    if (focusLabel) [...content.querySelectorAll("button, summary, a")].find((el) => el.textContent === focusLabel)?.focus({preventScroll:true});
     if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
+    restorePageReading(content, reading);
     updatePageNavigation();
     if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
   }
   function updatePageNavigation() {
     const page = currentPatientPage();
+    const count = Math.max(0, notificationUnreadCount());
+    const brand = document.querySelector(".patient-brand-inner .brand");
+    if (brand && state.patientId) brand.href = patientPageHref("home");
     document.querySelectorAll(".patient-page-nav a").forEach((a) => {
+      a.href = patientPageHref(a.dataset.patientPage);
       if (a.dataset.patientPage === page) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
+      if (a.dataset.patientPage === "updates") {
+        const badge = a.querySelector(".patient-nav-badge");
+        badge.textContent = count > 99 ? "99+" : String(count);
+        badge.hidden = !count;
+        a.setAttribute("aria-label", notificationsUnavailable() ? `New information, updates could not be checked${count ? `, ${count} previously unread` : ""}`
+          : count ? `New information, ${count} unread` : "New information");
+      }
     });
+    const toggle = document.getElementById("patient-menu-toggle");
+    if (toggle) {
+      toggle.setAttribute("aria-label", notificationsUnavailable() ? `Menu, care updates could not be checked${count ? `, ${count} previously unread` : ""}`
+        : count ? `Menu, ${count} unread care updates` : "Menu");
+      const badge = toggle.querySelector("[data-menu-unread]");
+      badge.textContent = count > 99 ? "99+" : String(count);
+      badge.hidden = !count;
+    }
   }
   function renderReportCareDetails(item, result, trigger) {
     showDrawer(item.patient_title || "Care instructions", "Related care", trigger);
@@ -2790,6 +3635,10 @@ const PatientUI = (() => {
     } else if (raw.applicability?.state === "upcoming") {
       body.append(node("span", "patient-status", "Starts later"));
       body.append(node("p", "patient-detail-note", "These instructions start later. Follow the time and conditions shown below."));
+    } else if (["unknown", "uncertain"].includes(item.applicability?.state)
+      || (!item.applicability?.state && (Object.hasOwn(item, "applicability") || item.conditional || item.status === "conditional"))) {
+      body.append(node("span", "patient-status", "Needs checking"));
+      body.append(node("p", "patient-detail-note", "The record does not confirm when these instructions apply. Ask your care team if you are unsure."));
     } else if (item.responsibility) body.append(node("p", "patient-detail-note", item.responsibility));
     const instructions = drawerSection(historicalInstruction ? "Earlier instructions" : item.medicine_summary ? "Your prescribed medicine" : "Your instructions");
     instructions.append(item.medicine_summary ? medicineInstructions(item) : listText(list(item.instruction_lines).length ? item.instruction_lines : item.texts)); body.append(instructions);
@@ -2809,7 +3658,10 @@ const PatientUI = (() => {
     const body = elements["drawer-body"];
     if (back && detailFrames.length < 2) body.append(button("Back to care details", back, "patient-link patient-back"));
     if (!source) { body.append(node("p", "patient-body", "This original record is not available right now. Your care details remain available.")); return; }
-    if (back) body.append(node("p", "patient-detail-note", "This is the original record, kept as written. Go back to care details for your current care information."));
+    if (back) body.append(node("p", "patient-detail-note", detailRoute?.notificationRecordKind === "withdrawal"
+      ? "This is the record withdrawing the report, kept as written. Go back to the update for the report and its current status."
+      : detailRoute?.historicalReport ? "This is the original report from this update, kept as written. Go back to the update to check whether a newer report is available."
+      : "This is the original record, kept as written. Go back to care details for your current care information."));
     const payload = source.sourcePayload || source.source_payload || {};
     const date = source.clinicalTime || source.clinical_time;
     const metadata = node("div", "patient-original-metadata");
@@ -2945,26 +3797,28 @@ const PatientUI = (() => {
       if (result) fillReportQuestion(slot, result);
     });
     document.querySelectorAll("[data-inline-contact='true']").forEach((slot) => {
-      if (slot.childElementCount) return;
+      const message = slot.dataset.message || "";
+      if (message && !slot.querySelector(".patient-follow-up-action")) slot.append(node("p", "patient-follow-up-action", message));
+      if (slot.querySelector(".patient-contact-button")) return;
       const activity = findActivity(slot.dataset.activityId);
       const service = contactServiceFor(activity);
       if (!service) return;
-      const message = slot.dataset.message || "";
-      if (message) slot.append(node("p", "patient-follow-up-action", message));
       slot.append(contactButton(service.label || "Request a callback", activity, service, null, null, "patient-contact-button"));
     });
     document.querySelectorAll("[data-medication-contact]").forEach((slot) => {
       slot.replaceChildren();
       const gap = medicationGapFor(slot.dataset.medicationContact);
       if (!gap) return;
+      if (state.playbackReadOnly) {
+        slot.append(node("p", "patient-body", "Contact requests are disabled in journey review."), pageLink("View contact information", "contact")); return;
+      }
       if (!contactData || contactPatient !== state.patientId) {
         slot.append(node("p", "patient-body", "Loading contact options…")); return;
       }
       const activity = findActivity(gap.activity_id);
       const service = activity && contactServiceFor(activity);
       if (!service) {
-        slot.append(node("p", "patient-body", "No online contact option has been shared for this medicine note. Check Contact below for any other ways to get help."),
-          button("View contact information", () => document.getElementById("patient-contact")?.scrollIntoView({block:"start"})));
+        slot.append(node("p", "patient-body", "No online contact option has been shared for this medicine note. Open Contact for any other ways to get help."), pageLink("View contact information", "contact"));
         return;
       }
       slot.append(node("p", "patient-contact-hours", [service.service_name || service.label, service.hours].filter(Boolean).join(" · ")),
@@ -3014,11 +3868,6 @@ const PatientUI = (() => {
       }
       return;
     }
-    body.append(node("p", "patient-body", medicationGap
-      ? "Your question is already written below. You can send it as it is, or change it. This is for non-urgent help."
-      : report
-      ? "Ask your care team to explain this result. This request is for non-urgent questions."
-      : "Tell your care team what you need help with. They can review your request and arrange a callback."));
     body.append(node("h3", "patient-contact-service", service.service_name || service.label || "Your care team"));
     if (service.hours) body.append(node("p", "patient-body", service.hours));
     if (medicineContext) appendMedicineQuestionContext(body, medicineContext);
@@ -3033,7 +3882,10 @@ const PatientUI = (() => {
     input.value = session.message;
     if (session.selection) input.setSelectionRange(...session.selection);
     input.addEventListener("input", () => {session.message = input.value;});
-    const helper = node("p", "patient-form-hint", medicationGap ? "You do not need to write anything else to ask this question." : "For example, a question about an appointment or instructions. Please do not use this for urgent help."); input.setAttribute("aria-describedby", "callback-hint"); helper.id = "callback-hint";
+    const helper = node("p", "patient-form-hint", report || medicationGap
+      ? "You can change the question below."
+      : "For example, an appointment or care instructions.");
+    input.setAttribute("aria-describedby", "callback-hint"); helper.id = "callback-hint";
     const submit = node("button", "patient-primary", "Send callback request"); submit.type = "submit";
     const feedback = node("p", "patient-form-feedback"); feedback.setAttribute("role", "status");
     submit.disabled = session.phase === "pending" || session.blocked;
@@ -3100,8 +3952,10 @@ const PatientUI = (() => {
     });
   }
   window.addEventListener("hashchange", updatePageNavigation);
+  document.addEventListener("click", handlePatientPageClick);
+  window.addEventListener("popstate", handlePatientPagePopState);
   return {render, openActivity, openSource, loadContacts, refreshExplanations, renderKnowledgePreview, renderKnowledgeLinkPreview,
-    refreshDetails, closeDetails, releaseDetails, backDetails, restoreDetailsOrigin};
+    refreshDetails, closeDetails, resetDetails, releaseDetails, backDetails, restoreDetailsOrigin};
 })();
 
 window.PatientUI = PatientUI;

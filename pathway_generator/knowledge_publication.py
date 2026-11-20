@@ -6,10 +6,11 @@ from copy import deepcopy
 from datetime import datetime, timezone
 from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import sqlite3
 from uuid import uuid4
+
+from .config import configuration_value
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,7 +19,7 @@ LINKS_PATH = ROOT / "data" / "knowledge" / "catalog-v0.2.json"
 
 
 def default_database_path() -> Path:
-    configured = os.environ.get("PATHWAY_KNOWLEDGE_ADMIN_DATABASE")
+    configured = configuration_value("PATHWAY_KNOWLEDGE_ADMIN_DATABASE")
     path = Path(configured) if configured else ROOT / ".runtime" / "knowledge-admin.sqlite3"
     return path if path.is_absolute() else ROOT / path
 

@@ -11,6 +11,7 @@
     <link rel="stylesheet" href="/ui/shell.css">
     <link rel="stylesheet" href="/ui/clinician-workspace.css">
     <script src="/ui/format.js" defer></script>
+    <script src="/ui/professional-navigation.js" defer></script>
     <script src="/ui/clinician-review.js" defer></script>
     <script src="/patient-ui.js" defer></script>
     <script src="/app.js?v=20261118-workspace-modes-2" defer></script>
@@ -19,8 +20,8 @@
     <a class="skip-link" href="#main-content">Skip to pathway review</a>
     <div class="app-shell clinician-mode professional-shell">
       <aside class="sidebar professional-sidebar" aria-label="Professional workspace">
-        <a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a>
-        <nav class="professional-nav" aria-label="Workspace"><a href="/clinician" aria-current="page">Pathway review</a><a href="/knowledge">Knowledge library</a><a href="/help">User guide · 使用说明</a></nav>
+        <div class="professional-brand-row"><a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a><button class="professional-menu-toggle" type="button" aria-controls="professional-navigation" aria-expanded="false" hidden>Menu</button></div>
+        <nav class="professional-nav" id="professional-navigation" aria-label="Workspace"><a href="/clinician" aria-current="page">Pathway review</a><a href="/knowledge">Knowledge library</a><a href="/help">User guide · 使用说明</a></nav>
         <section class="workspace-patient" aria-labelledby="workspace-patient-label"><span id="workspace-patient-label">Current patient</span><strong id="workspace-patient-name">Opening record…</strong><p id="workspace-review-state" role="status">Checking for updates</p></section>
         <details class="demo-controls" id="demo-controls">
           <summary>Step-by-step simulation</summary>
@@ -98,20 +99,25 @@
         </header>
 
         <section class="workflow-switcher" id="workflow-switcher" aria-labelledby="workflow-switcher-title">
-          <div class="workflow-switcher-heading">
-            <div><p class="eyebrow">Choose a workspace</p><h2 id="workflow-switcher-title">What do you want to do?</h2></div>
-            <p>Generating prepares a new update for review. Journey review shows stages rebuilt from approved records; saved published pages are available in its help menu.</p>
+          <h2 class="sr-only" id="workflow-switcher-title">Journey tools</h2>
+          <div class="workflow-shortcuts">
+            <div class="workflow-entry">
+              <button class="button button-secondary" id="open-simulation-button" type="button" aria-describedby="simulation-status" disabled>Open simulation controls</button>
+              <p class="workflow-entry-status" id="simulation-status" role="status">Choose a patient to open the controls.</p>
+            </div>
+            <div class="workflow-entry">
+              <a class="button button-secondary" id="open-replay-button" aria-disabled="true" tabindex="-1" aria-describedby="replay-status">Review patient journey</a>
+              <p class="workflow-entry-status" id="replay-status" role="status">Choose a patient to review.</p>
+            </div>
           </div>
-          <div class="workflow-switcher-grid">
-            <article class="workflow-card workflow-card-primary">
-              <span class="workflow-card-step">1</span>
-              <div><h3>Simulate a care journey</h3><p>Generate one patient update at a time, review the AI proposal, and publish it before moving to the next record.</p><ol class="workflow-card-steps"><li>Generate the next update</li><li>Review what the patient will see</li><li>Confirm and publish</li></ol><button class="button button-primary" id="open-simulation-button" type="button">Open step-by-step simulation</button><p class="workflow-card-status" id="simulation-status" role="status">The simulation controls will open in the left panel.</p></div>
-            </article>
-            <article class="workflow-card">
-              <span class="workflow-card-step">2</span>
-              <div><h3>Review a patient journey</h3><p>Move through every patient-facing step. This is read-only and does not call AI or change the record.</p><a class="button button-secondary" id="open-replay-button" href="/clinician" aria-describedby="replay-status">Open full patient journey</a><p class="workflow-card-status" id="replay-status" role="status">Choose a patient to review its journey.</p></div>
-            </article>
-          </div>
+          <details class="workflow-help" id="workflow-help">
+            <summary>How these work</summary>
+            <div class="workflow-help-content">
+              <p><strong>Simulation:</strong> AI prepares one record at a time. Review the proposal, then publish it to update the patient page. Opening the controls does not start or reset a simulation.</p>
+              <p><strong>Journey review:</strong> Read-only stages rebuilt from approved records, without calling AI or changing progress. For pages actually published, use <strong>How to use → View published page archive</strong> in journey review.</p>
+              <a class="workflow-guide-link" href="/help">User guide · 使用说明</a>
+            </div>
+          </details>
         </section>
 
         <section class="job-panel" id="job-panel" aria-labelledby="job-title" hidden>

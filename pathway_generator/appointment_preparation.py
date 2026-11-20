@@ -59,6 +59,7 @@ def _bound_preparation(fact, parent, source, as_of):
                 and fact.get("source_key") == parent.get("source_key")
                 and fact.get("explicit_id") == parent.get("explicit_id")
                 and scope.get("kind", "unknown") in {"unknown", "event"}
+                and scope.get("context_basis") != "unresolved"
                 and scope.get("reference_id") in {None, parent["explicit_id"]}
                 and not any(scope.get(key) for key in ("condition", "starts_at", "ends_at", "end_condition", "stage"))
                 and fact.get("status") != "conditional"

@@ -11,6 +11,7 @@
     autoSaveTimer: null, autoSaveInFlight: false, autoSaveFailed: false,
     session: 0, loadSequence: 0, listSequence: 0, previewSequence: 0, savePromise: null, mutation: false,
     section: "overview", publishedEntry: null, publishedSources: [], historyRows: [], loading:false, hasDraft:false,
+    baseline:null, pendingOperation:null, conflict:null, recoveryOffer:null, recoveryProblem:false, storageWarning:"",
   };
   const refs = {
     list: $("#entry-list"), count: $("#entry-count"), listError: $("#list-error"),
@@ -21,17 +22,23 @@
     blocks: $("#content-blocks"), blockType: $("#block-type"), sourceEvidence: $("#source-evidence"),
     advanced: $("#advanced-json"), advancedError: $("#advanced-error"), formError: $("#form-error"),
     previewAudience: $("#preview-audience"), previewKnowledge: $("#preview-knowledge"),
-    previewMatch: $("#preview-match"), previewEvent: $("#preview-event-title"), toast: $("#toast"),
+    previewMatch: $("#preview-match"), previewHeading: $("#preview-heading"), toast: $("#toast"),
     sourceLibrary: $("#source-library-select"), sourceEditor: $("#source-record-editor"),
     matchResults: $("#matching-results"), publish: $("#publish-entry"), history: $("#history-entry"),
     retire: $("#retire-entry"), publicationBadge: $("#publication-badge"),
     publicationNote: $("#publication-note"), historyList: $("#history-list"),
     concepts: $("#concept-picker"), discard:$("#discard-entry"),
     conceptSearch: $("#concept-search"), contentVersion: $("#preview-content-version"), previewVersion: $("#preview-version"),
+    recovery:$("#editor-recovery"), recoveryCopy:$("#editor-recovery-copy"), restore:$("#restore-edits"),
+    discardRecovery:$("#discard-saved-edits"), storageWarning:$("#storage-warning"), saveRecovery:$("#save-recovery"),
+    saveRecoveryCopy:$("#save-recovery-copy"), compare:$("#compare-latest"),
   };
   let evidenceRows = [];
   let decisionResolve = null;
   let decisionReturnFocus = null;
+  let previewReturn = null;
+  // 仅记录本次编辑会话内的关联操作；不能把整稿快照当作撤销。
+  const sourceUnlinks = new Map();
   function decision({title, message, choices, differences = []}) {
     if (decisionResolve) return Promise.resolve("cancel");
     const dialog = $("#knowledge-decision");
@@ -53,7 +60,7 @@
       button.className = `button ${primary ? "button-primary" : "button-secondary"}`;
       button.textContent = label; button.addEventListener("click", () => { dialog.returnValue = value; dialog.close(); }); return button;
     }));
-    dialog.returnValue = "cancel"; dialog.showModal(); $("#decision-title").focus();
+    dialog.returnValue = "cancel"; dialog.showModal();dialog.scrollTop=0;$("#decision-title").focus({preventScroll:true});
     return new Promise((resolve) => { decisionResolve = resolve; });
   }
   $("#decision-close").addEventListener("click", () => $("#knowledge-decision").close("cancel"));
@@ -63,11 +70,15 @@
     if (decisionReturnFocus?.isConnected) decisionReturnFocus.focus({preventScroll:true});
   });
   function sectionView(section = state.section, focus = false) {
+    if (focus && state.preview) togglePreview(false, {restoreFocus:false});
     if (state.kind === "link" && section === "content") section = "overview";
     state.section = section;
-    $$("[data-editor-section]").forEach((element) => { element.hidden = element.dataset.editorSection !== section || (state.kind === "link" && (element.dataset.editorSection === "content" || element.getAttribute("aria-labelledby") === "audience-heading")); });
+    $$("[data-editor-section]").forEach((element) => { element.hidden = state.preview || element.dataset.editorSection !== section || (state.kind === "link" && (element.dataset.editorSection === "content" || element.getAttribute("aria-labelledby") === "audience-heading")); });
     $$("[data-section]").forEach((button) => { button.hidden = state.kind === "link" && button.dataset.section === "content"; button.setAttribute("aria-pressed", String(button.dataset.section === section)); });
     $(".form-layout").hidden = section === "publication" && !state.preview;
+    $(".form-column").hidden = state.preview;
+    $(".editor-sections").hidden = state.preview;
+    $(".editor-context").hidden = state.preview;
     if (focus) {
       const heading = $(`[data-editor-section="${section}"]:not([hidden]) h3`);
       heading?.setAttribute("tabindex", "-1"); heading?.focus({preventScroll:true});
@@ -89,13 +100,14 @@
       else if (control.dataset.wasDisabled !== undefined) { control.disabled = control.dataset.wasDisabled === "true"; delete control.dataset.wasDisabled; }
     });
     refs.save.disabled=value || !state.entry || !state.dirty || state.autoSaveInFlight;
-    renderPublication();if(!value) renderList();
+    renderPublication();renderSaveRecovery();if(!value) renderList();
   }
   function editorError(message, field = null) {
     setError(refs.formError, message);
     if (!message) return;
+    if (field && state.preview) togglePreview(false, {restoreFocus:false});
     if (field) { sectionView(field.closest("[data-editor-section]")?.dataset.editorSection || "overview");let ancestor=field.parentElement;while(ancestor){if(ancestor.tagName === "DETAILS") ancestor.open=true;ancestor=ancestor.parentElement;}field.setAttribute("aria-invalid", "true");field.focus(); }
-    else refs.formError.focus({preventScroll:true});
+    else {refs.formError.focus({preventScroll:true});if(state.preview)refs.formError.scrollIntoView({block:"nearest",behavior:"instant"});}
   }
 
 
@@ -104,6 +116,35 @@
   function text(value) { return value == null ? "" : String(value); }
   function escape(value) { return text(value).replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c])); }
   function first(value, fallback = "") { return arr(value).find(Boolean) || fallback; }
+  function linkedSourceIds(entry = state.entry, kind = state.kind) {
+    if (!entry) return [];
+    if (kind === "link") return entry.sourceId ? [entry.sourceId] : [];
+    // 显式空数组表示作者已解除全部关联，不能从旧单数字段复活。
+    return Array.isArray(entry.sourceIds) ? entry.sourceIds : entry.sourceId ? [entry.sourceId] : [];
+  }
+  function sourceRecord(id) { return [...state.sources, ...state.availableSources].find((source) => (source.sourceId || source.id) === id); }
+  function sourceTitle(id) { return sourceRecord(id)?.title || id; }
+  function blockSourceIds(block, entry = state.entry) { return Array.isArray(block.sourceIds) ? block.sourceIds : linkedSourceIds(entry); }
+  function blockSourceOptions(block) {
+    const linked = linkedSourceIds(), selected = blockSourceIds(block);
+    return [...new Set([...linked, ...selected])].map((id) => `<option value="${escape(id)}" ${selected.includes(id) ? "selected" : ""}>${escape(sourceTitle(id))}${linked.includes(id) ? "" : " · Not linked to this article"}</option>`).join("");
+  }
+  function refreshBlockSources() {
+    $$('[data-block-id]', refs.blocks).forEach((item) => {
+      const block = blockById(item.dataset.blockId); if (!block) return;
+      item.querySelector('[data-block-sources]').innerHTML = blockSourceOptions(block);
+      const missing = blockSourceIds(block).filter((id) => !linkedSourceIds().includes(id));
+      item.querySelector('[data-block-source-note]').textContent = missing.length
+        ? `Not linked to this article: ${missing.map(sourceTitle).join("; ")}. Relink the source or update this block’s references.`
+        : "Link article sources in Sources first.";
+    });
+  }
+  function refreshSourceControls(focusId = null, undo = false) {
+    renderSourceEditor(); renderSources(state.entry); refreshBlockSources(); renderPreview();
+    if (focusId) [...refs.sourceEditor.querySelectorAll(undo ? '[data-undo-unlink]' : '[data-unlink]')]
+      .find((button) => (undo ? button.dataset.undoUnlink : button.dataset.unlink) === focusId)?.focus({preventScroll:true});
+  }
+  function clearSourceUnlinks() { sourceUnlinks.clear(); renderSourceEditor(); }
   function matchingStepCount(matches) {return new Set(arr(matches).map((item) => JSON.stringify([item.patient_id || item.patientId,item.track_id || item.track,item.activity_id || item.step || item.activity_title]))).size;}
   function placementCount(matches) {return arr(matches).reduce((total,item) => total+(arr(item.audiences).length || 1),0);}
   function labelAudience(audience) { return ({patient:"Patients", caregiver:"Family and caregivers", professional:"Care professionals"}[audience] || audience); }
@@ -111,9 +152,278 @@
   function formatListDate(value) {
     return window.PathwayFormat.formatSystemTime(value);
   }
-  function api(path, options = {}) {
-    return fetch(path, {headers: {"Content-Type": "application/json", ...(options.headers || {})}, ...options})
-      .then(async (response) => { const data = await response.json().catch(() => ({})); if (!response.ok) { const detail = data.detail; const message = typeof detail === "string" ? detail : detail?.message || data.message; throw new Error(message || `Request failed (${response.status})`); } return data; });
+  async function api(path, options = {}) {
+    let response;
+    try { response = await fetch(path, {...options,headers:{"Content-Type":"application/json",...(options.headers || {})}}); }
+    catch (cause) { const error = new Error(cause.message || "The service could not be reached.");error.status=0;error.code="network_error";throw error; }
+    let data;
+    try { data=await response.json(); }
+    catch { const error=new Error("The service returned an unreadable response.");error.status=response.status;error.code="invalid_response";throw error; }
+    if (!response.ok) {
+      const detail=data?.detail;
+      const error=new Error(typeof detail === "string" ? detail : detail?.message || data?.message || `Request failed (${response.status})`);
+      error.status=response.status;error.code=detail?.code || "request_failed";error.detail=detail;throw error;
+    }
+    return data;
+  }
+  const recoveryKey="pathway-knowledge-edit-session-v1";
+  function canonical(value) {
+    if(Array.isArray(value))return value.map(canonical);
+    if(value && typeof value === "object")return Object.fromEntries(Object.keys(value).sort().map((key)=>[key,canonical(value[key])]));
+    return value;
+  }
+  function same(left,right) {return JSON.stringify(canonical(left)) === JSON.stringify(canonical(right));}
+  function captureEditorInputs() {
+    const counters=new Map();
+    return {entry:clone(state.entry),blocks:clone(state.blocks),evidence:clone(evidenceRows),sources:clone(state.sources),
+      fields:$$('[name]',refs.form).map((field)=>{const index=counters.get(field.name)||0;counters.set(field.name,index+1);return{name:field.name,index,value:field.value,checked:field.checked,selected:field.multiple ? [...field.selectedOptions].map((option)=>option.value) : null};}),
+      advanced:refs.advanced.value,blockFields:$$('[data-block-id]',refs.blocks).map((block)=>({id:block.dataset.blockId,open:block.open,unknown:block.querySelector('[data-unknown-json]')?.value ?? null}))};
+  }
+  function restoreEditorInputs(inputs) {
+    arr(inputs.fields).forEach((saved)=>{
+      const field=$$('[name]',refs.form).filter((candidate)=>candidate.name === saved.name)[saved.index];if(!field)return;
+      if(field.multiple) [...field.options].forEach((option)=>{option.selected=arr(saved.selected).includes(option.value);});
+      else if(["checkbox","radio"].includes(field.type))field.checked=Boolean(saved.checked);else field.value=text(saved.value);
+    });
+    refs.advanced.value=text(inputs.advanced);
+    arr(inputs.blockFields).forEach((saved)=>{const block=$$('[data-block-id]',refs.blocks).find((candidate)=>candidate.dataset.blockId === saved.id);if(!block)return;block.open=Boolean(saved.open);const raw=block.querySelector('[data-unknown-json]');if(raw && saved.unknown !== null)raw.value=saved.unknown;});
+  }
+  function storageFailure() {
+    state.storageWarning="Your edits stay in this page, but this browser cannot keep a recovery copy. Keep this tab open until saving is confirmed.";
+    refs.storageWarning.textContent=state.storageWarning;refs.storageWarning.hidden=false;
+  }
+  function clearSessionCache() {try{window.sessionStorage.removeItem(recoveryKey);}catch{storageFailure();}}
+  function persistEditingSession() {
+    if(state.recoveryOffer || state.recoveryProblem)return;
+    if(!state.entry || (!state.dirty && !state.pendingOperation && !state.conflict)){clearSessionCache();return;}
+    const saved={format:1,id:state.id,kind:state.kind,isNew:state.isNew,revision:state.revision,publishedRevision:state.publishedRevision,
+      publishedVersion:state.publishedVersion,publishedEntry:clone(state.publishedEntry),publishedSources:clone(state.publishedSources),
+      status:state.status,hasDraft:state.hasDraft,original:clone(state.original),baseline:clone(state.baseline),
+      inputs:captureEditorInputs(),pendingOperation:clone(state.pendingOperation),conflict:clone(state.conflict),section:state.section,dirty:state.dirty};
+    try{window.sessionStorage.setItem(recoveryKey,JSON.stringify(saved));}catch{storageFailure();}
+  }
+  function validStoredOperation(operation) {
+    if(!operation)return true;
+    if(typeof operation.operationId !== "string" || typeof operation.body !== "string")return false;
+    const endpoint=operation.isNew ? "/api/knowledge/admin/entries" : `/api/knowledge/admin/entries/${encodeURIComponent(operation.id || "")}${operation.resolve ? "/resolve-conflict" : ""}`;
+    if(operation.url !== endpoint || operation.method !== (operation.isNew || operation.resolve ? "POST" : "PUT"))return false;
+    try{const payload=JSON.parse(operation.body);return payload.operation_id === operation.operationId && isRecord(operation.submitted?.entry) && validCachedInputs(operation.inputs)
+      && same(payload.entry,operation.submitted.entry) && same(payload.sources,operation.submitted.sources);}catch{return false;}
+  }
+  function isRecord(value){return Boolean(value) && typeof value === "object" && !Array.isArray(value);}
+  function editableEntry(value) {
+    if(!isRecord(value))return false;
+    for(const key of ["title","displayTitle","body","summary","language","displayLanguage","sourceId"])
+      if(value[key] !== undefined && typeof value[key] !== "string")return false;
+    for(const key of ["topicTags","conceptKeys","sourceIds","supportedEventTypes"])
+      if(value[key] !== undefined && (!Array.isArray(value[key]) || !value[key].every((item)=>typeof item === "string")))return false;
+    for(const key of ["audiences","audience"])
+      if(value[key] !== undefined && !(typeof value[key] === "string" || (Array.isArray(value[key]) && value[key].every((item)=>typeof item === "string"))))return false;
+    if(value.contentBlocks !== undefined && (!Array.isArray(value.contentBlocks) || !value.contentBlocks.every((block)=>isRecord(block)
+      && typeof block.type === "string" && (block.blockId === undefined || typeof block.blockId === "string"))))return false;
+    if(value.evidence !== undefined && (!Array.isArray(value.evidence) || !value.evidence.every(isRecord)))return false;
+    if(value.matching !== undefined && !isRecord(value.matching))return false;
+    return true;
+  }
+  function editableSources(value) {return Array.isArray(value) && value.every((source)=>isRecord(source) && typeof (source.sourceId || source.id) === "string");}
+  function validCachedInputs(inputs) {
+    return isRecord(inputs) && editableEntry(inputs.entry) && Array.isArray(inputs.fields) && inputs.fields.every((field)=>isRecord(field) && typeof field.name === "string" && Number.isInteger(field.index) && field.index >= 0 && typeof field.value === "string" && (field.selected === null || (Array.isArray(field.selected) && field.selected.every((value)=>typeof value === "string"))))
+      && Array.isArray(inputs.blocks) && inputs.blocks.every((block)=>isRecord(block) && typeof block.type === "string" && (block.blockId === undefined || typeof block.blockId === "string"))
+      && Array.isArray(inputs.evidence) && inputs.evidence.every(isRecord)
+      && Array.isArray(inputs.sources) && inputs.sources.every((source)=>isRecord(source) && typeof (source.sourceId || source.id) === "string")
+      && typeof inputs.advanced === "string" && Array.isArray(inputs.blockFields) && inputs.blockFields.every((block)=>isRecord(block) && typeof block.id === "string" && typeof block.open === "boolean" && (block.unknown === null || typeof block.unknown === "string"));
+  }
+  function inspectRecovery() {
+    let raw;try{raw=window.sessionStorage.getItem(recoveryKey);}catch{storageFailure();return;}
+    if(!raw)return;
+    try{
+      const saved=JSON.parse(raw);
+      if(saved.format !== 1 || !["explanation","link"].includes(saved.kind) || !validCachedInputs(saved.inputs) || !validStoredOperation(saved.pendingOperation)
+        || !(saved.id === null || typeof saved.id === "string") || typeof saved.isNew !== "boolean")throw new Error();
+      if(saved.id){checkDetail(saved.baseline);if(entryId(saved.baseline.entry) !== saved.id)throw new Error();}
+      state.recoveryOffer=saved;refs.recoveryCopy.textContent=`This tab kept edits for “${entryTitle(saved.inputs.entry)}”. Restore them before opening another article, or discard this tab’s saved edits. Neither option publishes content.`;
+    }catch{state.recoveryProblem=true;refs.recoveryCopy.textContent="This tab’s recovery copy cannot be read. It has not changed the library. Discard the damaged recovery copy to continue.";refs.restore.disabled=true;}
+    refs.recovery.hidden=false;
+    if(window.matchMedia("(max-width: 760px)").matches)document.body.classList.add("editor-focused");
+  }
+  function renderSaveRecovery() {
+    refs.save.textContent=state.pendingOperation ? "Retry save" : "Save draft";
+    refs.save.disabled=!state.entry || state.autoSaveInFlight || state.mutation || Boolean(state.conflict) || (!state.dirty && !state.pendingOperation);
+    refs.compare.hidden=!state.conflict;refs.compare.disabled=state.mutation || state.autoSaveInFlight;
+    refs.saveRecovery.hidden=!(state.conflict || state.pendingOperation);
+    refs.saveRecoveryCopy.textContent=state.conflict
+      ? "This article changed elsewhere. Your edits are kept. Compare the versions before saving."
+      : state.pendingOperation ? state.autoSaveInFlight ? "Saving this version. Any newer edits stay separate." : "The save result is not confirmed. Retry the same save; any newer edits will stay separate." : "";
+    refs.previewToggle.disabled=!state.entry || state.loading || state.mutation;
+    renderPreviewIdentity();
+  }
+  function setConflict(latest=null) {
+    state.conflict={...(state.conflict || {}),latest:clone(latest),choices:state.conflict?.choices || {}};
+    state.pendingOperation=null;state.autoSaveFailed=true;clearAutoSaveTimer();state.lastPreview=null;
+    setDirty(true,{schedule:false});refs.saveState.textContent="Compare before saving";renderSaveRecovery();
+  }
+  function checkDetail(result, operation=null) {
+    if(!result || typeof result !== "object" || !editableEntry(result.entry)
+      || !entryId(result.entry) || !Number.isInteger(result.revision) || result.revision < 0 || !Array.isArray(result.sources)
+      || !editableSources(result.sources) || (result.published_entry != null && !editableEntry(result.published_entry))
+      || (result.published_sources !== undefined && !editableSources(result.published_sources))
+      || typeof result.published_revision !== "string" || !result.published_revision) {
+      const error=new Error("The service did not confirm the saved content and version.");error.code="invalid_response";error.status=200;throw error;
+    }
+    if(operation && (result.save_receipt?.operation_id !== operation.operationId || typeof result.save_receipt?.replayed !== "boolean")) {
+      const error=new Error("The service did not confirm this save request.");error.code="invalid_response";error.status=200;throw error;
+    }
+    if(operation?.id && entryId(result.entry) !== operation.id) {const error=new Error("The save response belongs to another article.");error.code="invalid_response";error.status=200;throw error;}
+    if(operation) {
+      const payload=JSON.parse(operation.body),kind=operation.kind || payload.kind || (Object.hasOwn(operation.submitted.entry,"explanationId") ? "explanation" : "link");
+      const expected=clone(operation.submitted.entry),idField=kind === "explanation" ? "explanationId" : "knowledgeId";
+      if(operation.isNew && !expected[idField])expected[idField]=entryId(result.entry);
+      const defaults=kind === "explanation" ? {version:"0.1.0",status:"active",patientSpecificAdvice:false} : {version:"0.1.0",contentMode:"original_publisher_link"};
+      const bodyMatches=Object.keys(expected).every((key)=>same(expected[key],result.entry[key]))
+        && Object.keys(result.entry).every((key)=>Object.hasOwn(expected,key) || (Object.hasOwn(defaults,key) && same(result.entry[key],defaults[key])));
+      const sourceOrder=(sources)=>clone(sources).sort((left,right)=>text(left.sourceId || left.id).localeCompare(text(right.sourceId || right.id)));
+      const revision=operation.isNew ? 1 : (operation.resolve ? payload.expected_draft_revision : payload.base_revision)+1;
+      if(result.kind !== kind || !bodyMatches || !same(sourceOrder(result.sources),sourceOrder(operation.submitted.sources)) || result.revision !== revision) {
+        const error=new Error("The saved content does not match this request. Your edits are kept.");error.code="invalid_response";error.status=200;throw error;
+      }
+    }
+    return result;
+  }
+  async function latestDetail(id) {
+    try{return checkDetail(await api(`/api/knowledge/admin/entries/${encodeURIComponent(id)}`));}
+    catch(error){
+      if(error.status === 404 && error.detail?.draft_missing && Number.isInteger(error.detail.current_revision))return{
+        entry:null,sources:[],kind:state.kind,revision:error.detail.current_revision,published_revision:error.detail.current_published_revision ?? null,
+        published_entry:null,published_sources:[],dirty:false,draft_missing:true};
+      throw error;
+    }
+  }
+  async function restoreCachedEdits() {
+    const saved=state.recoveryOffer;if(!saved || state.loading)return;
+    const previous={...state};
+    try {
+    ++state.session;++state.loadSequence;clearAutoSaveTimer();
+    const inputs=clone(saved.inputs),entry=clone(inputs.entry);
+    if(saved.kind === "explanation"){entry.contentBlocks=clone(inputs.blocks);entry.evidence=clone(inputs.evidence);}
+    Object.assign(state,{entry,original:clone(saved.original),id:saved.id,kind:saved.kind,isNew:Boolean(saved.isNew),revision:saved.revision,
+      publishedRevision:saved.publishedRevision,publishedVersion:saved.publishedVersion,publishedEntry:clone(saved.publishedEntry),publishedSources:clone(arr(saved.publishedSources)),
+      status:saved.status || "draft",hasDraft:Boolean(saved.hasDraft),sources:clone(inputs.sources),baseline:clone(saved.baseline),pendingOperation:clone(saved.pendingOperation),
+      conflict:clone(saved.conflict),recoveryProblem:false,lastPreview:null,historyRows:[],section:saved.section || "overview",autoSaveFailed:true});
+    refs.empty.hidden=true;refs.form.hidden=false;refs.form.inert=false;refs.form.setAttribute("aria-busy","false");
+    hydrateForm(entry);restoreEditorInputs(inputs);renderPreview();state.recoveryOffer=null;refs.recovery.hidden=true;setDirty(true,{schedule:false});sectionView();renderList();
+    refs.saveState.textContent=state.pendingOperation ? "Save not confirmed · Edits restored" : "Unsaved edits restored";
+    notice(state.pendingOperation ? "Edits restored. Retry save to check the earlier request." : "Edits restored. Review them before saving.");
+    persistEditingSession();
+    const session=state.session;
+    if(state.id && !state.pendingOperation) {
+      try{
+        const latest=await latestDetail(state.id);if(session !== state.session)return;
+        if(latest.draft_missing || latest.revision !== state.revision || latest.published_revision !== state.baseline?.published_revision
+          || latest.base_published_revision !== state.publishedRevision)setConflict(latest);
+      }catch(error){if(session === state.session){setConflict();setError(refs.formError,`Your edits are restored, but the latest version could not be checked. ${error.message} Select Compare latest.`);}}
+    }
+    if(session === state.session){await loadGlobalSources();renderSaveRecovery();refs.title.focus({preventScroll:true});}
+    }catch{
+      Object.assign(state,previous,{recoveryProblem:true});refs.recovery.hidden=false;refs.restore.disabled=true;refs.form.hidden=true;refs.empty.hidden=false;
+      refs.title.textContent="Select an article to begin";refs.save.disabled=true;refs.saveState.textContent="Edits could not be restored";
+      refs.recoveryCopy.textContent="This tab’s recovery copy could not be restored. It has not changed the library. The copy is kept; discard it to continue.";
+      clearAutoSaveTimer();
+    }
+  }
+  async function discardCachedEdits() {
+    if(!state.recoveryOffer && !state.recoveryProblem)return;
+    const answer=await decision({title:"Discard this tab’s saved edits?",message:"This removes the recovery copy from this tab. It does not remove any draft already saved in the library or change published content.",choices:[{value:"cancel",label:"Keep saved edits"},{value:"discard",label:"Discard saved edits",primary:true}]});
+    if(answer !== "discard")return;
+    state.recoveryOffer=null;state.recoveryProblem=false;refs.recovery.hidden=true;refs.restore.disabled=false;clearSessionCache();
+    if(window.matchMedia("(max-width: 760px)").matches){document.body.classList.remove("editor-focused");refs.search.focus({preventScroll:true});}
+    await loadRows({initial:true});
+  }
+  const comparisonLabels={entry:"Article fields",title:"Title",displayTitle:"Title",body:"Short explanation",summary:"Short explanation",language:"Language",displayLanguage:"Display language",topicTags:"Topic tags",contentBlocks:"Text and media",audiences:"Audience",audience:"Audience",sourceIds:"Linked sources",sourceId:"Source ID",evidence:"Supporting excerpts",sources:"Sources",_sources:"Sources",matching:"Display rules",conceptKeys:"Linked concepts",supportedEventTypes:"Supported care topics",evidenceExcerpts:"Supporting source excerpts",retrievedAt:"Date accessed",jurisdiction:"Region",sourceLanguage:"Source language",publisherDisplay:"Publisher",url:"Original source URL",blockId:"Content block ID",displayOrder:"Display order",altText:"Image description",claimSupport:"What this excerpt supports",quote:"Source excerpt",patientSpecificAdvice:"Personal care advice",publicationState:"Publication status"};
+  function comparisonText(value,key="") {
+    if(value === null || value === undefined)return "Not provided";
+    if(typeof value !== "object")return String(value);
+    if(Array.isArray(value))return value.length ? value.map((item,index)=>isRecord(item) ? `${index+1}. ${comparisonText(item)}` : ["audiences","audience"].includes(key) ? labelAudience(item) : comparisonText(item)).join("\n") : "None";
+    const rows=Object.entries(value).map(([field,item])=>`${comparisonLabels[field] || field.replace(/([a-z])([A-Z])/g,"$1 $2").replaceAll("_"," ")}: ${comparisonText(item,field)}`);
+    return rows.join("\n") || "Not provided";
+  }
+  function comparisonGroups(variants) {
+    const groups=[{id:"title",label:"Title",keys:["title","displayTitle"]},{id:"summary",label:"Short explanation",keys:["body","summary"]},
+      {id:"language",label:"Language",keys:["language","displayLanguage"]},{id:"tags",label:"Topic tags",keys:["topicTags"]},
+      {id:"content",label:"Content, audiences and sources",keys:["contentBlocks","audiences","audience","sourceIds","sourceId","evidence","sources","_sources"],sources:true},
+      {id:"rules",label:"Display rules and care topics",keys:["matching","conceptKeys","supportedEventTypes"]}];
+    const known=new Set([...groups.flatMap((group)=>group.keys),"explanationId","knowledgeId","id"]);
+    new Set(Object.values(variants).flatMap((variant)=>Object.keys(variant.entry || {}))).forEach((key)=>{
+      if(!known.has(key))groups.push({id:`other:${key}`,label:comparisonLabels[key] || `Preserved setting: ${key.replace(/([a-z])([A-Z])/g,"$1 $2").replaceAll("_"," ")}`,keys:[key]});
+    });
+    return groups.map((group)=>({...group,values:Object.fromEntries(Object.entries(variants).map(([name,variant])=>[name,{entry:Object.fromEntries(group.keys.filter((key)=>Object.hasOwn(variant.entry || {},key)).map((key)=>[key,clone(variant.entry[key])])),...(group.sources ? {sources:clone(arr(variant.sources))} : {})}]))}));
+  }
+  async function compareLatest() {
+    if(!state.entry || !state.id || state.autoSaveInFlight || state.mutation)return false;
+    const mineEntry=formEntry();if(!mineEntry){editorError("Correct unfinished fields before comparing. Your edits are kept.");persistEditingSession();return false;}
+    const session=state.session,mine={entry:clone(mineEntry),sources:clone(state.sources)},baseline=clone(state.baseline);
+    clearAutoSaveTimer();mutationLock(true);state.autoSaveFailed=true;
+    try{
+      const latest=await latestDetail(state.id);if(session !== state.session)return false;
+      const publishedChanged=(baseline?.base_published_revision ?? state.publishedRevision) !== latest.published_revision;
+      const variants={opened:{entry:baseline?.entry || state.original || {},sources:arr(baseline?.sources)},mine,
+        latest:{entry:latest.entry || {},sources:arr(latest.sources)},published:{entry:latest.published_entry || {},sources:arr(latest.published_sources)}};
+      const groups=comparisonGroups(variants).filter((group)=>!same(group.values.mine,group.values.latest) || !same(group.values.opened,group.values.latest)
+        || (publishedChanged && latest.published_entry && !same(group.values.mine,group.values.published)));
+      const oldChoices=state.conflict?.choices || {},choices={};
+      const host=document.createElement("div");host.className="conflict-comparison";
+      const introductions=document.createElement("p");introductions.textContent=publishedChanged && latest.published_entry
+        ? "The published article also changed. Choose the content for each different group; no version is assumed to be correct."
+        : latest.draft_missing ? "The server draft was removed. Saving your choices will recreate an unpublished draft with the same article ID."
+        : "Independent changes are suggested below. Check each choice. Content, audiences, sources and excerpts stay together.";host.append(introductions);
+      const valid=()=>groups.every((group)=>choices[group.id]?.pick);
+      let confirmButton;
+      groups.forEach((group,index)=>{
+        const prior=oldChoices[group.id];let pick="";
+        if(prior && variants[prior.pick] && same(prior.value,group.values[prior.pick]))pick=prior.pick;
+        else if(!publishedChanged)pick=same(group.values.mine,group.values.latest) || same(group.values.mine,group.values.opened) ? "latest" : same(group.values.latest,group.values.opened) ? "mine" : "";
+        else if(latest.published_entry && same(group.values.mine,group.values.latest) && same(group.values.mine,group.values.published))pick="latest";
+        if(latest.draft_missing && pick === "latest")pick="";
+        if(pick)choices[group.id]={pick,value:clone(group.values[pick])};
+        const fieldset=document.createElement("fieldset");fieldset.className="conflict-group";fieldset.dataset.conflictGroup=group.id;
+        const legend=document.createElement("legend");legend.textContent=group.label;fieldset.append(legend);
+        const columns=document.createElement("div");columns.className="conflict-versions";
+        const labels={opened:"When opened",mine:"My edits",latest:latest.dirty ? "Latest saved draft" : "Latest library content · no saved draft",published:"Current published version"};
+        ["opened","mine","latest",...(publishedChanged && latest.published_entry ? ["published"] : [])].forEach((name)=>{
+          const item=document.createElement("details");item.className="conflict-version";item.open=name === "mine";
+          const heading=document.createElement("summary");heading.textContent=labels[name];
+          const body=document.createElement("p");body.className="conflict-version-copy";body.textContent=name === "latest" && latest.draft_missing ? "This draft was removed." : comparisonText(group.values[name]);
+          item.append(heading,body);columns.append(item);
+        });fieldset.append(columns);
+        const selection=document.createElement("div");selection.className="conflict-choices";
+        ["mine",...(!latest.draft_missing ? ["latest"] : []),...(publishedChanged && latest.published_entry ? ["published"] : [])].forEach((name)=>{
+          const label=document.createElement("label"),input=document.createElement("input");input.type="radio";input.name=`conflict-choice-${index}`;input.value=name;input.checked=pick === name;
+          const wording=document.createElement("span");wording.textContent={mine:"Use my edits",latest:latest.dirty ? "Use latest draft" : "Use latest library content",published:"Use published version"}[name];
+          input.addEventListener("change",()=>{choices[group.id]={pick:name,value:clone(group.values[name])};state.conflict.choices=clone(choices);persistEditingSession();if(confirmButton)confirmButton.disabled=!valid();});
+          label.append(input,wording);selection.append(label);
+        });fieldset.append(selection);host.append(fieldset);
+      });
+      state.conflict={latest:clone(latest),choices:clone(choices)};persistEditingSession();
+      if(!groups.length){const note=document.createElement("p");note.textContent="The content is the same. Confirm to save it against the current library version.";host.append(note);}
+      const pending=decision({title:"Compare before saving",message:"Your editing work is kept. Resolving this comparison saves a draft only; it does not publish it.",choices:[{value:"cancel",label:"Keep editing"},{value:"resolve",label:"Resolve and save draft",primary:true}]});
+      $("#decision-diff").append(host);confirmButton=$$("#decision-actions button").find((button)=>button.textContent === "Resolve and save draft");confirmButton.disabled=!valid();
+      const answer=await pending;if(answer !== "resolve" || session !== state.session)return false;
+      const merged=clone(latest.entry || mine.entry);let sources=clone(latest.sources);
+      groups.forEach((group)=>{const chosen=group.values[choices[group.id].pick];group.keys.forEach((key)=>delete merged[key]);Object.assign(merged,clone(chosen.entry));if(group.sources)sources=clone(chosen.sources);});
+      merged[state.kind === "link" ? "knowledgeId" : "explanationId"]=state.id;
+      if(!editableEntry(merged) || !editableSources(sources))throw new Error("The selected version cannot be safely opened for editing.");
+      const beforeApply=captureEditorInputs(),beforeSection=state.section;
+      try{state.entry=merged;state.sources=sources;hydrateForm(merged);}
+      catch(error){state.entry=clone(beforeApply.entry);state.sources=clone(beforeApply.sources);state.section=beforeSection;hydrateForm(state.entry);state.blocks=clone(beforeApply.blocks);evidenceRows=clone(beforeApply.evidence);renderBlocks();renderSources(state.entry);restoreEditorInputs(beforeApply);renderPreview();throw error;}
+      setDirty(true,{schedule:false});mutationLock(true);
+      const operationId=crypto.randomUUID();
+      const payload={expected_draft_revision:latest.revision,expected_published_revision:latest.published_revision,entry:merged,sources,operation_id:operationId};
+      const operation={operationId,id:state.id,kind:state.kind,isNew:false,resolve:true,url:`/api/knowledge/admin/entries/${encodeURIComponent(state.id)}/resolve-conflict`,method:"POST",body:JSON.stringify(payload),submitted:{entry:clone(merged),sources:clone(sources)},inputs:captureEditorInputs(),comparisonChoices:clone(choices)};
+      state.conflict=null;state.pendingOperation=operation;persistEditingSession();
+      const success=await submitSaveOperation(operation);
+      if(success){refs.matchResults.textContent="Draft saved. Check display rules again before publishing.";notice("Comparison saved as a draft. Check matching steps before publishing.");}
+      return success;
+    }catch(error){if(session === state.session){setConflict();editorError(`The comparison did not complete. Your edits are kept. ${error.message}`);}return false;}
+    finally{if(session === state.session){mutationLock(false);renderSaveRecovery();persistEditingSession();}}
   }
   function setError(element, message) { if (!element) return; element.textContent = message || ""; element.hidden = !message; }
   function notice(message, error = false) { refs.toast.textContent = message || ""; refs.toast.className = `toast${error ? " toast-error" : ""}`; refs.toast.hidden = !message; if (message) window.setTimeout(() => { refs.toast.hidden = true; }, 4200); }
@@ -123,10 +433,9 @@
   }
   function scheduleAutoSave() {
     clearAutoSaveTimer();
-    if (!state.dirty || !state.entry || state.autoSaveInFlight || state.mutation) return;
+    if (!state.dirty || !state.entry || state.autoSaveInFlight || state.mutation || state.conflict || state.pendingOperation || state.recoveryOffer || state.autoSaveFailed || decisionResolve) return;
     const title = text(refs.form.elements?.title?.value).trim();
     if (state.isNew && !title) return;
-    state.autoSaveFailed = false;
     refs.saveState.textContent = /newer changes/i.test(refs.saveState.textContent) ? "Draft saved; newer changes are waiting to save automatically…" : "Waiting to save automatically…";
     state.autoSaveTimer = window.setTimeout(async () => {
       state.autoSaveTimer = null;
@@ -141,6 +450,7 @@
     refs.saveState.textContent = state.dirty ? "Unsaved changes" : (state.isNew ? "Not saved" : `Draft revision ${state.revision ?? "—"}`);
     refs.saveState.classList.toggle("save-state-dirty", state.dirty);
     renderPublication(); draftContext();
+    renderSaveRecovery(); persistEditingSession();
     if (state.dirty && options.schedule !== false) scheduleAutoSave();
     if (!state.dirty) clearAutoSaveTimer();
   }
@@ -164,10 +474,10 @@
     else if (state.status === "draft changes") refs.publicationNote.textContent = "There are unpublished changes. Patients still see the last published version.";
     else if (state.status === "active") refs.publicationNote.textContent = `Patients currently see the published version${state.publishedVersion ? ` ${state.publishedVersion}` : ""}. Preview placement before publishing changes.`;
     else refs.publicationNote.textContent = "This article is not published. Save the draft and preview matching steps before publishing.";
-    refs.publish.disabled = !state.entry || state.isNew || state.mutation || state.autoSaveInFlight || !(state.dirty || state.hasDraft);
+    refs.publish.disabled = !state.entry || state.isNew || state.mutation || state.autoSaveInFlight || state.conflict || state.pendingOperation || !(state.dirty || state.hasDraft);
     refs.history.disabled = !state.id || state.isNew || state.mutation;
     refs.retire.disabled = !state.id || state.isNew || !published || state.status !== "active" || state.mutation || state.dirty;
-    refs.discard.disabled = !state.entry || state.mutation || state.autoSaveInFlight || !(state.isNew || state.dirty || state.hasDraft);
+    refs.discard.disabled = !state.entry || state.mutation || state.autoSaveInFlight || state.conflict || state.pendingOperation || !(state.isNew || state.dirty || state.hasDraft);
   }
   function entryId(entry) { return entry?.explanationId || entry?.knowledgeId || entry?.id || ""; }
   function entryTitle(entry) { return entry?.title || entry?.displayTitle || "Untitled article"; }
@@ -201,7 +511,7 @@
       const result = await api("/api/knowledge/admin/entries");
       if (request !== state.listSequence) return;
       state.rows = arr(result.entries || result); renderList();
-      if (initial && !state.id && !state.isNew && state.rows.length && !window.matchMedia("(max-width: 760px)").matches) {
+      if (initial && !state.id && !state.isNew && !state.recoveryOffer && !state.recoveryProblem && state.rows.length && !window.matchMedia("(max-width: 760px)").matches) {
         await loadEntry((state.rows.find((row) => row.kind === "explanation") || state.rows[0]).id);
       }
     } catch (error) {
@@ -272,13 +582,15 @@
     return typeof parsed === "object" ? "Related content changed" : text(parsed);
   }
   async function canLeaveEditor() {
+    if(state.recoveryOffer || state.recoveryProblem){refs.recovery.scrollIntoView({block:"nearest"});notice("Restore or discard this tab’s saved edits first.");return false;}
     if (state.loading) { notice("Wait for the selected article to open."); return false; }
     if (state.mutation) { notice("Wait for the current publication action to finish."); return false; }
     clearAutoSaveTimer();
     if (state.savePromise) await state.savePromise;
-    if (!state.dirty) return true;
-    const answer = await decision({title:"Keep your draft changes?", message:"You have changes that have not been saved. Saving a draft does not publish it to patients.", choices:[{value:"cancel",label:"Keep editing"},{value:"discard",label:"Discard unsaved changes"},{value:"save",label:"Save draft and continue",primary:true}]});
-    if (answer === "discard") return true;
+    if (!state.dirty && !state.pendingOperation && !state.conflict) return true;
+    const answer = await decision({title:"Keep your draft changes?", message:state.pendingOperation ? "A save is not confirmed and may already be stored. Discarding here only removes this tab’s edits; it does not undo a server save." : "You have changes that have not been saved. Saving a draft does not publish it to patients.", choices:[{value:"cancel",label:"Keep editing"},{value:"discard",label:"Discard unsaved changes"},state.conflict ? {value:"compare",label:"Compare latest",primary:true} : {value:"save",label:state.pendingOperation ? "Retry save and continue" : "Save draft and continue",primary:true}]});
+    if (answer === "discard") {sourceUnlinks.clear();state.pendingOperation=null;state.conflict=null;state.dirty=false;state.autoSaveFailed=false;if(state.original){state.entry=clone(state.original);state.sources=clone(arr(state.baseline?.sources));hydrateForm(state.entry);setDirty(false);}clearSessionCache();renderSaveRecovery();return true;}
+    if (answer === "compare") return await compareLatest() && !state.dirty && !state.conflict;
     if (answer === "save") return await saveEntry() && !state.dirty;
     if (state.dirty && !state.autoSaveFailed) scheduleAutoSave();
     return false;
@@ -292,30 +604,38 @@
     try {
       const result = await api(`/api/knowledge/admin/entries/${encodeURIComponent(id)}`);
       if (request !== state.loadSequence || session !== state.session) return;
+      checkDetail(result);
       const entry = clone(result.entry || result);
+      sourceUnlinks.clear();
       Object.assign(state, {entry, original:clone(entry), id, revision:result.revision ?? result.base_revision ?? 0, kind:result.kind || inferKind(entry), status:detailStatus(result,entry),
         publishedRevision:result.base_published_revision ?? result.published_revision ?? null, publishedVersion:result.published_version || null, publishedEntry:clone(result.published_entry),
-        publishedSources:clone(arr(result.published_sources)), hasDraft:result.dirty === true, isNew:false, sources:clone(arr(result.sources || entry.sources || entry._sources)), lastPreview:null, historyRows:[], section:"overview"});
+        publishedSources:clone(arr(result.published_sources)), hasDraft:result.dirty === true, isNew:false, sources:clone(arr(result.sources || entry.sources || entry._sources)), lastPreview:null, historyRows:[], section:"overview",
+        baseline:clone(result),pendingOperation:null,conflict:null,autoSaveFailed:false});
+      togglePreview(false, {restoreFocus:false});
       refs.historyList.hidden = true; refs.empty.hidden = true; refs.form.hidden = false;refs.matchResults.textContent="Checks published pathways only. It does not change care records.";
       refs.contentVersion.value = "draft"; hydrateForm(entry); setDirty(false); sectionView(); renderList();
+      if(result.dirty && result.base_published_revision !== result.published_revision)setConflict(result);
       await loadGlobalSources();
       if (session !== state.session) return;
       focusEditorOnMobile(); refs.title.focus({preventScroll:true});
     } catch (error) {
       if (session !== state.session) return;
+      if (state.preview && previewReturn) previewReturn.session=session;
       refs.title.textContent = state.entry ? entryTitle(state.entry) : "Could not open article";
       editorError(`The article did not open. Your current draft is preserved. ${error.message}`);
-    } finally { if (session === state.session) {state.loading=false;refs.form.inert=false;refs.form.setAttribute("aria-busy", "false");refs.save.disabled=!state.entry || !state.dirty;renderPublication();if(state.mutation) mutationLock(true);} }
+    } finally { if (session === state.session) {state.loading=false;refs.form.inert=false;refs.form.setAttribute("aria-busy", "false");renderPublication();renderSaveRecovery();if(state.mutation) mutationLock(true);} }
   }
   async function newEntry(kind = "explanation") {
     if (!(await canLeaveEditor())) return;
     if (typeof kind !== "string") kind = "explanation";
     ++state.session; ++state.loadSequence; clearAutoSaveTimer();
+    sourceUnlinks.clear();
     const isLink = kind === "link";
     const common = {version:"0.1.0",body:"",topicTags:[],patientSpecificAdvice:false,status:"draft",audiences:["patient"],conceptKeys:[],supportedEventTypes:[],matching:{priority:50,placement:"activity",activityTypes:[],statuses:[]}};
     const entry = isLink ? {...common,knowledgeId:"",displayTitle:"",sourceId:"",contentMode:"original_publisher_link"} : {...common,explanationId:"",title:"",sourceIds:[],evidence:[],contentMode:"fixed_editorial_explanation",contentBlocks:[]};
     if(isLink) delete entry.status;
-    Object.assign(state,{entry,original:null,id:null,revision:null,kind,status:"draft",publishedRevision:null,publishedVersion:null,publishedEntry:null,publishedSources:[],lastPreview:null,isNew:true,hasDraft:false,sources:[],section:"overview",historyRows:[]});
+    Object.assign(state,{entry,original:null,id:null,revision:null,kind,status:"draft",publishedRevision:null,publishedVersion:null,publishedEntry:null,publishedSources:[],lastPreview:null,isNew:true,hasDraft:false,sources:[],section:"overview",historyRows:[],baseline:null,pendingOperation:null,conflict:null,autoSaveFailed:false});
+    togglePreview(false, {restoreFocus:false});
     refs.contentVersion.value = "draft"; refs.historyList.hidden = true;refs.matchResults.textContent="Checks published pathways only. It does not change care records.";hydrateForm(entry);
     refs.empty.hidden = true; refs.form.hidden = false; refs.title.textContent = isLink ? "New source link" : "New article";
     refs.meta.textContent = "Not published. Add a title to begin saving your draft.";
@@ -355,7 +675,7 @@
       const item = document.createElement("details"); item.className = "content-block"; item.dataset.blockId = id;
       item.open = openness.get(id) ?? true;
       const field = (key,label,value,area=false,help="") => `<label class="field"><span>${label}</span>${area ? `<textarea data-field="${key}" rows="3">${escape(value || "")}</textarea>` : `<input data-field="${key}" value="${escape(value || "")}" type="${["url","embedUrl"].includes(key) ? "url" : "text"}">`}${help ? `<small>${help}</small>` : ""}</label>`;
-      item.innerHTML = `<summary class="block-summary"><span class="block-type">${index+1}. ${escape(label)}</span><span>${escape(block.title || (isText ? "Plain-language explanation" : "Media and text alternative"))}</span></summary><div class="block-body"><div class="block-actions"><button type="button" data-action="up" ${index === 0 ? "disabled" : ""}>Move up</button><button type="button" data-action="down" ${index === state.blocks.length-1 ? "disabled" : ""}>Move down</button><button type="button" data-action="remove">Remove block</button></div>${isText ? field("text","Text",block.text,true) : field("url","File or original source URL",block.url || block.path,false,"Use the original page URL or a file in the local media library.")+field("title","Title",block.title)+field("summary","Short text explanation",block.summary,true,"Explain the main point in words. Media must not be the only way to understand it.")+(type === "image" ? field("altText","Image alternative text",block.altText,true,"Describe what the image shows for people who cannot see it.")+field("caption","Visible image caption",block.caption) : ["video","audio"].includes(type) ? field("transcript","Transcript",block.transcript,true,"Keep the full spoken content available as text.") : "")+(type === "video" ? field("embedUrl","Embedded video URL (optional)",block.embedUrl,false,"A fixed https://www.youtube-nocookie.com/embed/VIDEO_ID URL. Leave empty to use an original-page link.") : "")}${field("language","Content language",block.language || state.entry?.language || "en",false,"For example: en, fi or sv.")}<fieldset class="field-checks"><legend>Audience for this block</legend><div class="inline-checks">${["patient","caregiver","professional"].map((audience) => `<label><input data-audience="${audience}" type="checkbox" ${arr(block.audiences || entryAudiences(state.entry)).includes(audience) ? "checked" : ""}><span>${labelAudience(audience)}</span></label>`).join("")}</div></fieldset><label class="field"><span>Sources supporting this block</span><select data-block-sources multiple size="3">${arr(state.entry?.sourceIds).map((sourceId) => `<option value="${escape(sourceId)}" ${arr(block.sourceIds || state.entry?.sourceIds).includes(sourceId) ? "selected" : ""}>${escape(state.sources.find((source) => source.sourceId === sourceId)?.title || sourceId)}</option>`).join("")}</select><small>Link article sources in Sources first.</small></label>${Object.keys(unknown).length ? `<details class="block-advanced"><summary>Other preserved fields</summary><p>Additional metadata is preserved separately from these form fields.</p><textarea data-unknown-json rows="5" spellcheck="false">${escape(JSON.stringify(unknown,null,2))}</textarea></details>` : ""}<p class="block-feedback" role="status"></p></div>`;
+      item.innerHTML = `<summary class="block-summary"><span class="block-type">${index+1}. ${escape(label)}</span><span>${escape(block.title || (isText ? "Plain-language explanation" : "Media and text alternative"))}</span></summary><div class="block-body"><div class="block-actions"><button type="button" data-action="up" ${index === 0 ? "disabled" : ""}>Move up</button><button type="button" data-action="down" ${index === state.blocks.length-1 ? "disabled" : ""}>Move down</button><button type="button" data-action="remove">Remove block</button></div>${isText ? field("text","Text",block.text,true) : field("url","File or original source URL",block.url || block.path,false,"Use the original page URL or a file in the local media library.")+field("title","Title",block.title)+field("summary","Short text explanation",block.summary,true,"Explain the main point in words. Media must not be the only way to understand it.")+(type === "image" ? field("altText","Image alternative text",block.altText,true,"Describe what the image shows for people who cannot see it.")+field("caption","Visible image caption",block.caption) : ["video","audio"].includes(type) ? field("transcript","Transcript",block.transcript,true,"Keep the full spoken content available as text.") : "")+(type === "video" ? field("embedUrl","Embedded video URL (optional)",block.embedUrl,false,"A fixed https://www.youtube-nocookie.com/embed/VIDEO_ID URL. Leave empty to use an original-page link.") : "")}${field("language","Content language",block.language || state.entry?.language || "en",false,"For example: en, fi or sv.")}<fieldset class="field-checks"><legend>Audience for this block</legend><div class="inline-checks">${["patient","caregiver","professional"].map((audience) => `<label><input data-audience="${audience}" type="checkbox" ${arr(block.audiences || entryAudiences(state.entry)).includes(audience) ? "checked" : ""}><span>${labelAudience(audience)}</span></label>`).join("")}</div></fieldset><label class="field"><span>Sources supporting this block</span><select data-block-sources multiple size="3">${blockSourceOptions(block)}</select><small data-block-source-note>Link article sources in Sources first.</small></label>${Object.keys(unknown).length ? `<details class="block-advanced"><summary>Other preserved fields</summary><p>Additional metadata is preserved separately from these form fields.</p><textarea data-unknown-json rows="5" spellcheck="false">${escape(JSON.stringify(unknown,null,2))}</textarea></details>` : ""}<p class="block-feedback" role="status"></p></div>`;
       const body = item.querySelector(".block-body");
       if (type === "image") {
         const upload = document.createElement("label"); upload.className = "field media-upload";
@@ -371,7 +691,7 @@
         setDirty(true);renderPreview();
       }));
       item.querySelectorAll("[data-audience]").forEach((field) => field.addEventListener("change", () => { blockById(id).audiences = [...item.querySelectorAll("[data-audience]:checked")].map((input) => input.dataset.audience); setDirty(true); renderPreview(); }));
-      item.querySelector("[data-block-sources]").addEventListener("change", (event) => { blockById(id).sourceIds = [...event.target.selectedOptions].map((option) => option.value); setDirty(true); renderPreview(); });
+      item.querySelector("[data-block-sources]").addEventListener("change", (event) => { blockById(id).sourceIds = [...event.target.selectedOptions].map((option) => option.value); setDirty(true); refreshBlockSources(); renderPreview(); });
       item.querySelectorAll("[data-action]").forEach((button) => button.addEventListener("click", async () => {
         const position = state.blocks.findIndex((value) => value.blockId === id), action = button.dataset.action, session = state.session;
         if (position < 0) return;
@@ -392,6 +712,7 @@
       }));
       refs.blocks.append(item);
     });
+    refreshBlockSources();
     if (focusId) { const item = [...refs.blocks.querySelectorAll("[data-block-id]")].find((element) => element.dataset.blockId === focusId); item?.querySelector(focusAction ? `[data-action="${focusAction}"]:not([disabled])` : "summary")?.focus({preventScroll:true}); }
   }
   async function uploadMedia(file,type,id,input) {
@@ -413,27 +734,44 @@
   }
   function renderSources(entry) {
     refs.sourceEvidence.replaceChildren();
-    const sources = state.sources.length ? state.sources : arr(entry.sources || entry._sources); const ids = state.kind === "link" ? (entry.sourceId ? [entry.sourceId] : []) : (arr(entry.sourceIds).length ? arr(entry.sourceIds) : (entry.sourceId ? [entry.sourceId] : []));
+    const sources = state.sources.length ? state.sources : arr(entry.sources || entry._sources); const ids = linkedSourceIds(entry);
     const sourceLine = ids.length ? ids.map((id) => { const source = sources.find((item) => (item.sourceId || item.id) === id); return `<span class="source-chip">${escape(source?.title || id)}</span>`; }).join("") : '<span class="muted">No sources linked</span>';
     refs.sourceEvidence.innerHTML = `<div class="source-selected"><span class="field-caption">Linked sources</span><div class="chips">${sourceLine}</div></div>${state.kind === "link" ? "" : '<p class="helper-note">Link each excerpt to its source and explain what it supports. Keep excerpts from different sources separate.</p>'}`;
     if (state.kind === "link") return;
     if (!evidenceRows.length) refs.sourceEvidence.insertAdjacentHTML("beforeend", '<p class="empty-blocks">No source excerpts added yet.</p>');
     evidenceRows.forEach((row, index) => {
       const item = document.createElement("article"); item.className = "evidence-row";
-      const options = ids.map((id) => { const source = sources.find((value) => (value.sourceId || value.id) === id); return `<option value="${escape(id)}" ${row.sourceId === id ? "selected" : ""}>${escape(source?.title || id)}</option>`; }).join("");
+      const options = [...new Set([...ids, ...(row.sourceId ? [row.sourceId] : [])])].map((id) => `<option value="${escape(id)}" ${row.sourceId === id ? "selected" : ""}>${escape(sourceTitle(id))}${ids.includes(id) ? "" : " · Not linked to this article"}</option>`).join("");
       item.innerHTML = `<div class="evidence-row-heading"><strong>Evidence ${index + 1}</strong><button type="button" data-remove-evidence="${index}">Remove</button></div><label class="field"><span>Source excerpt</span><textarea data-evidence="quote" rows="2">${escape(row.quote || "")}</textarea></label><label class="field"><span>What does this excerpt support?</span><textarea data-evidence="claimSupport" rows="2">${escape(row.claimSupport || "")}</textarea></label><label class="field"><span>Source</span><select data-evidence="sourceId"><option value="">Choose a source…</option>${options}</select></label>`;
-      item.querySelectorAll("[data-evidence]").forEach((field) => field.addEventListener(field.tagName === "SELECT" ? "change" : "input", () => { evidenceRows[index][field.dataset.evidence] = field.value; setDirty(true);renderPreview(); }));
+      item.querySelectorAll("[data-evidence]").forEach((field) => field.addEventListener(field.tagName === "SELECT" ? "change" : "input", () => {
+        evidenceRows[index][field.dataset.evidence] = field.value;
+        if (field.dataset.evidence === "sourceId") item.querySelector('[data-evidence-source-note]')?.remove();
+        setDirty(true);renderPreview();
+      }));
+      if (row.sourceId && !ids.includes(row.sourceId)) {
+        const warning = document.createElement("p"); warning.className = "source-reference-warning"; warning.dataset.evidenceSourceNote = "";
+        warning.textContent = `${sourceTitle(row.sourceId)} · Not linked to this article. The excerpt is kept. Relink its source or choose another linked source.`; item.append(warning);
+      }
       item.querySelector("[data-remove-evidence]").addEventListener("click", () => { evidenceRows.splice(index, 1); renderSources(state.entry); setDirty(true); }); refs.sourceEvidence.append(item);
     });
   }
   function renderSourceEditor() {
     refs.sourceEditor.replaceChildren(); refs.sourceLibrary.replaceChildren(new Option("Choose a library source…", ""));
-    const referenced = new Set(state.kind === "link" ? (state.entry?.sourceId ? [state.entry.sourceId] : []) : (arr(state.entry?.sourceIds).length ? arr(state.entry.sourceIds) : (state.entry?.sourceId ? [state.entry.sourceId] : [])));
+    const referenced = new Set(linkedSourceIds());
     const library = [...state.sources, ...state.availableSources.filter((candidate) => !state.sources.some((source) => (source.sourceId || source.id) === (candidate.sourceId || candidate.id)))];
+    [...new Set([...referenced, ...sourceUnlinks.keys()])].forEach((id) => { if (!library.some((source) => (source.sourceId || source.id) === id)) library.push({sourceId:id,title:id}); });
     library.forEach((source) => {
       const id = source.sourceId || source.id; if (!id) return;
       refs.sourceLibrary.append(new Option(`${source.title || id}${referenced.has(id) ? " · Linked" : ""}`, id));
-      if (!referenced.has(id)) return;
+      if (!referenced.has(id)) {
+        if (!sourceUnlinks.has(id)) return;
+        const item = document.createElement("article"); item.className = "source-edit-card source-unlinked"; item.dataset.sourceId = id;
+        const heading = document.createElement("strong"); heading.textContent = source.title || id;
+        const copy = document.createElement("p"); copy.textContent = "Not linked to this article. Your text, media and excerpts are kept.";
+        const undo = document.createElement("button"); undo.type = "button"; undo.className = "button button-secondary"; undo.dataset.undoUnlink = id;
+        undo.textContent = "Undo unlink"; undo.setAttribute("aria-label", `Undo unlink: ${source.title || id}`); undo.addEventListener("click", () => restoreSourceLink(id));
+        item.append(heading,copy,undo); refs.sourceEditor.append(item); return;
+      }
       const card = document.createElement("article"); card.className = "source-edit-card"; card.dataset.sourceId = id;
       card.innerHTML = `<div class="source-card-heading"><strong>${escape(source.title || id)}</strong><button type="button" data-unlink="${escape(id)}">Unlink source</button></div>
         <label class="field"><span>Source ID</span><input data-source="sourceId" value="${escape(id)}" readonly></label>
@@ -452,27 +790,71 @@
         card.querySelector(".source-technical").textContent = "This is a published library source. This article only references it. To change source details, add a new source so other articles keep their existing reference.";
       }
       card.querySelectorAll("[data-source]:not([readonly])").forEach((field) => field.addEventListener("input", () => { const key = field.dataset.source; source[key] = key === "evidenceExcerpts" ? field.value.split(/\n+/).map((line) => line.trim()).filter(Boolean) : field.value; setDirty(true); renderSources(state.entry);renderPreview(); }));
-      card.querySelector("[data-unlink]").addEventListener("click", () => { if (state.kind === "link") { if (state.entry.sourceId === id) state.entry.sourceId = ""; } else state.entry.sourceIds = arr(state.entry.sourceIds).filter((sourceId) => sourceId !== id); evidenceRows = evidenceRows.filter((item) => item.sourceId !== id);state.blocks.forEach((block)=>{if(Array.isArray(block.sourceIds))block.sourceIds=block.sourceIds.filter((sourceId)=>sourceId!==id);});renderSourceEditor();renderSources(state.entry);renderBlocks();setDirty(true);renderPreview(); });
+      card.querySelector("[data-unlink]").setAttribute("aria-label", `Unlink source: ${source.title || id}`);
+      card.querySelector("[data-unlink]").addEventListener("click", () => unlinkSource(id));
       refs.sourceEditor.append(card);
     });
     if (!refs.sourceEditor.childElementCount) refs.sourceEditor.innerHTML = '<p class="muted">No sources linked. Choose one above or add a new source.</p>';
   }
+  function sourceActionAllowed() { return state.entry && !state.loading && !state.mutation && !state.recoveryOffer && !state.recoveryProblem && !decisionResolve; }
+  async function unlinkSource(id) {
+    if (!sourceActionAllowed()) return;
+    const linked = [...linkedSourceIds()], position = linked.indexOf(id), session = state.session;
+    if (position < 0) return;
+    const excerptCount = evidenceRows.filter((row) => row.sourceId === id).length;
+    const blocks = state.blocks.flatMap((block,index) => blockSourceIds(block).includes(id)
+      ? [`${index+1}. ${block.title || ({text:"Text",image:"Image",video:"Video",audio:"Audio",document:"Document"}[block.type] || "Content")}`] : []);
+    clearAutoSaveTimer();
+    const answer = await decision({title:"Unlink this source?", message:`${sourceTitle(id)}\n${excerptCount} source ${excerptCount === 1 ? "excerpt" : "excerpts"}. Supporting blocks: ${blocks.length ? blocks.join("; ") : "None"}.\nOnly this draft’s source link will be removed. Your text, media, excerpts and their references are kept.${state.publishedEntry ? " The published version stays unchanged." : ""}`,choices:[{value:"cancel",label:"Keep linked"},{value:"unlink",label:"Unlink from draft",primary:true}]});
+    if (session !== state.session || answer !== "unlink" || !same(linkedSourceIds(), linked)) { scheduleAutoSave(); return; }
+    if (state.kind === "link") state.entry.sourceId = "";
+    else {
+      // 旧块省略来源字段时继承文章关联；显式保存原引用，避免解除时悄悄改变它。
+      state.blocks.forEach((block) => { if (!Object.hasOwn(block,"sourceIds")) block.sourceIds = [...linked]; });
+      state.entry.sourceIds = linked.filter((sourceId) => sourceId !== id);
+    }
+    sourceUnlinks.set(id, {position,before:linked.slice(0,position),after:linked.slice(position+1)}); setDirty(true); refreshSourceControls(id,true);
+  }
+  function applySourceLink(id, source, {isNew=false}={}) {
+    if (!state.sources.some((candidate) => (candidate.sourceId || candidate.id) === id) && source) state.sources.push(clone(source));
+    if (state.kind === "link") state.entry.sourceId = id;
+    else {
+      const ids = [...linkedSourceIds()], removal = sourceUnlinks.get(id);
+      const next = removal?.after.find((candidate) => ids.includes(candidate)), previous = removal?.before.findLast((candidate) => ids.includes(candidate));
+      const position = next ? ids.indexOf(next) : previous ? ids.indexOf(previous)+1 : removal?.position ?? ids.length;
+      if (!ids.includes(id)) ids.splice(Math.min(position,ids.length),0,id);
+      state.entry.sourceIds = ids;
+    }
+    sourceUnlinks.delete(id); setDirty(true); refreshSourceControls(id);
+    if (isNew) [...refs.sourceEditor.querySelectorAll('[data-source-id]')].find((card) => card.dataset.sourceId === id)?.querySelector('[data-source="title"]')?.focus();
+  }
+  async function replaceSourceLink(id, source, options) {
+    const previous = state.entry.sourceId, session = state.session;
+    clearAutoSaveTimer();
+    const answer = await decision({title:"Replace the linked source?",message:`This source link can use one source. Replace “${sourceTitle(previous)}” with “${source?.title || (options.isNew ? "New source" : id)}”? Source descriptions and article content are kept.${state.publishedEntry ? " The published version stays unchanged." : ""}`,choices:[{value:"cancel",label:"Keep current source"},{value:"replace",label:"Replace source",primary:true}]});
+    if (answer !== "replace" || session !== state.session || state.entry.sourceId !== previous) { scheduleAutoSave(); return; }
+    applySourceLink(id,source,options);
+  }
+  function requestSourceLink(id, source, options = {}) {
+    if (!sourceActionAllowed() || !id || !source) return;
+    if (linkedSourceIds().includes(id) && state.sources.some((candidate) => (candidate.sourceId || candidate.id) === id)) { sourceUnlinks.delete(id); refreshSourceControls(id); return; }
+    if (state.kind === "link" && state.entry.sourceId && state.entry.sourceId !== id) return replaceSourceLink(id,source,options);
+    applySourceLink(id,source,options);
+  }
+  function restoreSourceLink(id) { if (sourceUnlinks.has(id)) requestSourceLink(id,sourceRecord(id) || {sourceId:id,title:id}); }
   function addSource() {
     const id = `source-${crypto.randomUUID().replaceAll("-", "").slice(0, 12)}`;
-    const source = {sourceId: id, title: "", publisherDisplay: "", url: "", sourceLanguage: "", jurisdiction: "", retrievedAt: "", evidenceExcerpts: []};
-    state.sources.push(source); if (state.kind === "link") state.entry.sourceId = id; else state.entry.sourceIds = [...new Set([...arr(state.entry.sourceIds), id])]; renderSourceEditor();renderSources(state.entry);renderBlocks();setDirty(true);renderPreview();const field = refs.sourceEditor.querySelector(`[data-source-id="${id}"] [data-source="title"]`); field?.focus();
+    requestSourceLink(id,{sourceId:id,title:"",publisherDisplay:"",url:"",sourceLanguage:"",jurisdiction:"",retrievedAt:"",evidenceExcerpts:[]},{isNew:true});
   }
-  function linkSource() {
-    const id = refs.sourceLibrary.value; if (!id) return; const source = state.availableSources.find((candidate) => (candidate.sourceId || candidate.id) === id); if (source && !state.sources.some((candidate) => (candidate.sourceId || candidate.id) === id)) state.sources.push(clone(source)); if (state.kind === "link") state.entry.sourceId = id; else state.entry.sourceIds = [...new Set([...arr(state.entry.sourceIds), id])]; renderSourceEditor();renderSources(state.entry);renderBlocks();setDirty(true);renderPreview();
-  }
-  function addEvidence() { evidenceRows.push({sourceId: first(arr(state.entry?.sourceIds)), quote: "", claimSupport: ""}); renderSources(state.entry); setDirty(true); }
-  function formEntry() {
+  function linkSource() { const id = refs.sourceLibrary.value; requestSourceLink(id,sourceRecord(id)); }
+  function addEvidence() { evidenceRows.push({sourceId:first(linkedSourceIds()),quote:"",claimSupport:""}); renderSources(state.entry); setDirty(true); }
+  function formEntry({quiet=false}={}) {
     for (const field of $$("[data-unknown-json]")) {
       try { const parsed = JSON.parse(field.value || "{}"); if (!parsed || Array.isArray(parsed) || typeof parsed !== "object" || Object.keys(parsed).some((key) => blockFields.has(key))) throw new Error(); }
-      catch { editorError("A content block has invalid additional fields. Correct its JSON before saving.",field); return null; }
+      catch { if(!quiet)editorError("A content block has invalid additional fields. Correct its JSON before saving.",field); return null; }
     }
-    let matching; try { matching = JSON.parse(refs.advanced.value || "{}"); if (!matching || typeof matching !== "object" || Array.isArray(matching)) throw new Error(); } catch { setError(refs.advancedError, "This is not valid JSON. Check it before saving."); return null; }
-    setError(refs.advancedError, "");
+    let matching; try { matching = JSON.parse(refs.advanced.value || "{}"); if (!matching || typeof matching !== "object" || Array.isArray(matching)) throw new Error(); } catch { if(!quiet)setError(refs.advancedError, "This is not valid JSON. Check it before saving."); return null; }
+    if(!quiet)setError(refs.advancedError, "");
     const entry=clone(state.entry || {}),title=text(refs.form.elements.title.value).trim();
     const sameMembers=(left,right)=>JSON.stringify([...new Set(arr(left))].sort())===JSON.stringify([...new Set(arr(right))].sort());
     const arrayField=(existing,name,next=selected(name))=>{
@@ -505,80 +887,156 @@
     if(JSON.stringify(matching) !== JSON.stringify(previousMatching) || Object.hasOwn(entry,"matching"))entry.matching=matching;
     return entry;
   }
+  function renderPreviewIdentity() {
+    const published = refs.contentVersion.value === "published";
+    refs.previewVersion.textContent = published ? `Published version ${state.publishedEntry?.version || "—"}`
+      : state.conflict ? "Editing draft · Compare before saving"
+      : state.pendingOperation ? state.autoSaveInFlight ? "Editing draft · Saving…" : "Editing draft · Save not confirmed"
+      : state.isNew ? "New article · Not saved"
+      : state.dirty && !formEntryPreview() ? "Editing draft · Correct before saving"
+      : state.dirty ? state.autoSaveFailed ? "Editing draft · Not saved" : "Editing draft · Unsaved changes"
+      : state.hasDraft ? "Saved draft · Not published" : "Editing copy · No draft changes";
+  }
   function renderPreview() {
     const published = refs.contentVersion.value === "published";
     const entry = published ? state.publishedEntry : formEntryPreview();
     const sources = published ? state.publishedSources : state.sources;
     refs.previewKnowledge.replaceChildren();
-    refs.previewVersion.textContent = published ? `Published version ${entry?.version || "—"}` : state.dirty ? "Editing draft · Unsaved changes" : state.hasDraft ? "Saved draft · Not published" : "Editing copy · No draft changes";
-    if (!entry) { refs.previewKnowledge.innerHTML = '<p class="preview-muted">This article has no published version yet.</p>'; return; }
+    renderPreviewIdentity();
+    if (!entry) {
+      if (published) {
+        refs.previewKnowledge.innerHTML = '<p class="preview-muted">This article has no published version yet.</p>';
+        refs.previewMatch.textContent = "No published content is available to preview. Your editing draft is preserved.";
+      } else {
+        const message=document.createElement("p");message.className="preview-muted";
+        message.textContent="The current draft cannot be previewed because some JSON is unfinished or invalid. Your edits are kept.";
+        const fix=document.createElement("button");fix.type="button";fix.className="button button-secondary";fix.textContent="Back to fix draft";
+        fix.addEventListener("click",()=>{
+          togglePreview(false,{restoreFocus:false});
+          if (!formEntry() && !refs.advancedError.hidden) editorError("Correct the invalid display rules before previewing this draft.",refs.advanced);
+        });
+        refs.previewKnowledge.append(message,fix);
+        refs.previewMatch.textContent="No older content is shown in place of your current editing draft.";
+      }
+      draftContext();return;
+    }
     const audience = refs.previewAudience.value;
-    refs.previewEvent.textContent = entryTitle(entry);
+    const linked = linkedSourceIds(entry);
+    const sourceReferencesIncomplete = !linked.length || linked.some((id) => !sources.some((source) => (source.sourceId || source.id) === id))
+      || (state.kind !== "link" && (arr(entry.evidence).some((row) => !linked.includes(row.sourceId))
+        || arr(entry.contentBlocks).some((block) => blockSourceIds(block,entry).some((id) => !linked.includes(id)))));
+    if (!published && sourceReferencesIncomplete) {
+      const warning = document.createElement("p"); warning.className = "source-reference-warning"; warning.setAttribute("role","status");
+      warning.textContent = "Source references need updating. This draft cannot be published. Link a source in Sources or update the retained references. Your content is kept.";
+      refs.previewKnowledge.append(warning);
+    }
     if(state.kind === "link") {
-      const source=sources.find((item)=>item.sourceId === entry.sourceId);
-      const link=window.PatientUI?.renderKnowledgeLinkPreview(entry,source);
-      if(link)refs.previewKnowledge.append(link);else refs.previewKnowledge.innerHTML='<p class="preview-muted">Link a source with a valid address to preview this original-source link.</p>';
-      refs.previewMatch.textContent="This is the source link patients can open from a related care step. It has no separate patient or caregiver article text.";draftContext();return;
+      const source=sources.find((item)=>(item.sourceId || item.id) === entry.sourceId);
+      // 已解除的外链不能借旧entry.url／entry.source画出仍有关联的假象。
+      const link=source?.url && entry.sourceId ? window.PatientUI?.renderKnowledgeLinkPreview({...entry,url:source.url,source:null,sourceLanguage:source.sourceLanguage,source_language:null},source) : null;
+      if(link)refs.previewKnowledge.append(link);else { const note=document.createElement("p");note.className="preview-muted";note.textContent="Link a source with a valid address to preview this original-source link.";refs.previewKnowledge.append(note); }
+      refs.previewMatch.textContent="This opens the original source. Check Display rules for matching care steps.";draftContext();return;
     }
     const audiences = entryAudiences(entry);
     const visibleBlocks = arr(entry.contentBlocks).filter((block) => arr(block.audiences || audiences).includes(audience));
     if (!audiences.includes(audience)) {
-      refs.previewKnowledge.innerHTML = `<p class="preview-muted">This version is not shown to ${escape(labelAudience(audience).toLowerCase())}.</p>`;
+      refs.previewKnowledge.insertAdjacentHTML("beforeend", `<p class="preview-muted">This version is not shown to ${escape(labelAudience(audience).toLowerCase())}.</p>`);
     } else if (!visibleBlocks.length && (arr(entry.contentBlocks).length || !entryBody(entry))) {
-      refs.previewKnowledge.innerHTML = '<p class="preview-muted">No content is available for this audience. Add a text block for this group before publication.</p>';
+      refs.previewKnowledge.insertAdjacentHTML("beforeend", '<p class="preview-muted">No content is available for this audience. Add a text block for this group before publication.</p>');
     } else if (window.PatientUI?.renderKnowledgePreview) {
       const previewEntry = {...entry, audiences:[audience], contentBlocks:visibleBlocks};
-      refs.previewKnowledge.append(window.PatientUI.renderKnowledgePreview(previewEntry, audience, {sources}));
+      refs.previewKnowledge.append(window.PatientUI.renderKnowledgePreview(previewEntry, audience, {sources:sources.filter((source) => linked.includes(source.sourceId || source.id))}));
     } else refs.previewKnowledge.textContent = "The patient knowledge component is unavailable. Reload the page to try again.";
-    refs.previewMatch.textContent = published ? "This is the current published content. Display rules determine which care steps include it." : "This previews your editing content only. Check display rules separately to see the affected patient care steps.";
+    refs.previewMatch.textContent = "Check Display rules for matching care steps.";
     draftContext();
   }
-  function formEntryPreview() { try { return formEntry() || state.entry || {}; } catch { return state.entry || {}; } }
+  function formEntryPreview() { try { return formEntry({quiet:true}); } catch { return null; } }
+  function applySaveReceipt(result, operation, {stale=false}={}) {
+    const unchanged=same(captureEditorInputs(),operation.acknowledgedInputs || operation.inputs);
+    const currentEntry=formEntry({quiet:true});
+    const savedEntry=clone(result.entry),savedId=entryId(savedEntry);
+    const localEntry=unchanged ? savedEntry : currentEntry || clone(state.entry);
+    localEntry[state.kind === "link" ? "knowledgeId" : "explanationId"]=savedId;
+    Object.assign(state,{entry:localEntry,original:clone(savedEntry),id:savedId,revision:result.revision,baseline:clone(result),
+      status:detailStatus(result,savedEntry),publishedRevision:result.base_published_revision ?? result.published_revision,
+      publishedVersion:result.published_version || null,publishedEntry:clone(result.published_entry),publishedSources:clone(arr(result.published_sources)),
+      hasDraft:result.dirty === true,isNew:false,lastPreview:null,pendingOperation:null,conflict:null,autoSaveFailed:false});
+    if(unchanged)state.sources=clone(result.sources);
+    setDirty(stale || !unchanged,{schedule:false});
+    refs.title.textContent=entryTitle(localEntry);refs.meta.textContent=`${state.id} · Draft revision ${state.revision}`;
+    refs.saveState.textContent=stale ? "Saved version is no longer current" : unchanged ? `Draft saved · Revision ${state.revision}` : "Draft saved; newer changes still need saving";
+    draftContext();persistEditingSession();
+    return unchanged;
+  }
   async function saveEntry({automatic = false} = {}) {
-    if (state.mutation) return false;
+    if (state.mutation || state.conflict || state.recoveryOffer || state.recoveryProblem) return false;
     if (state.savePromise) { await state.savePromise; if (!state.dirty) return true; }
+    if(state.conflict)return false;
     clearAutoSaveTimer(); state.autoSaveFailed = false;
-    const entry = formEntry();
-    if (!entry) { refs.saveState.textContent = "Correct the content before saving";if(!automatic && !refs.advancedError.hidden) editorError("Correct the invalid display rules before saving.",refs.advanced);return false; }
-    if (!text(entry.title || entry.displayTitle).trim()) {
-      if (automatic) { refs.saveState.textContent = "Add a title to save automatically"; return false; }
-      editorError("Add a title before saving the draft.", refs.form.elements.title); return false;
+    let operation=state.pendingOperation;
+    // 重试先核对当时已经发送的版本。正在输入的半段JSON不应阻断取回旧收据。
+    if(!operation) {
+      const entry=formEntry({quiet:automatic});
+      if(!entry){
+        refs.saveState.textContent="Correct the content before saving";
+        if(automatic) setError(refs.formError,"Draft not saved. Finish or correct the JSON before saving.");
+        else if(!refs.advancedError.hidden) editorError("Correct the invalid display rules before saving.",refs.advanced);
+        renderPreviewIdentity();persistEditingSession();return false;
+      }
+      if(!text(entry.title || entry.displayTitle).trim()) {
+        refs.saveState.textContent="Add a title to save automatically";
+        if(!automatic)editorError("Add a title before saving the draft.",refs.form.elements.title);return false;
+      }
+      const operationId=crypto.randomUUID(),sources=clone(state.sources),id=state.id,isNew=state.isNew;
+      const payload=isNew ? {entry,sources,kind:state.kind,operation_id:operationId} : {base_revision:state.revision,base_published_revision:state.publishedRevision,entry,sources,operation_id:operationId};
+      operation={operationId,id,kind:state.kind,isNew,resolve:false,url:isNew ? "/api/knowledge/admin/entries" : `/api/knowledge/admin/entries/${encodeURIComponent(id)}`,
+        method:isNew ? "POST" : "PUT",body:JSON.stringify(payload),submitted:{entry:clone(entry),sources},inputs:captureEditorInputs()};
+      state.pendingOperation=operation;persistEditingSession();
     }
-    const session = state.session, id = state.id, isNew = state.isNew;
-    const sources = clone(state.sources), kind = state.kind, revision = state.revision, basePublishedRevision=state.publishedRevision;
-    const requestSignature = JSON.stringify({entry,sources});
+    return submitSaveOperation(operation,{automatic});
+  }
+  async function submitSaveOperation(operation,{automatic=false}={}) {
+    const session=state.session;
     refs.save.disabled = true; refs.saveState.textContent = automatic ? "Saving draft automatically…" : "Saving draft…";
-    state.autoSaveInFlight = true; renderPublication();
+    state.autoSaveInFlight = true; renderPublication();renderSaveRecovery();persistEditingSession();
     const request = (async () => {
       try {
-        const payload = isNew ? {entry,sources,kind} : {base_revision:revision,base_published_revision:basePublishedRevision,entry,sources};
-        const result = await api(isNew ? "/api/knowledge/admin/entries" : `/api/knowledge/admin/entries/${encodeURIComponent(id)}`, {method:isNew ? "POST" : "PUT",body:JSON.stringify(payload)});
+        const result=checkDetail(await api(operation.url,{method:operation.method,body:operation.body}),operation);
         if (session !== state.session) return false;
-        const currentEntry = formEntry();
-        const unchanged = JSON.stringify({entry:currentEntry,sources:state.sources}) === requestSignature;
-        const savedEntry = clone(result.entry || entry);
-        if(currentEntry) currentEntry[state.kind === "link" ? "knowledgeId" : "explanationId"]=entryId(savedEntry);
-        Object.assign(state,{entry:unchanged ? savedEntry : currentEntry || state.entry,original:clone(savedEntry),id:entryId(savedEntry) || result.id,revision:result.revision ?? result.base_revision ?? revision,
-          status:detailStatus(result,savedEntry),publishedRevision:result.base_published_revision ?? state.publishedRevision,publishedVersion:result.published_version || state.publishedVersion,
-          publishedEntry:clone(result.published_entry ?? state.publishedEntry),publishedSources:clone(arr(result.published_sources ?? state.publishedSources)),hasDraft:result.dirty === true,isNew:false,lastPreview:null});
-        if (unchanged) { state.sources = clone(arr(result.sources || sources)); setDirty(false); }
-        else setDirty(true,{schedule:false});
-        refs.title.textContent = entryTitle(currentEntry || savedEntry);
-        refs.meta.textContent = `${state.id} · Draft revision ${state.revision ?? "—"}`;
-        refs.saveState.textContent = unchanged ? `Draft saved${automatic ? " automatically" : ""} · Revision ${state.revision}` : "Draft saved; newer changes still need saving";
+        if(result.save_receipt.replayed) {
+          const unchanged=applySaveReceipt(result,operation,{stale:true});
+          operation.confirmedReceipt=clone(result);
+          if(unchanged)operation.acknowledgedInputs=captureEditorInputs();
+          state.pendingOperation=operation;persistEditingSession();
+          const latest=await latestDetail(entryId(result.entry));
+          if(session !== state.session)return false;
+          if(latest.draft_missing || latest.revision !== result.revision || latest.published_revision !== result.published_revision || !same(latest.entry,result.entry) || !same(latest.sources,result.sources)) {
+            applySaveReceipt(result,operation,{stale:true});setConflict(latest);
+            setError(refs.formError,"This save succeeded earlier, but the library now has a newer version. Your edits are kept. Select Compare latest.");
+            await loadRows();return false;
+          }
+        }
+        applySaveReceipt(result,operation);
+        if (operation.resolve) clearSourceUnlinks();
         setError(refs.formError,"");
-        draftContext();
         if (!automatic) notice("Draft saved. Patient pages still use the published version.");
         await loadRows(); return true;
       } catch (error) {
         if (session !== state.session) return false;
+        if(error.status === 409) {
+          if(operation.comparisonChoices)state.conflict={choices:clone(operation.comparisonChoices)};
+          setConflict();
+          setError(refs.formError,`Your edits are kept. ${error.message} Select Compare latest before saving.`);return false;
+        }
+        const uncertain=!error.status || error.status >= 500 || error.code === "invalid_response";
+        if(!uncertain)state.pendingOperation=null;
         state.autoSaveFailed = true; setDirty(true,{schedule:false}); clearAutoSaveTimer();
-        refs.saveState.textContent = "Draft not saved";
-        setError(refs.formError, `Your changes are preserved. The draft could not be saved: ${error.message}. Select Save draft to try again.`);
+        refs.saveState.textContent = uncertain ? "Save not confirmed" : "Draft not saved";
+        setError(refs.formError, `Your changes are preserved. ${error.message} ${uncertain ? "Select Retry save to check the same request." : "Correct the content, then select Save draft."}`);
         return false;
       } finally {
         if (session === state.session) {
-          state.autoSaveInFlight = false; state.savePromise = null; refs.save.disabled = !state.dirty; renderPublication();
+          state.autoSaveInFlight = false; state.savePromise = null; renderPublication();renderSaveRecovery();persistEditingSession();
           if (state.dirty && !state.autoSaveFailed) scheduleAutoSave();
         }
       }
@@ -588,11 +1046,15 @@
   async function previewMatches() {
     const entry = formEntry(); if (!entry) return null;
     const session = state.session, request = ++state.previewSequence, signature = JSON.stringify({entry,sources:state.sources});
-    refs.previewMatch.textContent = "Finding matching care steps…";
+    const isCurrent = () => {
+      if(session !== state.session || request !== state.previewSequence) return false;
+      const current=formEntryPreview();
+      return current !== null && signature === JSON.stringify({entry:current,sources:state.sources});
+    };
     refs.matchResults.textContent = "Checking published care steps…";
     try {
       const result = await api("/api/knowledge/admin/preview", {method: "POST", body: JSON.stringify({entry, sources: state.sources, kind: state.kind})});
-      if (session !== state.session || request !== state.previewSequence || signature !== JSON.stringify({entry:formEntry(),sources:state.sources})) return null;
+      if (!isCurrent()) return null;
       const matches = arr(result.matches || result.steps);
       const messages = (values) => arr(values).map((item) => typeof item === "string" ? item : item.message || item.code || "Check this item");
       const issues = messages(result.issues); const warnings = messages(result.warnings);
@@ -611,13 +1073,11 @@
       const nonMatches = arr(result.non_matches);
       const nonMatchHtml = nonMatches.length ? `<details class="preview-nonmatches"><summary>View non-matching steps (${nonMatches.length})</summary>${lineHtml(nonMatches)}</details>` : "";
       refs.matchResults.innerHTML = `${issueHtml}${diffHtml}${matchHtml}${nonMatchHtml}${warnings.length ? `<div class="preview-warnings"><strong>Notes</strong>${warnings.map((item) => `<span>${escape(item)}</span>`).join("")}</div>` : ""}`;
-      refs.previewMatch.textContent = issues.length ? `${issues.length} issues need fixing before publication.` : matches.length ? `Checked: matches ${stepCount} published care steps. Each placement above identifies its audience.` : "Check complete. No published care steps currently match for any configured audience.";
       return result;
     } catch (error) {
-      if (session !== state.session || request !== state.previewSequence) return null;
+      if (!isCurrent()) return null;
       state.lastPreview = null;
       refs.matchResults.textContent = `Placement preview is unavailable: ${error.message}`;
-      refs.previewMatch.textContent = "Placement preview is unavailable. The card above previews content appearance only, not a confirmed match to a patient care step.";
       return null;
     }
   }
@@ -626,7 +1086,7 @@
     return [...new Set([...Object.keys(before || {}),...Object.keys(after || {})])].filter((key) => !["version","status","publicationState"].includes(key) && JSON.stringify(before?.[key]) !== JSON.stringify(after?.[key])).map((key) => ({label:labels[key] || key,before:changeValueLabel(key,typeof before?.[key] === "object" ? JSON.stringify(before[key]) : text(before?.[key])),after:changeValueLabel(key,typeof after?.[key] === "object" ? JSON.stringify(after[key]) : text(after?.[key]))}));
   }
   async function publishEntry() {
-    if (!state.entry || state.isNew || state.mutation) return;
+    if (!state.entry || state.isNew || state.mutation || state.conflict || state.pendingOperation) return;
     if (state.savePromise) await state.savePromise;
     if (state.dirty && !(await saveEntry())) return;
     if (state.dirty || !state.id) return;
@@ -643,9 +1103,10 @@
       if (answer !== "publish") return;
       refs.publish.textContent = "Publishing…";
       await api(`/api/knowledge/admin/entries/${encodeURIComponent(id)}/publish`,{method:"POST",body:JSON.stringify({base_revision:revision,base_published_revision:publishedRevision})});
+      clearSourceUnlinks();
       await loadEntry(id,true); await loadRows(); sectionView("publication");
       notice("Published. Patients now see the new health information.");
-    } catch (error) { editorError(`Publication did not complete. Your draft is preserved. ${error.message}`); }
+    } catch (error) { if(error.status === 409)setConflict();editorError(`Publication did not complete. Your draft is preserved. ${error.message}${error.status === 409 ? " Select Compare latest before continuing." : ""}`); }
     finally { refs.publish.textContent = "Publish"; mutationLock(false); }
   }
   async function loadHistory() {
@@ -707,7 +1168,7 @@
   function updatePreviewSize() {
     const mobile=$('[data-viewport="mobile"]').getAttribute("aria-pressed") === "true";
     $("#patient-preview").classList.toggle("preview-mobile",mobile);document.body.classList.toggle("preview-phone",state.preview && mobile);
-    $("#preview-size-note").textContent=mobile ? "Patient content at an actual 390 px width. On narrower screens, scroll this preview sideways." : "Responsive content preview. Placement is checked separately.";
+    $("#preview-size-note").textContent=mobile ? "Patient content at an actual 390 px width. On narrower screens, scroll this preview sideways." : "Content fits the available space.";
   }
   async function discardDraft() {
     if (state.mutation) return;
@@ -719,17 +1180,40 @@
       if(answer !== "discard") return;
       let result=null;
       if(!isNew) result=await api(`/api/knowledge/admin/entries/${encodeURIComponent(id)}/draft`,{method:"DELETE",body:JSON.stringify({base_revision:revision})});
+      clearSourceUnlinks();
       state.dirty=false;
       if(result?.entry) await loadEntry(id,true);
       else {
-        ++state.session;Object.assign(state,{entry:null,original:null,id:null,revision:null,isNew:false,dirty:false,hasDraft:false,publishedEntry:null,publishedSources:[],status:"draft",lastPreview:null,blocks:[],sources:[]});
+        ++state.session;Object.assign(state,{entry:null,original:null,id:null,revision:null,isNew:false,dirty:false,hasDraft:false,publishedEntry:null,publishedSources:[],status:"draft",lastPreview:null,blocks:[],sources:[],baseline:null,pendingOperation:null,conflict:null,autoSaveFailed:false});
         refs.form.hidden=true;refs.empty.hidden=false;refs.title.textContent="Select an article to begin";refs.meta.textContent="Each article keeps its sources and version history.";refs.saveState.textContent="No changes";refs.save.disabled=true;refs.historyList.hidden=true;togglePreview(false);document.body.classList.remove("editor-focused");
       }
+      clearSessionCache();renderSaveRecovery();
       await loadRows();notice("Draft discarded. Published patient information is unchanged.");
     } catch(error) {editorError(`The draft was not discarded. Your content is preserved. ${error.message}`);}
     finally {mutationLock(false);if(state.dirty && !state.autoSaveFailed) scheduleAutoSave();}
   }
-  function togglePreview(show=!state.preview) {state.preview=Boolean(show);refs.preview.hidden=!state.preview;refs.previewToggle.setAttribute("aria-pressed",String(state.preview));refs.previewToggle.textContent=state.preview ? "Hide preview" : "Preview content";document.body.classList.toggle("preview-open",state.preview);updatePreviewSize();sectionView();if(state.preview) renderPreview();}
+  function togglePreview(show=!state.preview,{restoreFocus=true}={}) {
+    show=Boolean(show);
+    if(show && (!state.entry || state.loading || state.mutation)) return;
+    const changed=show !== state.preview;
+    if(show && changed) previewReturn={session:state.session,section:state.section,focus:document.activeElement,x:window.scrollX,y:window.scrollY};
+    const returning=!show ? previewReturn : null;
+    state.preview=show;refs.preview.hidden=!show;refs.previewToggle.hidden=show;
+    refs.previewToggle.setAttribute("aria-pressed",String(show));
+    document.body.classList.toggle("preview-open",show);
+    if(!show && returning?.session === state.session && restoreFocus) state.section=returning.section;
+    updatePreviewSize();sectionView();
+    if(show) {
+      renderPreview();
+      if(changed) {refs.previewHeading.focus({preventScroll:true});refs.preview.scrollIntoView({block:"start",behavior:"instant"});}
+    } else {
+      previewReturn=null;
+      if(changed && restoreFocus && returning?.session === state.session) {
+        const target=returning.focus?.isConnected && !returning.focus.closest("[hidden]") && !returning.focus.disabled ? returning.focus : refs.previewToggle;
+        target.focus({preventScroll:true});window.scrollTo({left:returning.x,top:returning.y,behavior:"instant"});
+      }
+    }
+  }
   function addBlock() {
     const type=refs.blockType.value;const block={blockId:`block-${crypto.randomUUID()}`,type,displayOrder:Math.max(0,...state.blocks.map((block,index)=>Number(block.displayOrder) || index+1))+1,audiences:[...refs.form.querySelectorAll("input[name=audience]:checked")].map((input) => input.value)};
     if(type === "text") block.text="";else block.url="";state.blocks.push(block);setDirty(true);renderBlocks(block.blockId);renderPreview();
@@ -743,6 +1227,7 @@
   $$('[data-section]').forEach((button) => button.addEventListener("click",() => sectionView(button.dataset.section,true)));
   $("#new-entry").addEventListener("click",() => newEntry());$("#empty-new-entry").addEventListener("click",() => newEntry());
   refs.save.addEventListener("click",() => saveEntry());refs.previewToggle.addEventListener("click",() => togglePreview());
+  refs.compare.addEventListener("click",compareLatest);refs.restore.addEventListener("click",restoreCachedEdits);refs.discardRecovery.addEventListener("click",discardCachedEdits);
   $("#mobile-hide-preview").addEventListener("click",() => togglePreview(false));$("#add-block").addEventListener("click",addBlock);
   $("#add-source").addEventListener("click",addSource);$("#link-source").addEventListener("click",linkSource);$("#add-evidence").addEventListener("click",addEvidence);
   $("#run-match-preview").addEventListener("click",previewMatches);refs.previewAudience.addEventListener("change",renderPreview);refs.contentVersion.addEventListener("change",renderPreview);
@@ -757,12 +1242,12 @@
   $$("[data-viewport]").forEach((button) => button.addEventListener("click",() => { $$("[data-viewport]").forEach((item) => item.setAttribute("aria-pressed",String(item === button)));updatePreviewSize();}));
   $("#mobile-back-to-list").addEventListener("click",async () => {if(!(await canLeaveEditor())) return;document.body.classList.remove("editor-focused");window.scrollTo({top:0,behavior:"instant"});refs.search.focus({preventScroll:true});});
   window.matchMedia("(max-width: 760px)").addEventListener("change", (event) => {
-    if (event.matches && (state.id || state.isNew)) focusEditorOnMobile();
+    if (event.matches && (state.id || state.isNew || state.recoveryOffer || state.recoveryProblem)) focusEditorOnMobile();
     else document.body.classList.remove("editor-focused");
   });
   $("#new-link-entry")?.addEventListener("click", () => newEntry("link"));
   refs.publish.addEventListener("click", publishEntry); refs.history.addEventListener("click", loadHistory); refs.retire.addEventListener("click", retireEntry);
   refs.discard.addEventListener("click",discardDraft);
-  window.addEventListener("beforeunload", (event) => { if (state.dirty || state.autoSaveInFlight || state.mutation) { event.preventDefault(); event.returnValue = ""; } });
-  loadConcepts(); loadRows({initial:true});
+  window.addEventListener("beforeunload", (event) => { persistEditingSession();if (state.dirty || state.pendingOperation || state.conflict || state.autoSaveInFlight || state.mutation) { event.preventDefault(); event.returnValue = ""; } });
+  inspectRecovery();loadConcepts(); loadRows({initial:true});
 })();

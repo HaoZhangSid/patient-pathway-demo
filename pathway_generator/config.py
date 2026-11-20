@@ -7,6 +7,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 
+def configuration_values(path: Path | None = None) -> dict[str, str]:
+    """本地配置与进程环境共用一个入口，进程环境优先。"""
+    values = {}
+    config = path or ROOT / ".env.local"
+    if config.exists():
+        for line in config.read_text(encoding="utf-8").splitlines():
+            if line.strip() and not line.lstrip().startswith("#") and "=" in line:
+                key, value = line.split("=", 1)
+                values[key.strip()] = value.strip().strip('"').strip("'")
+    values.update({k: v for k, v in os.environ.items() if k.startswith("PATHWAY_")})
+    return values
+
+
+def configuration_value(name: str) -> str | None:
+    return configuration_values().get(name)
+
+
 @dataclass(frozen=True)
 class Settings:
     api_base_url: str
@@ -20,14 +37,7 @@ class Settings:
 
     @classmethod
     def load(cls, path: Path | None = None):
-        values = {}
-        config = path or ROOT / ".env.local"
-        if config.exists():
-            for line in config.read_text(encoding="utf-8").splitlines():
-                if line.strip() and not line.lstrip().startswith("#") and "=" in line:
-                    key, value = line.split("=", 1)
-                    values[key.strip()] = value.strip().strip('"').strip("'")
-        values.update({k: v for k, v in os.environ.items() if k.startswith("PATHWAY_")})
+        values = configuration_values(path)
         database = Path(values.get("PATHWAY_DATABASE", ".runtime/pathway.sqlite3"))
         if not database.is_absolute():
             database = ROOT / database

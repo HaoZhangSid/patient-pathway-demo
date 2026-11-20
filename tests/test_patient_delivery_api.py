@@ -56,6 +56,25 @@ class PatientDeliveryApiTests(unittest.TestCase):
         self.assertEqual(status.json()['presentation_version'], PRESENTATION_VERSION)
         self.assertLess(len(status.content), 400)
 
+    def test_pathway_and_notification_api_expose_the_same_exact_publication_reference(self):
+        empty_pathway = self.client.get('/api/patients/p/pathway?audience=patient').json()
+        empty_notifications = self.client.get('/api/patients/p/notifications').json()
+        self.assertIsNone(empty_pathway['publication_ref'])
+        self.assertEqual(empty_notifications, {'patient_id': 'p', 'publication_ref': None,
+                                               'notifications': [], 'unread_count': 0})
+        self.seed()
+        snapshot = self.store.published_snapshot('p')
+        # 不允许接口重新分开读取列表与数量；必须使用store提供的同一快照。
+        with patch.object(self.store, 'list_notifications', side_effect=AssertionError('separate list read')), \
+                patch.object(self.store, 'unread_notification_count', side_effect=AssertionError('separate count read')):
+            notifications = self.client.get('/api/patients/p/notifications').json()
+        pathway = self.client.get('/api/patients/p/pathway?audience=patient').json()
+        self.assertEqual(notifications['publication_ref'], snapshot['publication_ref'])
+        self.assertEqual(pathway['publication_ref'], snapshot['publication_ref'])
+        self.assertEqual(pathway['version'], snapshot['publication_ref']['source_revision'])
+        self.assertEqual(pathway['publication_id'], snapshot['publication_ref']['publication_id'])
+        self.assertNotIn('publication_ref', self.store.published_view('p'))
+
     def test_patient_response_omits_audit_payload_but_preserves_current_details_and_storage(self):
         self.seed()
         response = self.client.get('/api/patients/p/pathway?audience=patient')

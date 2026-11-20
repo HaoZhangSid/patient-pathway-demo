@@ -33,7 +33,7 @@ def _source_token(value):
 
 def _decode_result(encoded):
     data, evidence = json.loads(encoded)
-    for field in ("facts", "historical_appointment_facts"):
+    for field in ("facts", "historical_appointment_facts", "historical_relation_facts"):
         data[field] = [BoundFact.model_validate(fact) for fact in data.get(field, [])]
     return coverage_rules.PublishedCoverage(**data), evidence
 
@@ -54,7 +54,7 @@ def published_identity_evidence(snapshot, old_coverage, disclosed_sources=None):
     appointment_keys = set()
     # 不从旧卡片的归组或历史摘要猜测；这里的每条事实已经过 core 的来源、
     # 版本、截止点和（存在时）发布清单指纹核验。
-    for bound in [*old_coverage.facts, *old_coverage.historical_appointment_facts]:
+    for bound in [*old_coverage.facts, *old_coverage.historical_appointment_facts, *old_coverage.historical_relation_facts]:
         fact = bound.model_dump(mode="json")
         if _source_token(fact) not in allowed:
             continue
@@ -112,7 +112,7 @@ class VerifiedPublicationReads:
 
     def read(self, view: Mapping | None, sources: Sequence[Mapping | SourceEnvelope], *,
              publication_ref: Mapping | None = None,
-             history_loader: Callable[[], Iterable[Mapping]] = lambda: ()):
+             history_loader: Callable[[], Iterable[Mapping]] = lambda: (), relation_facts=()):
         """返回独立的(coverage, historical_evidence)，命中时不读取历史。
 
         指纹包含当前原始发布全文、准确发布身份、所有来源正文与元数据及
@@ -125,8 +125,9 @@ class VerifiedPublicationReads:
                           else deepcopy(dict(source)) for source in sources]
         frozen_ref = deepcopy(publication_ref)
         actual_ref = coverage_rules.publication_ref(frozen_view)
-        key = (coverage_rules.VERSION, _json(frozen_ref), _json(actual_ref),
-               sha256(_json(frozen_sources).encode("utf-8")).hexdigest())
+        frozen_relations = json.loads(_json(relation_facts))
+        key = (coverage_rules.VERSION, coverage_rules.RELATION_EVIDENCE_VERSION, _json(frozen_ref), _json(actual_ref),
+               sha256(_json(frozen_sources).encode("utf-8")).hexdigest(), _json(frozen_relations))
         with self._lock:
             saved = self._entries.get(key)
             if saved is not None:
@@ -151,7 +152,7 @@ class VerifiedPublicationReads:
             coverage = coverage_rules.recover_published_coverage(
                 frozen_view, frozen_sources, publication_ref=frozen_ref,
                 published_history=history_loader() if frozen_view is not None else (),
-                history_observer=collect, history_reader=self._historical.read)
+                history_observer=collect, history_reader=self._historical.read, relation_facts=frozen_relations)
             encoded = _json((coverage.__dict__, evidence)).encode("utf-8")
             if coverage.complete:
                 size = len(encoded)

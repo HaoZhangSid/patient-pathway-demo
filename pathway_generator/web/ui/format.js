@@ -1,13 +1,13 @@
 "use strict";
 
-/* 共用日期显示只处理已有时间值，不判断医疗状态或安排是否有效。 */
+/* 患者可读时间按分钟显示；专业来源时间可保留秒级原始精度。 */
 globalThis.PathwayFormat = (() => {
   function textValue(value, fallback = "") {
     if (value === null || value === undefined || value === "") return fallback;
     if (typeof value === "object") return textValue(value.text || value.title || value.label || value.name || value.stage, fallback);
     return String(value);
   }
-  function patientTimeParts(value, compact = false) {
+  function patientTimeParts(value, compact = false, {includeSeconds = false} = {}) {
     if (!value) return {date:"", day:"", clock:""};
     const raw = textValue(value);
     const match = raw.match(/^(\d{4})(?:-(\d{2})(?:-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(\.\d+)?)?(Z|[+-]\d{2}:\d{2})?)?)?)?$/);
@@ -31,29 +31,48 @@ globalThis.PathwayFormat = (() => {
     const label = [parts.weekday, parts.day, parts.month, (!compact || !day) ? parts.year : ""].filter(Boolean).join(" ");
     let clock = "";
     if (hour) {
-      const includeSeconds = Number(second || 0) !== 0 || Number(fraction || 0) !== 0;
+      const showSeconds = includeSeconds && (Number(second || 0) !== 0 || Number(fraction || 0) !== 0);
       clock = new Intl.DateTimeFormat("en-GB", {hour:"2-digit", minute:"2-digit",
-        ...(includeSeconds ? {second:"2-digit"} : {}), hourCycle:"h23", timeZone}).format(date);
-      if (Number(fraction || 0)) clock += fraction;
+        ...(showSeconds ? {second:"2-digit"} : {}), hourCycle:"h23", timeZone}).format(date);
+      if (includeSeconds && Number(fraction || 0)) clock += fraction;
     }
     const localDay = new Intl.DateTimeFormat("en-CA", {year:"numeric", month:"2-digit", day:"2-digit", timeZone}).format(date);
     return {date:label, day:day ? localDay : "", clock};
   }
   function formatDate(value, compact = false) {
+    const parts = patientTimeParts(value, compact, {includeSeconds:true});
+    return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
+  }
+  // 患者不需要来源记录的秒级精度；日期字段和原始时间值保持不变。
+  function formatPatientDate(value, compact = false) {
     const parts = patientTimeParts(value, compact);
     return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
   }
-  function formatSystemTime(value, {includeYear = false, prefix = "Finland time ", suffix = ""} = {}) {
+  function formatSystemTime(value, {includeYear = false, prefix = "Finland time ", suffix = "", style = "numeric"} = {}) {
     const raw = textValue(value).replace(" ", "T");
+    if (!raw) return "Time not recorded";
+    const unknown = style === "readable" ? "Date and time need checking" : "Time not recorded";
+    if (style === "readable" && /^\d{4}(?:-\d{2}(?:-\d{2})?)?$/.test(raw)) {
+      const parts = patientTimeParts(raw);
+      if (!parts.date || parts.date === "Date and time need checking") return unknown;
+      const missing = raw.length === 10 ? "time not recorded" : "exact date and time not recorded";
+      return `${prefix}${parts.date} · ${missing}${suffix}`;
+    }
     const match = raw.match(/^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?)(Z|[+-]\d{2}:\d{2})?$/);
-    if (!match) return "Time not recorded";
+    if (!match) return unknown;
     // 此入口只接收系统时间：SQLite未附偏移的时间按UTC解释，临床时间不走这里。
     const instant = match[2] ? raw : `${raw}Z`;
-    if (!patientTimeParts(instant).clock) return "Time not recorded";
+    const parts = patientTimeParts(instant);
+    if (!parts.clock) return unknown;
+    if (style === "readable") {
+      const clock = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Helsinki",hour:"2-digit",
+        minute:"2-digit",hourCycle:"h23"}).format(new Date(instant));
+      return `${prefix}${parts.date} at ${clock}${suffix}`;
+    }
     const shown = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Helsinki",
       ...(includeYear ? {year:"numeric"} : {}), month:"2-digit", day:"2-digit",
       hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(instant));
     return `${prefix}${shown}${suffix}`;
   }
-  return Object.freeze({patientTimeParts, formatDate, formatSystemTime});
+  return Object.freeze({patientTimeParts, formatDate, formatPatientDate, formatSystemTime});
 })();

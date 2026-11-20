@@ -51,6 +51,25 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertEqual(event["planned_time"]["precision"], "instant")
         self.assertEqual(view, before)
 
+    def test_projection_preserves_explicit_plan_closure_relation(self):
+        plan = source("weekly-plan")
+        closure = source("plan-closure", links=[{"relation": "closes-plan", "recordKey": "weekly-plan"}])
+        rows = [
+            fact(plan, "weekly-plan-fact", fact_type="work_plan", activity_type="care",
+                 status="active", text="Community nurses will check the dressing weekly."),
+            fact(closure, "closure-fact", fact_type="context", activity_type="care",
+                 status="completed", text="The temporary dressing service ended.",
+                 occurred_at="2025-11-14T09:20:00+02:00"),
+        ]
+        content = approved_content(rows=rows, sources=[plan, closure])
+
+        projection = build_patient_history_projection({"patient_content": content, "tracks": []})
+
+        plan_event = next(event for event in projection["events"] if "weekly-plan-fact" in event["fact_ids"])
+        closure_event = next(event for event in projection["events"] if "closure-fact" in event["fact_ids"])
+        self.assertEqual(closure_event["relations"][0]["kind"], "closes-plan")
+        self.assertEqual(closure_event["relations"][0]["target_event_id"], plan_event["event_id"])
+
     def test_multi_activity_event_does_not_get_a_guessed_detail_route(self):
         src = source("mixed")
         rows = [

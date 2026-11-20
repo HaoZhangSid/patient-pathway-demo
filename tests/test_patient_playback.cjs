@@ -19,6 +19,36 @@ const appSource = originalApp.replace(/\binitialize\(\);\s*$/, "");
 const clone = (value) => JSON.parse(JSON.stringify(value));
 const tick = () => new Promise((resolve) => setTimeout(resolve, 5));
 
+// 模拟多个真实窗口共享的广播通道。旧的患者全局频道也能实际投递，
+// 避免仅检查频道字符串而漏掉旧控制器覆盖独立回看的问题。
+function broadcastBus() {
+  const channels = new Set(), messages = [];
+  const deliver = (name, data, sender = null) => {
+    messages.push({ name, data: clone(data) });
+    for (const channel of channels) {
+      if (channel === sender || channel.name !== name) continue;
+      setTimeout(() => {
+        if (!channels.has(channel)) return;
+        for (const listener of channel.listeners) listener({ data: clone(data) });
+      }, 0);
+    }
+  };
+  return {
+    messages,
+    send: (name, data) => deliver(name, data),
+    install(window) {
+      const owned = new Set();
+      window.BroadcastChannel = class {
+        constructor(name) { this.name = name; this.listeners = new Set(); channels.add(this); owned.add(this); }
+        addEventListener(type, listener) { if (type === "message") this.listeners.add(listener); }
+        postMessage(data) { deliver(this.name, data, this); }
+        close() { channels.delete(this); owned.delete(this); }
+      };
+      return () => { for (const channel of owned) channels.delete(channel); };
+    },
+  };
+}
+
 function view(mode, step) {
   // 两个已发布版本的正文相同是合法情况，回放必须解释这一点，而不是伪造变化。
   const wordingStep = mode === "published" && step === 1 ? 0 : step;
@@ -57,13 +87,21 @@ function manifest(mode) {
   };
 }
 
-async function runtime(route = "/patient/review-patient/playback?mode=published&step=0") {
+async function runtime(route = "/patient/review-patient/playback?mode=published&step=0", options = {}) {
   const clinician = route === "/clinician" || route.startsWith("/clinician/");
   const dom = new JSDOM(read(clinician ? "index.html" : "patient.html"), {
-    url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true,
+    url: `${options.origin || "http://localhost"}${route}`, runScripts: "outside-only", pretendToBeVisual: true,
   });
   const { window } = dom, context = dom.getInternalVMContext();
   const requests = [], errors = [], writes = [], sourceHolds = [], manifestHolds = [], stepHolds = [];
+  const resizeObservers = [];
+  if (options.observeResize) window.ResizeObserver = class {
+    constructor(callback) { this.callback = callback; resizeObservers.push(this); }
+    observe(target) { this.target = target; }
+  };
+  const failures = [...(options.failures || [])], responseChanges = [...(options.responseChanges || [])];
+  const releaseBroadcast = options.bus?.install(window) || (() => {});
+  if (options.noRandomUUID) Object.defineProperty(window.crypto, "randomUUID", { configurable: true, value: undefined });
   let holdNextSources = false, holdNextManifest = false, holdNextStep = false;
   window.setInterval = () => 1;
   window.clearInterval = () => {};
@@ -83,6 +121,15 @@ async function runtime(route = "/patient/review-patient/playback?mode=published&
       writes.push(endpoint);
       throw new Error(`只读检查不允许写入：${endpoint}`);
     }
+    const requestKind = parsed.pathname.endsWith("/playback") ? "manifest"
+      : /\/playback\/\d+$/.test(parsed.pathname) ? "step"
+      : parsed.pathname.endsWith("/published-sources") ? "sources" : "other";
+    const requestMode = parsed.searchParams.get("mode") || "published";
+    const requestStep = Number(parsed.pathname.split("/").at(-1));
+    const matches = (rule) => rule.kind === requestKind && (!rule.mode || rule.mode === requestMode)
+      && (rule.step === undefined || rule.step === requestStep);
+    const failureIndex = failures.findIndex(matches);
+    const failure = failureIndex < 0 ? null : failures.splice(failureIndex, 1)[0];
     let payload;
     if (parsed.pathname.endsWith("/playback")) {
       payload = manifest(parsed.searchParams.get("mode") || "published");
@@ -94,7 +141,8 @@ async function runtime(route = "/patient/review-patient/playback?mode=published&
     else if (/\/playback\/\d+$/.test(parsed.pathname)) {
       const mode = parsed.searchParams.get("mode") || "published";
       const step = Number(parsed.pathname.split("/").at(-1));
-      payload = { kind: mode, step, step_meta: manifest(mode).steps[step], pathway: view(mode, step) };
+      payload = { kind: mode, patient_id: "review-patient", playback_id: `${mode}-history`, step,
+        total: manifest(mode).total, step_meta: manifest(mode).steps[step], pathway: view(mode, step) };
       if (holdNextStep) {
         holdNextStep = false;
         await new Promise((resolve) => stepHolds.push(resolve));
@@ -109,6 +157,13 @@ async function runtime(route = "/patient/review-patient/playback?mode=published&
     } else if (parsed.pathname.endsWith("/contacts")) payload = { routes: [], requests: [], urgent_contacts: [] };
     else if (endpoint.includes("patient-explanations")) payload = { entries: [], sources: [], snapshotId: "empty" };
     else throw new Error(`未约定的模拟读取：${endpoint}`);
+    if (failure) return { ok: false, status: failure.status || 503,
+      json: async () => ({ detail: failure.message || "The selected step is temporarily unavailable." }) };
+    const changeIndex = responseChanges.findIndex(matches);
+    if (changeIndex >= 0) {
+      const change = responseChanges.splice(changeIndex, 1)[0];
+      payload = change.transform ? change.transform(clone(payload)) : { ...payload, ...change.patch };
+    }
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
   vm.runInContext(read("ui/format.js"), context, { filename: "ui/format.js" });
@@ -124,6 +179,9 @@ async function runtime(route = "/patient/review-patient/playback?mode=published&
   await tick();
   return {
     window, document: window.document, run, requests, writes,
+    failNext: (kind, details = {}) => failures.push({ kind, ...details }),
+    alterNext: (kind, patch, details = {}) => responseChanges.push({ kind, patch, ...details }),
+    resizeObservers,
     state: () => clone(run("({kind:state.playbackKind,step:state.playbackStep,page:state.patientPage,counts:state.playbackCounts,transitioning:state.playbackTransitioning,sources:state.sources})")),
     holdSources: () => { holdNextSources = true; },
     releaseSources: () => { assert.ok(sourceHolds.length, "应已有等待中的来源读取"); sourceHolds.shift()(); },
@@ -138,12 +196,29 @@ async function runtime(route = "/patient/review-patient/playback?mode=published&
       }
       assert.fail(message || "回放操作未完成");
     },
-    close: () => window.close(),
+    close: () => { releaseBroadcast(); window.close(); },
   };
 }
 
 function button(r, text) {
   return [...r.document.querySelectorAll("button")].find((node) => node.textContent.trim() === text);
+}
+
+// jsdom不执行CSS布局。这里只提供已测得的几何输入及正常的滚动坐标，
+// 位置判断仍通过真实DOM前后顺序、焦点、状态和事件来验证。
+function toolGeometry(r, { height = 180, viewport = 667, scroll = 0 } = {}) {
+  const shell = r.document.getElementById("playback-review-shell"), page = r.document.querySelector(".app-shell");
+  const scrollCalls = [], revealCalls = [];
+  let measuredHeight = height, viewportHeight = viewport, scrollPosition = scroll;
+  Object.defineProperty(r.window, "innerHeight", { configurable: true, get: () => viewportHeight });
+  Object.defineProperty(r.window, "scrollY", { configurable: true, get: () => scrollPosition });
+  const pageTop = () => 100 + (shell.nextElementSibling === page && !shell.hidden ? measuredHeight + 16 : 0) - scrollPosition;
+  shell.getBoundingClientRect = () => ({ top: 0, bottom: measuredHeight, left: 0, right: 374, width: 374, height: measuredHeight });
+  page.getBoundingClientRect = () => ({ top: pageTop(), bottom: pageTop() + 1800, left: 0, right: 390, width: 390, height: 1800 });
+  shell.scrollIntoView = (options) => revealCalls.push(options);
+  r.window.scrollBy = (x, y) => { scrollCalls.push([x, y]); scrollPosition += y; };
+  return { shell, page, scrollCalls, revealCalls, pageTop,
+    setHeight(value) { measuredHeight = value; }, setViewport(value) { viewportHeight = value; } };
 }
 
 test("普通患者正文没有回放工具，回放外壳在正文外，医患两端均无自动播放", async (t) => {
@@ -200,11 +275,12 @@ test("简短教学按需展开，存档入口只在帮助内，切换后默认�
   button(r, "How to use").click();
   assert.equal(help().hidden, false);
   assert.equal(button(r, "How to use").getAttribute("aria-expanded"), "true");
-  const paragraphs = [...help().querySelectorAll("p")].map((p) => p.textContent);
+  const paragraphs = [...help().querySelectorAll("p")].filter((p) => !p.querySelector("a")).map((p) => p.textContent);
   assert.equal(paragraphs.length, 2);
   assert.match(paragraphs[0], /Previous.*Next.*Choose a step.*patient pages/i);
   assert.match(paragraphs[1], /approved records.*does not generate or publish/i);
   assert.ok(paragraphs.join(" ").length < 350, "帮助应短而直接");
+  assert.equal(new URL(help().querySelector('a[href*="/help"]').href).hash, "#review");
   assert.equal(archive().textContent, "View published page archive (3)");
   archive().click();
   await r.waitFor(() => r.state().kind === "published" && !r.state().transitioning);
@@ -258,7 +334,7 @@ test("医护首页回看入口直接打开患者完整过程", async (t) => {
   assert.equal(replay.pathname, "/patient/review-patient/playback");
   assert.equal(replay.searchParams.get("step"), "0");
   assert.notEqual(replay.searchParams.get("mode"), "published");
-  assert.match(r.document.getElementById("replay-status").textContent, /full patient journey.*one step at a time/i);
+  assert.match(r.document.getElementById("replay-status").textContent, /read-only.*approved records/i);
 });
 
 test("上下一步真实推进 URL，正文相同时明确说明无可见变化", async (t) => {
@@ -387,4 +463,421 @@ test("历史导航取代慢请求后，旧来源请求不能覆盖新步骤", as
   assert.equal(new URL(r.window.location.href).searchParams.get("section"), "reports");
   assert.equal(r.document.querySelector('[aria-current="page"]').textContent.trim(), "Reports");
   assert.deepEqual(r.writes, []);
+});
+
+test("旧配对页面会同步到医护当前版本，版本与步号对齐后才显示已连接", async (t) => {
+  const bus = broadcastBus();
+  const controller = await runtime("/clinician/playback/review-patient?mode=source&step=2", { bus }); t.after(controller.close);
+  const patientUrl = new URL([...controller.document.querySelectorAll("a")].find((link) => link.textContent === "Open patient view").href);
+  const session = patientUrl.searchParams.get("review_session");
+  assert.ok(session);
+
+  const paired = await runtime(patientUrl.pathname + patientUrl.search, { bus }); t.after(paired.close);
+  await controller.waitFor(() => controller.run("state.playbackPeerConnected")
+    && paired.state().kind === controller.state().kind && paired.state().step === controller.state().step);
+  await controller.run("setPlaybackKind('published')");
+  await controller.waitFor(() => controller.state().kind === "published" && !controller.state().transitioning);
+  await controller.waitFor(() => paired.state().kind === "published" && paired.state().step === controller.state().step
+    && controller.run("state.playbackPeerConnected"));
+
+  const stalePatient = await runtime(patientUrl.pathname + patientUrl.search, { bus }); t.after(stalePatient.close);
+
+  await controller.waitFor(() => controller.document.querySelector(".playback-sync-status")?.textContent.includes("connected"));
+  assert.equal(stalePatient.state().kind, "published", "患者窗口应跟随医护端切换后的回看版本");
+  assert.equal(stalePatient.state().step, controller.state().step, "患者窗口应显示同一步");
+  assert.equal(stalePatient.run("state.playbackManifest.playback_id"), "published-history");
+  assert.equal(stalePatient.run("state.playbackPeerConnected"), true);
+  assert.equal(controller.run("state.playbackPeerConnected"), true);
+  assert.equal(controller.document.querySelector(".playback-sync-status").textContent,
+    "Patient view connected. Step changes here will appear there.");
+  assert.deepEqual(controller.writes, []);
+  assert.deepEqual(stalePatient.writes, []);
+});
+
+test("旧医护频道与其它会话不能覆盖独立患者回看，只有明确连接的窗口跟随", async (t) => {
+  const bus = broadcastBus();
+  const controller = await runtime("/clinician/playback/review-patient?mode=source&step=0", { bus }); t.after(controller.close);
+  const independent = await runtime("/patient/review-patient/playback?mode=source&step=3&playback_id=source-history", { bus }); t.after(independent.close);
+  const pairedUrl = new URL([...controller.document.querySelectorAll("a")].find((link) => link.textContent === "Open patient view").href);
+  const session = pairedUrl.searchParams.get("review_session");
+  assert.ok(session, "明确打开的联动患者页要有自己的连接会话");
+  const unrelated = await runtime("/patient/review-patient/playback?mode=source&step=2&playback_id=source-history&review_session=another-controller", { bus }); t.after(unrelated.close);
+  const paired = await runtime(pairedUrl.pathname + pairedUrl.search, { bus }); t.after(paired.close);
+  await controller.run("setPlaybackStep(1)");
+  await paired.waitFor(() => paired.state().step === 1 && !paired.state().transitioning);
+  bus.send("pathway-playback:review-patient", { type: "controller_step", patient_id: "review-patient", mode: "source", playback_id: "source-history", step: 0 });
+  bus.send(`pathway-playback:review-patient:${session}`, { type: "controller_step", patient_id: "other-patient", mode: "source", playback_id: "source-history", step: 4 });
+  await tick(); await tick();
+  assert.equal(independent.state().step, 3, "独立患者页不能被同患者旧控制器重置");
+  assert.equal(unrelated.state().step, 2, "另一控制会话不能抢占当前进度");
+  assert.equal(paired.state().step, 1, "其它患者消息必须隔离");
+  assert.equal(bus.messages.some((message) => message.name === "pathway-playback:review-patient" && message.data.type === "patient_ready"), false);
+  assert.deepEqual(independent.writes, []);
+});
+
+test("局域网HTTP没有randomUUID时医护回看仍可启动并明确连接患者页", async (t) => {
+  const bus = broadcastBus();
+  const r = await runtime("/clinician/playback/review-patient?mode=source&step=2", {
+    origin: "http://192.168.1.20:8782", noRandomUUID: true, bus,
+  }); t.after(r.close);
+  assert.equal(r.state().step, 2);
+  const link = [...r.document.querySelectorAll("a")].find((entry) => entry.textContent === "Open patient view");
+  assert.ok(new URL(link.href).searchParams.get("review_session"));
+  assert.match(r.document.querySelector(".playback-patient-preview").textContent, /source care instruction 2/);
+});
+
+test("非零步骤跨页真正打开为新页面并刷新，仍显示原来的步骤与版本", async (t) => {
+  const bus = broadcastBus();
+  const home = await runtime("/patient/review-patient/playback?step=3&mode=source&playback_id=source-history", { bus }); t.after(home.close);
+  for (const label of ["Contact", "Reports"]) {
+    await t.test(label, async (subtest) => {
+      const link = [...home.document.querySelectorAll("nav a")].find((entry) => entry.textContent.trim() === label);
+      assert.ok(link, `需要可用的${label}入口`);
+      const target = new URL(link.href);
+      const next = await runtime(target.pathname + target.search, { bus }); subtest.after(next.close);
+      assert.equal(next.state().step, 3);
+      assert.equal(next.state().kind, "source");
+      assert.equal(next.state().page, label === "Contact" ? "contact" : "reports");
+      assert.equal(next.requests.some((url) => /\/playback\/0\?/.test(url)), false, "新页面不能随后被旧频道归零");
+      const refreshed = await runtime(new URL(next.window.location.href).pathname + next.window.location.search, { bus }); subtest.after(refreshed.close);
+      assert.equal(refreshed.state().step, 3);
+      assert.equal(refreshed.state().page, next.state().page);
+      assert.equal(new URL(refreshed.window.location.href).searchParams.get("playback_id"), "source-history");
+    });
+  }
+});
+
+test("失效版本和非法步骤明确拒绝，不偷偷替换成最新目录或第1步", async (t) => {
+  const queries = [
+    "step=3&mode=source&playback_id=old-source-history",
+    "step=5&mode=source&playback_id=source-history",
+    "step=-1&mode=source", "step=1.5&mode=source", "step=wrong&mode=source", "step=3&mode=unknown",
+  ];
+  for (const query of queries) {
+    await t.test(query, async (subtest) => {
+      const route = `/patient/review-patient/playback?${query}`;
+      const r = await runtime(route); subtest.after(r.close);
+      assert.equal(r.document.querySelector(".patient-page-content"), null, "错误链接不能显示其它步骤冒充原目标");
+      assert.ok(button(r, "Open latest journey") || [...r.document.querySelectorAll("a")].some((link) => link.textContent === "Open latest journey"));
+      assert.equal(r.requests.some((url) => /\/playback\/\d+\?/.test(url)), false);
+      assert.equal(r.window.location.search, `?${query}`, "错误链接不能被静默改写为有效链接");
+      assert.equal(r.state().transitioning, false);
+    });
+  }
+});
+
+test("后端返回的患者、目录、模式或步骤不匹配时不提交新画面", async (t) => {
+  const cases = [
+    ["step", { step: 4 }], ["patient", { patient_id: "other-patient" }],
+    ["playback", { playback_id: "other-history" }], ["mode", { kind: "published" }],
+    ["pathway patient", { pathway: { ...view("source", 2), patient_id: "other-patient" } }],
+    ["total", { total: 8 }], ["empty pathway", { pathway: null }],
+  ];
+  for (const [name, patch] of cases) {
+    await t.test(name, async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?step=1&mode=source"); subtest.after(r.close);
+      const previous = r.document.getElementById("pathway-content").firstElementChild;
+      const address = r.window.location.href;
+      r.alterNext("step", patch);
+      await r.run("setPlaybackStep(2)");
+      assert.equal(r.state().step, 1, `${name}不匹配不能替换当前步骤`);
+      assert.equal(r.document.getElementById("pathway-content").firstElementChild, previous);
+      assert.equal(r.window.location.href, address);
+      assert.ok(button(r, "Try this step again"));
+    });
+  }
+});
+
+test("目录元数据与请求患者或模式不符时，不以错误目录载入正文", async (t) => {
+  for (const [name, patch] of [["patient", { patient_id: "other-patient" }], ["mode", { kind: "published" }]]) {
+    await t.test(name, async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?step=3&mode=source", {
+        responseChanges: [{ kind: "manifest", mode: "source", patch }],
+      }); subtest.after(r.close);
+      assert.equal(r.document.querySelector(".patient-page-content"), null);
+      assert.equal(r.requests.some((url) => /\/playback\/\d+\?/.test(url)), false);
+    });
+  }
+});
+
+test("目录或步骤失败保留当前正文和详情，重试真正进入先前失败的目标", async (t) => {
+  for (const kind of ["manifest", "step"]) {
+    await t.test(kind, async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?step=2&mode=source"); subtest.after(r.close);
+      r.run('PatientUI.openActivity(findActivity("home-care"))');
+      const before = r.document.getElementById("pathway-content").firstElementChild;
+      const dialog = r.document.getElementById("detail-dialog");
+      const details = r.document.getElementById("drawer-body").textContent;
+      const address = r.window.location.href;
+      r.failNext(kind, { mode: "source" });
+      await r.run("setPlaybackStep(3)");
+      assert.equal(r.state().step, 2);
+      assert.equal(r.document.getElementById("pathway-content").firstElementChild, before, "失败不能清掉已成功的患者信息");
+      assert.equal(dialog.open, true);
+      assert.equal(r.document.getElementById("drawer-body").textContent, details);
+      assert.equal(r.window.location.href, address);
+      assert.match(r.document.querySelector('[aria-label="Choose a step"]').selectedOptions[0].textContent, /^Step 3 of 5/);
+      button(r, "Try this step again").click();
+      await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
+      assert.equal(dialog.open, false, "成功进入下一步后旧详情必须关闭");
+      assert.equal(r.document.getElementById("drawer-body").textContent, "");
+      assert.match(r.document.querySelector(".patient-page-content").textContent, /source care instruction 3/);
+      assert.equal(button(r, "Try this step again"), undefined);
+      assert.deepEqual(r.writes, []);
+    });
+  }
+});
+
+test("初次打开失败后可重试原来的非零步骤，来源库失败仍可读本步原文", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?step=3&mode=source&section=contact", {
+    failures: [{ kind: "manifest", mode: "source" }],
+  }); t.after(r.close);
+  assert.equal(r.document.querySelector(".patient-page-content"), null);
+  button(r, "Try this step again").click();
+  await r.waitFor(() => r.state().step === 3 && r.state().page === "contact" && !r.state().transitioning);
+  r.failNext("sources");
+  await r.run("setPlaybackStep(4)");
+  assert.equal(r.state().step, 4);
+  r.run('PatientUI.openSource("source-source-4")');
+  assert.equal(r.document.getElementById("detail-dialog").open, true);
+  assert.match(r.document.getElementById("drawer-body").textContent, /Original source-source-4/);
+});
+
+test("历史加载失败前不提前切页面，失败后地址与原正文一致，重试保留目标分区", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?step=2&mode=source"); t.after(r.close);
+  r.run('PatientUI.openActivity(findActivity("home-care"))');
+  const address = r.window.location.href;
+  r.holdManifest(); r.failNext("manifest", { mode: "source" });
+  r.window.history.replaceState(null, "", "/patient/review-patient/playback?step=4&mode=source&section=reports&playback_id=source-history");
+  r.window.dispatchEvent(new r.window.PopStateEvent("popstate"));
+  await r.waitFor(() => r.state().transitioning);
+  assert.equal(r.state().page, "home", "旧画面仍存在时不能先改成Reports");
+  assert.match(r.document.querySelector(".patient-page-content").textContent, /source care instruction 2/);
+  r.releaseManifest();
+  await r.waitFor(() => !r.state().transitioning);
+  assert.equal(r.state().page, "home");
+  assert.equal(r.window.location.href, address);
+  assert.equal(r.document.getElementById("detail-dialog").open, true);
+  button(r, "Try this step again").click();
+  await r.waitFor(() => r.state().step === 4 && r.state().page === "reports" && !r.state().transitioning);
+  assert.equal(r.document.querySelector('[aria-current="page"]').textContent.trim(), "Reports");
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+});
+
+test("成功切步、浏览器后退和切换模式均清理旧详情与返回栈，同一步刷新保留阅读", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?step=2&mode=source"); t.after(r.close);
+  r.run('PatientUI.openActivity(findActivity("home-care")); PatientUI.openSource("source-source-2", true)');
+  assert.equal(r.document.getElementById("drawer-back").hidden, false, "原文阅读应有返回护理详情的栈");
+  await r.run("refreshPlayback({step:2})");
+  assert.equal(r.document.getElementById("detail-dialog").open, true, "同一上下文刷新不能清掉正在阅读的原文");
+  assert.match(r.document.getElementById("drawer-body").textContent, /Original source-source-2/);
+  await r.run("setPlaybackStep(3)");
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.equal(r.run("PatientUI.backDetails()"), false, "不能退回另一步留下的原文或护理");
+  r.run('PatientUI.openActivity(findActivity("home-care"))');
+  assert.match(r.document.getElementById("drawer-body").textContent, /source care instruction 3/);
+  r.window.history.back();
+  await r.waitFor(() => r.state().step === 2 && !r.state().transitioning);
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.equal(r.document.getElementById("drawer-body").textContent, "");
+  r.run('PatientUI.openSource("source-source-2")');
+  await r.run('setPlaybackKind("published")');
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.equal(r.run("PatientUI.backDetails()"), false);
+  r.run('PatientUI.openSource("published-source-0")');
+  assert.match(r.document.getElementById("drawer-body").textContent, /Original published-source-0/);
+  assert.doesNotMatch(r.document.getElementById("drawer-body").textContent, /Original source-source-2/);
+});
+
+test("旧hash入口保留非零步骤、模式、目录与明确连接会话", async (t) => {
+  for (const [hash, page] of [["#patient-contact", "contact"], ["#patient-records", "history"], ["#patient-journey", "history"]]) {
+    await t.test(hash, async (subtest) => {
+      const r = await runtime(`/patient/review-patient/playback?step=2&mode=published&playback_id=published-history&review_session=chosen-controller${hash}`); subtest.after(r.close);
+      assert.equal(r.state().step, 2);
+      assert.equal(r.state().kind, "published");
+      assert.equal(r.state().page, page);
+      const target = new URL(r.window.location.href);
+      assert.equal(target.searchParams.get("step"), "2");
+      assert.equal(target.searchParams.get("mode"), "published");
+      assert.equal(target.searchParams.get("playback_id"), "published-history");
+      assert.equal(target.searchParams.get("review_session"), "chosen-controller");
+      assert.equal(target.searchParams.get("section"), page);
+      assert.equal(target.hash, "");
+    });
+  }
+});
+
+test("过高的回看工具移入正常文档流，恢复高度后回到底部且始终只有同一份控件", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); t.after(r.close);
+  const geometry = toolGeometry(r), { shell, page } = geometry;
+  const selector = shell.querySelector('[aria-label="Choose a step"]');
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.body.classList.contains("has-flow-playback-review"), false);
+  assert.equal(page.nextElementSibling, shell);
+  assert.equal(r.document.documentElement.style.getPropertyValue("--playback-review-height"), "204px");
+  geometry.setHeight(381);
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.body.classList.contains("has-flow-playback-review"), true);
+  assert.equal(shell.nextElementSibling, page, "大字工具应先出现在文档流中，让患者正文能够完整滚动阅读");
+  assert.equal(r.document.documentElement.style.getPropertyValue("--playback-review-height"), "0px");
+  assert.equal(shell.querySelector('[aria-label="Choose a step"]'), selector, "改变布局不得复制或重新创建选择器");
+  assert.equal(r.document.querySelectorAll("#playback-review-shell").length, 1);
+  assert.equal(r.document.getElementById("pathway-content").contains(shell), false);
+  assert.equal(r.state().step, 2, "改变字体或窗口大小不应切换病例步骤");
+  // 同一工具高度不变，仅增加可用视口；恢复底部放置不能留下旧占位。
+  geometry.setViewport(1200);
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.body.classList.contains("has-flow-playback-review"), false);
+  assert.equal(page.nextElementSibling, shell);
+  assert.equal(r.document.documentElement.style.getPropertyValue("--playback-review-height"), "405px");
+  assert.equal(shell.querySelector('[aria-label="Choose a step"]'), selector);
+  assert.deepEqual(r.writes, []);
+});
+
+test("回看工具在文档流与底部之间移动时保留键盘焦点，正文阅读位置也能保持", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); t.after(r.close);
+  const geometry = toolGeometry(r, { height: 381, scroll: 500 });
+  const next = button(r, "Next");
+  next.focus();
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.activeElement, next, "移动工具DOM后焦点仍应在同一个Next按钮");
+  assert.equal(geometry.revealCalls.length, 1, "保留工具焦点时应让该工具进入可见区");
+  assert.deepEqual(geometry.scrollCalls, [], "焦点在工具内时不另做正文位置补偿");
+  const main = r.document.getElementById("main-content");
+  main.focus();
+  const beforeRestore = geometry.pageTop();
+  geometry.setViewport(1200);
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.activeElement, main, "阅读正文时不能把焦点抢回检查工具");
+  assert.equal(geometry.pageTop(), beforeRestore, "从文档流收回工具后，正文所在的屏幕位置不变");
+  const beforeFlow = geometry.pageTop();
+  geometry.setViewport(667);
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(geometry.pageTop(), beforeFlow, "工具展开至文档流后，也不能让正在阅读的正文突然跳动");
+  assert.deepEqual(geometry.scrollCalls, [[0, -397], [0, 397]]);
+  assert.equal(r.document.activeElement, main);
+});
+
+test("窗口和工具自身高度变化均重新评估放置，重复渲染不重复注册观察器", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=2", { observeResize: true }); t.after(r.close);
+  const geometry = toolGeometry(r);
+  assert.equal(r.resizeObservers.length, 1);
+  assert.equal(r.resizeObservers[0].target, geometry.shell);
+  geometry.setHeight(381);
+  r.resizeObservers[0].callback();
+  assert.equal(geometry.shell.nextElementSibling, geometry.page, "工具内容变高时，不必等待用户调整窗口");
+  geometry.setViewport(1200);
+  r.window.dispatchEvent(new r.window.Event("resize"));
+  assert.equal(geometry.page.nextElementSibling, geometry.shell, "窗口变高后恢复底部工具");
+  button(r, "How to use").focus();
+  r.run("renderPatientPlaybackShell()");
+  assert.equal(r.resizeObservers.length, 1);
+  assert.equal(r.document.activeElement.dataset.playbackControl, "help", "重绘后键盘仍停留在同一用途的控制上");
+});
+
+test("隐藏回看后清理布局占位，普通患者页面始终不出现检查工具", async (t) => {
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); t.after(r.close);
+  const geometry = toolGeometry(r, { height: 381 });
+  r.run("updatePlaybackToolPlacement()");
+  assert.equal(r.document.body.classList.contains("has-flow-playback-review"), true);
+  r.run("state.playbackMode=false; renderPatientPlaybackShell()");
+  assert.equal(geometry.shell.hidden, true);
+  assert.equal(geometry.shell.childElementCount, 0);
+  assert.equal(r.document.body.classList.contains("has-playback-review"), false);
+  assert.equal(r.document.body.classList.contains("has-flow-playback-review"), false);
+  assert.equal(r.document.documentElement.style.getPropertyValue("--playback-review-height"), "");
+  r.window.dispatchEvent(new r.window.Event("resize"));
+  assert.equal(r.document.documentElement.style.getPropertyValue("--playback-review-height"), "");
+  const ordinary = await runtime("/patient/review-patient"); t.after(ordinary.close);
+  ordinary.run("updatePlaybackToolPlacement()");
+  assert.equal(ordinary.document.getElementById("playback-review-shell").hidden, true);
+  assert.equal(ordinary.document.querySelector(".patient-playback-controls"), null);
+  assert.equal(ordinary.document.body.classList.contains("has-playback-review"), false);
+  assert.equal(ordinary.document.documentElement.style.getPropertyValue("--playback-review-height"), "");
+});
+
+test("键盘切步成功或失败后回到原来的Next，选择器和Previous也保持操作位置", async (t) => {
+  for (const fail of [false, true]) {
+    await t.test(fail ? "读取失败" : "读取成功", async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); subtest.after(r.close);
+      r.holdStep();
+      if (fail) r.failNext("step");
+      button(r, "Next").focus(); button(r, "Next").click();
+      await r.waitFor(() => r.state().transitioning && r.requests.some((url) => /\/playback\/3\?/.test(url)));
+      assert.equal(button(r, "Next").disabled, true);
+      r.releaseStep();
+      await r.waitFor(() => !r.state().transitioning);
+      assert.equal(r.state().step, fail ? 2 : 3);
+      assert.equal(r.document.activeElement.dataset.playbackControl, "next", "网络等待结束后不应一直停在How to use");
+      assert.equal(r.document.activeElement.disabled, false);
+    });
+  }
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); t.after(r.close);
+  button(r, "Previous").focus(); button(r, "Previous").click();
+  await r.waitFor(() => r.state().step === 1 && !r.state().transitioning);
+  assert.equal(r.document.activeElement.dataset.playbackControl, "previous");
+  const select = r.document.querySelector('[aria-label="Choose a step"]');
+  select.focus(); select.value = "3"; select.dispatchEvent(new r.window.Event("change", { bubbles: true }));
+  await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
+  assert.equal(r.document.activeElement.dataset.playbackControl, "step");
+  assert.equal(r.document.activeElement.value, "3");
+});
+
+test("切步等待期间用户转去阅读正文或帮助，完成后不抢回原切步按钮", async (t) => {
+  for (const destination of ["main", "help"]) {
+    await t.test(destination, async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); subtest.after(r.close);
+      r.holdStep();
+      button(r, "Next").focus(); button(r, "Next").click();
+      await r.waitFor(() => r.state().transitioning && r.requests.some((url) => /\/playback\/3\?/.test(url)));
+      if (destination === "main") r.document.getElementById("main-content").focus();
+      else button(r, "How to use").click();
+      r.releaseStep();
+      await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
+      if (destination === "main") assert.equal(r.document.activeElement, r.document.getElementById("main-content"));
+      else {
+        assert.equal(r.document.activeElement.dataset.playbackControl, "help");
+        assert.equal(r.document.getElementById("playback-review-help").hidden, false);
+      }
+    });
+  }
+});
+
+test("到达第一步或最后一步时，焦点落在可操作工具而不是已禁用按钮", async (t) => {
+  for (const [initial, label, target] of [[3, "Next", 4], [1, "Previous", 0]]) {
+    await t.test(label, async (subtest) => {
+      const r = await runtime(`/patient/review-patient/playback?mode=source&step=${initial}`); subtest.after(r.close);
+      button(r, label).focus(); button(r, label).click();
+      await r.waitFor(() => r.state().step === target && !r.state().transitioning);
+      assert.equal(button(r, label).disabled, true);
+      const active = r.document.activeElement;
+      assert.equal(r.document.getElementById("playback-review-shell").contains(active), true);
+      assert.equal(active.matches("button,a,select"), true);
+      assert.notEqual(active, button(r, label));
+      assert.notEqual(active.disabled, true);
+    });
+  }
+});
+
+test("等待期间Tab转到退出或使用说明链接，加载完成后仍保留该链接的焦点", async (t) => {
+  for (const label of ["Exit review", "Full user guide · 使用说明"]) {
+    await t.test(label, async (subtest) => {
+      const r = await runtime("/patient/review-patient/playback?mode=source&step=2"); subtest.after(r.close);
+      button(r, "How to use").click();
+      r.holdStep();
+      button(r, "Next").focus(); button(r, "Next").click();
+      await r.waitFor(() => r.state().transitioning && r.requests.some((url) => /\/playback\/3\?/.test(url)));
+      const link = [...r.document.getElementById("playback-review-shell").querySelectorAll("a")]
+        .find((entry) => entry.textContent.trim() === label);
+      assert.ok(link, `等待时仍可前往${label}`);
+      link.focus();
+      assert.equal(r.document.activeElement, link, "模拟用户通过Tab主动移到另一个链接");
+      const destination = link.href;
+      r.releaseStep();
+      await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
+      assert.equal(r.document.activeElement.tagName, "A", "用户已换到链接时不能被自动拉回Next或How to use");
+      assert.equal(r.document.activeElement.textContent.trim(), label);
+      assert.equal(r.document.activeElement.href, destination);
+    });
+  }
 });

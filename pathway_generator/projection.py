@@ -24,7 +24,7 @@ from .episode_state import annotate_episode_state, explicit_closure_fact, track_
 from .temporal_instructions import temporal_fact_lines, unique_instant, local_day, FINNISH, MONTHS
 
 
-PROJECTION_VERSION = "2.1.15"
+PROJECTION_VERSION = "2.1.16"
 SOURCE_DOCUMENT_METADATA_VERSION = "source-document-metadata-4"
 
 _TRACK_TITLES = {
@@ -1052,7 +1052,7 @@ def source_document_metadata(sources: list[SourceEnvelope], source_keys: set[str
             else:
                 break
         return aliases
-    return {
+    documents = {
         key: {
             "metadata_version": SOURCE_DOCUMENT_METADATA_VERSION,
             "key": key, "source_identity": list(source_map[key].identity.token()),
@@ -1076,6 +1076,16 @@ def source_document_metadata(sources: list[SourceEnvelope], source_keys: set[str
         }
         for key in sorted(source_keys) if key in source_map
     }
+    if coverage is not None and coverage.historical_relation_facts:
+        identity_facts = [*coverage.historical_relation_facts, *coverage.historical_appointment_facts]
+        keys = {fact.source_key for fact in identity_facts}
+        references = source_document_metadata(list(alias_sources), keys)
+        for fact in identity_facts:
+            if fact.source_key in references:
+                references[fact.source_key].setdefault("scheduling_identity_facts", []).append(fact.model_dump(mode="json"))
+        from .scheduling_responsibility import retain_scheduling_references
+        retain_scheduling_references(documents, references, coverage.clinical_as_of)
+    return documents
 
 
 def _snapshot(activity: dict) -> dict:
@@ -1163,9 +1173,7 @@ def _build_next_actions(tracks):
     for activity in activities:
         actionable = [f for f in activity["facts"] if fact_is_current_patient_task(
             f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))
-            or (f.get("status") == "conditional"
-                or activity.get("instruction_applicability", {}).get(f.get("fact_id"), {}).get("state") == "conditional")
-            and fact_is_conditional_patient_task(
+            or fact_is_conditional_patient_task(
                 f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))]
         if activity["status"] in _PENDING and actionable:
             for fact in actionable:
@@ -1198,7 +1206,7 @@ def _build_next_actions(tracks):
                 action_text = " ".join(derived) if derived is not None else fact["text"]
                 if not action_text:
                     continue
-                next_actions.append({"activity_id": activity["id"], "track_id": activity["track_id"], "text": action_text, "scheduled_start": activity["planned_start"], "scheduled_end": activity["planned_end"], "arrival_time": activity["arrival_time"], "status": fact["status"] if activity["display_kind"] == "instructions" else activity["status"], "conditional": fact["status"] == "conditional" or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "conditional", "source_keys": [fact["source_key"]], "fact_id": fact["fact_id"]})
+                next_actions.append({"activity_id": activity["id"], "track_id": activity["track_id"], "text": action_text, "scheduled_start": activity["planned_start"], "scheduled_end": activity["planned_end"], "arrival_time": activity["arrival_time"], "status": fact["status"] if activity["display_kind"] == "instructions" else activity["status"], "conditional": scoped_state == "conditional", "source_keys": [fact["source_key"]], "fact_id": fact["fact_id"]})
     unique_actions = {}
     for action in next_actions:
         key = (action["activity_id"], action["text"], action["scheduled_start"], action["arrival_time"], action["conditional"])
@@ -1418,7 +1426,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     if not diabetic_diagnoses:
         known_diabetes = any(f.fact_type == "context" and not f.is_negated and f.status in {"confirmed", "active", "reported"} and names_diabetes(f.activity_name + " " + f.text) for f in visible)
     current_documents = source_document_metadata(sources, {f.source_key for f in visible},
-                                                  lineage=lineage, alias_sources=alias_sources)
+                                                  lineage=lineage, alias_sources=alias_sources, coverage=coverage)
     # 专用引用只来自前一份成功整理的事实及已保留的准确引用，不从失败原文补事实。
     previous_facts = [f for track in (previous or {}).get("tracks", [])
                       for activity in track.get("activities", []) for f in activity.get("facts", [])]

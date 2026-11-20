@@ -32,7 +32,7 @@ Visibility = Literal["page", "summary", "detail", "source_only"]
 SlotState = Literal["supported", "missing", "not_applicable"]
 RelationKind = Literal[
     "arranges", "fulfills", "produces_report", "reviews_report",
-    "explains_report", "replaces", "cancels", "part_of",
+    "explains_report", "replaces", "cancels", "closes-plan", "part_of",
 ]
 
 

@@ -44,6 +44,78 @@ def _notification_activities(view: dict | None) -> dict[str, dict]:
     }
 
 
+def _notification_activity_for_view(view: dict | None, notification: dict) -> dict | None:
+    """Resolve only an ordinary notification's exact activity target."""
+    if notification.get("kind") == "result" or "report" in str(notification.get("target_route") or "").lower():
+        return None
+    identity = notification.get("target_identity")
+    if isinstance(identity, str):
+        try:
+            parsed = json.loads(identity)
+            if isinstance(parsed, dict):
+                identity = parsed
+        except (TypeError, ValueError):
+            pass
+    if isinstance(identity, dict):
+        if identity.get("schema") == "notification-target-1" or identity.get("type") in {"report", "patient-event"}:
+            return None
+        explicit_activity = identity.get("activity_id") or identity.get("activityId")
+        plain_identity = None
+    else:
+        explicit_activity = None
+        plain_identity = identity if isinstance(identity, str) else None
+
+    activities = list(_notification_activities(view).values())
+
+    def exact(identifier):
+        if not identifier:
+            return None
+        matches = [activity for activity in activities if activity.get("id") == identifier]
+        return matches[0] if len(matches) == 1 else None
+
+    def associated(identifier):
+        if not identifier:
+            return None
+        matches = [activity for activity in activities
+            if activity.get("id") == identifier
+            or identifier in activity.get("identity_aliases", [])
+            or any(fact.get("explicit_id") == identifier for fact in _notification_facts(activity))]
+        unique = {activity.get("id"): activity for activity in matches}
+        return next(iter(unique.values())) if len(unique) == 1 else None
+
+    return (exact(explicit_activity)
+            or exact(notification.get("event_id"))
+            or associated(plain_identity))
+
+
+def _notification_activity_summary(activity: dict) -> dict:
+    display = activity.get("patient_display") or {}
+    facts = display.get("facts_text")
+    if not isinstance(facts, list):
+        facts = [fact.get("patient_text") or fact.get("text") for fact in _notification_facts(activity)]
+    lines = list(dict.fromkeys(str(text).strip() for text in facts if text and str(text).strip()))
+    contact = display.get("contact") if isinstance(display.get("contact"), dict) else {}
+    return {
+        "activity_id": activity.get("id"),
+        "title": display.get("patient_title") or activity.get("title"),
+        "explanation": display.get("patient_text") or activity.get("patient_explanation") or activity.get("text"),
+        "status_label": display.get("status_label"),
+        "facts": lines,
+        "scheduled_start": display.get("scheduled_start") or activity.get("scheduled_start") or activity.get("planned_start"),
+        "scheduled_end": display.get("scheduled_end") or activity.get("scheduled_end") or activity.get("planned_end"),
+        "performed_start": activity.get("performed_start"),
+        "performed_end": activity.get("performed_end"),
+        "clinical_time": activity.get("clinical_time"),
+        "arrival_time": display.get("arrival_time") or activity.get("arrival_time"),
+        "local_start_time": display.get("local_start_time"),
+        "local_end_time": display.get("local_end_time"),
+        "location": display.get("location") or activity.get("location"),
+        "preparation": display.get("preparation") or [],
+        "contact": {key: contact[key] for key in ("period_label", "who_contacts_whom", "modality_note", "mode") if contact.get(key)},
+        "responsibility_text": display.get("responsibility_text"),
+    }
+
+
 def _notification_facts(activity: dict | None) -> list[dict]:
     return list((activity or {}).get("facts", []))
 
@@ -105,8 +177,6 @@ def _notification_kind(detail: dict, activity: dict, source_operations: dict[str
     activity_type = activity.get("activity_type")
     if "appointment" in fact_types or activity_type == "appointment":
         kind = "appointment"
-    elif "result" in fact_types or activity_type == "test" or any(fact.get("report_events") for fact in facts):
-        kind = "result"
     elif "communication" in fact_types or activity_type in {"communication", "contact"}:
         kind = "message"
     elif fact_types & {"instruction", "procedure", "medication", "care_transition", "administration", "work_plan"} \
@@ -172,46 +242,96 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     body = body or next((item.get("text") for item in detail.get("evidence", []) if item.get("text")), None)
     body = body or "The published care information has changed."
     prefixes = {"result": "New test result", "appointment": "Appointment updated",
-                "care": "Care instructions updated", "message": "Message from your care team",
+                "care": "Care information updated", "message": "Message from your care team",
                 "correction": "Care information corrected"}
     title = f"{prefixes.get(kind, 'New information')}: {title_base}"
     return title, str(body)
 
 
-def _notification_candidates(previous: dict | None, current: dict, source_operations: dict[str, str]) -> list[dict]:
-    delta = (current.get("last_update") or {}).get("patient_delta") or {}
-    details = delta.get("change_details") or []
-    if not details:
-        details = _notification_activity_diff(previous, current)
-    current_activities = _notification_activities(current)
-    previous_activities = _notification_activities(previous)
-    candidates = []
-    for detail in details:
-        activity_id = detail.get("id")
-        activity = current_activities.get(activity_id) or previous_activities.get(activity_id)
-        if not activity or not activity_id:
+def _notification_candidates(previous: dict | None, current: dict, source_operations: dict[str, str],
+                             source_rows: list[dict] | None = None) -> list[dict]:
+    from .report_notifications import report_notification_changes, certified_notification_facts
+    reports, consumed = report_notification_changes(previous, current, source_rows or [])
+
+    def residual_groups(view):
+        groups = {}
+        approved = certified_notification_facts(view, source_rows or [])
+        for activity in _notification_activities(view).values():
+            for fact in _notification_facts(activity):
+                if fact.get("fact_id") in consumed or fact.get("fact_id") not in approved:
+                    continue
+                category = ("appointment" if fact.get("fact_type") == "appointment" else
+                            "message" if fact.get("fact_type") == "communication" else "care")
+                identity = fact.get("source_identity") or ["source-key", fact.get("source_key")]
+                token = _json([identity, category])
+                group = groups.setdefault(token, {"activity": activity, "activities": {}, "facts": [], "category": category})
+                group["activities"][activity["id"]] = activity
+                # 同一事实即使显示在两个活动中也只通知一次。
+                if fact not in group["facts"]:
+                    group["facts"].append(fact)
+        return groups
+
+    def residual_fingerprint(group):
+        if not group:
+            return None
+        ignored = {"fact_id", "source_key", "source_identity", "source_revision", "received_at",
+                   "care_track", "care_track_title", "concept_keys", "patient_title", "patient_text",
+                   "report_events", "report_events_verified"}
+        return _digest(sorted({_json({key: value for key, value in fact.items() if key not in ignored})
+                               for fact in group["facts"]}))
+
+    before, after = residual_groups(previous), residual_groups(current)
+    candidates = list(reports)
+    for token in sorted(set(before) | set(after)):
+        old, new = before.get(token), after.get(token)
+        if residual_fingerprint(old) == residual_fingerprint(new):
             continue
-        source_refs = _notification_source_refs(detail, activity)
+        group = new or old
+        facts = group["facts"]
+        original = group["activity"]
+        activity_id = original.get("id")
+        # 活动标题／摘要可能来自刚被消费的报告，只以剩余事实重新组织。
+        activity = {"id": activity_id, "activity_type": {"appointment": "appointment", "message": "contact", "care": "care"}[group["category"]],
+                    "title": "; ".join(dict.fromkeys(fact.get("patient_title") or fact.get("activity_name") or "Care information" for fact in facts)),
+                    "text": " ".join(dict.fromkeys(fact.get("patient_text") or fact.get("text") or "" for fact in facts)),
+                    "facts": facts,
+                    "source_keys": sorted({fact["source_key"] for fact in facts if fact.get("source_key")})}
+        detail = {"type": "added" if old is None else "removed" if new is None else "updated",
+                  "source_keys": activity["source_keys"]}
+        source_refs = activity["source_keys"]
         # A notification without a source-backed target cannot be explained to a patient.
         if not source_refs:
             continue
         kind, activity_type = _notification_kind(detail, activity, source_operations)
-        target = _notification_target(kind, activity, activity_type)
+        target = _notification_target(kind, {**activity, "facts": []}, activity_type)
         if target is None:
             continue
+        action_label = None
+        expected_ids = {fact["fact_id"] for fact in facts if fact.get("fact_id")}
+        published_events = ((current if new else previous) or {}).get("patient_content", {}).get("events", [])
+        matches = [event for event in published_events if expected_ids and expected_ids.issubset(set(event.get("fact_ids") or []))
+                   and set(source_refs).issubset(set(event.get("source_keys") or []))]
+        if len(matches) == 1:
+            event = matches[0]
+            target = ("history", _json({"type": "patient-event", "event_id": event["event_id"],
+                                       "event_revision": event.get("event_revision")}))
+            action_label = "View care record"
+        elif len(group["activities"]) > 1:
+            # 多对象聚合必须指完整记录；不能假装第一张活动包含所有安排。
+            target = ("history", "source-history:" + _digest(source_refs)[:24])
+            action_label = "View care history"
         title, body = _notification_text(detail, activity, kind)
-        facts = _notification_facts(activity)
         patient_action = any(fact.get("patient_action") is True for fact in facts)
         priority = "action_needed" if patient_action or kind in {"appointment", "correction"} else "routine"
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
                             if fact.get(key)), None)
-        event_id = str(activity_id)
+        event_id = "source-update:" + _digest(token)[:24]
         content = {"event_id": event_id, "kind": kind, "title": title, "body": body,
-                   "target_route": target[0], "target_identity": target[1]}
+                   "facts": residual_fingerprint(group), "removed": new is None}
         candidates.append({"event_id": event_id, "kind": kind, "priority": priority,
                            "title": title, "body": body,
-                           "action_label": {"reports": "View test result", "appointments": "View appointment",
+                           "action_label": action_label or {"reports": "View test result", "appointments": "View appointment",
                                              "care": "View care information", "contact": "View message",
                                              "history": "View details"}[target[0]],
                            "target_route": target[0], "target_identity": target[1],
@@ -239,7 +359,9 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             "occurred_at": occurred_at,
             "source_refs": source_refs,
         }
-        grouped["content_digest"] = _digest({key: grouped[key] for key in ("event_id", "kind", "title", "body", "target_route", "target_identity")})
+        grouped["content_digest"] = _digest({"summary": {key: grouped[key] for key in
+            ("event_id", "kind", "title", "body", "target_route", "target_identity")},
+            "changes": sorted(item["content_digest"] for item in routine)})
         candidates = [item for item in candidates if item not in routine]
         candidates.append(grouped)
     return candidates
@@ -372,6 +494,17 @@ class Store:
                     view_json TEXT NOT NULL,
                     published_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS published_report_lineage (
+                    patient_id TEXT NOT NULL REFERENCES patients(patient_id),
+                    snapshot_id INTEGER NOT NULL REFERENCES published_view_snapshots(id) ON DELETE CASCADE,
+                    report_id TEXT NOT NULL,
+                    source_identity_json TEXT NOT NULL,
+                    report_revision TEXT NOT NULL,
+                    predecessor_revision TEXT,
+                    source_evidence_json TEXT NOT NULL,
+                    certification_version TEXT NOT NULL,
+                    PRIMARY KEY(patient_id,snapshot_id,report_id)
+                );
                 CREATE TABLE IF NOT EXISTS proposal_edits (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     proposal_id TEXT NOT NULL REFERENCES pathway_proposals(proposal_id),
@@ -419,6 +552,9 @@ class Store:
                 CREATE INDEX IF NOT EXISTS snapshot_patient ON view_snapshots(patient_id);
                 CREATE INDEX IF NOT EXISTS proposal_patient ON pathway_proposals(patient_id, status, created_at);
                 CREATE INDEX IF NOT EXISTS published_snapshot_patient ON published_view_snapshots(patient_id, id);
+                CREATE INDEX IF NOT EXISTS report_lineage_patient ON published_report_lineage(patient_id,report_id,snapshot_id);
+                CREATE UNIQUE INDEX IF NOT EXISTS report_lineage_evidence ON published_report_lineage(
+                    patient_id,report_id,report_revision,source_evidence_json,certification_version);
                 CREATE INDEX IF NOT EXISTS notification_patient ON patient_notifications(patient_id, available_at DESC);
                 CREATE INDEX IF NOT EXISTS notification_reads_patient ON patient_notification_reads(patient_id, read_at);
             """)
@@ -691,6 +827,62 @@ class Store:
             db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), cursor.lastrowid))
             return result
 
+    def begin_scope_review(self, patient_id: str, source_revision: int,
+                           baseline_publication: dict, review: dict) -> dict:
+        """为已批准来源建立独立读取尝试；不插入新病历、不改变来源版本或演示游标。"""
+        from .scope_review import VERSION
+        from .source_coverage import source_ref
+        with self._transaction() as db:
+            patient = db.execute("SELECT revision,published_revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+            if (not patient or patient["revision"] != source_revision or patient["published_revision"] != source_revision
+                    or self._published_ref_db(db, patient_id) != baseline_publication):
+                raise ValueError("The sources or confirmed pathway changed before instruction-context checking began.")
+            if db.execute("SELECT 1 FROM pathway_proposals WHERE patient_id=? AND status='pending'", (patient_id,)).fetchone():
+                raise ValueError("Review the waiting update before checking instruction context.")
+            known = {_json(source_ref(row)) for row in self._source_history_db(db, patient_id)}
+            targets = review.get("target_source_refs") or []
+            if (review.get("version") != VERSION or not review.get("id") or not targets
+                    or len({_json(ref) for ref in targets}) != len(targets)
+                    or any(_json(source_ref(ref)) not in known for ref in targets)
+                    or review.get("baseline_publication") != baseline_publication
+                    or review.get("base_source_revision") != source_revision):
+                raise ValueError("Instruction-context checking requires exact confirmed source targets.")
+            started, attempt_id = _now(), str(uuid.uuid4())
+            delivery_id = "scope-review:" + review["id"]
+            processing = {"purpose": "scope_review", "scope_review_id": review["id"],
+                "patient_id": patient_id, "delivery_id": delivery_id, "attempt_id": attempt_id,
+                "source_revision": source_revision, "baseline_publication": baseline_publication,
+                "started_at": started, "completed_at": None, "status": "processing",
+                "target_refs": targets, "rejected_target_refs": [], "read_results": [], "proposal_id": None}
+            result = {"revision": source_revision, "accepted_keys": [], "duplicate_keys": [],
+                "rejected_keys": [], "no_op": True, "purpose": "scope_review", "processing": processing}
+            request = {"purpose": "scope_review", "target_refs": targets, "scope_review_id": review["id"]}
+            cursor = db.execute("INSERT INTO delivery_attempts(patient_id,delivery_id,received_at,request_json,result_json) VALUES(?,?,?,?,?)",
+                (patient_id, delivery_id, started, _json(request), _json(result)))
+            result["delivery_attempt_id"] = cursor.lastrowid
+            processing["delivery_attempt_id"] = cursor.lastrowid
+            db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), cursor.lastrowid))
+            return result
+
+    def discard_scope_review(self, patient_id: str, delivery_attempt_id: int, attempt_id: str,
+                             message: str) -> bool:
+        """取消或基线冲突只结束本次后台尝试，不提交事实、待审页或演示进度。"""
+        with self._transaction() as db:
+            row = db.execute("SELECT result_json FROM delivery_attempts WHERE id=? AND patient_id=?",
+                (delivery_attempt_id, patient_id)).fetchone()
+            result = json.loads(row[0]) if row else {}
+            processing = result.get("processing") or {}
+            if (processing.get("purpose") != "scope_review" or processing.get("attempt_id") != attempt_id
+                    or processing.get("status") != "processing"):
+                return False
+            successful = {_json(read["source_ref"]) for read in processing.get("read_results", [])
+                          if read.get("outcome") == "facts"}
+            failed = [ref for ref in processing.get("target_refs", []) if _json(ref) not in successful]
+            processing.update(status="discarded", completed_at=_now(), error=message,
+                targets_complete=not failed, failed_target_refs=failed)
+            db.execute("UPDATE delivery_attempts SET result_json=? WHERE id=?", (_json(result), delivery_attempt_id))
+            return True
+
     def current_sources(self, patient_id: str, include_inactive: bool = False) -> list[SourceEnvelope]:
         with self._read() as db:
             heads, _ = self._heads(self._rows(db, patient_id))
@@ -772,6 +964,94 @@ class Store:
         with self._read() as db:
             return self._processing_attempt_db(db, patient_id, attempt_id)
 
+    @classmethod
+    def _approved_relation_facts_db(cls, db, patient_id: str, view: dict | None) -> list:
+        """只读恢复旧快照漏存的关系身份证据；缺证不授权，不改快照、不调用模型。"""
+        from .source_coverage import (_facts, _token, fact_digest, manifest_digest,
+            relation_identity_candidates, select_relation_identity_facts, source_ref)
+        from .fact_identity import bind_source_facts
+        from .extraction import validate_extraction, prepare_extraction
+        from .models import Extraction
+        if not isinstance(view, dict) or view.get("patient_id") != patient_id:
+            return []
+        manifest = (view.get("source_state") or {}).get("manifest") or {}
+        attempt_id = manifest.get("attempt_id")
+        if not attempt_id:
+            return []
+        # 调用者给出的view不是批准凭据；必须与库中获批proposal的原快照全文相同。
+        saved = db.execute("""SELECT snapshot.view_json FROM published_view_snapshots AS snapshot
+            JOIN pathway_proposals AS proposal ON proposal.proposal_id=snapshot.proposal_id
+              AND proposal.patient_id=snapshot.patient_id AND proposal.status='approved'
+            WHERE snapshot.patient_id=? AND snapshot.source_revision=? ORDER BY snapshot.id DESC""",
+            (patient_id, view.get("version"))).fetchall()
+        if not any(json.loads(row[0]) == view for row in saved):
+            return []
+        processing = cls._processing_attempt_db(db, patient_id, attempt_id)
+        if (not processing or processing.get("attempt_id") != attempt_id
+                or processing.get("source_revision") != view.get("version")
+                or processing.get("baseline_publication") != manifest.get("baseline_publication")
+                or processing.get("status") not in {"reviewable", "completed"}
+                or processing.get("manifest_digest") != manifest_digest(manifest)):
+            return []
+        sources = cls._source_history_db(db, patient_id)
+        facts, issues = _facts(view)
+        if issues:
+            return []
+        wanted = relation_identity_candidates(sources, facts, as_of=view.get("as_of"))
+        if not wanted:
+            return []
+        durable = processing.get("read_results", processing.get("source_results", []))
+        durable = list(durable.values()) if isinstance(durable, dict) else durable
+        results, duplicates = {}, set()
+        entries, duplicate_entries = {}, set()
+        for values, target, blocked in ((durable, results, duplicates), (manifest.get("entries") or [], entries, duplicate_entries)):
+            for value in values:
+                try:
+                    token = _token(value["source_ref"])
+                    if token in target:
+                        blocked.add(token)
+                    target[token] = value
+                except (KeyError, TypeError, ValueError):
+                    continue
+        recovered = []
+        for token, row in wanted.items():
+            try:
+                entry, result = entries[token], results[token]
+                cache_key = entry.get("cache_key")
+                if (token in duplicates or token in duplicate_entries
+                        or entry.get("primary_outcome") != "facts"
+                        or entry.get("selection") not in {"not_selected", "historical"}
+                        or result.get("outcome", result.get("primary_outcome")) != "facts"
+                        or result.get("primary_outcome", "facts") != "facts"
+                        or result.get("attempt_id") not in {None, attempt_id}
+                        or not cache_key or cache_key != result.get("cache_key")
+                        or sorted(entry.get("fact_ids") or []) != sorted(result.get("fact_ids") or [])
+                        or len(set(entry.get("fact_ids") or [])) != len(entry.get("fact_ids") or [])
+                        or entry.get("fact_digests") != result.get("fact_digests")):
+                    continue
+                cached = db.execute("SELECT extraction_json FROM extraction_cache WHERE cache_key=?", (cache_key,)).fetchone()
+                if cached is None:
+                    continue
+                source = SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                extracted = prepare_extraction(validate_extraction(Extraction.model_validate_json(cached[0]), source), source)
+                bound = bind_source_facts(extracted, source, row["received_at"])
+                # 整份来源必须完全复现批准事实指纹，不能只挑恰好可用的一条。
+                if (sorted(fact.fact_id for fact in bound) != sorted(entry.get("fact_ids") or [])
+                        or {fact.fact_id: fact_digest(fact) for fact in bound} != entry.get("fact_digests")):
+                    continue
+                recovered.extend(bound)
+            except (KeyError, TypeError, ValueError):
+                continue
+        return select_relation_identity_facts(recovered, sources, facts, as_of=view.get("as_of"))
+
+    def approved_relation_facts(self, patient_id: str, view: dict | None) -> list:
+        with self._read() as db:
+            try:
+                return self._approved_relation_facts_db(db, patient_id, view)
+            except (KeyError, TypeError, ValueError, sqlite3.DatabaseError):
+                # 历史额外证据不完整不影响原批准医疗事实的页面读取。
+                return []
+
     def latest_processing_attempt(self, patient_id: str) -> dict | None:
         with self._read() as db:
             row = db.execute("SELECT result_json FROM delivery_attempts WHERE patient_id=? AND json_type(result_json,'$.processing')='object' ORDER BY id DESC LIMIT 1", (patient_id,)).fetchone()
@@ -837,7 +1117,19 @@ class Store:
             current_publication_ref=self._published_ref_db(db, patient_id),
             current_source_revision=patient["revision"], saved_processing=processing,
             source_rows=self._source_history_db(db, patient_id),
-            baseline_view=json.loads(published[0]) if published and published[0] else None)
+            baseline_view=json.loads(published[0]) if published and published[0] else None,
+            baseline_relation_facts=self._approved_relation_facts_db(db, patient_id,
+                json.loads(published[0]) if published and published[0] else None))
+        baseline = json.loads(published[0]) if published and published[0] else None
+        if processing.get("purpose") == "scope_review":
+            from .scope_review import assert_reviewable_context
+            def cached(key):
+                row = db.execute("SELECT extraction_json FROM extraction_cache WHERE cache_key=?", (key,)).fetchone()
+                return {"extraction": json.loads(row[0])} if row else None
+            assert_reviewable_context(view, baseline or {}, processing,
+                self._source_history_db(db, patient_id), cached)
+        elif view.get("scope_review") and view.get("scope_review") != (baseline or {}).get("scope_review"):
+            raise ValueError("A source update cannot introduce an unverified instruction-context review.")
 
     def commit_processing_attempt(self, patient_id: str, delivery_attempt_id: int, attempt_id: str,
                                   *, expected_source_revision: int, expected_publication_token: dict | None,
@@ -863,7 +1155,7 @@ class Store:
                         or run["inflight_delivery_index"] != processing.get("step_index")
                         or run["inflight_attempt_id"] != attempt_id):
                     raise ValueError("This result belongs to an earlier demo attempt.")
-            immutable = {"patient_id", "delivery_id", "attempt_id", "run_id", "step_index", "delivery_attempt_id", "source_revision",
+            immutable = {"patient_id", "delivery_id", "attempt_id", "run_id", "step_index", "delivery_attempt_id", "source_revision", "purpose", "scope_review_id",
                          "baseline_publication", "started_at", "target_refs", "rejected_target_refs", "proposal_id"}
             for key in immutable & processing_result.keys():
                 if processing_result[key] != processing.get(key):
@@ -1007,7 +1299,7 @@ class Store:
         from .patient_content_integration import approve_patient_content_candidate
         from .source_coverage import manifest_digest
 
-        previous_row = db.execute("SELECT published_view_json FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
+        previous_row = db.execute("SELECT published_view_json,published_proposal_id FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
         previous_view = json.loads(previous_row[0]) if previous_row and previous_row[0] else None
         publishable = json.loads(_json(view))
         candidate = publishable.pop("patient_content_candidate", None)
@@ -1024,8 +1316,27 @@ class Store:
         db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=?,updated_at=? WHERE patient_id=?",
             (encoded, source_revision, encoded, source_revision, proposal_id, published_at, patient_id))
         db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)", (patient_id, source_revision, encoded, published_at))
-        db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)", (patient_id, source_revision, proposal_id, encoded, published_at))
-        Store._publish_notifications_db(db, patient_id, proposal_id, source_revision, previous_view, publishable, published_at)
+        snapshot = db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)", (patient_id, source_revision, proposal_id, encoded, published_at))
+        Store._record_report_lineage_db(db, patient_id, snapshot.lastrowid, publishable)
+        Store._publish_notifications_db(db, patient_id, proposal_id, source_revision, previous_view, publishable, published_at,
+            previous_publication_id=previous_row["published_proposal_id"] if previous_row else None)
+
+    @staticmethod
+    def _record_report_lineage_db(db, patient_id: str, snapshot_id: int, view: dict) -> None:
+        """批准时认证的身份链独立于是否产生通知，不保存医疗正文或任务。"""
+        from .report_notifications import certified_reports, report_lineage_entry
+        if view.get("patient_id") != patient_id:
+            return
+        index = certified_reports(view, Store._source_history_db(db, patient_id))
+        if not index.complete:
+            return
+        for report in index.reports.values():
+            entry = report_lineage_entry(report)
+            db.execute("""INSERT OR IGNORE INTO published_report_lineage(
+                patient_id,snapshot_id,report_id,source_identity_json,report_revision,
+                predecessor_revision,source_evidence_json,certification_version) VALUES(?,?,?,?,?,?,?,?)""",
+                (patient_id, snapshot_id, entry["report_id"], _json(entry["source_identity"]), entry["report_revision"],
+                 entry["predecessor_revision"], _json(entry["source_evidence"]), entry["certification_version"]))
 
     @staticmethod
     def _notification_dict(row, read_at=None) -> dict:
@@ -1039,7 +1350,8 @@ class Store:
 
     @staticmethod
     def _publish_notifications_db(db, patient_id: str, publication_id: str, publication_version,
-                                  previous_view: dict | None, current_view: dict, available_at: str) -> int:
+                                  previous_view: dict | None, current_view: dict, available_at: str,
+                                  previous_publication_id: str | None = None) -> int:
         """Persist source-backed notifications after the publication snapshot is ready.
 
         The read state is deliberately kept in patient_notification_reads, so a
@@ -1047,18 +1359,53 @@ class Store:
         """
         source_rows = Store._source_history_db(db, patient_id)
         source_operations = {row.get("key"): row.get("operation") for row in source_rows}
-        candidates = _notification_candidates(previous_view, current_view, source_operations)
+        attempt_id = ((current_view.get("source_state") or {}).get("manifest") or {}).get("attempt_id")
+        processing = Store._processing_attempt_db(db, patient_id, attempt_id) if attempt_id else None
+        if processing and processing.get("purpose") == "scope_review":
+            # 原医嘱的背景补充不能再冒充新病历、报告、处方或治疗变化。
+            scope = current_view.get("scope_review") or {}
+            if not scope.get("id") or scope["id"] != processing.get("scope_review_id"):
+                raise ValueError("The instruction-context notification lost its reviewed processing identity.")
+            candidates = []
+            if scope["id"] != ((previous_view or {}).get("scope_review") or {}).get("id"):
+                refs = sorted({row["source_key"] for row in scope.get("review_changes", []) if row.get("source_key")})
+                if refs:
+                    event_id = "instruction-context:" + scope["id"]
+                    candidate = {"event_id": event_id, "kind": "care", "priority": "routine",
+                        "title": "Earlier care instructions clarified",
+                        "body": "The background and timing for instructions already in your care record have been reviewed. Open My care to see which instructions apply now.",
+                        "action_label": "View current care instructions", "target_route": "care",
+                        "target_identity": event_id, "occurred_at": None, "source_refs": refs}
+                    candidate["content_digest"] = _digest({**candidate, "review_changes": scope["review_changes"]})
+                    candidates.append(candidate)
+        else:
+            candidates = _notification_candidates(previous_view, current_view, source_operations, source_rows)
         inserted = 0
         for candidate in candidates:
+            if candidate["event_id"].startswith("report-change:"):
+                target = json.loads(candidate["target_identity"])
+                if target.get("previous_revision") and previous_publication_id:
+                    target["previous_publication_id"] = previous_publication_id
+                    candidate["target_identity"] = _json(target)
+            previous = db.execute(
+                "SELECT notification_id,target_identity FROM patient_notifications WHERE patient_id=? AND event_id=? "
+                "ORDER BY rowid DESC LIMIT 1",
+                (patient_id, candidate["event_id"]),
+            ).fetchone()
+            supersedes_id = previous[0] if previous else None
+            if candidate["event_id"].startswith("report-change:"):
+                # 同版A→B→A仍是两次新变化；不能让全局旧hash吞掉恢复值。
+                # 精确重发保持旧通知及已读状态，新的语义变化沿实际插入顺序接链。
+                if previous and previous["target_identity"] == candidate["target_identity"]:
+                    continue
+                candidate["content_digest"] = _digest({"change": candidate["content_digest"], "previous_notification": supersedes_id})
             notification_id = "notification-" + hashlib.sha256(
                 _json([patient_id, candidate["event_id"], candidate["content_digest"]]).encode("utf-8")
             ).hexdigest()[:32]
-            previous = db.execute(
-                "SELECT notification_id FROM patient_notifications WHERE patient_id=? AND event_id=? "
-                "AND notification_id<>? ORDER BY available_at DESC, notification_id DESC LIMIT 1",
-                (patient_id, candidate["event_id"], notification_id),
-            ).fetchone()
-            supersedes_id = previous[0] if previous else None
+            if not candidate["event_id"].startswith("report-change:"):
+                # 旧普通通知的幂等键保留；自己不能成为自己的前驱。
+                if supersedes_id == notification_id:
+                    continue
             cursor = db.execute(
                 """INSERT OR IGNORE INTO patient_notifications(
                     notification_id,patient_id,kind,priority,title,body,action_label,
@@ -1200,7 +1547,8 @@ class Store:
             row = db.execute("""SELECT published_revision,published_proposal_id,
                     CASE WHEN published_view_json IS NOT NULL THEN 1 ELSE 0 END AS has_published_view,
                     (SELECT CASE WHEN json_extract(proposal.view_json,'$.wording_review.id') IS NOT NULL
-                        THEN 'wording' ELSE 'clinical' END FROM pathway_proposals proposal
+                        THEN 'wording' WHEN json_extract(proposal.view_json,'$.scope_review.id') IS NOT NULL
+                        THEN 'scope' ELSE 'clinical' END FROM pathway_proposals proposal
                         WHERE proposal.patient_id=patients.patient_id AND proposal.status='pending'
                         ORDER BY proposal.created_at DESC LIMIT 1) AS review_kind,
                     EXISTS(SELECT 1 FROM pathway_proposals proposal
@@ -1212,9 +1560,30 @@ class Store:
                     "has_published_view": bool(row and row["has_published_view"]),
                     "review_pending": bool(row and row["review_pending"])}
 
-    def list_notifications(self, patient_id: str, *, unread_only: bool = False,
-                           limit: int | None = None) -> list[dict]:
-        """Read the durable notification projection and its separate read state."""
+    def contact_request_version(self, patient_id: str) -> str:
+        """Return a small version marker for callback requests.
+
+        Patient polling uses this marker to decide whether the full contact
+        payload needs to be read. It changes when a request is added or when
+        the care team marks one as handled, without exposing request details
+        in the lightweight status response.
+        """
+        with self._read() as db:
+            row = db.execute(
+                """SELECT COUNT(*) AS count,
+                          MAX(created_at) AS latest_created_at,
+                          MAX(COALESCE(handled_at, created_at)) AS latest_changed_at
+                     FROM patient_contact_requests
+                    WHERE patient_id=?""",
+                (patient_id,),
+            ).fetchone()
+            if not row:
+                return "0"
+            return ":".join(str(row[key] or "") for key in ("count", "latest_changed_at", "latest_created_at"))
+
+    @staticmethod
+    def _list_notifications_db(db, patient_id: str, *, unread_only: bool = False,
+                               limit: int | None = None) -> list[dict]:
         query = """SELECT notification.*, read_state.read_at
                    FROM patient_notifications notification
                    LEFT JOIN patient_notification_reads read_state
@@ -1231,20 +1600,146 @@ class Store:
                 raise ValueError("Notification limit must not be negative.")
             query += " LIMIT ?"
             values.append(limit)
+        return [Store._notification_dict(row, row["read_at"])
+                for row in db.execute(query, values)]
+
+    def list_notifications(self, patient_id: str, *, unread_only: bool = False,
+                           limit: int | None = None) -> list[dict]:
+        """Read the durable notification projection and its separate read state."""
         with self._read() as db:
-            return [self._notification_dict(row, row["read_at"])
-                    for row in db.execute(query, values)]
+            return self._list_notifications_db(db, patient_id, unread_only=unread_only, limit=limit)
+
+    @staticmethod
+    def _unread_notification_count_db(db, patient_id: str) -> int:
+        return int(db.execute(
+            """SELECT COUNT(*) FROM patient_notifications notification
+               LEFT JOIN patient_notification_reads read_state
+                 ON read_state.patient_id=notification.patient_id
+                AND read_state.notification_id=notification.notification_id
+               WHERE notification.patient_id=? AND read_state.read_at IS NULL""",
+            (patient_id,),
+        ).fetchone()[0])
+
+    def notification_snapshot(self, patient_id: str, *, unread_only: bool = False,
+                              limit: int | None = None) -> dict:
+        """列表、独立未读数及发布身份取自同一个只读数据库快照。"""
+        with self._read() as db:
+            reference = self._published_ref_db(db, patient_id)
+            return {"patient_id": patient_id,
+                    "publication_ref": reference,
+                    "notifications": self._list_notifications_db(db, patient_id,
+                        unread_only=unread_only, limit=limit),
+                    "unread_count": self._unread_notification_count_db(db, patient_id)}
+
+    def notification_activity_snapshot(self, patient_id: str, notification_id: str) -> dict | None:
+        """Compare an activity notice's exact published target with the current target."""
+        with self._read() as db:
+            rows = db.execute("""SELECT notification.*,snapshot.view_json AS notification_view_json
+                FROM patient_notifications notification
+                LEFT JOIN published_view_snapshots snapshot
+                  ON snapshot.patient_id=notification.patient_id
+                 AND snapshot.proposal_id=notification.publication_id
+                WHERE notification.patient_id=? AND notification.notification_id=?""",
+                (patient_id, notification_id)).fetchall()
+            if not rows:
+                return None
+            notification = self._notification_dict(rows[0], None)
+            historical_bodies = {row["notification_view_json"] for row in rows}
+            history = None
+            if len(historical_bodies) == 1 and None not in historical_bodies:
+                history = json.loads(next(iter(historical_bodies)))
+
+            current = db.execute("""SELECT published_view_json,published_proposal_id
+                FROM patients WHERE patient_id=?""", (patient_id,)).fetchone()
+            current_view = json.loads(current["published_view_json"]) if current and current["published_view_json"] else None
+            status = "unavailable"
+            historical_activity = None
+            current_activity = None
+            if (history and history.get("patient_id") == patient_id
+                    and str(history.get("version")) == str(notification.get("publication_version"))):
+                historical_activity = _notification_activity_for_view(history, notification)
+                if historical_activity is None:
+                    status = "unresolved"
+                elif current_view and current_view.get("patient_id") == patient_id:
+                    current_activity = _notification_activity_for_view(current_view, notification)
+                    if current_activity is None:
+                        status = "removed"
+                    else:
+                        status = "unchanged" if _digest(historical_activity) == _digest(current_activity) else "changed"
+
+            return {
+                "patient_id": patient_id,
+                "notification_id": notification_id,
+                "status": status,
+                "notification_publication_id": notification.get("publication_id"),
+                "current_publication_id": current["published_proposal_id"] if current else None,
+                "historical_activity": _notification_activity_summary(historical_activity) if historical_activity else None,
+                "current_activity_id": current_activity.get("id") if current_activity else None,
+                "current_activity": _notification_activity_summary(current_activity) if current_activity else None,
+            }
+
+    def notification_report_snapshot(self, patient_id: str, notification_id: str) -> dict | None:
+        """通知、当时批准页、当前页与来源处于同一只读事务，不读整段发布历史。"""
+        from .source_coverage import publication_ref
+        with self._read() as db:
+            rows = db.execute("""SELECT notification.*,read_state.read_at,snapshot.id AS notification_snapshot_id,
+                       snapshot.view_json AS notification_view_json
+                FROM patient_notifications notification
+                LEFT JOIN patient_notification_reads read_state
+                  ON read_state.patient_id=notification.patient_id
+                 AND read_state.notification_id=notification.notification_id
+                LEFT JOIN published_view_snapshots snapshot
+                  ON snapshot.patient_id=notification.patient_id
+                 AND snapshot.proposal_id=notification.publication_id
+                WHERE notification.patient_id=? AND notification.notification_id=?""",
+                (patient_id, notification_id)).fetchall()
+            if not rows:
+                return None
+            row = rows[0]
+            notification = self._notification_dict(row, row["read_at"])
+            notification.pop("notification_view_json", None)
+            notification.pop("notification_snapshot_id", None)
+            # 重复publication id且快照内容冲突时不任选版本。
+            bodies = {value["notification_view_json"] for value in rows}
+            historical = json.loads(row["notification_view_json"]) if len(bodies) == 1 and row["notification_view_json"] else None
+            target = None
+            try:
+                target = json.loads(notification.get("target_identity") or "null")
+                previous_publication_id = target.get("previous_publication_id") if isinstance(target, dict) else None
+            except (TypeError, ValueError):
+                previous_publication_id = None
+            previous_rows = db.execute("""SELECT view_json FROM published_view_snapshots
+                WHERE patient_id=? AND proposal_id=?""", (patient_id, previous_publication_id)).fetchall()
+            previous_bodies = {value["view_json"] for value in previous_rows}
+            previous_view = json.loads(next(iter(previous_bodies))) if len(previous_bodies) == 1 else None
+            current = db.execute("""SELECT published_view_json,published_revision,published_proposal_id
+                FROM patients WHERE patient_id=?""", (patient_id,)).fetchone()
+            current_view = json.loads(current["published_view_json"]) if current and current["published_view_json"] else None
+            reference = publication_ref(current_view, publication_id=current["published_proposal_id"],
+                source_revision=current["published_revision"]) if current_view is not None else None
+            current_snapshot_id = db.execute("""SELECT MAX(id) FROM published_view_snapshots
+                WHERE patient_id=? AND proposal_id=? AND view_json=?""", (patient_id,
+                current["published_proposal_id"] if current else None,
+                current["published_view_json"] if current else None)).fetchone()[0]
+            report_id = target.get("report_id") if isinstance(target, dict) else None
+            lineage = [dict(value) for value in db.execute("""SELECT lineage.*,
+                    approved.patient_id AS approved_patient_id,approved.id AS approved_snapshot_id
+                FROM published_report_lineage lineage
+                JOIN published_view_snapshots approved
+                  ON approved.patient_id=lineage.patient_id AND approved.id=lineage.snapshot_id
+                WHERE lineage.patient_id=? AND lineage.report_id=?
+                ORDER BY lineage.snapshot_id""", (patient_id, report_id))]
+            return {"patient_id": patient_id, "notification": notification, "publication_view": historical,
+                    "previous_publication_view": previous_view,
+                    "notification_snapshot_id": min(value["notification_snapshot_id"] for value in rows if value["notification_snapshot_id"] is not None)
+                        if any(value["notification_snapshot_id"] is not None for value in rows) else None,
+                    "current_snapshot_id": current_snapshot_id, "approved_report_lineage": lineage,
+                    "current_view": current_view, "current_publication_ref": reference,
+                    "sources": self._source_history_db(db, patient_id)}
 
     def unread_notification_count(self, patient_id: str) -> int:
         with self._read() as db:
-            return int(db.execute(
-                """SELECT COUNT(*) FROM patient_notifications notification
-                   LEFT JOIN patient_notification_reads read_state
-                     ON read_state.patient_id=notification.patient_id
-                    AND read_state.notification_id=notification.notification_id
-                   WHERE notification.patient_id=? AND read_state.read_at IS NULL""",
-                (patient_id,),
-            ).fetchone()[0])
+            return self._unread_notification_count_db(db, patient_id)
 
     # Short aliases keep the store API discoverable for callers that use the
     # product wording rather than the database terminology.
@@ -1459,7 +1954,8 @@ class Store:
             published = json.loads(row[0]) if row and row[0] else None
             if (not published or manifest != (published.get("source_state") or {}).get("manifest")
                     or self._clinical_facts(view) != self._clinical_facts(published) or view.get("as_of") != published.get("as_of")
-                    or view.get("source_documents") != published.get("source_documents")):
+                    or view.get("source_documents") != published.get("source_documents")
+                    or view.get("scope_review") != published.get("scope_review")):
                 raise ValueError("A wording-only update cannot change clinical facts, sources or clinical time.")
             from .source_coverage import recover_published_coverage
             coverage = recover_published_coverage(published, self._source_history_db(db, patient_id))
@@ -1516,7 +2012,8 @@ class Store:
                 'as_of', json_extract(view_json, '$.as_of'),
                 'source_documents', json_extract(view_json, '$.source_documents'),
                 'source_state', json_object('manifest', json_extract(view_json, '$.source_state.manifest'),
-                  'historical_appointment_facts', json_extract(view_json, '$.source_state.historical_appointment_facts')),
+                  'historical_appointment_facts', json_extract(view_json, '$.source_state.historical_appointment_facts'),
+                  'historical_relation_facts', json_extract(view_json, '$.source_state.historical_relation_facts')),
                 'tracks', json_array(json_object('activities', json_array(json_object('facts',
                   (SELECT json_group_array(json(fact.value))
                    FROM json_each(view_json, '$.tracks') AS track,

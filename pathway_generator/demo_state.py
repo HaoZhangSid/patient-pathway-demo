@@ -153,7 +153,7 @@ def _proposal_step(proposal, deliveries, run):
     if not proposal or run.get("phase") == "clearing":
         return None
     view = proposal["view"]
-    if view.get("wording_review"):
+    if view.get("wording_review") or view.get("scope_review"):
         return None
     context = view.get("demo_context") or {}
     if context.get("run_id") != run.get("run_id") and proposal["proposal_id"] != run.get("_received_proposal_id"):
@@ -201,6 +201,8 @@ def build_demo_state(store, case, patient_id, jobs):
         review.update(status="pending", proposal_id=pending["proposal_id"])
         if pending["view"].get("wording_review"):
             review["kind"] = "wording"
+        elif pending["view"].get("scope_review"):
+            review["kind"] = "scope"
     active = next((job for job in reversed(list(jobs.values())) if job["patient_id"] == patient_id
                    and job["status"] in {"queued", "running"}), None)
     phase = (run or {}).get("phase")

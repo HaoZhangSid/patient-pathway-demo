@@ -96,6 +96,22 @@ class PatientEventTests(unittest.TestCase):
         booking_event = next(event for event in content.events_by_id.values() if "booking-fact" in event.fact_ids)
         self.assertEqual(relation.target_event_id, booking_event.event_id)
 
+    def test_explicit_closes_plan_link_is_kept_between_distinct_events(self):
+        plan = source("weekly-plan")
+        closure = source("plan-closure", links=[{"relation": "closes-plan", "recordKey": "weekly-plan"}])
+        plan_fact = fact(plan, "weekly-plan-fact", fact_type="work_plan", activity_type="care",
+                         status="active", text="Community nurses will check the dressing weekly.")
+        closure_fact = fact(closure, "closure-fact", fact_type="context", activity_type="care",
+                            status="completed", text="The temporary dressing service ended.")
+
+        content = build_patient_content_draft("patient-1", [plan_fact, closure_fact], [plan, closure])
+
+        self.assertEqual(len(content.events_by_id), 2)
+        plan_event = next(event for event in content.events_by_id.values() if "weekly-plan-fact" in event.fact_ids)
+        closure_event = next(event for event in content.events_by_id.values() if "closure-fact" in event.fact_ids)
+        relation = next(row for row in closure_event.relations if row.kind == "closes-plan")
+        self.assertEqual(relation.target_event_id, plan_event.event_id)
+
     def test_same_day_different_sources_are_not_merged_without_link(self):
         first = source("first")
         second = source("second")

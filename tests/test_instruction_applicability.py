@@ -13,7 +13,9 @@ import unittest
 from unittest.mock import AsyncMock, patch
 
 from pathway_generator.config import Settings
-from pathway_generator.extraction import ExtractionError, Extractor, ScopeSupplement, prepare_extraction, validate_extraction
+from pathway_generator.extraction import (
+    ExtractionError, Extractor, ScopeSupplement, SourceScopeSupplement, prepare_extraction, validate_extraction,
+)
 from pathway_generator.instruction_applicability import (
     annotate_applicability, current_patient_item, fact_is_current_patient_task,
     item_applicability, recorded_patient_item,
@@ -251,7 +253,8 @@ class InstructionApplicabilityTests(unittest.TestCase):
             links=[{"relation": "ends-instruction", "recordKey": plan_source.key,
                     "targetText": "Wear the off-loading shoe whenever standing or walking"}])
         shoe = fact_row("shoe", source_key=plan_source.key, text=offloading_text,
-            instruction_scope=scope("condition", offloading_text, condition="whenever standing or walking"),
+            instruction_scope=scope("condition", offloading_text, condition="whenever standing or walking",
+                context_basis="standalone_condition", context_evidence=[offloading_text]),
             authored_at="2025-10-08T12:50:00+03:00", clinical_time="2025-10-08T12:50:00+03:00")
         no_soak = fact_row("no-soak", source_key=plan_source.key, text="Do not soak the wound.",
             instruction_scope=scope("unknown", "Do not soak the wound."),
@@ -316,7 +319,8 @@ class InstructionApplicabilityTests(unittest.TestCase):
         conditional_text = "If the wound becomes wet, contact the care team."
         conditional = fact_row("conditional-care", text=conditional_text, status="conditional",
             activity_name="Conditional wound care", instruction_scope=scope("condition", conditional_text,
-                condition=conditional_text))
+                condition=conditional_text, context_basis="standalone_condition",
+                context_evidence=[conditional_text]))
         unrelated = fact_row("unrelated-care", text="Continue the separately recorded home-care plan.",
             activity_name="Home-care plan", care_track="routine-home-care",
             instruction_scope=scope("unknown", "Continue the separately recorded home-care plan."))
@@ -459,11 +463,12 @@ class InstructionApplicabilityTests(unittest.TestCase):
         text = "Before the planned tendon sheath exploration, stay in the preparation room until staff call you."
         stage = "preparation for tendon sheath exploration"
         closure = "Preparation for tendon sheath exploration has ended."
-        row = fact_row("preparation", text=text, status="ordered",
-            instruction_scope=scope("event", text, reference_id=None, stage=stage))
+        event_id = "exploration-preparation-1"
+        row = fact_row("preparation", text=text, status="ordered", explicit_id=event_id,
+            instruction_scope=scope("event", text, reference_id=event_id, stage=stage))
         ends = [
             ending("scope-ended", text=closure,
-                scope_transition=transition(text=closure, reference_id=None, stage=stage)),
+                scope_transition=transition(text=closure, reference_id=event_id, stage=stage)),
             ending("scope-ended", text="Encounter encounter-1 has ended.",
                 scope_transition=transition(text="Encounter encounter-1 has ended.",
                     scope_kind="encounter", reference_id="encounter-1", stage=None)),
@@ -574,7 +579,8 @@ class InstructionApplicabilityTests(unittest.TestCase):
             instruction_scope=scope("ongoing", monitor))
         conditional = fact_row("home-contact", source_key=home_source.key, text=contact,
             activity_name="Conditional callback route", care_track="routine-home-care", status="conditional", phase="ongoing",
-            instruction_scope=scope("condition", contact, condition="If the stated device alert occurs"))
+            instruction_scope=scope("condition", contact, condition="If the stated device alert occurs",
+                context_basis="standalone_condition", context_evidence=[monitor + " " + contact]))
         ended = ending("episode-ended", source_key=end_source.key, text=closure, encounter_id="encounter-2",
             fact_type="outcome", activity_name="Acute observation episode outcome", care_track="acute-observation", phase="recovery",
             scope_transition=transition(text=closure, scope_kind="episode", reference_id="episode-1", stage=None))
@@ -803,6 +809,26 @@ class InstructionApplicabilityTests(unittest.TestCase):
         self.assertEqual(information[0]["fact_ids"], ["unknown-monitoring"])
         self.assertEqual(information[0]["applicability"]["state"], "unknown")
 
+    def test_all_current_patient_instructions_in_one_ongoing_activity_are_shown(self):
+        glucose_text = "Continue checking your blood sugar at home."
+        urgent_text = "Use your urgent help plan if your blood sugar becomes dangerously high."
+        facts = [
+            fact_row("home-glucose", source_key="home-monitor", text=glucose_text, activity_type="care", phase="ongoing",
+                status="active", activity_name="Ongoing diabetes care", explicit_id="long-term-plan",
+                instruction_scope=scope("ongoing", glucose_text)),
+            fact_row("urgent-plan", source_key="urgent-plan", text=urgent_text, activity_type="care", phase="ongoing",
+                status="active", activity_name="Ongoing diabetes care", explicit_id="long-term-plan",
+                instruction_scope=scope("ongoing", urgent_text)),
+        ]
+        view = project(facts, [source("home-monitor", text=glucose_text), source("urgent-plan", text=urgent_text)])
+
+        cards = [item for item in view["patient_summary"]["sections"]["ongoing"]
+                 if set(item.get("fact_ids", [])) & {"home-glucose", "urgent-plan"}]
+        self.assertEqual(len(cards), 1)
+        self.assertEqual(set(cards[0]["fact_ids"]), {"home-glucose", "urgent-plan"})
+        self.assertCountEqual(cards[0]["instruction_lines"], [glucose_text, urgent_text])
+        self.assertEqual(set(cards[0]["source_keys"]), {"home-monitor", "urgent-plan"})
+
     def test_recorded_patient_information_cannot_borrow_a_staff_fact_from_a_mixed_card(self):
         patient_text = "Record your comfort score every four hours."
         staff_text = "Nursing staff must measure the observation score every hour."
@@ -827,7 +853,8 @@ class InstructionApplicabilityTests(unittest.TestCase):
         self.assertIsNone(recorded_patient_item(staff_only, rows))
 
     def test_explicit_unknown_and_conditional_scopes_do_not_enter_unconditional_today(self):
-        for metadata in [scope("unknown"), scope("condition", condition="during infusion observation"),
+        for metadata in [scope("unknown"), scope("condition", condition="during infusion observation",
+                             context_basis="standalone_condition", context_evidence=[INSTRUCTION]),
                          scope("ongoing", condition="during infusion observation")]:
             with self.subTest(kind=metadata["kind"]):
                 row = fact_row(instruction_scope=metadata)
@@ -952,6 +979,9 @@ class InstructionPreparationTests(unittest.TestCase):
 
 
 class InstructionScopeCacheTests(unittest.IsolatedAsyncioTestCase):
+    def reviewed_event_scope(self):
+        return scope(context_basis="bounded", context_evidence=[INSTRUCTION])
+
     async def asyncSetUp(self):
         self.store = Store(":memory:")
         self.extractor = Extractor(Settings("https://offline.invalid/v1", "offline-mock-key", "offline-test-model", Path(":memory:")), self.store)
@@ -969,10 +999,10 @@ class InstructionScopeCacheTests(unittest.IsolatedAsyncioTestCase):
 
     def response(self, facts):
         return SimpleNamespace(model="offline-test-model", usage=None,
-            choices=[SimpleNamespace(message=SimpleNamespace(parsed=ScopeSupplement.model_validate({"facts": facts})))])
+            choices=[SimpleNamespace(message=SimpleNamespace(parsed=SourceScopeSupplement.model_validate({"facts": facts})))])
 
     async def test_legacy_upgrade_changes_only_metadata_under_a_new_immutable_key(self):
-        parse = AsyncMock(return_value=self.response([{"fact_index": 0, "instruction_scope": scope()}]))
+        parse = AsyncMock(return_value=self.response([{"fact_index": 0, "instruction_scope": self.reviewed_event_scope()}]))
         self.extractor.client.chat.completions.parse = parse
         self.assertEqual(self.extractor.cached_extraction(self.src)["extraction"], self.payload)
         parse.assert_not_awaited()
@@ -1022,8 +1052,10 @@ class InstructionScopeCacheTests(unittest.IsolatedAsyncioTestCase):
         old_key = self.extractor.cache_key(src, prompt_version="source-facts-2.2", schema_version="facts-2.0")
         self.store.put_cached(old_key, value.model_dump(), {})
         self.extractor.client.chat.completions.parse = AsyncMock(return_value=self.response([
-            {"fact_index": 1, "instruction_scope": scope("ongoing", second)},
-            {"fact_index": 0, "instruction_scope": scope("ongoing", first)}]))
+            {"fact_index": 1, "instruction_scope": scope("ongoing", second,
+                context_basis="standalone_ongoing", context_evidence=[src.sourcePayload["content"]])},
+            {"fact_index": 0, "instruction_scope": scope("ongoing", first,
+                context_basis="standalone_ongoing", context_evidence=[src.sourcePayload["content"]])}]))
         result, _ = await self.extractor.extract(src)
         self.assertEqual([row.text for row in result.facts], [first, second])
         self.assertEqual([row.instruction_scope.text for row in result.facts], [first, second])
@@ -1054,7 +1086,7 @@ class InstructionScopeCacheTests(unittest.IsolatedAsyncioTestCase):
     async def test_third_scope_attempt_can_recover_without_changing_old_facts(self):
         bad = SimpleNamespace(model="offline-test-model", usage=None,
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=None))])
-        good = self.response([{"fact_index": 0, "instruction_scope": scope()}])
+        good = self.response([{"fact_index": 0, "instruction_scope": self.reviewed_event_scope()}])
         parse = AsyncMock(side_effect=[bad, bad, good])
         self.extractor.client.chat.completions.parse = parse
         result, metrics = await self.extractor.extract(self.src)
@@ -1164,9 +1196,10 @@ class InstructionPublicationTests(unittest.TestCase):
             end_text = "Encounter encounter-1 has ended with discharge home."
             order = source(text=order_text)
             end = source("late-end", end_text, authoredAt=LATER, clinicalTime=LATER)
-            order_row = fact_row(text=order_text,
+            order_row = fact_row(text=order_text, received_at=AS_OF,
                 instruction_scope=scope("encounter", order_text, reference_id="encounter-1"))
             end_row = ending(source_key=end.key, text=end_text,
+                received_at="2026-05-20T14:00:00+03:00",
                 scope_transition=transition(text=end_text, stage=None, scope_kind="encounter", reference_id="encounter-1"))
             store.bind_patients("technical-patient", [{"systemId": "offline-clinic", "sourcePatientId": "local-p", "patientId": "technical-patient"}])
             store.ingest("technical-patient", "initial", AS_OF, [order], preserve_view=True)

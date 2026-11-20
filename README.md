@@ -29,7 +29,7 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 项目只有一个运行服务。医护页和患者页只是同一服务上的不同路径，共用已经确认的病例状态，所以不需要启动两个服务器。过去出现的其他端口只是隔离测试留下的旧做法，现在已经禁止。
 
-服务配置放在 `.env.local`，示例见 `.env.example`。病例原始资料在 `data/synthetic/`，派生的 FHIR R4 输入在 `data/fhir-r4/`，维护中的知识内容在 `data/knowledge/`。
+服务配置放在 `.env.local`，示例见 `.env.example`。本机当前病例库与知识库放在 `E:/PatientPathwayDemo/data/`，分别由 `PATHWAY_DATABASE` 和 `PATHWAY_KNOWLEDGE_ADMIN_DATABASE` 指向；不能因重启另建空库。病例原始资料在 `data/synthetic/`，派生的 FHIR R4 输入在 `data/fhir-r4/`，维护中的知识内容在 `data/knowledge/`。
 
 ## 操作手册
 
@@ -51,7 +51,7 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 密钥和共享账号只填写在服务器应用设置中，不能写入 GitHub。配置了共享账号后，医护端、患者端、知识管理端和手册都会要求登录；`/api/health` 保持公开，用于检查服务是否启动。
 
-这是合成数据概念演示，不能放真实病例，也不能当作正式医疗系统。线上病例库和知识库保存在持久目录，发布前先备份，不能用演示种子覆盖当前数据库。
+这是合成数据概念演示，不能放真实病例，也不能当作正式医疗系统。线上病例库和知识库保存在持久目录，不能用演示种子覆盖当前数据库。当前测试阶段按用户要求不自动备份，临时测试数据用完清理。
 
 新的来源记录先经过提取、医护审核和发布，才会显示在患者页。医疗解释来自维护中的知识目录。
 
@@ -77,25 +77,58 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 代码检查在进程内运行，不启动第二个服务器：
 
-运行测试的进程应在导入应用前，将 `PATHWAY_DATABASE` 和 `PATHWAY_KNOWLEDGE_ADMIN_DATABASE` 指向操作系统临时目录。应用导入时会初始化数据库，不能让测试使用 `.env.local` 中的活动数据库。测试结束后删除临时目录。
+本机所有测试产物统一放在 `E:/Temp/patient-pathway-tests/` 的本轮子目录，不能写C盘。运行测试的进程应在导入应用前，将两个数据库变量指向这个子目录，并设置临时目录及下载缓存。应用导入时会初始化数据库，不能让测试使用 `.env.local` 中的活动数据库。以下命令只改变本次检查进程的环境，结束后恢复并清理。
 
 ```powershell
-python -m unittest discover -s tests -v
-python scripts/validate_fixtures.py
-python scripts/validate_patient_views.py
-python scripts/validate_lifecycle_fixtures.py
-python scripts/export_fhir_fixtures.py
-python scripts/validate_knowledge_catalog.py
+$pathwayCheckRoot = 'E:/Temp/patient-pathway-tests'
+$pathwayCheckDir = Join-Path $pathwayCheckRoot ([guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $pathwayCheckDir -Force | Out-Null
+$pathwayCheckEnvironment = @{
+    TEMP = $pathwayCheckDir; TMP = $pathwayCheckDir; SQLITE_TMPDIR = $pathwayCheckDir
+    PYTHONDONTWRITEBYTECODE = '1'
+    PIP_CACHE_DIR = (Join-Path $pathwayCheckDir 'pip-cache')
+    PATHWAY_DATABASE = (Join-Path $pathwayCheckDir 'patient.sqlite3')
+    PATHWAY_KNOWLEDGE_ADMIN_DATABASE = (Join-Path $pathwayCheckDir 'knowledge.sqlite3')
+}
+$pathwayCheckPrevious = @{}
+try {
+    foreach ($key in $pathwayCheckEnvironment.Keys) {
+        $pathwayCheckPrevious[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+        [Environment]::SetEnvironmentVariable($key, $pathwayCheckEnvironment[$key], 'Process')
+    }
+    python -B -m unittest discover -s tests -v
+    if ($LASTEXITCODE -ne 0) { throw '程序检查未通过，先核对失败范围。' }
+}
+finally {
+    foreach ($key in $pathwayCheckPrevious.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $pathwayCheckPrevious[$key], 'Process')
+    }
+    $pathwayCheckResolved = (Resolve-Path -LiteralPath $pathwayCheckDir).Path
+    if ([IO.Path]::GetFullPath((Split-Path $pathwayCheckResolved -Parent)) -ne [IO.Path]::GetFullPath($pathwayCheckRoot)) {
+        throw '临时目录超出指定的E盘测试目录，停止清理。'
+    }
+    Remove-Item -LiteralPath $pathwayCheckResolved -Recurse -Force
+}
 ```
+
+只核对某个问题时，把 `unittest discover` 换成对应专项。病例、患者页、变化场景及知识目录的校验脚本也在以上环境内运行；`scripts/export_fhir_fixtures.py` 会重写维护中的派生输入，只在确实需要重新导出时执行。
 
 前端检查包括 `tests/test_patient_detail_updates.cjs` 和 `tests/test_demo_controls.cjs`。它们用 Node.js 和 jsdom（在内存中模拟网页的工具）执行实际的 `app.js`、`patient-ui.js`，点击真实前端按钮，检查详情更新、返回、联系表单、逐份推进和医护审核范围。不启动服务或浏览器，也不接触活动数据库。Python 的 `unittest` 不会自动发现它们，需要单独运行。
 
-在项目根目录执行以下 PowerShell 命令。jsdom 只安装到操作系统临时目录，通过 `NODE_PATH` 告诉 Node.js 去哪里找；结束后恢复原配置并删除临时依赖，不把依赖加入仓库：
+在项目根目录执行以下 PowerShell 命令。jsdom及下载缓存只写到E盘，通过 `NODE_PATH` 告诉 Node.js 去哪里找；结束后恢复原配置并删除临时依赖，不把依赖加入仓库：
 
 ```powershell
-$detailCheckTempDir = [IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) ("pathway-detail-check-" + [guid]::NewGuid().ToString("N"))))
-$detailCheckPreviousNodePath = $env:NODE_PATH
+$detailCheckRoot = 'E:/Temp/patient-pathway-tests'
+$detailCheckTempDir = Join-Path $detailCheckRoot ('frontend-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $detailCheckTempDir -Force | Out-Null
+$detailCheckPrevious = @{}
 try {
+    foreach ($key in @('NODE_PATH', 'TEMP', 'TMP', 'npm_config_cache')) {
+        $detailCheckPrevious[$key] = [Environment]::GetEnvironmentVariable($key, 'Process')
+    }
+    $env:TEMP = $detailCheckTempDir
+    $env:TMP = $detailCheckTempDir
+    $env:npm_config_cache = Join-Path $detailCheckTempDir 'npm-cache'
     npm install --prefix $detailCheckTempDir --no-save --package-lock=false jsdom@26
     if ($LASTEXITCODE -ne 0) { throw "安装临时前端检查依赖失败。" }
     $env:NODE_PATH = Join-Path $detailCheckTempDir "node_modules"
@@ -103,10 +136,14 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "患者详情前端检查未通过。" }
 }
 finally {
-    $env:NODE_PATH = $detailCheckPreviousNodePath
-    if ((Test-Path -LiteralPath $detailCheckTempDir) -and ((Resolve-Path -LiteralPath $detailCheckTempDir).Path -eq $detailCheckTempDir)) {
-        Remove-Item -LiteralPath $detailCheckTempDir -Recurse -Force
+    foreach ($key in $detailCheckPrevious.Keys) {
+        [Environment]::SetEnvironmentVariable($key, $detailCheckPrevious[$key], 'Process')
     }
+    $detailCheckResolved = (Resolve-Path -LiteralPath $detailCheckTempDir).Path
+    if ([IO.Path]::GetFullPath((Split-Path $detailCheckResolved -Parent)) -ne [IO.Path]::GetFullPath($detailCheckRoot)) {
+        throw '临时目录超出指定的E盘测试目录，停止清理。'
+    }
+    Remove-Item -LiteralPath $detailCheckResolved -Recurse -Force
 }
 ```
 

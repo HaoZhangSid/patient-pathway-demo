@@ -16,7 +16,7 @@ from .instruction_replacement import annotate_instruction_replacements
 from .appointment_preparation import annotate_appointment_preparation, annotate_appointment_summaries
 
 
-VERSION = "instruction-applicability-1.8"
+VERSION = "instruction-applicability-1.10"
 _DONE = {"completed", "performed", "final", "stopped", "cancelled", "refuted", "entered-in-error"}
 _INVALID = {"cancelled", "refuted", "entered-in-error"}
 _INSTRUCTIONS = {"instruction", "order", "work_plan"}
@@ -145,9 +145,11 @@ def _same_context(fact, scope, other, transition):
     if (reference and reference == ending_reference
             and reference in {fact.get("explicit_id"), other.get("explicit_id")}):
         return True
-    return bool(stage and stage == other_stage and (
-        reference and reference == ending_reference
-        or encounter and encounter == other_encounter))
+    # 事件名称和同一次住院不足以区分两次同名操作。没有准确事件
+    # 身份时可保留待确认；整次住院结束的有据边界由上方单独处理。
+    return bool(reference and reference == ending_reference
+                and reference not in {encounter, episode, other_encounter, other_episode}
+                and (not stage or not other_stage or stage == other_stage))
 
 
 def _scope_transitions(pool, as_of):
@@ -157,7 +159,7 @@ def _scope_transitions(pool, as_of):
             and _live(other, as_of) and other.get("status") in {"reported", "confirmed", "performed", "completed", "final"}]
 
 
-def _resolve(fact, pool, as_of, *, scope_transitions=None):
+def _resolve_context(fact, pool, as_of, *, scope_transitions=None):
     scope = _dict(fact.get("instruction_scope"))
     result = {"state": "unknown", "reason": "scope_not_recorded",
               "fact_ids": [], "source_keys": [], "scope_text": scope.get("text"),
@@ -208,11 +210,14 @@ def _resolve(fact, pool, as_of, *, scope_transitions=None):
                       source_keys=[other["source_key"]] if other.get("source_key") else [],
                       evidence_quotes=list(dict.fromkeys(result["evidence_quotes"] + list(event.get("evidence_quotes") or []))))
         return result
-    if kind == "ongoing" and not scope.get("condition") and fact.get("status") != "conditional":
+    if kind == "ongoing":
         result.update(state="current", reason="recorded_continuing_instruction")
         return result
-    if kind == "condition" or scope.get("condition") or fact.get("status") == "conditional":
-        result.update(state="conditional", reason="recorded_condition")
+    if kind == "condition":
+        if scope.get("context_basis") == "standalone_condition" and scope.get("context_evidence"):
+            result.update(state="current", reason="reviewed_standalone_condition")
+        else:
+            result["reason"] = "instruction_context_needs_review"
     elif kind == "unknown":
         result["reason"] = "recorded_scope_uncertain"
     elif kind in {"encounter", "episode"}:
@@ -225,7 +230,10 @@ def _resolve(fact, pool, as_of, *, scope_transitions=None):
         else:
             result["reason"] = "referenced_context_not_established"
     elif kind == "time_window":
-        if scope.get("starts_at") or scope.get("ends_at"):
+        if scope.get("context_basis") == "bounded" and not scope.get("ends_at"):
+            # 起点不证明永久当前；有限父事件必须保留为主范围。
+            result["reason"] = "bounded_window_end_not_established"
+        elif scope.get("starts_at") or scope.get("ends_at"):
             result.update(state="current", reason="within_recorded_scope_window")
     elif kind == "event":
         starts = [(other, event) for other, event in transitions
@@ -235,17 +243,33 @@ def _resolve(fact, pool, as_of, *, scope_transitions=None):
             result.update(state="current", reason="recorded_stage_reached",
                           fact_ids=[other["fact_id"]] if other.get("fact_id") else [],
                           source_keys=[other["source_key"]] if other.get("source_key") else [])
-        elif (fact.get("patient_action") and fact.get("fact_type") in _INSTRUCTIONS
-              and fact.get("status") in {"ordered", "planned", "booked", "active"}
+        elif (scope.get("context_basis") is None
+              and fact.get("patient_action") and fact.get("fact_type") in _INSTRUCTIONS
+              and fact.get("status") in {"ordered", "planned", "booked", "active", "conditional"}
               and fact.get("responsible_party") not in {"care_team", "caregiver"}
               and (not scope.get("reference_id") or scope.get("reference_id") in {
                   fact.get("explicit_id"), fact.get("encounter_id")})):
+            # 旧范围仍保留原待办兼容。新复核范围必须证明当前阶段或经后续
+            # 准备关系核验；patient_action和事件ID都不能单独证明“现在适用”。
             # A recorded pending preparation instruction applies before the
             # event itself starts. This establishes the instruction's intent,
             # never that the operation/transfer has already happened.
             result.update(state="current", reason="recorded_pending_patient_instruction")
         else:
             result["reason"] = "event_scope_not_established"
+    return result
+
+
+def _resolve(fact, pool, as_of, *, scope_transitions=None):
+    """先证明所属背景，再显示触发条件；条件从不授权未知背景。"""
+    scope = _dict(fact.get("instruction_scope"))
+    result = _resolve_context(fact, pool, as_of, scope_transitions=scope_transitions)
+    if (result["state"] == "current" and scope.get("context_basis") == "unresolved"):
+        result.update(state="unknown", reason="instruction_context_needs_review")
+    result["context_state"] = result["state"]
+    result["condition_text"] = scope.get("condition")
+    if result["state"] == "current" and (scope.get("condition") or fact.get("status") == "conditional"):
+        result.update(state="conditional", reason="recorded_condition")
     return result
 
 
@@ -275,6 +299,7 @@ def annotate_applicability(activities, as_of, source_documents=None):
     for activity in activities:
         for identifier, value in activity["instruction_applicability"].items():
             role = activity["record_roles"][identifier]
+            value["context_state"] = "current" if value.get("state") == "conditional" else value.get("state", "unknown")
             if (value.get("state") != "ended" and role["responsible_party"] == "care_team"
                     and role["record_role"] in {"implementation_receipt", "care_team_plan"}):
                 value["reason"] = "care_team_implementation_record" if role["record_role"] == "implementation_receipt" else "care_team_plan"
@@ -315,7 +340,7 @@ def fact_is_conditional_patient_task(fact, applicability=None):
             or fact.get("is_historical") or fact.get("is_negated")
             or fact.get("status") in _DONE
             or (applicability or {}).get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
-            or (applicability or {}).get("state") in {"ended", "upcoming"}):
+            or (applicability or {}).get("state") != "conditional"):
         return False
     return bool(fact.get("patient_action") or fact.get("responsible_party") == "patient"
                 and fact.get("fact_type") in _INSTRUCTIONS)
@@ -340,6 +365,8 @@ def item_applicability(item, activities):
     state = min(values, key=lambda value: order.get(value["state"], 3))["state"]
     selected = [value for value in values if value["state"] == state]
     return {"state": state, "reason": selected[0]["reason"],
+            "context_state": "current" if state == "conditional" else state,
+            "condition_text": " ".join(dict.fromkeys(value["condition_text"] for value in selected if value.get("condition_text"))) or None,
             **({"temporal_item_ids": list(dict.fromkeys(i for value in selected for i in value.get("temporal_item_ids", [])))}
                if any(value.get("temporal_item_ids") for value in selected) else {}),
             "resolved_at": next((value.get("resolved_at") for value in selected if value.get("resolved_at")), None),
@@ -374,9 +401,7 @@ def item_has_current_patient_task(item, activities):
 def conditional_patient_item(item, activities):
     """条件卡只呈现被选中的条件事实，不能借整张卡的旧准备或其它行动。"""
     members = [(activity, fact) for activity, fact in _members(item, activities)
-               if (fact.get("status") == "conditional"
-                   or activity.get("instruction_applicability", {}).get(fact.get("fact_id"), {}).get("state") == "conditional")
-               and fact_is_conditional_patient_task(
+               if fact_is_conditional_patient_task(
                    fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))]
     if not members:
         return None
@@ -402,7 +427,7 @@ def recorded_patient_item(item, activities):
                      and f.get("fact_type") in _INSTRUCTIONS)]
     if not retained:
         return None
-    result = (deepcopy(item) if len(retained) == len(members)
+    result = (deepcopy(item) if len(retained) == len(members) and len(retained) < 2
               and not any(temporal_fact_lines(a, f) is not None for a, f in retained)
               else _with_members(deepcopy(item), retained))
     result["applicability"] = item_applicability(result, activities)
@@ -471,7 +496,7 @@ def _with_members(item, members):
     for a, f in members:
         # 条件说明仍须完整可读；是否属于现在必须做的任务由成员资格判断，
         # 不能靠清空文字来区分。未来和结束的部分仍不进入当前卡片。
-        derived = temporal_fact_lines(a, f, ("current", "conditional"))
+        derived = temporal_fact_lines(a, f, ("current", "conditional", "unknown"))
         lines.extend(derived if derived is not None else [
             (a.get("patient_display") or {}).get("fact_copy", {}).get(f.get("fact_id"))
             or f.get("patient_text") or f.get("text", "")])

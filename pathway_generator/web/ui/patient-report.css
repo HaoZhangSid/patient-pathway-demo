@@ -1,6 +1,19 @@
 /* 报告共用内容：身份、当前结果、查看与解释、本报告联系、其它护理、证据。 */
+.patient-shell .main-content.patient-reports-main { max-width: 63rem; }
 .patient-reports-page { display: grid; gap: 1rem; min-width: 0; }
 .patient-report-list { display: grid; gap: 1rem; }
+.patient-report-month { min-width: 0; }
+.patient-report-month > h2 { margin: 0 0 1rem; color: var(--color-brand-ink); font: 600 1.25rem/1.4 var(--font-heading); }
+.patient-report-directory { list-style: none; margin: 0; padding: 0; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.patient-report-entry { display: grid; grid-template-columns: minmax(0, 1fr); gap: .75rem; padding: 1.5rem; }
+.patient-report-entry + .patient-report-entry { border-top: 1px solid var(--color-line); }
+.patient-report-entry-body { min-width: 0; }
+.patient-report-entry h3 { margin: 0 0 .5rem; font: 600 1.25rem/1.4 var(--font-heading); color: var(--color-ink); overflow-wrap: anywhere; }
+.patient-report-entry-meta { display: flex; flex-wrap: wrap; gap: .25rem 1rem; margin-bottom: .75rem; color: var(--color-muted); }
+.patient-report-entry-meta > p { margin: 0; font-size: .875rem; line-height: 1.5; }
+.patient-report-entry .patient-result-copy { margin: 0; font-size: 1.125rem; line-height: 1.6; overflow-wrap: anywhere; }
+.patient-report-entry .patient-report-card-notice { margin-bottom: .5rem; }
+.patient-report-entry-link { justify-self: start; max-width: 100%; min-height: 3rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
 .patient-result {
   min-width: 0;
   padding: 1.5rem;
@@ -59,6 +72,7 @@
 .patient-report-message .patient-completed-date { margin-top: .375rem; }
 .patient-report-notes > .patient-team-record-entry:first-child { border-top: 0; padding-top: 0; }
 @media (max-width: 40rem) {
+  .patient-report-entry { padding: 1rem; }
   .patient-result { padding: 1rem; }
   .patient-result-heading { gap: .75rem; }
   .patient-reader :is(.patient-report-result, .patient-report-follow-up) { padding: 1rem; }

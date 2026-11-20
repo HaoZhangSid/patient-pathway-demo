@@ -10,7 +10,7 @@ import re
 
 from .temporal_instructions import unique_instant, local_day, FINNISH, MONTHS
 from .arrangement_resolution import confirmed_contact_completion, is_actual_contact, quoted_contact_window as _quoted_contact_window
-from .scheduling_responsibility import (scheduling_fact_bindings, scheduling_scope_documents,
+from .scheduling_responsibility import (scheduling_fact_bindings, scheduling_scope_documents, scheduling_identity_facts,
                                       _named as _names_investigation, _patient_copy as _scheduling_patient_copy)
 
 
@@ -554,12 +554,15 @@ def _scheduling_execution(binding, booking, pool, documents, as_of):
 def _annotate_scheduling_stages(activities, pool, as_of, documents):
     """结束有据的排期阶段或有限等待，不认证通知或患者询问已经执行。"""
     documents = scheduling_scope_documents(documents)
+    identity_pool = scheduling_identity_facts(documents, as_of)
+    current_ids = {fact.get("fact_id") for fact in pool}
+    scheduling_pool = [*pool, *(fact for fact in identity_pool if fact.get("fact_id") not in current_ids)]
     for binding in scheduling_fact_bindings(activities, documents, as_of):
         owner, fact, target = binding["activity"], binding["fact"], binding["target"]
         prior = owner.get("instruction_applicability", {}).get(fact["fact_id"])
         if prior is None or prior.get("state") in {"ended", "upcoming"}:
             continue
-        booking = _booked_scheduling_target(binding, pool, documents, as_of)
+        booking = _booked_scheduling_target(binding, scheduling_pool, documents, as_of)
         execution = _scheduling_execution(binding, booking, pool, documents, as_of) if booking else None
         parts = []
         for quote, kinds, evidence in binding["parts"]:
@@ -575,7 +578,9 @@ def _annotate_scheduling_stages(activities, pool, as_of, documents):
                           "parent_fact_id": fact["fact_id"], "source_key": fact["source_key"],
                           "source_revision": fact["source_revision"], "exact_quote": quote,
                           "display_text": _scheduling_patient_copy(quote), "parent_scope": deepcopy(fact.get("instruction_scope")),
-                          "state": "ended" if ended else "conditional" if kinds & {"ask"} else prior.get("state", "unknown"),
+                          "state": "ended" if ended else "conditional" if kinds & {"ask"}
+                              and (fact.get("instruction_scope") or {}).get("context_basis") != "unresolved"
+                              else prior.get("state", "unknown"),
                           "reason": reason, "resolution_status": "resolved", "kind": "recorded_instruction"})
         if not parts:
             continue

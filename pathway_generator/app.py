@@ -121,7 +121,8 @@ def _reproject_published_view(patient_id: str, view: dict, store, knowledge_snap
     if coverage is None:
         from .publication_reads import VerifiedPublicationReads
         coverage, historical_evidence = VerifiedPublicationReads().read(view, store.source_history(patient_id),
-            history_loader=lambda: store.published_history(patient_id))
+            history_loader=lambda: store.published_history(patient_id),
+            relation_facts=store.approved_relation_facts(patient_id, view))
     if not coverage.complete:
         return None
     # 已接收不等于已成功提取和发布。没有发布事实的来源（包括提取失败
@@ -643,6 +644,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 "status": "ready" if state["has_published_view"] else "updating" if patient_id in busy else "awaiting_review" if pending else "empty",
                 "review_pending": pending, "update_status": "under_review" if pending else "current",
                 "presentation_version": PRESENTATION_VERSION,
+                "contact_request_version": service.store.contact_request_version(patient_id),
                 "patient_explanations_version": patient_explanations_version(knowledge_drafts.snapshots),
                 "knowledge_version": knowledge_snapshot["snapshot_id"]}
 
@@ -654,22 +656,26 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             pending = service.store.publication_state(patient_id)["review_pending"]
             status = "updating" if patient_id in busy else "awaiting_review" if pending else "empty"
             return {"status": status, "patient_id": patient_id,
-                "version": None, "tracks": [], "next_actions": [], "issues": [],
+                "version": None, "publication_ref": None, "tracks": [], "next_actions": [], "issues": [],
                 "patient_summary": None, "review_pending": bool(pending), "update_status": "under_review" if pending else None}
         knowledge_snapshot = load_published_knowledge_snapshot(knowledge_drafts.snapshots)
         source_history = service.store.source_history(patient_id)
         approved_edits = service.store.approved_proposal_edits(patient_id)
         from .result_availability import VERSION as RESULT_AVAILABILITY_VERSION
+        from .source_coverage import RELATION_EVIDENCE_VERSION, manifest_digest
+        relation_facts = service.store.approved_relation_facts(patient_id, view)
+        relation_digest = manifest_digest({"facts": [fact.model_dump(mode="json") for fact in relation_facts]})
         display_key = display_input_key(patient_id, view, published_snapshot["publication_ref"],
             source_history, knowledge_snapshot, approved_edits,
             projection_version=PROJECTION_VERSION, presentation_version=PRESENTATION_VERSION,
-            rule_versions=(RESULT_AVAILABILITY_VERSION,))
+            rule_versions=(RESULT_AVAILABILITY_VERSION, RELATION_EVIDENCE_VERSION, relation_digest))
 
         def rebuild_display():
             view = published_snapshot["view"]
             coverage, published_history = service.publication_reads.read(view, source_history,
                 publication_ref=published_snapshot["publication_ref"],
-                history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
+                history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True),
+                relation_facts=relation_facts)
             # A projection-rule update may predate the currently stored published
             # snapshot. Rebuild from that snapshot only, in memory, so a corrected
             # grouping can be displayed without publishing a fake medical update.
@@ -749,6 +755,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         # 读取期间可能已发布另一版。当前响应仍标明它自己的准确发布，
         # 不能把较新的发布编号贴到较旧内容上；状态轮询会触发下一次读取。
         view["publication_id"] = (published_snapshot["publication_ref"] or {}).get("publication_id")
+        view["publication_ref"] = published_snapshot["publication_ref"]
         view["review_pending"] = publication_state["review_pending"]
         view["review_kind"] = publication_state["review_kind"]
         view["update_status"] = "under_review" if view["review_pending"] else "current"
@@ -831,7 +838,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 raise HTTPException(404, "This source playback step does not exist.")
             try:
                 pathway = build_source_playback_view(patient_id, published, service.store.source_history(patient_id), steps,
-                                                     step, load_published_knowledge_snapshot())
+                                                     step, load_published_knowledge_snapshot(),
+                                                     relation_facts=service.store.approved_relation_facts(patient_id, published))
             except (IndexError, KeyError, TypeError, ValueError) as exc:
                 raise HTTPException(409, "This source playback cannot be reconstructed safely. The published pathway is unchanged.") from exc
             pathway = _patient_view_copy(pathway)
@@ -871,23 +879,42 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         snapshot = service.store.published_snapshot(patient_id)
         coverage, _ = service.publication_reads.read(snapshot["view"], service.store.source_history(patient_id),
             publication_ref=snapshot["publication_ref"],
-            history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True))
+            history_loader=lambda: service.store.iter_published_evidence(patient_id, lazy=True),
+            relation_facts=service.store.approved_relation_facts(patient_id, snapshot["view"]))
         return {"sources": coverage.historical_sources}
 
     @app.get("/api/patients/{patient_id}/notifications")
     def patient_notifications(patient_id: str, unread_only: bool = False, limit: int | None = None):
-        """Return published patient notifications and the independent unread count."""
+        """Return notifications, unread count and publication identity from one snapshot."""
         try:
-            notifications = service.store.list_notifications(patient_id, unread_only=unread_only, limit=limit)
+            return service.store.notification_snapshot(patient_id, unread_only=unread_only, limit=limit)
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
-        return {"notifications": notifications,
-                "unread_count": service.store.unread_notification_count(patient_id)}
 
     @app.get("/api/patients/{patient_id}/notifications/unread-count")
     @app.get("/api/patients/{patient_id}/notifications/count")
     def patient_notification_count(patient_id: str):
         return {"unread_count": service.store.unread_notification_count(patient_id)}
+
+    @app.get("/api/patients/{patient_id}/notifications/{notification_id}/activity")
+    def patient_notification_activity(patient_id: str, notification_id: str):
+        snapshot = service.store.notification_activity_snapshot(patient_id, notification_id)
+        if snapshot is None:
+            raise HTTPException(404, "This update is not available for this patient.")
+        return snapshot
+
+    @app.get("/api/patients/{patient_id}/notifications/{notification_id}/report")
+    def patient_notification_report(patient_id: str, notification_id: str):
+        """只读查看这条已分享通知当时的报告，不借用当前版或待审来源。"""
+        from .report_notifications import resolve_notification_report
+
+        try:
+            snapshot = service.store.notification_report_snapshot(patient_id, notification_id)
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
+        if snapshot is None:
+            raise HTTPException(404, "This update is not available for this patient.")
+        return resolve_notification_report(snapshot)
 
     @app.post("/api/patients/{patient_id}/notifications/{notification_id}/read")
     @app.patch("/api/patients/{patient_id}/notifications/{notification_id}/read")
@@ -1023,6 +1050,17 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                                 headers={"Cache-Control": "no-store"})
         except ValueError as exc:
             raise HTTPException(409, str(exc), headers={"Cache-Control": "no-store"}) from None
+
+    @app.post("/api/patients/{patient_id}/scope-review", status_code=202)
+    async def prepare_scope_review(patient_id: str):
+        if service.store.pending_proposal(patient_id):
+            raise HTTPException(409, "Review the waiting update before checking instruction context.")
+        published = service.store.published_view(patient_id)
+        if not published:
+            raise HTTPException(409, "Publish a pathway before checking instruction context.")
+        if service.store.revision(patient_id) != published.get("version"):
+            raise HTTPException(409, "Review the newly received records first. The confirmed pathway is unchanged.")
+        return start_job(patient_id, lambda progress: service.refresh_instruction_context(patient_id, progress))
 
     @app.post("/api/patients/{patient_id}/wording-review", status_code=202)
     async def prepare_wording_review(patient_id: str):

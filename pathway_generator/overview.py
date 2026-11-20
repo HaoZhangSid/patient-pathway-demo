@@ -354,7 +354,8 @@ def _waiting_responsibility(item, activity, activities, kind, source_documents=N
             if scoped_scheduling_source(fact, source_documents):
                 continue
             if (fact.get("is_negated") or fact.get("status") in _INACTIVE
-                    or fact.get("status") in _DONE):
+                    or fact.get("status") in _DONE
+                    or (fact.get("instruction_scope") or {}).get("context_basis") == "unresolved"):
                 continue
             applicability = related.get("instruction_applicability", {}).get(fact.get("fact_id"), {})
             if applicability.get("state") in {"ended", "upcoming"}:

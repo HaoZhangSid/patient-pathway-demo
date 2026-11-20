@@ -155,13 +155,16 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
         other.identity.recordId="NURSING-2"
         await self.service.ingest(request([source(),other]))
         before=deepcopy(self.store.published_view('p'))
-        # 新流水线确实重新读取旧来源，才触发本检查的受控读取失败。
+        # 页面或知识版本变化不能重读已批准原版；真正的新修订读取失败时，
+        # 撤回无关报告仍只撤回报告，护理保留此前已批准内容。
         signature=self.service.pipeline_signature()
         self.service.pipeline_signature=lambda: signature + '-reread'
-        self.extractor.fail.add("nursing")
+        updated_nursing=source("nursing-amended","nursing-r2","r1","correct","New dressing instructions.")
+        updated_nursing.identity.recordId="NURSING-2"
+        self.extractor.fail.add("nursing-amended")
         self.extractor.release=asyncio.Event();self.extractor.entered.clear()
         withdrawn=source("withdrawn","removed","r1","retract","Wrong-patient report withdrawn.")
-        task=asyncio.create_task(self.service.ingest(request([withdrawn],"d2")))
+        task=asyncio.create_task(self.service.ingest(request([withdrawn,updated_nursing],"d2")))
         await self.extractor.entered.wait()
         self.assertIsNone(self.store.latest_view('p'))
         self.assertEqual(self.store.published_view('p'),before)

@@ -97,6 +97,8 @@ async function runtime(initial = makeView(), { routes = [route] } = {}) {
   return {
     window, posts, document: window.document,
     current: () => window.document.querySelector(".patient-overview .patient-now"),
+    home: () => window.document.querySelector(".patient-page-home"),
+    priorities: () => window.document.querySelector(".patient-home-priorities"),
     next: () => window.document.querySelector("#patient-next-arrangement"),
     stateView: () => JSON.parse(vm.runInContext("JSON.stringify(state.view)", context)),
     publish: async (next) => {
@@ -118,10 +120,11 @@ test("首页以已整理的当前情况为准，保留本人行动、等待及�
   assert.ok(current);
   assert.match(current.textContent, /Care at home/);
   assert.match(current.textContent, /Your doctor has confirmed the recorded illness/);
-  assert.match(current.textContent, /Rest and drink fluids/);
-  assert.match(current.textContent, /waiting for the doctor's explanation/);
-  assert.match(current.textContent, /doctor will explain the result at the arranged call/);
-  assert.doesNotMatch(current.textContent, /OLD:/);
+  assert.match(r.priorities().textContent, /Rest and drink fluids/);
+  assert.match(r.priorities().textContent, /waiting for the doctor's explanation/);
+  assert.match(r.priorities().textContent, /doctor will explain the result at the arranged call/);
+  assert.doesNotMatch(current.textContent, /Rest and drink fluids|waiting for the doctor's explanation/);
+  assert.doesNotMatch(r.home().textContent, /OLD:/);
   assert.equal(current.querySelector(".patient-arrangement"), null, "完整下一安排应独立呈现");
   assert.equal(buttons(current, route.label).length, 0, "当前情况不再内嵌第二个回拨入口");
 });
@@ -148,9 +151,11 @@ test("当前情况明确没有下一安排时，不从旧字段复活预约", as
   view.patient_summary.today = [];
   const r = await runtime(view); t.after(r.close);
   assert.match(r.current().textContent, /This follow-up is complete/);
-  assert.ok(!r.next().matches(".patient-arrangement"), "无安排说明不能伪装成有效预约");
-  assert.equal(r.document.querySelector(".patient-dashboard .patient-arrangement"), null);
-  assert.doesNotMatch(r.current().textContent + r.next().textContent, /12:00|14:00|The doctor will call you/);
+  assert.match(r.current().textContent, /No further arrangement is recorded/);
+  assert.equal(r.next(), null, "没有安排时不再创建占位预约卡");
+  assert.equal(r.home().querySelector(".patient-arrangement"), null);
+  assert.doesNotMatch(r.home().textContent, /12:00|14:00|The doctor will call you/);
+  assert.ok(r.home().querySelector('a[href$="/contact"]'), "结束后仍能找到联系入口");
 });
 
 test("当前安排的明确空值单独出现时也阻止另一旧字段复活预约", async (t) => {
@@ -160,9 +165,9 @@ test("当前安排的明确空值单独出现时也阻止另一旧字段复活�
       delete current.next_arrangement; delete current.arrangements;
       current[explicitField] = explicitField === "next_arrangement" ? null : [];
       const r = await runtime(view); subtest.after(r.close);
-      assert.ok(!r.next().matches(".patient-arrangement"));
-      assert.equal(r.document.querySelector(".patient-dashboard .patient-arrangement"), null);
-      assert.doesNotMatch(r.next().textContent, /12:00|14:00|The doctor will call you/);
+      assert.equal(r.next(), null);
+      assert.equal(r.home().querySelector(".patient-arrangement"), null);
+      assert.doesNotMatch(r.home().textContent, /12:00|14:00|The doctor will call you/);
     });
   }
 });
@@ -174,14 +179,125 @@ test("尚无overview的已有整理结果仍显示自己的当前情况和有效
   delete view.patient_summary.home.arrangements;
   delete view.patient_summary.overview;
   const r = await runtime(view); t.after(r.close);
-  assert.match(r.current().textContent, /Care at home.*Rest and drink fluids/s);
+  assert.match(r.current().textContent, /Care at home/);
+  assert.match(r.priorities().textContent, /Rest and drink fluids/);
   assert.match(r.next().textContent, /Doctor's results call.*12:00–14:00/s);
+});
+
+test("四项当前任务直接可见，同一活动中的不同事实不会互相覆盖", async (t) => {
+  const view = makeView(), summary = view.patient_summary;
+  const care = view.tracks[0].activities.find((activity) => activity.id === "home-care");
+  const instructions = ["Drink fluids regularly.", "Rest when tired.", "Keep a note of your symptoms.", "Keep the recorded care instructions nearby."];
+  const actions = instructions.map((text, index) => ({
+    activity_id: care.id, track_id: care.track_id, fact_ids: [`care-fact-${index}`], source_keys: ["care-source"],
+    status: "active", patient_title: `Care instruction ${index + 1}`, patient_text: text,
+    instruction_lines: [text], responsibility_label: "You",
+  }));
+  care.facts = actions.map((action) => ({fact_id: action.fact_ids[0], source_key: "care-source", fact_type: "instruction",
+    status: "active", patient_action: true, responsible_party: "patient", text: action.patient_text}));
+  summary.overview.actions = clone(actions);
+  summary.overview.action = {kind: "recorded", activity_id: care.id, fact_ids: actions[0].fact_ids, text: actions[0].patient_text};
+  summary.today = [actions[0]];
+  const r = await runtime(view); t.after(r.close);
+  const tasks = [...r.priorities().querySelectorAll(".patient-task")];
+  assert.equal(tasks.length, 4, "当前事实列表不能被旧today或默认三条上限裁减");
+  instructions.forEach((text, index) => {
+    assert.match(tasks[index].textContent, new RegExp(text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+    assert.equal(tasks[index].closest("details:not([open])"), null, "必要当前任务不能藏在默认关闭的折叠中");
+  });
+});
+
+test("当前任务明确为空时不复活旧today，缺少字段的旧保存结果才回退", async (t) => {
+  for (const hasCurrentField of [true, false]) {
+    await t.test(hasCurrentField ? "明确空列表" : "旧结果缺少字段", async (subtest) => {
+      const view = makeView(), home = view.patient_summary.overview;
+      if (hasCurrentField) home.actions = []; else delete home.actions;
+      home.action = {kind: "not_recorded", text: "No new patient task is recorded."};
+      const r = await runtime(view); subtest.after(r.close);
+      if (hasCurrentField) assert.doesNotMatch(r.home().textContent, /Rest and drink fluids/);
+      else assert.match(r.priorities().textContent, /Rest and drink fluids/);
+    });
+  }
+});
+
+test("旧结果仅保留单项action时仍能阅读，明确空actions不能复活单项旧行动", async (t) => {
+  for (const hasCurrentField of [false, true]) {
+    await t.test(hasCurrentField ? "当前明确空列表" : "旧结果只存单项行动", async (subtest) => {
+      const view = makeView(), summary = view.patient_summary, home = summary.overview;
+      summary.today = []; summary.sections.now = [];
+      if (hasCurrentField) home.actions = []; else delete home.actions;
+      const r = await runtime(view); subtest.after(r.close);
+      if (hasCurrentField) assert.doesNotMatch(r.home().textContent, /Rest and drink fluids/);
+      else {
+        assert.match(r.priorities().textContent, /Rest and drink fluids/);
+        assert.equal(r.home().textContent.split("Rest and drink fluids.").length - 1, 1);
+        assert.equal(r.priorities().closest("details:not([open])"), null);
+      }
+    });
+  }
+});
+
+test("旧分区的等待说明不能作为当前等待复活，首页只使用已确认当前对象", async (t) => {
+  for (const hasCurrentWaiting of [false, true]) {
+    await t.test(hasCurrentWaiting ? "有当前等待" : "当前没有等待", async (subtest) => {
+      const view = makeView(), home = view.patient_summary.overview;
+      home.waiting = hasCurrentWaiting ? {kind: "booking", text: "The clinic is arranging the current review.",
+        responsibility_text: "The clinic will send the confirmed appointment."} : null;
+      view.patient_summary.sections.waiting = [{activity_id: "old-test", fact_ids: ["old-test-fact"],
+        patient_title: "Superseded test request", patient_text: "OLD WAIT: the previous test result has not arrived."}];
+      const r = await runtime(view); subtest.after(r.close);
+      assert.doesNotMatch(r.home().textContent, /OLD WAIT|Superseded test request/);
+      if (hasCurrentWaiting) assert.match(r.priorities().textContent, /clinic is arranging the current review/);
+      else assert.equal(r.home().querySelector(".patient-home-waiting"), null);
+    });
+  }
+});
+
+test("当前护理在未来电话前，导语不再重复完整护理指令", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  const careTask = [...r.priorities().querySelectorAll(".patient-task")].find((task) => /Rest and drink fluids/.test(task.textContent));
+  assert.ok(careTask);
+  assert.ok(careTask.compareDocumentPosition(r.next()) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(r.current().textContent.includes("Rest and drink fluids"), false);
+  assert.equal(r.home().textContent.split("Rest and drink fluids.").length - 1, 1, "同一事实只在当前任务区说明一次");
+});
+
+test("没有预约但仍在等报告时，等待内容与负责方直接可见", async (t) => {
+  const view = makeView(), home = view.patient_summary.overview;
+  Object.assign(home, {kind: "waiting", headline: "Waiting for your test result", description: "A sample has been collected.",
+    actions: [], action: {kind: "not_recorded", text: "No new task is recorded."}, next_arrangement: null, arrangements: [],
+    waiting: {kind: "result", activity_id: "sample", fact_ids: ["pending-result"], text: "The test result has not been recorded yet.",
+      responsibility_text: "The laboratory is processing the sample."}});
+  const r = await runtime(view); t.after(r.close);
+  assert.equal(r.next(), null);
+  assert.match(r.current().textContent, /A sample has been collected/);
+  assert.match(r.priorities().textContent, /test result has not been recorded yet/);
+  assert.match(r.priorities().textContent, /laboratory is processing the sample/);
+  assert.equal(r.priorities().closest("details:not([open])"), null);
+  assert.doesNotMatch(r.home().textContent, /12:00|14:00|The doctor will call you/);
+});
+
+test("长安排说明搬到对应安排一次，联系期限和未联系时的办法不丢失", async (t) => {
+  const view = makeView(), home = view.patient_summary.overview, next = home.next_arrangement;
+  const description = "The clinic has put you on its list for a nurse review. The clinic will contact you by 15 August to agree the booking. If you have not heard by then, ask the clinic nurse to call you. A day and time have not yet been agreed.";
+  Object.assign(home, {kind: "arranged", headline: "Your next appointment is planned", description,
+    activity_id: next.activity_id, fact_ids: next.fact_ids, actions: [], waiting: null,
+    action: {kind: "arrangement", activity_id: next.activity_id, fact_ids: next.fact_ids, text: description}});
+  Object.assign(next, {patient_title: "Planned nurse review", patient_text: description, scheduled_start: "2026-09", scheduled_end: null,
+    contact: {mode: "unknown"}, patient_missed_call_text: null});
+  home.arrangements = [clone(next)];
+  const r = await runtime(view); t.after(r.close);
+  assert.match(r.next().textContent, /clinic will contact you by 15 August/);
+  assert.match(r.next().textContent, /If you have not heard by then, ask the clinic nurse/);
+  assert.match(r.next().textContent, /day and time have not yet been agreed/);
+  assert.equal(r.home().textContent.split("15 August").length - 1, 1);
+  assert.doesNotMatch(r.current().textContent, /15 August|If you have not heard/);
 });
 
 test("唯一下一安排保留完整来电时段、谁来电、准备和超时办法", async (t) => {
   const r = await runtime(); t.after(r.close);
   const next = r.next();
-  assert.equal(r.document.querySelectorAll(".patient-dashboard .patient-arrangement").length, 1);
+  assert.equal(r.home().querySelectorAll(".patient-arrangement").length, 1);
   assert.match(next.textContent, /Expected call period/);
   assert.match(next.textContent, /12:00–14:00/);
   assert.match(next.textContent, /The doctor will call you/);
@@ -210,6 +326,8 @@ test("无已发布适用服务时仍显示安排，但不借另一病程的护�
     await t.test(routes.length ? "只有其它病程渠道" : "没有渠道", async (subtest) => {
       const r = await runtime(makeView(), {routes}); subtest.after(r.close);
       assert.match(r.next().textContent, /12:00–14:00/);
+      assert.match(r.next().textContent, /If no one calls by 14:00, ask the clinic nurse to call you back/,
+        "尚无适用在线渠道时，原记录中的超时联系办法仍应可读");
       assert.equal(r.next().querySelector(".patient-contact-button"), null);
     });
   }
@@ -230,8 +348,8 @@ test("月份待定安排和门诊联系期限分别显示，不虚构日时、�
   assert.match(r.next().textContent, /Sept(?:ember)? 2026/);
   assert.match(r.next().textContent, /time to be confirmed/);
   assert.doesNotMatch(r.next().textContent, /00:00|12:00|14:00|1 September|1 Sept |The doctor will call|North Health Centre/);
-  assert.match(r.current().textContent, /clinic will contact you by 15 August/);
-  assert.match(r.current().textContent, /If you have not heard by then/);
+  assert.match(r.priorities().textContent, /clinic will contact you by 15 August/);
+  assert.match(r.priorities().textContent, /If you have not heard by then/);
 });
 
 test("安排正式更新后显示新时段和旧时间失效，待审不提前替换已发布安排", async (t) => {

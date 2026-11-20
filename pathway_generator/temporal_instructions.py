@@ -364,7 +364,9 @@ def _state(item, parent, as_of):
             return "ended", "finite_source_date_ended"
     # A confirmed prescription gives its own recorded limits to instructions
     # with otherwise unknown scope; never upgrades a recorded condition.
-    if state == "unknown" and course and not item.get("parent_scope", {}).get("condition"):
+    if (state == "unknown" and course
+            and item.get("parent_scope", {}).get("context_basis") != "unresolved"
+            and not item.get("parent_scope", {}).get("condition")):
         return "current", "within_same_prescription_course"
     return state, reason
 

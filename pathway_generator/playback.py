@@ -134,7 +134,7 @@ def _reconstructed_patient_content(patient_id: str, facts: list[BoundFact], sour
     return value
 
 
-def build_source_playback_view(patient_id: str, published: dict, history: list[dict], steps: list[dict], step: int, knowledge_snapshot: dict | None = None) -> dict:
+def build_source_playback_view(patient_id: str, published: dict, history: list[dict], steps: list[dict], step: int, knowledge_snapshot: dict | None = None, *, relation_facts=()) -> dict:
     """Rebuild one cumulative, patient-safe source playback view."""
     if step < 0 or step >= len(steps):
         raise IndexError(step)
@@ -156,9 +156,26 @@ def build_source_playback_view(patient_id: str, published: dict, history: list[d
                    for fact in fact_rows]
     envelopes = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
                  for row in source_rows]
+    coverage = None
+    if relation_facts or (published.get("source_state") or {}).get("historical_relation_facts"):
+        from .source_coverage import PublishedCoverage, recover_published_coverage
+        approved = recover_published_coverage(published, history, relation_facts=relation_facts)
+        if not approved.complete:
+            raise ValueError("The approved relationship evidence could not be verified")
+        # 正式批准事实不变；只读逐来源回看按本步可见来源重设接收边界。
+        current_keys = {fact.source_key for fact in bound_facts}
+        visible_history = [dict(row, received_at=cutoff) for row in approved.historical_sources if row["key"] in source_keys]
+        coverage = PublishedCoverage(facts=bound_facts,
+            current_sources=[dict(row, received_at=cutoff) for row in source_rows if row["key"] in current_keys],
+            historical_sources=visible_history, clinical_as_of=cutoff,
+            historical_appointment_facts=[fact.model_copy(update={"received_at": cutoff})
+                for fact in approved.historical_appointment_facts if fact.source_key in source_keys],
+            historical_relation_facts=[fact.model_copy(update={"received_at": cutoff})
+                for fact in approved.historical_relation_facts if fact.source_key in source_keys],
+            lineage=[entry for entry in approved.lineage if entry["source_ref"]["source_key"] in source_keys])
     rebuilt = build_pathway(patient_id, bound_facts, envelopes, as_of=cutoff,
                             version=step + 1, previous=None, issues=[],
-                            knowledge_snapshot=knowledge_snapshot, build_audit=False)
+                            knowledge_snapshot=knowledge_snapshot, build_audit=False, coverage=coverage)
     add_care_steps(rebuilt, knowledge_snapshot)
     rebuilt["patient_name"] = published.get("patient_name")
     rebuilt["source_state"] = {

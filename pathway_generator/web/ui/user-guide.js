@@ -1,7 +1,7 @@
 /* 中英使用说明的唯一内容来源。流程或按钮变化时，两种语言同次更新。 */
 (() => {
   "use strict";
-  const updated = "2026-11-18";
+  const updated = "2026-11-20";
   const routes = {
     clinician: "/clinician",
     knowledge: "/knowledge",
@@ -14,7 +14,7 @@
   const content = {
     zh: {
       lang: "zh-CN", title: "使用说明", subtitle: "先选你想做的事，照着步骤操作就好。",
-      skip: "跳至使用说明", intro: "演示使用模拟病例。登录请用团队提供的账号；下文保留英文按钮名，方便对照。",
+      skip: "跳至使用说明", intro: "演示使用模拟病例。登录请用团队提供的账号；下文保留英文按钮名，方便对照。医护、知识库和本手册的入口在电脑左栏；手机或窄窗口点顶部 Menu 展开。",
       tasks: [
         { id: "simulate", title: "演示 AI 生成", text: "一份记录到达 → AI 整理 → 医护核对 → 发布给患者。", action: "看操作步骤 →" },
         { id: "review", title: "回看已有过程", text: "用上一步、下一步，检查每个阶段的患者页面。", action: "看回看方法 →" },
@@ -26,7 +26,7 @@
           intro: "每次处理一份新记录。只有发布后，患者页才更新。",
           links: [["clinician", "打开医护端"]],
           steps: [
-            "<strong>打开。</strong>点 <code>Open step-by-step simulation</code>，在 <code>Choose a patient story</code> 选择病例。",
+            "<strong>打开。</strong>点 <code>Open simulation controls</code>，在 <code>Choose a patient story</code> 选择病例。",
             "<strong>生成。</strong>首次按页面提示开始；继续时点 <code>Generate next patient update</code>，等待完成。已有待审核内容就直接核对。",
             "<strong>核对。</strong>对照原始记录，检查 <code>What your patient will see</code>：发生了什么、要做什么、何时、去哪、找谁。",
             "<strong>发布。</strong>点 <code>Publish update</code>，再用 <code>Open patient view</code> 打开患者页并刷新。回医护端重复生成、核对、发布，直到完成。",
@@ -37,6 +37,7 @@
           details: [
             { title: "第一次开始，或想重新演示？", body: "<p>先看 <code>Simulation status</code>。已有进度可以继续；页面要求重开时，点 <code>Start step-by-step simulation</code> 并确认清空。空病例可能显示 <code>Start the care journey</code>。</p><p>启动后若已有待审核内容，直接核对，不必再点生成。</p>" },
             { title: "想改文字，或不发布这次内容？", body: "<p>展开 <code>Edit patient wording</code>，改好文字、填写修改原因，再点 <code>Save wording</code>。保存文案不等于发布。</p><p>不想发布就选 <code>Do not publish</code>，患者页保留原来的内容。</p>" },
+            { title: "旧护理说明的适用时间不清楚？", body: "<p>没有待审核内容时，点 <code>Review instruction context</code> 核对原记录。顶部三个入口可直达背景对照、<code>My care</code> 预览和发布决定。需要时展开完整原文；没核查成功的记录会单独列出，保留原内容。</p><p>这不是重新制定治疗。核对后再发布；失败、没有变化或选 <code>Do not publish</code> 都保留原患者页。</p>" },
             { title: "想演示改期、更正或取消？", body: "<p>打开 <code>Change scenario or import history</code>，在 <code>Prepare another demo</code> 选择场景，再点开始。仅选择不会切换。</p><p>若要求重播前面的记录，逐条生成、核对、发布，直到变化出现。不同病例可选场景不同。</p>" },
             { title: "想一次导入全部历史？", body: "<p>用 <code>Import baseline history</code>，之后仍须审核、发布。它导入整段基础历史，不使用所选的改期或更正场景。</p>" },
           ],
@@ -46,30 +47,31 @@
           intro: "只查看已有内容，不调用 AI、不发布，也不改变演示进度。",
           links: [["fluReview", "回看流感过程"], ["diabetesReview", "回看糖尿病过程"]],
           steps: [
-            "<strong>打开病例。</strong>点上方的流感或糖尿病入口，底部会出现回看工具条。",
+            "<strong>打开病例。</strong>点上方的流感或糖尿病入口。工具条通常在底部；大字或矮窗口时在页面上方。",
             "<strong>切换步骤。</strong><code>Next</code> 下一步，<code>Previous</code> 上一步，中间下拉框直接跳步。",
             "<strong>查看页面。</strong>打开 <code>Reports</code>、<code>Appointments</code> 等，查看<strong>同一步</strong>的内容。<code>Exit review</code> 返回正式患者页。",
           ],
           notes: [
             { text: "<strong>首页没变？</strong>先看步骤编号，再看报告或历史；这份记录可能只更新了那里。" },
+            { text: "切换成功后会关闭旧详情。加载失败会保留原来的一步，可点 <code>Try this step again</code>。旧链接失效时，用 <code>Open latest journey</code> 重新进入。" },
           ],
           details: [
-            { title: "医护端也能打开回看吗？", body: "<p>选好患者后点 <code>Open full patient journey</code>，会打开同一个回看页面，只用这一个页面就能切换步骤。</p>" },
+            { title: "医护端也能打开回看吗？", body: "<p>选好患者后点 <code>Review patient journey</code>，只用一个页面就能切换步骤，不受其它窗口影响。</p><p>旧医护回看页的 <code>Open patient view</code> 可打开跟随该窗口的视图；普通回看链接独立操作。</p>" },
             { title: "为什么有时很多步，有时只有两页？", body: "<p><strong>完整过程（Step）</strong>按已批准记录还原；<strong>发布存档（Page）</strong>只保存真正发布过的页面，所以可能只有两页。</p><p>从 <code>How to use</code> → <code>View published page archive</code> 进入存档，用 <code>Back to full journey</code> 返回完整过程。</p>" },
           ],
         },
         {
           id: "patient", title: "3. 患者页面去哪里找信息", nav: "患者页面",
-          intro: "普通入口看当前发布内容；回看模式看所选步骤。",
+          intro: "普通入口看当前发布内容；回看模式看所选步骤。手机或较窄窗口，点顶部 Menu 展开全部页面；按钮上的数字是未读消息数。",
           links: [["flu", "打开流感患者页"], ["diabetes", "打开糖尿病患者页"]],
           rows: [
-            ["Home", "当前情况、现在做什么或等谁、下一安排。"],
-            ["My care", "护理和用药说明。"],
+            ["Home", "从上往下看：当前情况 → 现在做什么或等谁 → 后续安排 → 最近完成。"],
+            ["My care", "直接查看当前用药和护理；需确认、特定情况及以后开始的说明分开列出。旧说明去 History。"],
             ["Appointments", "预约时间、地点、准备，以及改期或取消。"],
-            ["Reports", "检查结果和解释状态。"],
+            ["Reports", "按年月查看所有结果。打开一项，读完整结果、解释和原始记录。"],
             ["History", "就医经过、详细记录和来源。"],
             ["Health profile", "长期疾病、设备和药物过敏记录。"],
-            ["New information", "新消息。点开可跳到对应内容；数字是未读条数。"],
+            ["New information", "医护分享过的更新。数字是未读条数，不代表当前待办。在 Home 或此页点 <code>Mark all as read</code> 可清掉未读提醒；已读通知会收在 <code>Read updates</code> 下，仍可展开查看。医疗记录不会删除；当前任务看 My care。报告通知显示当时分享的版本；若后来更正，点 View current report 看最新版。其他事项若后来有变化，会先显示当时的通知，并提供查看当前详情的入口。"],
             ["Contact", "联系方式和回电申请。回看时不能提交。"],
           ],
           notes: [{ text: "时间为芬兰本地时间。“待定”表示还没有确切时间。演示中的回电申请不会联系真实医院。" }],
@@ -82,12 +84,14 @@
             "<strong>选文章。</strong>从目录打开，或点 <code>New article</code> 新建。",
             "<strong>填内容。</strong><code>Overview</code> 填标题、简短说明和给谁看；<code>Content & media</code> → <code>Add content block</code> 添加文字或媒体。",
             "<strong>补来源。</strong>在 <code>Sources</code> 用 <code>Link source</code> 选已有来源，或 <code>Add source</code> 新增。",
-            "<strong>保存预览。</strong>点 <code>Save draft</code>，再点 <code>Preview content</code>。选 <code>Phone · 390 px</code> 可看手机版。",
+            "<strong>看外观。</strong>点 <code>Preview content</code>，可切换受众或选 <code>Phone · 390 px</code>。点 <code>Back to editing</code> 返回，原编辑内容会保留。",
             "<strong>选显示位置。</strong>在 <code>Display rules</code> 选 <code>Care step types</code>，再用 <code>Preview matching care steps</code> 检查会出现在哪些护理步骤旁。",
             "<strong>发布。</strong>点 <code>Publish</code> → <code>Publish for patients</code>。草稿不会替换正式版；改过草稿后须重新检查匹配。",
           ],
           details: [
             { title: "想让患者打开外部科普网页？", body: "<p>点 <code>Add source link</code>，填标题，在 <code>Sources</code> 关联或新增原始网址；然后保存、检查匹配、发布。</p><p>只给文章补参考资料，则在该文章的 <code>Sources</code> 中添加，不必新建来源链接。</p>" },
+            { title: "解除来源后怎么恢复？", body: "<p><code>Unlink source</code> 只解除草稿关联，文字、媒体和摘录会保留，正式版不变。用 <code>Undo unlink</code> 撤销，或用 <code>Link source</code> 重新关联。先处理好待修引用，才能发布。</p>" },
+            { title: "保存没确认、内容冲突或刷新后怎么办？", body: "<p>有效修改会自动存草稿，也可点 <code>Save draft</code>。预览不会发布；离开前确认保存状态。</p><ul><li>网络中断或保存结果未确认：点 <code>Retry save</code> 核对同一次保存，不必重填。</li><li>文章在别处改过：点 <code>Compare latest</code>，逐项选择要保留的内容，再点 <code>Resolve and save draft</code>。这只保存草稿；重新检查匹配后才能发布。</li><li>刷新后看到恢复提示：点 <code>Restore edits</code> 找回这个标签页的修改。</li><li><code>Discard saved edits</code> 只删除当前标签页的恢复副本，不撤销服务器已保存的草稿或正式内容。</li><li>若提示浏览器无法保存恢复副本，先别关闭或刷新页面，等保存确认后再离开。</li></ul>" },
             { title: "想撤回修改、停用或恢复旧版？", body: "<ul><li><code>Discard draft changes</code>：丢弃未发布修改。</li><li><code>Retire current version</code>：不再给患者显示这个版本。</li><li><code>View publication history</code>：查看旧版。</li><li><code>Restore and publish</code>：把所选旧内容重新发布为新版本。</li></ul>" },
           ],
         },
@@ -105,7 +109,8 @@
             ["患者页没更新，或写着正在准备？", "确认是同一患者，且已点 <code>Publish update</code>，再刷新患者页。刚重置、还没发布时，准备中是正常的。"],
             ["生成失败了？", "用 <code>Retry generating this update</code> 重试。同一份记录不必重置重来；若只是读不到状态，先刷新确认进度。"],
             ["不能生成下一份？", "先发布当前待审核内容，或选 <code>Do not publish</code>；还在处理就等它完成。"],
-            ["回看没有步骤？", "先切回完整过程；仍为空，就去医护端检查有没有审核通过的记录。"],
+            ["回看没有步骤？", "有发布内容后才可回看。先切回完整过程；仍为空，就去医护端检查是否已审核、发布。"],
+            ["通知读不到？", "点 <code>Try loading updates again</code> 重载通知。报告详情加载失败，用 <code>Try loading this report again</code>；当时版本缺失时会明确说明，不会换成别的报告。已读保存失败时仍可看详情；已载入的护理不受影响。"],
             ["打不开或要求登录？", "使用团队账号。401是登录未通过；503可等一两分钟再刷新，仍打不开就联系维护者。"],
           ],
         },
@@ -113,7 +118,7 @@
     },
     en: {
       lang: "en", title: "User guide", subtitle: "Choose what you want to do, then follow the steps.",
-      skip: "Skip to the user guide", intro: "This demo uses simulated records. Sign in with the account provided by your team.",
+      skip: "Skip to the user guide", intro: "This demo uses simulated records. Sign in with the account provided by your team. Switch between Pathway review, Knowledge library and this guide in the desktop sidebar, or open Menu on phones and narrow windows.",
       tasks: [
         { id: "simulate", title: "Demonstrate AI generation", text: "A record arrives → AI prepares an update → staff check it → publish to the patient.", action: "See the steps →" },
         { id: "review", title: "Review an existing journey", text: "Move back and forth to check the patient page at each stage.", action: "See how to review →" },
@@ -125,7 +130,7 @@
           intro: "Process one new record at a time. The patient page changes only after publication.",
           links: [["clinician", "Open clinician workspace"]],
           steps: [
-            "<strong>Open.</strong> Select <code>Open step-by-step simulation</code>, then choose a case under <code>Choose a patient story</code>.",
+            "<strong>Open.</strong> Select <code>Open simulation controls</code>, then choose a case under <code>Choose a patient story</code>.",
             "<strong>Generate.</strong> Follow the start prompt, or select <code>Generate next patient update</code> to continue. Wait for it to finish. If a proposal is already waiting, check it first.",
             "<strong>Check.</strong> Compare the original record with <code>What your patient will see</code>: what happened, what to do, when, where and who to contact.",
             "<strong>Publish.</strong> Select <code>Publish update</code>, then <code>Open patient view</code> and refresh it. Return to the clinician workspace and repeat generate, check and publish until complete.",
@@ -136,6 +141,7 @@
           details: [
             { title: "Starting for the first time, or starting again?", body: "<p>Check <code>Simulation status</code>. Continue existing progress, or follow the prompt to <code>Start step-by-step simulation</code> and confirm clearing it. An empty case may show <code>Start the care journey</code>.</p><p>If starting already creates a proposal, check it before generating another.</p>" },
             { title: "Need to edit the text, or leave it unpublished?", body: "<p>Expand <code>Edit patient wording</code>, edit the text, enter a reason, then select <code>Save wording</code>. Saving is not publishing.</p><p>Select <code>Do not publish</code> to keep the patient's existing page.</p>" },
+            { title: "Unclear when earlier instructions apply?", body: "<p>With no review waiting, select <code>Review instruction context</code>. The three links at the top go to the context comparison, the <code>My care</code> preview and the publication decision. Expand the complete original paragraphs when needed. Unchecked records are listed separately; their existing content is kept.</p><p>This does not create a new treatment plan. Check before publishing; failure, no proposed change, or <code>Do not publish</code> keeps the patient's existing page.</p>" },
             { title: "Want to try a reschedule, correction or cancellation?", body: "<p>Open <code>Change scenario or import history</code>, choose an option under <code>Prepare another demo</code>, then select start. Choosing alone does not switch the demo.</p><p>If earlier records must be replayed, generate, check and publish them until the change arrives. Options differ by patient.</p>" },
             { title: "Want to import the whole history at once?", body: "<p>Use <code>Import baseline history</code>, then review and publish. It imports the baseline history, not the selected reschedule or correction scenario.</p>" },
           ],
@@ -145,28 +151,31 @@
           intro: "Viewing only: no AI calls, no publication and no changes to demo progress.",
           links: [["fluReview", "Review influenza journey"], ["diabetesReview", "Review diabetes journey"]],
           steps: [
-            "<strong>Open a case.</strong> Choose influenza or diabetes above. The review toolbar appears at the bottom.",
+            "<strong>Open a case.</strong> Choose influenza or diabetes above. The toolbar is usually at the bottom; with large text or a short window, it appears above the patient page.",
             "<strong>Move between steps.</strong> Use <code>Next</code>, <code>Previous</code>, or the middle dropdown to jump to a step.",
             "<strong>Browse the pages.</strong> Open <code>Reports</code>, <code>Appointments</code> or another page at the <strong>same step</strong>. <code>Exit review</code> returns to the live patient page.",
           ],
-          notes: [{ text: "<strong>Home page unchanged?</strong> Check the step number, then look in reports or history. The record may only have changed those pages." }],
+          notes: [
+            { text: "<strong>Home page unchanged?</strong> Check the step number, then look in reports or history. The record may only have changed those pages." },
+            { text: "Changing steps closes the old details. If loading fails, your previous step stays open; use <code>Try this step again</code>. For an expired link, select <code>Open latest journey</code>." },
+          ],
           details: [
-            { title: "Can I open review from the clinician workspace?", body: "<p>Select a patient, then <code>Open full patient journey</code>. It opens the same review page; that one page is all you need to move between steps.</p>" },
+            { title: "Can I open review from the clinician workspace?", body: "<p>Select a patient, then <code>Review patient journey</code>. Review in one page, independently of other windows.</p><p>On the older clinician review page, <code>Open patient view</code> opens a view that follows that window. Ordinary review links stay independent.</p>" },
             { title: "Why are there many steps here, but only two pages elsewhere?", body: "<p>The <strong>full journey (Step)</strong> is rebuilt from approved records. The <strong>published archive (Page)</strong> only saves pages that were actually published, so it may have just two.</p><p>Open the archive through <code>How to use</code> → <code>View published page archive</code>. Use <code>Back to full journey</code> to return.</p>" },
           ],
         },
         {
           id: "patient", title: "3. Find information on the patient pages", nav: "Patient pages",
-          intro: "Normal links show current published content. Journey review shows the selected step.",
+          intro: "Normal links show current published content. Journey review shows the selected step. On phones or narrower windows, select Menu at the top to see all pages. Its number shows unread updates.",
           links: [["flu", "Open influenza patient page"], ["diabetes", "Open diabetes patient page"]],
           rows: [
-            ["Home", "The current situation, what to do or who to wait for, and what's next."],
-            ["My care", "Care and medicine instructions."],
+            ["Home", "Read from the top: your situation → what to do or wait for → next arrangements → recently completed care."],
+            ["My care", "See current medicines and care directly. Instructions to check, conditional instructions and later instructions are separate. Find earlier care in History."],
             ["Appointments", "Time, place, preparation, reschedules and cancellations."],
-            ["Reports", "Test results and their explanation status."],
+            ["Reports", "All results grouped by month and year. Open one for the full result, explanation and original record."],
             ["History", "The care journey, detailed records and sources."],
             ["Health profile", "Recorded long-term conditions, devices and medicine allergies."],
-            ["New information", "Updates link to the related content. The number shows unread items."],
+              ["New information", "Updates shared by your care team. The number counts unread items, not current tasks. Select <code>Mark all as read</code> on Home or this page to clear unread reminders. Read updates stay available in a collapsed <code>Read updates</code> section; care records are not deleted. Report updates show the version shared at the time. If it was later corrected, use View current report for the latest version. For other steps that changed later, the notice shows what was shared then and links to current details. Use My care for current tasks."],
             ["Contact", "Contact details and callback requests. You cannot submit requests in review."],
           ],
           notes: [{ text: "Times are local to Finland. “Unconfirmed” means there is no exact time yet. Demo callback requests do not contact a real hospital." }],
@@ -179,12 +188,14 @@
             "<strong>Choose an article.</strong> Open one in the library, or select <code>New article</code>.",
             "<strong>Add content.</strong> In <code>Overview</code>, enter a title, short explanation and who it is for. Use <code>Content & media</code> → <code>Add content block</code> for text or media.",
             "<strong>Add sources.</strong> In <code>Sources</code>, use <code>Link source</code> for an existing source or <code>Add source</code> for a new one.",
-            "<strong>Save and preview.</strong> Select <code>Save draft</code>, then <code>Preview content</code>. Choose <code>Phone · 390 px</code> for the phone layout.",
+            "<strong>Check the appearance.</strong> Select <code>Preview content</code>, then choose an audience or <code>Phone · 390 px</code>. Select <code>Back to editing</code> to return with your edits kept.",
             "<strong>Choose where it appears.</strong> In <code>Display rules</code>, choose <code>Care step types</code>. Use <code>Preview matching care steps</code> to check where it will appear.",
             "<strong>Publish.</strong> Select <code>Publish</code> → <code>Publish for patients</code>. Drafts do not replace the published version. Check matches again after editing a draft.",
           ],
           details: [
             { title: "Want patients to open an external educational page?", body: "<p>Choose <code>Add source link</code>, enter a title, and link or add the original URL under <code>Sources</code>. Save, check matches and publish.</p><p>To add a reference to an article instead, use that article's <code>Sources</code>. You do not need a separate source link.</p>" },
+            { title: "How do I restore an unlinked source?", body: "<p><code>Unlink source</code> changes the draft link only. Text, media and excerpts stay, and the published version is unchanged. Use <code>Undo unlink</code>, or link it again with <code>Link source</code>. Resolve any source references that need attention before publishing.</p>" },
+            { title: "Save unconfirmed, conflicting edits, or returning after a refresh?", body: "<p>Valid edits save automatically as a draft. You can also select <code>Save draft</code>. Previewing does not publish; check the save status before leaving.</p><ul><li>After a connection problem or an unconfirmed save, select <code>Retry save</code> to check the same save. You do not need to re-enter your work.</li><li>If the article changed elsewhere, select <code>Compare latest</code>, choose what to keep in each group, then <code>Resolve and save draft</code>. This saves a draft only. Check matching steps again before publishing.</li><li>After refreshing, select <code>Restore edits</code> when offered to recover this tab's work.</li><li><code>Discard saved edits</code> removes only this tab's recovery copy. It does not undo a draft already saved on the server or change published content.</li><li>If the browser cannot keep a recovery copy, keep this page open without refreshing until saving is confirmed.</li></ul>" },
             { title: "Need to discard edits, stop showing a version, or restore one?", body: "<ul><li><code>Discard draft changes</code>: remove unpublished edits.</li><li><code>Retire current version</code>: stop showing this version to patients.</li><li><code>View publication history</code>: see earlier versions.</li><li><code>Restore and publish</code>: publish selected old content as a new version.</li></ul>" },
           ],
         },
@@ -202,7 +213,8 @@
             ["Patient page unchanged, or still being prepared?", "Check that it is the same patient and you selected <code>Publish update</code>, then refresh. A preparation message is expected after a reset, before publication."],
             ["Generation failed?", "Use <code>Retry generating this update</code>. You do not need to reset the case. If only the status is unavailable, refresh and check progress first."],
             ["Cannot generate the next update?", "Publish the waiting proposal or choose <code>Do not publish</code>. If processing is still running, wait for it to finish."],
-            ["No steps in journey review?", "Switch to the full journey. If it is still empty, check the clinician workspace for approved records."],
+            ["No steps in journey review?", "Publish content before reviewing. Switch to the full journey. If it is still empty, check that content has been reviewed and published in the clinician workspace."],
+            ["Updates unavailable?", "Select <code>Try loading updates again</code>. For report details, use <code>Try loading this report again</code>. A missing earlier version is clearly identified and never replaced with another report. Details remain readable if saving read status fails; care already loaded is unaffected."],
             ["Page unavailable, or asking for sign-in?", "Use your team account. A 401 means sign-in failed. For a 503, wait a minute or two and refresh. Contact the maintainer if it continues."],
           ],
         },

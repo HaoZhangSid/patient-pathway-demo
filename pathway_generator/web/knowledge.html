@@ -12,6 +12,7 @@
     <link rel="stylesheet" href="/ui/knowledge-editor.css">
     <link rel="stylesheet" href="/ui/patient-knowledge.css">
     <script src="/ui/format.js" defer></script>
+    <script src="/ui/professional-navigation.js" defer></script>
     <script src="/patient-ui.js?v=patient-understanding-5.15" defer></script>
     <script src="/knowledge-admin.js" defer></script>
   </head>
@@ -19,11 +20,11 @@
     <a class="skip-link" href="#knowledge-main">Skip to knowledge content</a>
     <div class="knowledge-shell professional-shell">
       <aside class="professional-sidebar" aria-label="Professional workspace">
-        <a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home">
+        <div class="professional-brand-row"><a class="brand product-brand" href="/clinician" aria-label="Pathway Generator home">
           <img src="/ui/brand.svg" width="40" height="40" alt="">
           <span>Pathway<span>Generator</span></span>
-        </a>
-        <nav class="professional-nav" aria-label="Workspace navigation">
+        </a><button class="professional-menu-toggle" type="button" aria-controls="professional-navigation" aria-expanded="false" hidden>Menu</button></div>
+        <nav class="professional-nav" id="professional-navigation" aria-label="Workspace navigation">
           <a href="/clinician">Pathway review</a>
           <a href="/knowledge" aria-current="page">Knowledge library</a>
           <a href="/help">User guide · 使用说明</a>
@@ -87,11 +88,21 @@
               </div>
               <div class="editor-actions">
                 <span id="save-state" class="save-state" role="status">No changes</span>
-                <button class="button button-secondary" id="preview-toggle" type="button" aria-pressed="false">Preview content</button>
+                <button class="button button-secondary" id="preview-toggle" type="button" aria-controls="preview-panel" aria-pressed="false" disabled>Preview content</button>
                 <button class="button button-save" id="save-entry" type="button" disabled>Save draft</button>
                 <button class="button button-publish" id="publish-entry" type="button" disabled>Publish</button>
               </div>
             </div>
+            <section id="editor-recovery" class="editor-recovery" aria-labelledby="editor-recovery-title" hidden>
+              <strong id="editor-recovery-title">Unsaved edits found</strong>
+              <p id="editor-recovery-copy">This tab kept your editing work. Restore it before opening another article, or discard the saved edits.</p>
+              <div class="recovery-actions"><button class="button button-primary" id="restore-edits" type="button">Restore edits</button><button class="button button-secondary" id="discard-saved-edits" type="button">Discard saved edits</button></div>
+            </section>
+            <p id="storage-warning" class="editor-storage-warning" role="status" hidden></p>
+            <section id="save-recovery" class="save-recovery" aria-label="Draft save status" hidden>
+              <p id="save-recovery-copy" role="status"></p>
+              <button class="button button-secondary" id="compare-latest" type="button" hidden>Compare latest</button>
+            </section>
             <div id="editor-empty" class="editor-empty">
               <span class="empty-symbol" aria-hidden="true">＋</span>
               <h3>Start with an existing article</h3>
@@ -200,29 +211,24 @@
                   </section>
                 </div>
 
-                <aside id="preview-panel" class="preview-panel" aria-label="Patient content preview" hidden>
-                  <div class="preview-heading"><div><span class="preview-kicker">Live preview</span><h3>Content preview</h3></div><span class="preview-readonly" id="preview-version">Draft · Not published</span></div>
+                <section id="preview-panel" class="preview-panel" aria-labelledby="preview-heading" hidden>
+                  <div class="preview-toolbar"><button class="button button-secondary" id="mobile-hide-preview" type="button">Back to editing</button><span class="preview-readonly" id="preview-version" role="status">Draft · Not published</span></div>
+                  <div class="preview-heading"><h3 id="preview-heading" tabindex="-1">Content appearance</h3><p>See how the selected audience will read this content.</p></div>
                   <div class="preview-controls"><label class="field preview-version-select"><span>Content version</span><select id="preview-content-version"><option value="draft">Current editing draft</option><option value="published">Current published version</option></select></label>
                     <div class="segmented" role="group" aria-label="Preview screen size">
                       <button type="button" data-viewport="desktop" aria-pressed="true">Fit panel</button>
                       <button type="button" data-viewport="mobile" aria-pressed="false">Phone · 390 px</button>
                     </div>
-                    <label class="sr-only" for="preview-audience">Preview audience</label>
-                    <select id="preview-audience"><option value="patient">Patient view</option><option value="caregiver">Caregiver view</option><option value="professional">Professional view</option></select>
+                    <label class="field"><span>Audience</span><select id="preview-audience"><option value="patient">Patient view</option><option value="caregiver">Caregiver view</option><option value="professional">Professional view</option></select></label>
                   </div>
-                  <p class="preview-size-note" id="preview-size-note">Responsive content preview. Placement is checked separately.</p><div class="preview-stage" id="preview-stage">
+                  <p class="preview-size-note" id="preview-size-note">Content fits the available space.</p><div class="preview-stage" id="preview-stage">
                     <div class="patient-preview" id="patient-preview" aria-live="polite">
-                      <div class="preview-brand"><img src="/ui/brand.svg" width="28" height="28" alt=""><strong>Pathway Generator</strong><small>Your care pathway</small></div>
-                      <div class="preview-person"><span>Current care step</span><strong id="preview-event-title">Related care step</strong></div>
                       <article class="preview-knowledge" id="preview-knowledge"></article>
                       <p class="preview-note">Personal care plans and instructions come from the care record.</p>
                     </div>
                   </div>
                   <p class="preview-match" id="preview-match">Select or enter content to preview the knowledge card.</p>
-                </aside>
-              </div>
-              <div class="mobile-preview-bar" id="mobile-preview-bar" hidden>
-                <button class="button button-secondary" id="mobile-hide-preview" type="button">Back to editing</button>
+                </section>
               </div>
               <div id="form-error" class="form-error" role="alert" tabindex="-1" hidden></div>
               <section class="publication-panel" data-editor-section="publication" aria-labelledby="publication-title">

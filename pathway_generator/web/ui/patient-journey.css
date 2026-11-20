@@ -50,7 +50,7 @@
 .patient-story-content > .patient-link { margin-top: .75rem; }
 .patient-story-content > .patient-link:first-child { margin-top: 0; }
 .patient-content-event-list { margin-top: 1rem; }
-.patient-content-event-summary { cursor: default; }
+.patient-content-event-summary { cursor: pointer; }
 .patient-content-event-summary h3 { margin-bottom: .75rem; }
 .patient-content-event-summary > .patient-story-highlight { margin: 0 0 .625rem; font-size: 1.08rem; line-height: 1.55; overflow-wrap: anywhere; }
 .patient-content-event-summary > .patient-story-arrangement { margin: 0; }

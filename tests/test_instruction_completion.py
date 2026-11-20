@@ -752,9 +752,11 @@ class MissedCallConditionTests(unittest.TestCase):
         return_advice = "Contact the health centre if symptoms return."
         missed = row("missed", source_key="message", text=quote, activity_type="contact", status="conditional",
                      activity_name="Missed nurse call", instruction_scope={"kind": "condition",
+                     "context_basis": "standalone_condition", "context_evidence": [quote + " " + return_advice],
                      "condition": "if that call is missed", "text": quote, "evidence_quotes": [quote]})
         recurrence = row("recurrence", source_key="message", text=return_advice, activity_type="contact", status="conditional",
                          instruction_scope={"kind": "condition", "condition": "if symptoms return",
+                         "context_basis": "standalone_condition", "context_evidence": [quote + " " + return_advice],
                          "text": return_advice, "evidence_quotes": [return_advice]})
         parent = row("booking", source_key="message", text=quote, fact_type="appointment", activity_type="contact",
                      activity_name="Nurse follow-up call", status="booked", instruction_scope=None,

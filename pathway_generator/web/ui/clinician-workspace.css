@@ -38,21 +38,19 @@
 .workspace-patient>span { display: block; margin-bottom: .5rem; color: var(--color-on-dark-muted); font-size: .875rem; }
 .workspace-patient strong { display: block; font: 650 1.125rem/1.4 var(--font-heading); overflow-wrap: anywhere; }
 .workspace-patient p { margin: .5rem 0 0; color: var(--color-on-dark-muted); font-size: .875rem; }
-.workflow-switcher { margin: 0 0 1.5rem; padding: 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
-.workflow-switcher-heading { display: flex; justify-content: space-between; gap: 1.5rem; align-items: end; margin-bottom: 1rem; }
-.workflow-switcher-heading h2 { margin: 0; font-size: 1.35rem; }
-.workflow-switcher-heading>p { max-width: 42rem; margin: 0; color: var(--color-muted); line-height: 1.55; }
-.workflow-switcher-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
-.workflow-card { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 1rem; min-width: 0; padding: 1.15rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-canvas); }
-.workflow-card-primary { border-color: color-mix(in srgb, var(--color-action) 45%, var(--color-line)); background: var(--color-info-surface); }
-.workflow-card-step { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%; background: var(--color-action); color: var(--color-on-dark); font-weight: 700; }
-.workflow-card h3 { margin: 0 0 .4rem; font-size: 1.1rem; }
-.workflow-card p { margin: 0 0 .85rem; color: var(--color-muted); line-height: 1.55; }
-.workflow-card-steps { margin: .15rem 0 .9rem; padding-left: 1.25rem; color: var(--color-ink); line-height: 1.55; }
-.workflow-card-steps li + li { margin-top: .2rem; }
-.workflow-card .button { margin-top: .15rem; }
-.workflow-card-status { margin-top: .7rem !important; margin-bottom: 0 !important; font-size: .875rem; }
-@media(max-width:760px) { .workflow-switcher-heading { display: block; } .workflow-switcher-heading>p { margin-top: .6rem; } .workflow-switcher-grid { grid-template-columns: 1fr; } }
+/* 用途入口保持紧凑；操作说明按需打开，不占用审核工作的位置。 */
+.workflow-switcher { margin: 0 0 1.5rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.workflow-shortcuts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 1rem 1.5rem; align-items: start; }
+.workflow-entry { min-width: 0; }
+.workflow-entry .button { min-height: 2.75rem; }
+.workflow-entry a[aria-disabled="true"], .workflow-entry a[aria-disabled="true"]:hover { cursor: not-allowed; opacity: .55; background: var(--color-surface); }
+.workflow-entry-status { margin: .5rem 0 0; color: var(--color-muted); font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
+.workflow-help { margin-top: .75rem; border-top: 1px solid var(--color-line); }
+.workflow-help>summary { width: fit-content; max-width: 100%; min-height: 2.75rem; padding: .625rem 0; color: var(--color-action); font-size: .875rem; font-weight: 600; line-height: 1.5; cursor: pointer; }
+.workflow-help-content { padding: .25rem 0 .5rem; }
+.workflow-help-content p { max-width: 75ch; margin: 0 0 .75rem; color: var(--color-muted); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
+.workflow-help-content p:last-child { margin-bottom: 0; }
+.workflow-guide-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .875rem; font-weight: 600; }
 .demo-controls { margin-top: .25rem; border-top: 1px solid #ffffff2b; padding-top: 1rem; color: var(--color-on-dark-muted); font-size: .875rem; }
 .demo-controls>summary, .scenario-controls>summary, .record-import-controls>summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; cursor: pointer; list-style: none; line-height: 1.5; }
 .demo-controls>summary::-webkit-details-marker, .scenario-controls>summary::-webkit-details-marker, .record-import-controls>summary::-webkit-details-marker { display: none; }
@@ -112,6 +110,18 @@
 .review-source strong { display: block; font: 650 1rem/1.5 var(--font-heading); overflow-wrap: anywhere; }
 .review-source span { display: block; margin-top: .375rem; color: var(--color-muted); font-size: .875rem; overflow-wrap: anywhere; }
 .review-source .review-source-kind { color: var(--color-brand-ink); }
+.review-scope-option { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
+.review-scope-context .review-comparison-values { margin: .75rem 0; }
+.review-scope-context .review-comparison-value > p + p { margin-top: .5rem; }
+.review-scope-context blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-scope-summary { margin-top: 1rem; }
+.review-scope-navigation { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: .5rem; }
+.review-scope-navigation a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+.review-scope-paragraphs { margin: .75rem 0; }
+.review-scope-paragraphs > summary { min-height: 2.75rem; padding-block: .5rem; color: var(--color-action); cursor: pointer; }
+.review-scope-unchecked { margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--color-line); }
+.review-scope-unchecked ul { padding-left: 1.25rem; }
+.review-scope-unchecked li + li { margin-top: .75rem; }
 .review-change { margin-top: 1.25rem; padding-top: 1.25rem; border-top: 1px solid var(--color-line); }
 .review-change-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; }
 .review-change-heading>div { min-width: 0; }

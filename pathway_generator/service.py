@@ -183,7 +183,8 @@ class GeneratorService:
                     known_keys.add(row["key"])
             baseline, historical_evidence = self.publication_reads.read(published, history,
                 publication_ref=processing.get("baseline_publication"),
-                history_loader=lambda: self.store.iter_published_evidence(patient_id, lazy=True))
+                history_loader=lambda: self.store.iter_published_evidence(patient_id, lazy=True),
+                relation_facts=self.store.approved_relation_facts(patient_id, published))
             if published is not None and baseline.complete:
                 # 第一次更正时，原预约仍在刚核验的基线里，还不是历史发布。
                 # 保存其身份证据，不把原预约事实混回本次current选择。
@@ -191,7 +192,15 @@ class GeneratorService:
                 if compact is not None:
                     historical_evidence.append(compact)
             reusable = {}
-            if baseline.complete and (published or {}).get("generation", {}).get("pipeline_signature") == self.pipeline_signature():
+            reusable_cache_keys = {}
+            if baseline.complete:
+                # 准确原版及其已批准事实是审核基线，不能因为知识、文案或
+                # 页面版本变化，接收无关记录时悄悄用旧医疗缓存覆盖它。
+                # 背景和表达需要重整时，分别走独立待审流程；新来源修订
+                # 因完整来源身份不同，仍须正常读取。
+                reusable_cache_keys = {(entry["source_ref"]["source_key"], entry["source_ref"]["source_revision"],
+                    tuple(entry["source_ref"]["source_identity"])): entry.get("cache_key")
+                    for entry in baseline.manifest.get("entries", []) if entry.get("source_ref")}
                 for fact in baseline.facts:
                     reusable.setdefault((fact.source_key, fact.source_revision, tuple(fact.source_identity)), []).append(fact)
             receipt_modes = {}
@@ -217,11 +226,13 @@ class GeneratorService:
                         return
                     known = reusable.get((source.key, source.revisionId, source.identity.token()))
                     if known:
-                        # 同一流水线已经成功发布的准确原版无需重新询问模型。
+                        # 已经成功发布的准确原版无需重新询问模型。
                         # 这仍是一条有独立尝试身份的耐久读取结果，不能套用到新修订。
                         result.update(outcome="facts", primary_outcome="facts", facts=deepcopy(known),
+                            cache_key=reusable_cache_keys.get((source.key, source.revisionId, source.identity.token())),
                             fact_ids=[fact.fact_id for fact in known],
                             appointment_fact_ids=[fact.fact_id for fact in known if fact.fact_type == "appointment"],
+                            relation_order_fact_ids=[fact.fact_id for fact in known if fact.fact_type == "order"],
                             fact_digests={fact.fact_id: fact_digest(fact) for fact in known}, reused_published=True)
                         metrics.append({"mode": "published_reuse", "cache_hit": True})
                         return
@@ -261,25 +272,13 @@ class GeneratorService:
                             # Wording is optional: a failed rewrite must never
                             # erase the successfully extracted source facts.
                             wording_metrics.append({"status": "failed", "error_type": type(exc).__name__, "model_calls": 0})
-                    source_facts = []
-                    for index, fact in enumerate(extraction.facts):
-                        # Display/terminology enrichment must not rename the
-                        # underlying source fact or invalidate its old links.
-                        clinical_identity = fact.model_dump(exclude={
-                            "care_track_title", "concept_keys", "patient_title", "patient_text",
-                            "episode_id", "responsible_party", "responsibility_text",
-                            "instruction_scope", "scope_transition", "report_events", "report_events_verified",
-                        })
-                        token = canonical([source.identity.token(), source.revisionId, index, clinical_identity])
-                        source_facts.append(BoundFact(**fact.model_dump(), fact_id="fact-"+sha256(token.encode()).hexdigest()[:20],
-                            source_key=source.key, source_revision=source.revisionId, source_identity=source.identity.token(),
-                            organization_id=source.organizationId, author_role=source.authorRole,
-                            authored_at=source.authoredAt, clinical_time=source.clinicalTime,
-                            received_at=received[source.key], encounter_id=source.sourcePayload.get("encounterId"), source_links=source.links))
+                    from .fact_identity import bind_source_facts
+                    source_facts = bind_source_facts(extraction, source, received[source.key])
                     outcome = getattr(extraction, "outcome", "facts")
                     result.update(outcome=outcome, primary_outcome=outcome, facts=source_facts,
                                   fact_ids=[fact.fact_id for fact in source_facts], cache_key=cache_key,
                                   appointment_fact_ids=[fact.fact_id for fact in source_facts if fact.fact_type == "appointment"],
+                                  relation_order_fact_ids=[fact.fact_id for fact in source_facts if fact.fact_type == "order"],
                                   fact_digests={fact.fact_id: fact_digest(fact) for fact in source_facts})
                     declaration = getattr(extraction, "no_relevant_facts", None)
                     if declaration is not None:
@@ -346,7 +345,8 @@ class GeneratorService:
             view["source_state"] = {"current_keys": sorted(s["key"] for s in selection.current_sources),
                 "received_keys": [s["key"] for s in history], "received_count": len(history),
                 "history_completeness": patient_state["history_completeness"], "manifest": selection.manifest,
-                "historical_appointment_facts": [fact.model_dump(mode="json") for fact in selection.historical_appointment_facts]}
+                "historical_appointment_facts": [fact.model_dump(mode="json") for fact in selection.historical_appointment_facts],
+                "historical_relation_facts": [fact.model_dump(mode="json") for fact in selection.historical_relation_facts]}
             usage_summary = {"seconds": round(time.perf_counter()-started, 4), "sources": len(sources),
                 "pipeline_signature": self.pipeline_signature(), "prompt_version": PROMPT_VERSION,
                 "schema_version": SCHEMA_VERSION, "preparation_version": PREPARATION_VERSION,
@@ -416,6 +416,12 @@ class GeneratorService:
                 expected_publication_token=processing.get("baseline_publication"), proposed_view=view,
                 processing_result=processing_result, demo_receipt=demo_receipt, review=review)
             return {**committed, "metrics": usage_summary}
+
+    async def refresh_instruction_context(self, patient_id: str, progress=None):
+        """只提出已批准说明的适用背景补充，保留当前患者页和演示进度。"""
+        from .scope_review import refresh_instruction_context
+        async with self.lock(patient_id):
+            return await refresh_instruction_context(self, patient_id, progress)
 
     async def refresh_patient_wording(self, patient_id: str, progress=None):
         """只重整已经发布的事实；新的患者表达仍须走正常审核。"""

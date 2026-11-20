@@ -10,14 +10,15 @@
     <link rel="stylesheet" href="/ui/base.css">
     <link rel="stylesheet" href="/ui/shell.css">
     <link rel="stylesheet" href="/ui/user-guide.css">
+    <script src="/ui/professional-navigation.js" defer></script>
     <script src="/ui/user-guide.js" defer></script>
   </head>
   <body data-presentation="professional" class="user-guide">
     <a class="skip-link" href="#guide-main" id="guide-skip">跳至使用说明</a>
     <div class="professional-shell">
       <aside class="professional-sidebar" aria-label="Professional workspace">
-        <a class="product-brand" href="/clinician" aria-label="Pathway Generator home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a>
-        <nav class="professional-nav" aria-label="Workspace">
+        <div class="professional-brand-row"><a class="product-brand" href="/clinician" aria-label="Pathway Generator home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a><button class="professional-menu-toggle" type="button" aria-controls="professional-navigation" aria-expanded="false" hidden>Menu</button></div>
+        <nav class="professional-nav" id="professional-navigation" aria-label="Workspace">
           <a href="/clinician">Pathway review</a>
           <a href="/knowledge">Knowledge library</a>
           <a href="/help" aria-current="page">User guide · 使用说明</a>

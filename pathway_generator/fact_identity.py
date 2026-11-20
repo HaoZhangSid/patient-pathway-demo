@@ -1,0 +1,23 @@
+"""把准确来源事实绑定到稳定身份；生成与已批准证据恢复共用同一算法。"""
+from hashlib import sha256
+import json
+
+from .models import BoundFact
+
+
+def bind_source_facts(extraction, source, received_at):
+    values = []
+    for index, fact in enumerate(extraction.facts):
+        clinical_identity = fact.model_dump(exclude={
+            "care_track_title", "concept_keys", "patient_title", "patient_text",
+            "episode_id", "responsible_party", "responsibility_text",
+            "instruction_scope", "scope_transition", "report_events", "report_events_verified",
+        })
+        token = json.dumps([source.identity.token(), source.revisionId, index, clinical_identity],
+                           ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
+        values.append(BoundFact(**fact.model_dump(), fact_id="fact-" + sha256(token.encode()).hexdigest()[:20],
+            source_key=source.key, source_revision=source.revisionId, source_identity=source.identity.token(),
+            organization_id=source.organizationId, author_role=source.authorRole,
+            authored_at=source.authoredAt, clinical_time=source.clinicalTime,
+            received_at=received_at, encounter_id=source.sourcePayload.get("encounterId"), source_links=source.links))
+    return values

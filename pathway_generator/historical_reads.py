@@ -39,7 +39,7 @@ class HistoricalPublicationReads:
             raw = _json(snapshot["view"]).encode("utf-8")
         else:
             return recover(snapshot)
-        key = (rules.VERSION, snapshot.get("evidence_version"), sha256(raw).hexdigest(),
+        key = (rules.VERSION, rules.RELATION_EVIDENCE_VERSION, snapshot.get("evidence_version"), sha256(raw).hexdigest(),
                snapshot.get("revision"), snapshot.get("proposal_id"))
         rows = context["rows"]
         # 全部来源冲突仍由本次完整索引检查。不能因为旧输入曾经正确，
@@ -54,7 +54,7 @@ class HistoricalPublicationReads:
                 if self.identity_compiler is not None:
                     sources = [rows[tuple(token)] for token in data["source_tokens"]]
                     return value, CompiledHistoricalEvidence(sources, data["identity_evidence"])
-                for field in ("facts", "historical_appointment_facts"):
+                for field in ("facts", "historical_appointment_facts", "historical_relation_facts"):
                     data[field] = [BoundFact.model_validate(fact) for fact in data.get(field, [])]
                 coverage = rules.PublishedCoverage(**data)
                 # 旧核验的局部内容不变；全来源修订关系属于本次索引，不能
@@ -73,7 +73,7 @@ class HistoricalPublicationReads:
         # 当前facts的几个编号。完整来源行内容进入指纹。
         for entry in ((prior.get("source_state") or {}).get("manifest") or {}).get("entries", []):
             dependencies.add(rules._token(entry["source_ref"]))
-        for field in ("facts", "historical_appointment_facts"):
+        for field in ("facts", "historical_appointment_facts", "historical_relation_facts"):
             dependencies.update(rules._token(fact) for fact in getattr(coverage, field))
         metadata_keys = set(prior.get("source_documents") or {})
         dependencies.update(token for token, row in rows.items() if row["key"] in metadata_keys)

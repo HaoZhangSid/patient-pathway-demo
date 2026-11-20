@@ -91,6 +91,62 @@ class KnowledgeAdminTests(unittest.TestCase):
         self.assertEqual(restored["entry"], detail["entry"])
         self.assertEqual(restored["sources"], detail["sources"])
 
+    def test_unlinked_article_draft_keeps_evidence_blocks_and_sources_but_cannot_publish(self):
+        identifier = "explanation-influenza"
+        detail = self.store.detail(identifier)
+        published_before = deepcopy(self.store.snapshots.current())
+        unrelated = next(row["explanationId"] for row in self.patient_catalog["entries"] if row["explanationId"] != identifier)
+        unrelated_before = deepcopy(self.store.detail(unrelated))
+        edited = deepcopy(detail["entry"])
+        edited["sourceIds"] = []
+        # 保留旧单数字段也不能使显式空数组恢复关联。
+        edited["sourceId"] = detail["entry"]["sourceIds"][0]
+        sources = deepcopy(detail["sources"])
+        sources[0]["maintainer_note"] = {"keep": "Source description is not deleted"}
+        saved_response = self.client.put(f"/api/knowledge/admin/entries/{identifier}", json={
+            "base_revision": detail["revision"], "base_published_revision": detail["base_published_revision"],
+            "entry": edited, "sources": sources})
+        self.assertEqual(saved_response.status_code, 200, saved_response.text)
+        saved = self.client.get(f"/api/knowledge/admin/entries/{identifier}").json()
+        self.assertEqual(saved["entry"], edited)
+        self.assertEqual(saved["entry"]["evidence"], detail["entry"]["evidence"])
+        self.assertEqual(saved["entry"].get("contentBlocks"), detail["entry"].get("contentBlocks"))
+        self.assertEqual(saved["sources"], sources)
+        preview = self.client.post("/api/knowledge/admin/preview", json={"kind": "explanation", "entry": edited, "sources": sources})
+        self.assertEqual(preview.status_code, 200, preview.text)
+        self.assertTrue(preview.json()["issues"])
+        self.assertEqual(preview.json()["matches"], [])
+        publish = self.client.post(f"/api/knowledge/admin/entries/{identifier}/publish", json={
+            "base_revision": saved["revision"], "base_published_revision": saved["base_published_revision"]})
+        self.assertEqual(publish.status_code, 422, publish.text)
+        self.assertEqual(self.store.snapshots.current(), published_before)
+        self.assertEqual(self.store.detail(unrelated), unrelated_before)
+        self.assertEqual(self.client.get(f"/api/knowledge/admin/entries/{identifier}").json()["entry"], edited)
+        self.assertEqual(load_patient_explanations(), self.patient_before)
+
+    def test_unlinked_source_link_can_save_empty_identity_without_using_legacy_url_to_publish(self):
+        identifier = self.links["entries"][0]["knowledgeId"]
+        detail = self.store.detail(identifier)
+        published_before = deepcopy(self.store.snapshots.current())
+        edited = deepcopy(detail["entry"])
+        edited.update(sourceId="", url="https://example.org/legacy-address", source={"url": "https://example.org/legacy-embedded"})
+        response = self.client.put(f"/api/knowledge/admin/entries/{identifier}", json={
+            "base_revision": detail["revision"], "base_published_revision": detail["base_published_revision"],
+            "entry": edited, "sources": detail["sources"]})
+        self.assertEqual(response.status_code, 200, response.text)
+        saved = self.client.get(f"/api/knowledge/admin/entries/{identifier}").json()
+        self.assertEqual(saved["kind"], "link")
+        self.assertEqual(saved["entry"], edited)
+        self.assertEqual(saved["sources"], detail["sources"])
+        preview = self.client.post("/api/knowledge/admin/preview", json={"kind": "link", "entry": edited, "sources": saved["sources"]})
+        self.assertTrue(preview.json()["issues"])
+        self.assertEqual(preview.json()["matches"], [])
+        publish = self.client.post(f"/api/knowledge/admin/entries/{identifier}/publish", json={
+            "base_revision": saved["revision"], "base_published_revision": saved["base_published_revision"]})
+        self.assertEqual(publish.status_code, 422, publish.text)
+        self.assertEqual(self.store.snapshots.current(), published_before)
+        self.assertEqual(json.loads(LINKS_PATH.read_text(encoding="utf-8")), self.links)
+
     def test_stale_editor_revision_is_rejected(self):
         detail = self.client.get("/api/knowledge/admin/entries/explanation-influenza").json()
         first = deepcopy(detail["entry"])

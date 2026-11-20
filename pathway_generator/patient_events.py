@@ -25,7 +25,7 @@ EVENT_BUILDER_VERSION = "patient-events-0.1"
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _ACTUAL = {"performed", "final", "completed"}
 _RELATION_KINDS = {"arranges", "fulfills", "produces_report", "reviews_report",
-                   "explains_report", "replaces", "cancels", "part_of"}
+                   "explains_report", "replaces", "cancels", "closes-plan", "part_of"}
 
 
 def _canonical(value) -> str:

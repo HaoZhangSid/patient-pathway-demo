@@ -14,6 +14,7 @@ from .models import BoundFact, NoRelevantFacts, SourceEnvelope
 
 
 VERSION = "source-coverage-1"
+RELATION_EVIDENCE_VERSION = "approved-relation-evidence-1"
 SourceRef = dict[str, Any]
 PublicationRef = dict[str, Any]
 _SELECTED = {"current", "retained_previous"}
@@ -190,6 +191,8 @@ class PublishedCoverage:
     historical_sources: list[dict] = field(default_factory=list)
     # 非当前预约事实只用于确认同一个预约的身份，不能回到当前医疗事项。
     historical_appointment_facts: list[BoundFact] = field(default_factory=list)
+    # 准确关系引用的旧申请，只能核对同一安排和等待终点，不能恢复当前任务。
+    historical_relation_facts: list[BoundFact] = field(default_factory=list)
     lineage: list[dict] = field(default_factory=list)
     manifest: dict = field(default_factory=dict)
     clinical_as_of: str | None = None
@@ -309,19 +312,100 @@ def _recover_appointment_identity_facts(view, rows, manifest, *, current_facts=(
     return list(verified.values()), issues
 
 
+def relation_identity_candidates(source_rows, current_facts, *, as_of):
+    """只列出当前准确关系明确引用、且沿当前版本唯一前序链可达的旧申请。"""
+    from .scheduling_responsibility import RELATION, _target_source
+    rows, issues = _rows(source_rows)
+    if issues:
+        return {}
+    current_tokens = {_token(fact) for fact in current_facts}
+    ancestors = _revision_ancestors(rows, current_tokens)
+    documents = {}
+    for token, row in rows.items():
+        payload = row.get("sourcePayload") or {}
+        documents[row["key"]] = {**payload, "key": row["key"],
+            "source_identity": list(token[:3]), "source_revision": token[3],
+            "operation": row.get("operation"), "authored_at": row.get("authoredAt"),
+            "clinical_time": row.get("clinicalTime")}
+    wanted = {}
+    for own_token in current_tokens:
+        for link in rows.get(own_token, {}).get("links") or []:
+            if not isinstance(link, Mapping) or link.get("relation") != RELATION:
+                continue
+            target = _target_source(link, documents, as_of)
+            if target is None:
+                continue
+            token = (*target["source_identity"], target["source_revision"], target["key"])
+            row = rows.get(token, {})
+            if (token not in ancestors or token in current_tokens
+                    or target.get("status") not in {"requested", "ordered", "planned"}
+                    or target.get("scheduledStart") or target.get("scheduledEnd")
+                    or any(_instant(stamp) > _instant(as_of) for stamp in
+                           (row.get("received_at"), row.get("revisionEffectiveAt")) if stamp)):
+                continue
+            wanted[token] = row
+    return wanted
+
+
+def select_relation_identity_facts(candidates, source_rows, current_facts, *, as_of):
+    """专用身份证据不扩大当前facts、来源或联系支持；冲突来源整份拒收。"""
+    if not candidates:
+        return []
+    wanted = relation_identity_candidates(source_rows, current_facts, as_of=as_of)
+    result, blocked = {}, set()
+    for raw in candidates:
+        try:
+            fact = raw if isinstance(raw, BoundFact) else BoundFact.model_validate(raw)
+            token = _token(fact)
+            row = wanted.get(token)
+            if (row is None or token in blocked or fact.fact_type != "order"
+                    or fact.explicit_id != row["sourcePayload"].get("arrangementId")
+                    or not _fact_matches(fact, row)):
+                continue
+            if token in result and result[token] != fact:
+                result.pop(token, None)
+                blocked.add(token)
+            else:
+                result[token] = fact
+        except (KeyError, TypeError, ValueError):
+            continue
+    return [result[token] for token in sorted(result)]
+
+
+def _recover_relation_identity_facts(view, rows, manifest, current_facts, external=()):
+    entries = {_token(entry["source_ref"]): entry for entry in (manifest or {}).get("entries", [])}
+    raw = (view.get("source_state") or {}).get("historical_relation_facts") or []
+    if not raw and not external:
+        return []
+    verified = []
+    for value in [*(raw if isinstance(raw, list) else []), *external]:
+        try:
+            fact = value if isinstance(value, BoundFact) else BoundFact.model_validate(value)
+            entry = entries[_token(fact)]
+            if (entry.get("primary_outcome") == "facts"
+                    and entry.get("selection") in {"not_selected", "historical"}
+                    and fact.fact_id in (entry.get("fact_ids") or [])
+                    and entry.get("fact_digests", {}).get(fact.fact_id) == fact_digest(fact)):
+                verified.append(fact)
+        except (KeyError, TypeError, ValueError):
+            continue
+    return select_relation_identity_facts(verified, list(rows.values()), current_facts, as_of=view.get("as_of"))
+
+
 def recover_published_coverage(view: Mapping | None, source_rows: Sequence[Mapping], *,
                                publication_ref: PublicationRef | None = None,
                                published_history: Iterable[Mapping] = (),
-                               history_observer=None, history_reader=None) -> PublishedCoverage:
+                               history_observer=None, history_reader=None, relation_facts=()) -> PublishedCoverage:
     return _recover_published_body(view, source_rows, publication_ref=publication_ref,
-        published_history=published_history, history_observer=history_observer, history_reader=history_reader)
+        published_history=published_history, history_observer=history_observer, history_reader=history_reader,
+        relation_facts=relation_facts)
 
 
 def _recover_published_body(view: Mapping | None, source_rows: Sequence[Mapping], *,
                             publication_ref: PublicationRef | None = None,
                             published_history: Iterable[Mapping] = (),
                             history_observer=None, materialize_reference=True, recovery_context=None,
-                            history_reader=None) -> PublishedCoverage:
+                            history_reader=None, relation_facts=()) -> PublishedCoverage:
     """共用全部事实门槛；旧证据不生成没有外部预期值可比较的整页指纹。"""
     if recovery_context is None:
         rows, source_issues = _rows(source_rows)
@@ -419,6 +503,9 @@ def _recover_published_body(view: Mapping | None, source_rows: Sequence[Mapping]
     if identity_issues:
         result.complete = False
     for fact in identity_facts:
+        historical[_token(fact)] = rows[_token(fact)]
+    result.historical_relation_facts = _recover_relation_identity_facts(view, rows, manifest, result.facts, relation_facts)
+    for fact in result.historical_relation_facts:
         historical[_token(fact)] = rows[_token(fact)]
     current_tokens = {_token(entry["source_ref"]) for entry in entries
                       if entry.get("selection") in _SELECTED and entry.get("primary_outcome") == "facts"}
@@ -608,6 +695,22 @@ def select_source_coverage(*, source_rows: Sequence[Mapping], read_results: Sequ
         result.complete = False
         result.issues.append({"code": "coverage_duplicate_fact_identity", "message": "Different selected facts share one identity"})
     result.current_sources = [deepcopy(rows[token]) for token in sorted(selected)]
+    required = _required_selection(rows, outcomes, baseline_entries)
+    cutoff = _clinical_cutoff(rows, required, baseline, outcomes)
+    relation_candidates = [*baseline.facts, *baseline.historical_relation_facts]
+    relation_candidates.extend(fact for read in outcomes.values() if read["outcome"] == "facts" for fact in read["facts"])
+    result.historical_relation_facts = select_relation_identity_facts(
+        relation_candidates, source_rows, result.facts, as_of=cutoff)
+    for fact in result.historical_relation_facts:
+        token = _token(fact)
+        historical[token] = rows[token]
+        prior = next((entry for entry in baseline.manifest.get("entries", [])
+                      if _token(entry["source_ref"]) == token), None)
+        if prior is not None and any(old.fact_id == fact.fact_id and fact_digest(old) == fact_digest(fact)
+                for old in [*baseline.facts, *baseline.historical_relation_facts]):
+            entries[token] = deepcopy(prior)
+            if entries[token].get("selection") in _SELECTED:
+                entries[token].update(selection="historical", selection_reason="previously_published")
     identity_facts = {fact.fact_id: fact for fact in baseline.historical_appointment_facts}
     baseline_identity_tokens = {_token(fact) for fact in [*baseline.facts, *baseline.historical_appointment_facts]
                                 if fact.fact_type == "appointment"}
@@ -684,7 +787,8 @@ def resolve_published_sources(view: Mapping, source_rows: Sequence[Mapping], *,
 
 def assert_reviewable_coverage(view: Mapping, *, current_publication_ref: PublicationRef | None,
                                current_source_revision: int, saved_processing: Mapping,
-                               source_rows: Sequence[Mapping], baseline_view: Mapping | None = None) -> None:
+                               source_rows: Sequence[Mapping], baseline_view: Mapping | None = None,
+                               baseline_relation_facts=()) -> None:
     manifest = (view.get("source_state") or {}).get("manifest")
     if not isinstance(manifest, Mapping) or manifest.get("version") != VERSION:
         raise ValueError("The update has no verifiable source coverage; regenerate it before publication")
@@ -701,7 +805,8 @@ def assert_reviewable_coverage(view: Mapping, *, current_publication_ref: Public
         raise ValueError("This processing attempt did not produce a reviewable patient update")
     if current_publication_ref is not None and baseline_view is None:
         raise ValueError("The exact confirmed baseline is required to validate retained content")
-    baseline = recover_published_coverage(baseline_view, source_rows, publication_ref=current_publication_ref)
+    baseline = recover_published_coverage(baseline_view, source_rows, publication_ref=current_publication_ref,
+        relation_facts=baseline_relation_facts)
     if not baseline.complete:
         raise ValueError("The exact confirmed baseline cannot be recovered")
     durable = {}
@@ -794,6 +899,26 @@ def assert_reviewable_coverage(view: Mapping, *, current_publication_ref: Public
                              and (actual.get("fact_digests") or {}).get(fact.fact_id) == fact_digest(fact))
         if not from_current_read and baseline_identity.get(fact.fact_id) != fact_digest(fact):
             raise ValueError("Historical appointment identity lacks an exact durable successful reading or confirmed baseline fact")
+    wanted = relation_identity_candidates(source_rows, coverage.facts, as_of=coverage.clinical_as_of)
+    baseline_relations = select_relation_identity_facts([*baseline.facts, *baseline.historical_relation_facts],
+        source_rows, coverage.facts, as_of=coverage.clinical_as_of)
+    required_relations = {fact.fact_id for fact in baseline_relations}
+    baseline_digests = {fact.fact_id: fact_digest(fact) for fact in baseline_relations}
+    for token, actual in durable.items():
+        if token in wanted and actual.get("outcome", actual.get("primary_outcome")) == "facts":
+            required_relations.update(actual.get("relation_order_fact_ids") or [])
+    raw_relations = (view.get("source_state") or {}).get("historical_relation_facts") or []
+    actual_relations = {fact.fact_id for fact in coverage.historical_relation_facts}
+    if (not isinstance(raw_relations, list) or len(raw_relations) != len(actual_relations)
+            or required_relations != actual_relations):
+        raise ValueError("The historical relationship identity evidence was omitted or expanded")
+    for fact in coverage.historical_relation_facts:
+        actual = durable.get(_token(fact), {})
+        supported = (actual.get("outcome", actual.get("primary_outcome")) == "facts"
+            and fact.fact_id in (actual.get("fact_ids") or [])
+            and actual.get("fact_digests", {}).get(fact.fact_id) == fact_digest(fact))
+        if not supported and baseline_digests.get(fact.fact_id) != fact_digest(fact):
+            raise ValueError("Historical relationship identity lacks an exact durable successful reading or confirmed baseline fact")
     allowed_documents = {source_ref(row)["source_key"] for row in coverage.current_sources}
     if set(view.get("source_documents") or {}) - allowed_documents:
         raise ValueError("Unselected original content cannot enter the current patient source metadata")

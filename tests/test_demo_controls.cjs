@@ -63,13 +63,13 @@ function activity(id, title, sourceKey, text = title) {
     patient_explanation: text };
 }
 
-function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], contacts = {requests:[]}, onPost = null } = {}) {
+function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], contacts = {requests:[]}, job = null, onPost = null } = {}) {
   const dom = new JSDOM(html, { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
   const context = dom.getInternalVMContext();
   const requests = [];
   const errors = [];
-  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources), contacts:clone(contacts) };
+  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources), contacts:clone(contacts), job:clone(job) };
   const originalTimeout = window.setTimeout.bind(window);
   window.setTimeout = (callback, milliseconds, ...args) => originalTimeout(callback, milliseconds === 850 ? 0 : milliseconds, ...args);
   window.scrollTo = () => {};
@@ -95,8 +95,9 @@ function runtime({ route = "/clinician", currentDemo = demo(), currentView = vie
     else if (endpoint === "/api/record-trials") payload = { trials: [] };
     else if (endpoint === "/api/record-imports") payload = { imports: [] };
     else if (endpoint === "/api/patients") payload = { patients: [] };
-    else if (endpoint === "/api/jobs/job-1") payload = { job_id: "job-1", status: "completed", result: { patient_id: "demo-patient" } };
+    else if (endpoint === "/api/jobs/job-1") payload = server.job || { job_id: "job-1", status: "completed", result: { patient_id: "demo-patient" } };
     else throw new Error(`Unexpected mocked request: ${endpoint}`);
+    if (payload?.__httpStatus) return {ok:false,status:payload.__httpStatus,json:async()=>clone(payload.body)};
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
   vm.runInContext(formatSource, context, { filename: "ui/format.js" });
@@ -162,6 +163,231 @@ test("根入口使用医护角色，不再启动实际医患同页切换", (t) =
   assert.match(r.$("page-title").textContent, /Pathway review/);
 });
 
+test("医护用途入口默认不可操作，教程收起并区分重建过程与真实发布存档", (t) => {
+  const dom = new JSDOM(html); t.after(() => dom.window.close());
+  const document = dom.window.document;
+  assert.equal(document.getElementById("open-simulation-button").disabled, true);
+  const replay = document.getElementById("open-replay-button");
+  assert.equal(replay.hasAttribute("href"), false);
+  assert.equal(replay.getAttribute("aria-disabled"), "true");
+  assert.equal(replay.tabIndex, -1);
+  assert.equal(replay.textContent, "Review patient journey");
+  assert.equal(document.getElementById("open-simulation-button").textContent, "Open simulation controls");
+  const help = document.getElementById("workflow-help");
+  assert.equal(help.open, false);
+  assert.match(help.textContent, /rebuilt from approved records/);
+  assert.match(help.textContent, /pages actually published/);
+  assert.equal(help.querySelector("a").getAttribute("href"), "/help");
+  assert.equal(document.querySelector(".workflow-card-step, .workflow-card-steps"), null);
+});
+
+test("未选患者、首次加载、空病例和首份待审分别说明原因且不能回看", async (t) => {
+  const r = runtime(); t.after(r.close);
+  const unavailable = () => {
+    const replay = r.$("open-replay-button");
+    assert.equal(replay.hasAttribute("href"), false);
+    assert.equal(replay.getAttribute("aria-disabled"), "true");
+    assert.equal(replay.tabIndex, -1);
+    for (const type of ["click", "auxclick"]) {
+      const event = new r.window.MouseEvent(type, {bubbles:true, cancelable:true, button:type === "auxclick" ? 1 : 0});
+      replay.dispatchEvent(event);
+      assert.equal(event.defaultPrevented, true, type);
+    }
+  };
+  r.patch({patientId:null, selectedCase:null, view:null});
+  unavailable(); assert.match(r.$("replay-status").textContent, /Choose a patient/);
+  r.patch({patientId:"demo-patient", selectedCase:r.run("state.cases[0]"), refreshingPatient:"demo-patient"});
+  unavailable(); assert.match(r.$("replay-status").textContent, /Opening.*published pathway/);
+  r.patch({refreshingPatient:null, view:null});
+  unavailable(); assert.match(r.$("replay-status").textContent, /unavailable.*Refresh/);
+  r.patch({view:{patient_id:"demo-patient", version:null, status:"empty"}});
+  unavailable(); assert.match(r.$("replay-status").textContent, /Publish an update/);
+  r.patch({view:{patient_id:"demo-patient", version:null, status:"awaiting_review", review_pending:true},
+    review:{proposal:{proposal_id:"first-review",view:view()}}});
+  unavailable(); assert.match(r.$("replay-status").textContent, /Publish an update/);
+  assert.equal(r.writes().length, 0);
+});
+
+test("回看只认本患者正式版本，版本0、partial和无旧发布ID仍可打开", (t) => {
+  const r = runtime(); t.after(r.close);
+  for (const [version, status] of [[0,"ready"],[1,"partial"],[9,"ready"]]) {
+    r.patch({view:{...view(), version, status, publication_id:null}});
+    assert.equal(r.$("open-replay-button").hasAttribute("href"), true);
+    assert.equal(r.$("open-replay-button").getAttribute("aria-disabled"), null);
+    assert.equal(r.$("open-replay-button").tabIndex, 0);
+    assert.equal(new URL(r.$("open-replay-button").href).pathname, "/patient/demo-patient/playback");
+  }
+  for (const invalid of [{...view(),patient_id:"other-patient"},{...view(),version:-1},{...view(),version:"2"},{...view(),version:null}]) {
+    r.patch({view:invalid, lastPublishedVersion:99});
+    assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  }
+});
+
+test("旧正式过程不受普通生成忙碌、审核失败或演示目录失败影响", (t) => {
+  const r = runtime(); t.after(r.close);
+  r.patch({busy:true, demoReady:false, reviewError:{message:"Review unavailable"}, refreshingPatient:"demo-patient"});
+  const replay = r.$("open-replay-button");
+  assert.equal(replay.hasAttribute("href"), true);
+  assert.equal(r.$("open-simulation-button").disabled, true);
+  assert.match(r.$("replay-status").textContent, /Read-only.*approved records/);
+  for (const [type, button, ctrlKey] of [["click",0,true],["auxclick",1,false]]) {
+    const guardEvent = new r.window.MouseEvent(type,{bubbles:true,cancelable:true,button,ctrlKey});
+    // 观察产品监听器是否拦截，再由测试阻止jsdom真的导航。
+    let preventedBeforeTest = null;
+    const observe = (captured) => { preventedBeforeTest = captured.defaultPrevented; captured.preventDefault(); };
+    replay.addEventListener(type, observe, {once:true});
+    replay.dispatchEvent(guardEvent);
+    assert.equal(preventedBeforeTest, false, "可用入口应保留Ctrl／中键的新标签行为");
+  }
+  assert.equal(r.writes().length, 0);
+});
+
+test("点击时再次核对当前患者，尚未重绘的旧href也不能打开", (t) => {
+  const r = runtime(); t.after(r.close);
+  const replay = r.$("open-replay-button");
+  assert.equal(replay.hasAttribute("href"), true);
+  r.run('state.patientId="another-patient";');
+  for (const type of ["click","auxclick"]) {
+    replay.setAttribute("href", "/patient/demo-patient/playback?step=0");
+    const event = new r.window.MouseEvent(type,{bubbles:true,cancelable:true,button:type === "auxclick" ? 1 : 0});
+    replay.dispatchEvent(event);
+    assert.equal(event.defaultPrevented, true);
+    assert.equal(replay.hasAttribute("href"), false);
+  }
+  assert.equal(r.writes().length, 0);
+});
+
+test("教程和模拟入口只打开说明及现有控件，刷新轮询保留焦点和开合", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.$("demo-controls").scrollIntoView = () => {};
+  const help = r.$("workflow-help"), summary = help.querySelector("summary");
+  help.open = true; summary.focus();
+  await r.run("refreshPatient({quiet:true})");
+  await r.run("pollDemoState()");
+  assert.equal(r.$("workflow-help"), help);
+  assert.equal(help.open, true);
+  assert.equal(r.window.document.activeElement, summary);
+  const before = clone(r.run("state.demo"));
+  r.$("open-simulation-button").click();
+  assert.equal(r.$("demo-controls").open, true);
+  assert.equal(r.$("confirmation-dialog").open, false);
+  assert.deepEqual(clone(r.run("state.demo")), before);
+  assert.equal(r.writes().length, 0);
+});
+
+test("明确重置从提交起撤掉旧回看，目录刷新等待期间也无旧入口", async (t) => {
+  let releasePost, releaseCatalog;
+  const postGate = new Promise((resolve) => { releasePost = resolve; });
+  const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });
+  const r = runtime({onPost:async (_request, server) => {
+    await postGate;
+    server.view = {...view(), version:null, status:"empty", tracks:[]};
+    server.demo = demo({status:"empty", progress:{received:0,total:28}});
+    return {status:"empty"};
+  }}); t.after(r.close);
+  const fetch = r.window.fetch;
+  r.window.fetch = async (url, options) => {
+    if (String(url) === "/api/record-trials") await catalogGate;
+    return fetch(url, options);
+  };
+  r.$("reset-button").click(); await r.tick();
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), true, "尚未确认不会撤销旧版");
+  r.$("confirmation-confirm").click(); await r.tick();
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  releasePost(); await r.tick();
+  assert.equal(r.run("state.view"), null);
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  releaseCatalog(); await r.idle();
+  assert.match(r.$("replay-status").textContent, /Publish an update/);
+});
+
+test("普通生成保留旧过程，显式重开的生成请求才暂停旧入口", async (t) => {
+  for (const reset of [false,true]) {
+    await t.test(reset ? "明确重开" : "普通生成", async (t) => {
+      let release;
+      const gate = new Promise((resolve) => { release = resolve; });
+      const r = runtime({onPost:async (_request, server) => {
+        await gate;
+        server.demo = demo({status:"awaiting_review"});
+        if (reset) server.view = {...view(), version:null, status:"awaiting_review"};
+        return {job_id:"job-1", patient_id:"demo-patient"};
+      }}); t.after(r.close);
+      const pending = r.run(`submitPathwayJob("/api/cases/demo-case/advance", {reset:${reset}})`);
+      await r.tick();
+      assert.equal(r.$("open-replay-button").hasAttribute("href"), !reset);
+      release(); await pending;
+      assert.equal(r.$("open-replay-button").hasAttribute("href"), !reset);
+      assert.equal(r.writes().length, 1);
+    });
+  }
+});
+
+test("重开后读失败不恢复旧资格，当前患者隔离，确认新版本后恢复", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.run("pauseJourneyEntryForReset()");
+  const fetch = r.window.fetch;
+  r.window.fetch = async (url, options) => {
+    if (String(url).endsWith("/pathway")) throw new Error("Connection lost");
+    return fetch(url, options);
+  };
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  assert.match(r.$("replay-status").textContent, /Refresh to confirm/);
+  r.patch({patientId:"other-patient", selectedCase:{id:"other",patient_id:"other-patient"},
+    view:{...view(),patient_id:"other-patient"}});
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), true, "旧患者的重开不能锁住新患者");
+  r.patch({patientId:"demo-patient", selectedCase:r.run("state.cases[0]"), view:view()});
+  r.window.fetch = fetch;
+  r.server.demo = demo({status:"generating"});
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false, "重开仍在运行，读回旧版不能重新开放");
+  r.server.view = {...view(), version:2, publication_id:"new-publication"};
+  await r.run("refreshPatient({quiet:true})");
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), true);
+});
+
+test("切患者立即清旧入口和模拟教学提示，保留新患者已选场景", async (t) => {
+  const r = runtime(); t.after(r.close);
+  r.run('state.cases.push({id:"other-case",patient_id:"other-patient",name:"Other patient",scenarios:[]}); state.demoChoices["other-case"]="saved-other-choice"; state.simulationEntryHint="Full care journey is selected for the previous patient."; selectCase("other-case");');
+  assert.equal(r.run("state.simulationEntryHint"), "");
+  assert.equal(r.run('state.demoChoices["other-case"]'), "saved-other-choice");
+  assert.equal(r.run("state.view"), null);
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  assert.doesNotMatch(r.$("scenario-help").textContent, /previous patient/);
+  await r.tick();
+  assert.equal(r.writes().length, 0);
+});
+
+test("重置前发出的导入患者旧读取，晚到也不能重新开放即将清空的过程", async (t) => {
+  let releaseRead, releaseReset;
+  const readGate = new Promise((resolve) => { releaseRead = resolve; });
+  const resetGate = new Promise((resolve) => { releaseReset = resolve; });
+  const r = runtime({onPost:async (_request, server) => {
+    await resetGate;
+    server.view = {...view(),version:null,status:"empty",tracks:[]};
+    return {status:"empty"};
+  }}); t.after(r.close);
+  r.patch({cases:[], selectedCase:{id:"demo-patient",patient_id:"demo-patient",name:"Imported patient",_record_kind:"import"}});
+  const fetch = r.window.fetch;
+  let held = false;
+  r.window.fetch = async (url, options) => {
+    const response = await fetch(url, options);
+    if (String(url).endsWith("/pathway") && !held) { held = true; await readGate; }
+    return response;
+  };
+  const oldRead = r.run("refreshPatient({quiet:true})");
+  await r.tick();
+  r.$("reset-button").click(); await r.tick();
+  r.$("confirmation-confirm").click(); await r.tick();
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  releaseRead(); await oldRead;
+  assert.equal(r.run("state.busy"), true);
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+  assert.equal(r.run("state.journeyResetContext.patientId"), "demo-patient");
+  releaseReset(); await r.idle();
+  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
+});
+
 test("source-record progress and the receive action use the saved run without silently resetting", async (t) => {
   const r = runtime({ onPost: async (request, server) => {
     assert.equal(request.endpoint, "/api/cases/demo-case/advance");
@@ -171,7 +397,7 @@ test("source-record progress and the receive action use the saved run without si
   } }); t.after(r.close);
   assert.equal(r.$("delivery-label").textContent, "Source records received");
   assert.equal(r.$("delivery-count").textContent, "5 / 28");
-  assert.match(r.$("advance-button").textContent, /Receive next record/);
+  assert.match(r.$("advance-button").textContent, /Generate next patient update/);
   r.$("advance-button").click(); await r.idle();
   assert.deepEqual(r.writes()[0].body, { patient_id: "demo-patient", run_id: "run-1", catalog_signature: "catalog-1", reset: false });
   assert.equal(r.writes().length, 1);
@@ -212,12 +438,12 @@ test("failed legacy queues offer explicit restart and do not instruct an unavail
     const r = runtime({ currentDemo: demo({ status, queue_unit: "delivery_batch", requires_restart: true,
       progress: { received: 3, total: 7, inflight_step: 4 }, actions: { advance: false, start: true, reset: true, import: true } }) });
     t.after(r.close);
-    assert.match(r.content(), /earlier demo is kept/i);
+    assert.match(r.content(), /earlier simulation is kept/i);
     assert.doesNotMatch(r.content(), /retry/i);
     assert.doesNotMatch(r.$("demo-run-status").textContent, /retry/i);
     assert.equal(r.$("advance-button").disabled, true);
     assert.equal(r.$("scenario-button").disabled, false);
-    assert.match(r.$("scenario-button").textContent, /Restart with one record at a time/);
+    assert.match(r.$("scenario-button").textContent, /Restart step-by-step simulation/);
   }
 });
 
@@ -336,7 +562,7 @@ test("refresh replaces stale case-menu counts with the same confirmed snapshot a
   await r.run("refreshPatient({quiet:true})");
   assert.equal(r.$("delivery-count").textContent, "78 / 78");
   assert.match(r.$("scenario-select").selectedOptions[0].textContent, /after 50 earlier records/);
-  assert.match(r.$("scenario-help").textContent, /change record is 51/);
+  assert.match(r.$("scenario-help").textContent, /First generate the 50 earlier updates/);
   assert.doesNotMatch(r.$("scenario-help").textContent, /27|28/);
   r.$("scenario-button").click(); await r.tick();
   assert.equal(r.$("confirmation-dialog").open, true);
@@ -387,7 +613,7 @@ test("polling updates a changed catalog even when the run and progress have not 
   assert.equal(r.run("state.demo.run_id"), "run-1");
   assert.equal(r.$("delivery-count").textContent, "5 / 28");
   assert.match(r.$("scenario-select").selectedOptions[0].textContent, /20 earlier records/);
-  assert.match(r.$("scenario-help").textContent, /change record is 21/);
+  assert.match(r.$("scenario-help").textContent, /First generate the 20 earlier updates/);
   assert.equal(r.requests.filter((request) => request.endpoint.endsWith("/pathway")).length, 1);
   assert.equal(r.writes().length, 0);
 });
@@ -403,7 +629,7 @@ test("an absent or invalid catalog keeps the patient view but disables demo acti
     for (const id of ["scenario-select", "scenario-button", "advance-button", "import-button", "reset-button"]) {
       assert.equal(r.$(id).disabled, true, id);
     }
-    assert.match(r.$("scenario-help").textContent, /not confirmed.*Refresh/);
+    assert.match(r.$("scenario-help").textContent, /must be confirmed.*Refresh/);
     await r.run('startJob("scenario")');
     assert.equal(r.writes().length, 0);
     r.server.demo = demo();
@@ -460,7 +686,7 @@ test("an earlier batch run and a new source-record option keep their units separ
   assert.equal(r.$("delivery-count").textContent, "3 / 7");
   assert.match(r.$("delivery-label").textContent, /Earlier update batches/);
   assert.match(r.$("scenario-help").textContent, /individual source records/);
-  assert.match(r.$("scenario-help").textContent, /change record is 18/);
+  assert.match(r.$("scenario-help").textContent, /First generate the 17 earlier updates/);
   r.$("scenario-button").click(); await r.tick();
   assert.match(r.$("confirmation-message").textContent, /19 source records/);
   r.$("confirmation-cancel").click(); await r.tick();
@@ -481,7 +707,7 @@ test("the post-submit status path also rejects an unconfirmed demo catalog", asy
   assert.equal(r.run("state.view.patient_id"), "demo-patient");
   assert.equal(r.$("scenario-button").disabled, true);
   assert.equal(r.$("advance-button").disabled, true);
-  assert.match(r.$("scenario-help").textContent, /not confirmed.*Refresh/);
+  assert.match(r.$("scenario-help").textContent, /must be confirmed.*Refresh/);
 });
 
 test("rejecting the final record-trial proposal does not claim every received record was published", async (t) => {
@@ -856,4 +1082,287 @@ test("旧版本和停用身份在原文前直接可见，结构资料原字段�
   assert.equal(status.closest("details"),null,"不能把旧版本身份藏在背景中");
   assert.match(r.$("drawer-body").querySelector(".source-reading-document").textContent,/received as structured clinical data/);
   assert.deepEqual(JSON.parse(r.$("drawer-body").querySelector(".payload-tree pre").textContent),received.sourcePayload);
+});
+
+test("医护编辑提案及接收元数据统一到分钟，来源临床及作者时间不被改成UTC", t => {
+  const raw="2026-02-04T10:04:07.123456";
+  const before=activity("care","Earlier care","care-source"),after=activity("care","Updated care","care-source");
+  for(const wordingOnly of [false,true]) {
+    const current=view([before]),proposed=view([after]);proposed.last_update={received_at:raw};
+    if(wordingOnly)proposed.wording_review={id:"system-time-check",remaining_fact_count:0};
+    const received=source("care-source","Care source");
+    received.clinicalTime=raw;received.authoredAt=raw;received.received_at=raw;
+    const r=runtime({currentView:current,sources:[received],review:{current,proposal:{proposal_id:"system-time-proposal",created_at:raw,view:proposed},
+      edits:[{activity_id:"care",editor:"reviewer",edited_at:raw}]}});t.after(r.close);
+    assert.equal(r.window.document.querySelector(".review-revision").textContent,`${wordingOnly ? "Prepared" : "Received"} Wednesday 4 February 2026 at 12:04`);
+    assert.match(r.window.document.querySelector(".review-edit-record").textContent,/Wednesday 4 February 2026 at 12:04$/);
+    r.run("openSource('care-source')");
+    const labels=Object.fromEntries([...r.$("drawer-body").querySelectorAll(".source-background dt")].map(label=>[label.textContent,label.nextElementSibling.textContent]));
+    assert.equal(labels.Received,"Wednesday 4 February 2026 at 12:04");
+    assert.equal(labels.Authored,"Wednesday 4 February 2026 at 10:04:07.123456");
+    assert.equal(labels["Clinical time"],"Wednesday 4 February 2026 at 10:04:07.123456");
+    assert.equal(received.received_at,raw);assert.equal(r.writes().length,0);
+  }
+});
+
+function scopeReviewFixture({ failedSources = [] } = {}) {
+  const original = activity("procedure-preparation", "Preparation for your procedure", "procedure-source", "Only before this procedure, follow the preparation instructions.");
+  const current = view([original]);
+  const proposed = clone(current);
+  const evidence = "Preparation for this procedure: only before this procedure, follow the preparation instructions. After the procedure, the ward team takes over and these preparation instructions no longer apply.";
+  proposed.scope_review = {id:"scope-review-1",version:"instruction-context-review-2",created_at:"2026-11-19T10:00:00Z",
+    failed_sources:failedSources,review_changes:[{
+      fact_id:original.facts[0].fact_id,source_key:"procedure-source",source_revision:"revision-procedure-source",
+      source_identity:["demo-system","source-patient","procedure-record"],fact_type:"instruction",activity_name:original.title,text:original.patient_explanation,
+      previous_scope:{kind:"condition",text:"Only before this procedure",condition:"Before the procedure"},
+      current_scope:{kind:"event",text:"Only before this procedure",context_basis:"bounded",reference_id:"procedure-1",stage:"before procedure",
+        starts_at:"2026-10-07",ends_at:"2026-10-08",end_condition:"The procedure has ended",evidence_quotes:[evidence],context_evidence:[evidence]},
+      previous_transition:{kind:"responsibility_handover",scope_kind:"event",text:"The ward team takes over after the procedure.",
+        reference_id:"procedure-1",stage:"after procedure",from_party:"patient",to_party:"care_team",
+        evidence_quotes:["After the procedure, the ward team takes over and these preparation instructions no longer apply."]},
+      current_transition:{kind:"responsibility_handover",scope_kind:"event",text:"The ward team takes over after the procedure.",
+        reference_id:"procedure-1",stage:"after procedure",from_party:"patient",to_party:"care_team",
+        evidence_quotes:["After the procedure, the ward team takes over and these preparation instructions no longer apply."]},
+      context_evidence:[evidence],
+    }]};
+  const record=source("procedure-source","Procedure preparation note");
+  record.identity={systemId:"demo-system",sourcePatientId:"source-patient",recordId:"procedure-record"};
+  record.sourcePayload.content=evidence;
+  return {current,proposed,record,evidence,
+    review:{status:"pending",current,proposed,edits:[],proposal:{proposal_id:"scope-proposal",status:"pending",source_revision:8,created_at:"2026-11-19T10:00:00Z"}}};
+}
+
+function scopeEntry(r) { return [...r.window.document.querySelectorAll("button")].find((button)=>button.textContent==="Review instruction context"); }
+
+test("背景重审入口只准备待审背景，不接收新病例或直接发布", async (t) => {
+  const fixture=scopeReviewFixture({failedSources:[{source_key:"other-source",error_code:"unavailable"}]});
+  const r=runtime({currentView:fixture.current,sources:[fixture.record],job:{job_id:"job-1",status:"completed",result:{patient_id:"demo-patient",status:"pending",scope_review:fixture.proposed.scope_review}},
+    onPost:async(request,server)=>{
+      assert.equal(request.endpoint,"/api/patients/demo-patient/scope-review");assert.deepEqual(request.body,{});
+      server.review=fixture.review;server.demo=demo({status:"awaiting_review",review:{status:"pending",kind:"scope",proposal_id:"scope-proposal"}});
+      return {job_id:"job-1"};
+    }});t.after(r.close);
+  assert.match(r.window.document.querySelector(".review-scope-option").textContent,/Changes need review before publication/);
+  scopeEntry(r).click();await r.idle();
+  assert.equal(r.writes().length,1);assert.equal(scopeEntry(r),undefined);
+  assert.deepEqual(r.server.view,fixture.current);assert.equal(r.run("state.view.version"),fixture.current.version);
+  assert.match(r.$("notice-text").textContent,/ready to review.*patient page has not changed.*previously approved context is retained/s);
+  assert.match(r.$("demo-run-status").textContent,/No new record was received.*demo progress has not changed/s);
+  assert.equal(r.$("delivery-count").textContent,"5 / 28");
+  assert.match(r.content(),/Instruction context ready to review/);assert.doesNotMatch(r.content(),/\d+ records? received|new treatment decision was made|Received 19 November/);
+});
+
+test("背景前后比较包含全部范围与责任字段、完整原段落和准确来源版本", (t)=>{
+  const fixture=scopeReviewFixture();
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  const block=r.window.document.querySelector(".review-scope-context");
+  const before=block.querySelector(".review-comparison-value:first-child"),after=block.querySelector(".review-comparison-value:last-child");
+  assert.match(before.textContent,/Currently shared context.*Only before this procedure.*Condition: Before the procedure.*Responsibility was handed over/s);
+  assert.match(after.textContent,/Context after publication.*Applies within the linked part of care.*procedure-1.*before procedure.*7 October 2026.*8 October 2026.*The procedure has ended/s);
+  assert.match(after.textContent,/Responsibility was handed over.*Applies to: A particular procedure or event.*after procedure.*Responsibility from: Patient.*Responsibility to: Care team/s);
+  assert.equal(block.querySelector("blockquote").textContent,fixture.evidence);
+  assert.equal(block.querySelector(".review-scope-transition-evidence"),null,"unchanged event history is not part of this review");
+  assert.doesNotMatch(block.textContent,/No quoted source text supporting this stage or handover/);
+  assert.match(block.textContent,/Original record: procedure-source · Version: revision-procedure-source/);
+  assert.match(r.window.document.querySelector(".review-revision").textContent,/^Prepared /);
+  assert.equal(r.window.document.querySelector(".review-added, .review-updated, .review-removed, .review-unchanged"),null);
+  assert.match(r.content(),/does not mean your care team has just changed treatment/);
+  block.querySelector(".source-chip").click();
+  assert.equal(r.$("detail-dialog").open,true);assert.match(r.$("drawer-body").textContent,/After the procedure, the ward team takes over/);
+  assert.equal(r.writes().length,0);
+});
+
+test("旧提案即使只改阶段也显示交接证据并阻止发布", (t)=>{
+  const fixture=scopeReviewFixture();
+  const change=fixture.proposed.scope_review.review_changes[0];
+  change.previous_scope=null;change.current_scope=null;change.context_evidence=[];
+  change.previous_transition=null;
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  const block=r.window.document.querySelector(".review-scope-context");
+  assert.equal(block.querySelector(".review-scope-paragraphs"),null);
+  assert.equal(block.querySelector(".review-scope-transition-evidence blockquote").textContent,
+    "After the procedure, the ward team takes over and these preparation instructions no longer apply.");
+  assert.doesNotMatch(block.textContent,/No complete paragraph supporting this instruction context|No quoted source text supporting this stage or handover/);
+  assert.equal(r.window.document.querySelector(".button-confirm").disabled,true);
+  assert.match(block.textContent,/Original record: procedure-source · Version: revision-procedure-source/);
+  assert.equal(r.writes().length,0);
+});
+
+test("长背景审核有直接定位入口且完整原段落按需展开，批准按钮只有一份", (t)=>{
+  const fixture=scopeReviewFixture();
+  const change=fixture.proposed.scope_review.review_changes[0];
+  change.context_evidence=["Original paragraph starts. "+"The complete original context remains available. ".repeat(2000)+"Original paragraph ends."];
+  fixture.proposed.scope_review.review_changes=Array.from({length:35},(_,index)=>({...clone(change),fact_id:`comparison-${index}`}));
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  const summary=r.window.document.querySelector(".review-scope-summary");assert.match(summary.textContent,/35 proposed changes to compare/);
+  assert.match(summary.textContent,/35 changes are instruction-context updates/);
+  const links=[...summary.querySelectorAll("nav a")];
+  assert.deepEqual(links.map(link=>link.textContent),["Compare instruction context","Preview My care","Review publication decision"]);
+  for(const link of links) {
+    const target=r.window.document.getElementById(link.hash.slice(1));assert.ok(target);assert.equal(target.tabIndex,-1);
+    link.click();assert.equal(r.window.document.activeElement,target);
+  }
+  const paragraphs=[...r.window.document.querySelectorAll(".review-scope-paragraphs")];assert.equal(paragraphs.length,35);
+  for(const details of paragraphs) {assert.equal(details.open,false);assert.equal(details.querySelector("blockquote").textContent,change.context_evidence[0]);}
+  paragraphs[0].open=true;assert.match(paragraphs[0].textContent,/Original paragraph starts.*Original paragraph ends/s);
+  assert.equal(r.window.document.querySelectorAll(".button-confirm").length,1);
+  assert.equal(r.window.document.querySelectorAll(".button-reject").length,1);
+  const url=new URL(r.window.document.querySelector(".review-preview-frame").src);
+  assert.equal(url.pathname,"/patient/demo-patient/care");assert.equal(url.searchParams.get("preview_proposal"),"scope-proposal");
+  assert.equal(url.searchParams.get("preview_edits"),"0");assert.match(r.window.document.querySelector(".review-preview").textContent,/preview opens My care/);
+  assert.equal(r.writes().length,0);
+});
+
+test("混入预约变化时按真实类型计数并阻止把整份提案说成指令背景", (t)=>{
+  const fixture=scopeReviewFixture();
+  const change=fixture.proposed.scope_review.review_changes[0];
+  fixture.proposed.scope_review.review_changes=[change,{...clone(change),fact_id:"appointment-change",fact_type:"appointment",activity_name:"MRI appointment"}];
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  const summary=r.window.document.querySelector(".review-scope-summary");
+  assert.match(summary.textContent,/2 proposed changes to compare/);
+  assert.match(summary.textContent,/1 change is an instruction-context update/);
+  assert.match(summary.textContent,/1 change is outside instruction context \(1 appointment\).*cannot be published/s);
+  assert.doesNotMatch(summary.textContent,/2 instruction-context changes/);
+  assert.equal(r.window.document.querySelector(".button-confirm").disabled,true);
+  assert.equal(r.writes().length,0);
+});
+
+test("部分未核查列准确来源版本，只有准确身份版本匹配才借用标题", (t)=>{
+  const fixture=scopeReviewFixture();
+  const matched=source("unchecked-known","Unreviewed ward note");
+  matched.identity={systemId:"demo-system",sourcePatientId:"source-patient",recordId:"unchecked-record"};
+  const wrong=source("unchecked-changed","Wrong later document title");wrong.revisionId="newer-revision";
+  wrong.identity={systemId:"demo-system",sourcePatientId:"source-patient",recordId:"other-record"};
+  fixture.proposed.scope_review.failed_sources=[
+    {source_key:matched.key,source_revision:matched.revisionId,source_identity:["demo-system","source-patient","unchecked-record"],error_code:"ProviderTimeout"},
+    {source_key:wrong.key,source_revision:"earlier-revision",source_identity:["demo-system","source-patient","other-record"],error_code:"ProviderTimeout"},
+  ];
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record,matched,wrong]});t.after(r.close);
+  assert.match(r.window.document.querySelector(".review-scope-summary").textContent,/2 source records were not checked.*information already shared from these records will stay unchanged/);
+  const failed=r.window.document.querySelector(".review-scope-unchecked");assert.equal(failed.querySelectorAll("li").length,2);
+  assert.match(failed.textContent,/Unreviewed ward note.*Original record: unchecked-known · Version: revision-unchecked-known/s);
+  assert.match(failed.textContent,/Original record: unchecked-changed · Version: earlier-revision/);
+  assert.doesNotMatch(failed.textContent,/Wrong later document title|ProviderTimeout/);
+  assert.match(failed.textContent,/No new context was confirmed for these records.*information already shared from these records will stay unchanged/s);
+  assert.equal(r.writes().length,0);
+});
+
+test("独立持续背景用普通语言显示依据，不说永久适用", (t)=>{
+  const fixture=scopeReviewFixture();fixture.proposed.scope_review.review_changes[0].current_scope={kind:"ongoing",text:"Continue these home exercises.",context_basis:"standalone_ongoing"};
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  assert.match(r.window.document.querySelector(".review-scope-context").textContent,/Ongoing instructions — the original record explicitly says they continue/);
+  assert.doesNotMatch(r.window.document.querySelector(".review-scope-context").textContent,/permanent|forever/);
+});
+
+test("缺准确版、缺身份或点击前版本变动均不打开另一份原文", (t)=>{
+  for(const variant of ["revision","identity","missing-identity","changed-before-click"]) {
+    const fixture=scopeReviewFixture();
+    if(variant==="revision")fixture.record.revisionId="later-revision";
+    if(variant==="identity")fixture.record.identity.recordId="different-record";
+    if(variant==="missing-identity"){delete fixture.record.identity;delete fixture.proposed.scope_review.review_changes[0].source_identity;}
+    const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+    const block=r.window.document.querySelector(".review-scope-context");
+    if(variant==="changed-before-click") {
+      const button=block.querySelector(".source-chip");
+      r.run("state.sources[0].revisionId='later-revision';state.sources[0].sourcePayload.content='Different later content'");
+      button.click();assert.match(r.$("notice-text").textContent,/exact original record or this review has changed/);
+    } else { assert.equal(block.querySelector(".source-chip"),null);assert.match(block.textContent,/exact original version is not available/); }
+    assert.equal(r.$("detail-dialog").open,false);assert.equal(r.writes().length,0);
+  }
+});
+
+test("同key不同版本或身份排前也打开准确原文，同exact身份冲突不猜正文", (t)=>{
+  for(const variant of ["different-revision","different-identity","conflicting-exact-reference"]) {
+    const fixture=scopeReviewFixture(),wrong=clone(fixture.record);
+    wrong.sourcePayload.content="WRONG REVISION CONTENT";
+    if(variant==="different-revision")wrong.revisionId="other-revision";
+    if(variant==="different-identity")wrong.identity.recordId="another-record";
+    const r=runtime({currentView:fixture.current,review:fixture.review,sources:[wrong,fixture.record]});t.after(r.close);
+    const block=r.window.document.querySelector(".review-scope-context");
+    if(variant==="conflicting-exact-reference") {
+      assert.equal(block.querySelector(".source-chip"),null);assert.match(block.textContent,/exact original version is not available/);
+      r.window.__exactRef=fixture.proposed.scope_review.review_changes[0];
+      r.run("openSource('procedure-source',null,__exactRef)");
+      assert.match(r.$("drawer-body").textContent,/could not be identified uniquely.*No other version has been opened/s);
+      assert.doesNotMatch(r.$("drawer-body").textContent,/WRONG REVISION CONTENT|After the procedure, the ward team takes over/);
+    } else {
+      block.querySelector(".source-chip").click();
+      assert.equal(r.$("detail-dialog").open,true);
+      assert.match(r.$("drawer-body").textContent,/After the procedure, the ward team takes over/);
+      assert.doesNotMatch(r.$("drawer-body").textContent,/WRONG REVISION CONTENT|other-revision|another-record/);
+    }
+    assert.equal(r.writes().length,0);
+  }
+});
+
+test("背景重审失败、无变化或服务器拒绝不会改已发布页或假称收到记录", async(t)=>{
+  for(const outcome of ["failed","unchanged","conflict","job-failed"]) {
+    const fixture=scopeReviewFixture();
+    const job=outcome==="job-failed"?{job_id:"job-1",status:"failed",error:"The published baseline changed. Refresh before trying again."}
+      :{job_id:"job-1",status:"completed",result:{patient_id:"demo-patient",status:outcome,failed_sources:outcome==="failed"?[{source_key:"procedure-source"}]:[]}};
+    const r=runtime({currentView:fixture.current,sources:[fixture.record],job,onPost:async(request)=>{
+      assert.equal(request.endpoint,"/api/patients/demo-patient/scope-review");
+      if(outcome==="conflict")return {__httpStatus:409,body:{detail:"A pending proposal must be reviewed first."}};return {job_id:"job-1"};
+    }});t.after(r.close);
+    scopeEntry(r).click();await r.idle();
+    assert.equal(r.writes().length,1);assert.deepEqual(r.server.view,fixture.current);assert.equal(r.run("state.view.version"),fixture.current.version);
+    assert.equal(r.run("reviewProposal()"),null);assert.doesNotMatch(r.$("notice-text").textContent,/New information has arrived|clinical record has been received/);
+    if(outcome==="failed") {assert.match(r.$("notice-text").textContent,/could not be checked.*No changes were published/s);assert.equal(r.$("notice").getAttribute("role"),"alert");}
+    else if(outcome==="unchanged")assert.match(r.$("notice-text").textContent,/No context changes were proposed/);
+    else assert.match(r.$("notice-text").textContent,/pending proposal|published baseline changed/);
+  }
+});
+
+test("背景审核不发布后沿用旧患者内容，发布仍要求患者预览就绪", async(t)=>{
+  const fixture=scopeReviewFixture();
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record],onPost:async(request,server)=>{
+    assert.equal(request.endpoint,"/api/patients/demo-patient/review/reject");assert.equal(request.body.proposal_id,"scope-proposal");
+    server.review={status:"none",proposal:null};return {status:"rejected"};
+  }});t.after(r.close);
+  await r.run("decideReview('confirm')");assert.equal(r.writes().length,0);assert.match(r.$("notice-text").textContent,/Wait for the saved patient preview/);
+  r.window.document.querySelector(".button-reject").click();await r.idle();
+  assert.equal(r.writes().length,1);assert.deepEqual(r.server.view,fixture.current);
+  assert.match(r.$("notice-text").textContent,/previously published care remains unchanged/);assert.ok(scopeEntry(r));
+});
+
+test("背景重审按钮忙时禁用，迟到结果不切回前一个患者", async(t)=>{
+  const fixture=scopeReviewFixture();let release;
+  const wait=new Promise((resolve)=>{release=resolve;});
+  const r=runtime({currentView:fixture.current,sources:[fixture.record],job:{job_id:"job-1",status:"completed",result:{patient_id:"demo-patient",status:"unchanged"}},
+    onPost:async()=>{await wait;return {job_id:"job-1"};}});t.after(r.close);
+  scopeEntry(r).click();await r.tick();assert.equal(scopeEntry(r).disabled,true);
+  const otherView={patient_id:"other-patient",version:3,status:"ready",tracks:[]};
+  r.server.view=otherView;r.server.demo=demo({patient_id:"other-patient"});
+  r.patch({patientId:"other-patient",view:otherView,review:null,sources:[]});
+  release();await r.idle();
+  assert.equal(r.run("state.patientId"),"other-patient");assert.equal(r.run("state.view.patient_id"),"other-patient");
+  assert.match(r.$("notice-text").textContent,/selected patient changed/);assert.equal(r.writes().length,1);
+});
+
+test("旧版、非指令类型、阶段变化或缺证据的范围提案不能发布", async(t)=>{
+  const mutations=[
+    (review)=>{review.version="instruction-context-review-1";},
+    (review)=>{review.review_changes[0].fact_type="appointment";},
+    (review)=>{review.review_changes[0].current_transition={kind:"scope_ended",scope_kind:"event",text:"The event ended.",evidence_quotes:["The event ended."]};},
+    (review)=>{review.review_changes[0].current_scope.context_evidence=[];},
+  ];
+  for(const mutate of mutations) {
+    const fixture=scopeReviewFixture();mutate(fixture.proposed.scope_review);
+    const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});
+    previewReady(r,{proposalId:"scope-proposal"});
+    const button=r.window.document.querySelector(".button-confirm");
+    assert.equal(button.disabled,true);
+    assert.match(r.content(),/This review cannot be published/);
+    await r.run("decideReview('confirm')");
+    assert.equal(r.writes().length,0);
+    r.close();
+  }
+});
+
+test("部分来源未核不阻止已核变化发布，但明确说明未核来源保持原样", (t)=>{
+  const fixture=scopeReviewFixture({failedSources:[{source_key:"other-source",error_code:"unavailable"}]});
+  const r=runtime({currentView:fixture.current,review:fixture.review,sources:[fixture.record]});t.after(r.close);
+  previewReady(r,{proposalId:"scope-proposal"});
+  assert.equal(r.window.document.querySelector(".button-confirm").disabled,false);
+  assert.match(r.window.document.querySelector(".review-scope-summary").textContent,/information already shared from these records will stay unchanged/);
 });

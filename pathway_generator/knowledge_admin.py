@@ -3,8 +3,8 @@ from __future__ import annotations
 
 from copy import deepcopy
 from contextlib import closing
+from hashlib import sha256
 import json
-import os
 from pathlib import Path
 import sqlite3
 from typing import Any
@@ -13,7 +13,7 @@ from uuid import uuid4
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
-from .config import ROOT
+from .config import ROOT, configuration_value
 from .knowledge_matching import match_legacy_knowledge, legacy_knowledge_context
 from .patient_explanations import _validated_catalog, load_patient_explanations
 from .knowledge_publication import (KnowledgeSnapshotStore, PublishedRevisionConflict,
@@ -26,7 +26,7 @@ _AUDIENCES = {"patient", "caregiver", "professional"}
 
 
 def default_database_path() -> Path:
-    configured = os.environ.get("PATHWAY_KNOWLEDGE_ADMIN_DATABASE")
+    configured = configuration_value("PATHWAY_KNOWLEDGE_ADMIN_DATABASE")
     path = Path(configured) if configured else ROOT / ".runtime" / "knowledge-admin.sqlite3"
     return path if path.is_absolute() else ROOT / path
 
@@ -213,6 +213,12 @@ class DraftStore:
             db.execute("""INSERT INTO knowledge_draft_revisions(knowledge_id,revision)
                 SELECT knowledge_id,revision FROM knowledge_drafts WHERE TRUE
                 ON CONFLICT(knowledge_id) DO UPDATE SET revision=MAX(revision,excluded.revision)""")
+            db.execute("""CREATE TABLE IF NOT EXISTS knowledge_save_receipts (
+                operation_id TEXT PRIMARY KEY,
+                request_hash TEXT NOT NULL,
+                knowledge_id TEXT NOT NULL,
+                response_json TEXT NOT NULL,
+                created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)""")
         self.snapshots = KnowledgeSnapshotStore(self.path, explanations=self.explanations, links=self.link_catalog)
 
     def _connect(self):
@@ -231,19 +237,29 @@ class DraftStore:
                 "sources": json.loads(row[4]), "base": json.loads(row[5]) if row[5] else None, "updated_at": row[6],
                 "base_published_revision": row[7] if len(row) > 7 else None, "is_draft": True}
 
+    def _state(self, db, identifier: str) -> tuple[dict | None, int, dict]:
+        """草稿、删除版本和正式目录必须来自同一次数据库快照。"""
+        snapshot_row = db.execute("""SELECT s.snapshot_id,s.parent_snapshot_id,s.published_at,s.note,s.explanations_json,s.links_json
+            FROM knowledge_snapshots s JOIN knowledge_snapshot_current c ON c.snapshot_id=s.snapshot_id
+            WHERE c.singleton=1""").fetchone()
+        snapshot = self.snapshots._decode(snapshot_row)
+        row = db.execute("SELECT knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
+        counter = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
+        revision = counter[0] if counter else 0
+        if row:
+            return self._decode(row), revision, snapshot
+        published = self.snapshots.item(identifier, snapshot)
+        if not published:
+            return None, revision, snapshot
+        kind, entry, sources = published
+        return {"id": identifier, "kind": kind, "revision": revision, "entry": entry,
+                "sources": sources, "base": deepcopy(entry), "updated_at": None,
+                "base_published_revision": self.snapshots.item_revision(identifier, snapshot), "is_draft": False}, revision, snapshot
+
     def get(self, identifier: str) -> dict | None:
         with closing(self._connect()) as db, db:
-            row = db.execute("SELECT knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
-            last_revision = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
-        if row:
-            return self._decode(row)
-        base = self._base(identifier)
-        if not base:
-            return None
-        kind, entry, sources = base
-        return {"id": identifier, "kind": kind, "revision": last_revision[0] if last_revision else 0, "entry": entry,
-                "sources": sources, "base": deepcopy(entry), "updated_at": None,
-                "base_published_revision": self.snapshots.item_revision(identifier), "is_draft": False}
+            db.execute("BEGIN")
+            return self._state(db, identifier)[0]
 
     def list(self, *, query: str = "", audience: str = "", kind: str = "") -> list[dict]:
         current_snapshot = self.snapshots.current()
@@ -286,78 +302,142 @@ class DraftStore:
 
     def save(self, identifier: str, kind: str, entry: dict, sources: list[dict] | None, base_revision: int | None,
              expected_published_revision: str | None = None) -> dict:
-        entry = _entry_with_id(entry, kind)
-        if _identifier(entry) != identifier:
-            raise ValueError("The item ID cannot be changed while editing.")
+        detail = self._write_draft("save", identifier, kind, entry, sources, base_revision, expected_published_revision)
+        return {"id": identifier, "kind": detail["kind"], "revision": detail["revision"], "entry": detail["entry"],
+                "sources": detail["sources"], "base": detail["base"], "updated_at": detail["updated_at"],
+                "base_published_revision": detail["base_published_revision"], "is_draft": True}
+
+    def create_draft(self, kind: str, entry: dict, sources: list[dict], operation_id: str | None = None) -> dict:
+        return self._write_draft("create", None, kind, entry, sources, None, None, operation_id)
+
+    def save_detail(self, identifier: str, entry: dict, sources: list[dict] | None, base_revision: int | None,
+                    expected_published_revision: str, operation_id: str | None = None) -> dict:
+        return self._write_draft("save", identifier, None, entry, sources, base_revision, expected_published_revision, operation_id)
+
+    def resolve_conflict(self, identifier: str, entry: dict, sources: list[dict], expected_draft_revision: int,
+                         expected_published_revision: str | None, operation_id: str) -> dict:
+        return self._write_draft("resolve", identifier, None, entry, sources, expected_draft_revision,
+                                 expected_published_revision, operation_id)
+
+    @staticmethod
+    def _record_save_receipt(db, operation_id: str, request_hash: str, identifier: str, response: dict):
+        db.execute("INSERT INTO knowledge_save_receipts(operation_id,request_hash,knowledge_id,response_json) VALUES(?,?,?,?)",
+                   (operation_id, request_hash, identifier, json.dumps(response, ensure_ascii=False, sort_keys=True)))
+
+    def _write_draft(self, mode: str, identifier: str | None, kind: str | None, entry: dict,
+                     sources: list[dict] | None, base_revision: int | None,
+                     expected_published_revision: str | None, operation_id: str | None = None) -> dict:
+        # 使用原请求计算指纹；新文章的随机编号必须在查询收据后再分配。
+        request_hash = sha256(json.dumps({"mode": mode, "identifier": identifier, "kind": kind, "entry": entry,
+            "sources": sources, "base_revision": base_revision, "published_revision": expected_published_revision},
+            ensure_ascii=False, sort_keys=True, separators=(",", ":")).encode("utf-8")).hexdigest()
+        if operation_id is not None and (not operation_id.strip() or len(operation_id) > 200):
+            raise ValueError("The save operation ID must contain 1 to 200 characters.")
         supplied_sources = sources is not None
-        sources = sources or []
-        source_ids = set()
-        for source in sources:
-            if not isinstance(source, dict) or not isinstance(source.get("sourceId"), str) or not source["sourceId"].strip():
-                raise ValueError("Each source needs a source ID.")
-            if source["sourceId"] in source_ids:
-                raise ValueError("Source IDs must be unique within this item.")
-            source_ids.add(source["sourceId"])
+        submitted_sources = sources or []
         with closing(self._connect()) as db, db:
             db.execute("BEGIN IMMEDIATE")
-            row = db.execute("SELECT knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision FROM knowledge_drafts WHERE knowledge_id=?", (identifier,)).fetchone()
-            published_revision = self.snapshots.item_revision(identifier)
-            if (row or self._base(identifier) or expected_published_revision is not None) and expected_published_revision != published_revision:
-                raise PublishedRevisionConflict(published_revision, self.snapshots.current()["snapshot_id"])
-            if row:
-                current = self._decode(row)
-                if base_revision != current["revision"]:
-                    raise RevisionConflict(current["revision"])
+            if operation_id is not None:
+                receipt = db.execute("SELECT request_hash,response_json FROM knowledge_save_receipts WHERE operation_id=?", (operation_id,)).fetchone()
+                if receipt:
+                    if receipt[0] != request_hash:
+                        raise SaveOperationConflict()
+                    response = json.loads(receipt[1])
+                    response["save_receipt"]["replayed"] = True
+                    return response
+            source_ids = set()
+            for source in submitted_sources:
+                if not isinstance(source, dict) or not isinstance(source.get("sourceId"), str) or not source["sourceId"].strip():
+                    raise ValueError("Each source needs a source ID.")
+                if source["sourceId"] in source_ids:
+                    raise ValueError("Source IDs must be unique within this item.")
+                source_ids.add(source["sourceId"])
+            if mode == "create":
+                entry = _entry_with_id(entry, kind)
+                identifier = _identifier(entry)
+            current, last_revision, snapshot = self._state(db, identifier)
+            published = self.snapshots.item(identifier, snapshot)
+            published_revision = self.snapshots.item_revision(identifier, snapshot)
+            has_draft = bool(current and current["is_draft"])
+            kind = kind or (current["kind"] if current else _kind(entry))
+            entry = _entry_with_id(entry, kind)
+            if _identifier(entry) != identifier:
+                raise ValueError("The item ID cannot be changed while editing.")
+            if mode == "create":
+                if current or last_revision:
+                    raise RevisionConflict(last_revision, draft_missing=current is None)
+            elif mode == "resolve":
+                if current is None and not last_revision:
+                    raise KeyError(identifier)
+                if base_revision != last_revision:
+                    raise RevisionConflict(last_revision, draft_missing=current is None)
+                # null只表示比较时明确看到没有正式文章，不代表忽略正式版检查。
+                expected = published_revision if expected_published_revision is None and published is None else expected_published_revision
+                if expected != published_revision:
+                    raise PublishedRevisionConflict(published_revision, snapshot["snapshot_id"])
+            else:
+                if base_revision != last_revision and not (base_revision is None and last_revision == 0):
+                    raise RevisionConflict(last_revision, draft_missing=current is None and bool(last_revision))
+                # 删除的新草稿只能通过显式的比较／重建操作恢复，不能由普通保存复活。
+                if current is None and last_revision:
+                    raise RevisionConflict(last_revision, draft_missing=True)
+                if (current or expected_published_revision is not None) and expected_published_revision != published_revision:
+                    raise PublishedRevisionConflict(published_revision, snapshot["snapshot_id"])
+                if has_draft and current["base_published_revision"] != published_revision:
+                    raise PublishedRevisionConflict(published_revision, snapshot["snapshot_id"])
+            if current:
                 if current["kind"] != kind:
                     raise ValueError("The item type cannot be changed while editing.")
-                base_entry = current["base"]
                 previous_sources = current["sources"]
-                revision = current["revision"] + 1
+                base_entry = current["base"]
             else:
-                counter = db.execute("SELECT revision FROM knowledge_draft_revisions WHERE knowledge_id=?", (identifier,)).fetchone()
-                last_revision = counter[0] if counter else 0
-                if base_revision != last_revision and not (base_revision is None and last_revision == 0):
-                    raise RevisionConflict(last_revision)
-                base = self._base(identifier)
-                if base:
-                    base_kind, base_entry, previous_sources = base
-                    if base_kind != kind:
-                        raise ValueError("The item type does not match its existing published ID.")
-                else:
-                    if base_revision not in (None, 0):
-                        raise RevisionConflict(0)
-                    base_entry = None
-                    previous_sources = []
-                revision = last_revision + 1
+                base_entry, previous_sources = None, []
+            if mode == "resolve":
+                base_entry = deepcopy(published[1]) if published else None
+            revision = last_revision + 1
             source_map = ({item["sourceId"]: deepcopy(item) for item in previous_sources
                            if isinstance(item, dict) and isinstance(item.get("sourceId"), str)}
                           if not supplied_sources else {})
-            for source in sources:
+            for source in submitted_sources:
                 if isinstance(source, dict) and isinstance(source.get("sourceId"), str):
                     source_id = source["sourceId"]
                     source_map[source_id] = {**source_map.get(source_id, {}), **deepcopy(source)}
             saved_sources = list(source_map.values())
-            base_published_revision = current.get("base_published_revision") if row else self.snapshots.item_revision(identifier)
-            if base_published_revision is None:
-                base_published_revision = self.snapshots.item_revision(identifier)
+            base_published_revision = (current.get("base_published_revision") if has_draft and mode != "resolve" else published_revision) or published_revision
             db.execute("""INSERT INTO knowledge_drafts(knowledge_id,kind,revision,entry_json,sources_json,base_entry_json,updated_at,base_published_revision)
                 VALUES(?,?,?,?,?,?,CURRENT_TIMESTAMP,?)
                 ON CONFLICT(knowledge_id) DO UPDATE SET kind=excluded.kind,revision=excluded.revision,
-                entry_json=excluded.entry_json,sources_json=excluded.sources_json,base_entry_json=excluded.base_entry_json,updated_at=CURRENT_TIMESTAMP""",
+                entry_json=excluded.entry_json,sources_json=excluded.sources_json,base_entry_json=excluded.base_entry_json,
+                base_published_revision=excluded.base_published_revision,updated_at=CURRENT_TIMESTAMP""",
                 (identifier, kind, revision, json.dumps(entry, ensure_ascii=False, sort_keys=True),
                  json.dumps(saved_sources, ensure_ascii=False, sort_keys=True),
                  json.dumps(base_entry, ensure_ascii=False, sort_keys=True) if base_entry is not None else None,
                  base_published_revision))
             db.execute("""INSERT INTO knowledge_draft_revisions(knowledge_id,revision) VALUES(?,?)
                 ON CONFLICT(knowledge_id) DO UPDATE SET revision=excluded.revision""", (identifier, revision))
-            db.commit()
-        return self.get(identifier)
+            saved = self._state(db, identifier)[0]
+            response = self._detail_from_state(identifier, saved, snapshot)
+            if operation_id is not None:
+                response["save_receipt"] = {"operation_id": operation_id, "replayed": False}
+                self._record_save_receipt(db, operation_id, request_hash, identifier, response)
+            return response
 
     def detail(self, identifier: str) -> dict | None:
-        draft = self.get(identifier)
-        if not draft:
-            return None
-        current_snapshot = self.snapshots.current()
+        return self.read_detail(identifier)[0]
+
+    def read_detail(self, identifier: str) -> tuple[dict | None, dict | None]:
+        with closing(self._connect()) as db, db:
+            db.execute("BEGIN")
+            draft, revision, current_snapshot = self._state(db, identifier)
+            if draft:
+                return self._detail_from_state(identifier, draft, current_snapshot), None
+            missing = ({"code": "draft_revision_conflict",
+                        "message": "This unpublished draft was removed. Your local edits have not been saved.",
+                        "draft_missing": True, "current_revision": revision, "current_published_revision": None}
+                       if revision else None)
+            return None, missing
+
+    def _detail_from_state(self, identifier: str, draft: dict, current_snapshot: dict) -> dict:
         published = self.snapshots.item(identifier, current_snapshot)
         published_entry = published[1] if published else None
         return {"revision": draft["revision"], "entry": draft["entry"], "sources": draft["sources"],
@@ -432,8 +512,13 @@ class DraftStore:
 
 
 class RevisionConflict(Exception):
-    def __init__(self, current_revision: int):
+    def __init__(self, current_revision: int, *, draft_missing: bool = False):
         self.current_revision = current_revision
+        self.draft_missing = draft_missing
+
+
+class SaveOperationConflict(Exception):
+    pass
 
 
 class DraftSave(BaseModel):
@@ -442,6 +527,7 @@ class DraftSave(BaseModel):
     base_published_revision: str
     entry: dict[str, Any]
     sources: list[dict[str, Any]] | None = None
+    operation_id: str | None = Field(default=None, min_length=1, max_length=200, pattern=r"\S")
 
 
 class DraftCreate(BaseModel):
@@ -449,6 +535,15 @@ class DraftCreate(BaseModel):
     entry: dict[str, Any]
     sources: list[dict[str, Any]] = Field(default_factory=list)
     kind: str = "explanation"
+    operation_id: str | None = Field(default=None, min_length=1, max_length=200, pattern=r"\S")
+
+
+class DraftResolve(BaseModel):
+    operation_id: str = Field(min_length=1, max_length=200, pattern=r"\S")
+    expected_draft_revision: int = Field(ge=0)
+    expected_published_revision: str | None
+    entry: dict[str, Any]
+    sources: list[dict[str, Any]]
 
 
 class PreviewRequest(BaseModel):
@@ -606,15 +701,38 @@ def _concept_options(store: DraftStore) -> list[dict]:
 def create_knowledge_admin_router(draft_store: DraftStore, pathway_store):
     router = APIRouter()
 
+    def write_draft(action):
+        try:
+            return action()
+        except SaveOperationConflict:
+            raise HTTPException(409, {"code": "save_operation_conflict",
+                "message": "This save operation ID was already used for a different request. Your edits have not been saved."}) from None
+        except RevisionConflict as exc:
+            detail = {"code": "draft_revision_conflict",
+                      "message": "This knowledge item changed in another window. Compare the latest version before saving.",
+                      "current_revision": exc.current_revision}
+            if exc.draft_missing:
+                detail.update(draft_missing=True, current_published_revision=None,
+                              message="This unpublished draft was removed. Compare the latest state before explicitly recreating it.")
+            raise HTTPException(409, detail) from None
+        except PublishedRevisionConflict as exc:
+            raise HTTPException(409, {"code": "published_revision_conflict",
+                "message": "The published article changed in another window. Compare the latest published content before saving.",
+                "current_published_revision": exc.current_revision, "snapshot_id": exc.snapshot_id}) from None
+        except KeyError:
+            raise HTTPException(404, "Knowledge item not found.") from None
+        except (ValueError, TypeError) as exc:
+            raise HTTPException(422, str(exc)) from None
+
     @router.get("/entries")
     def entries(query: str = "", audience: str = "", kind: str = ""):
         return {"entries": draft_store.list(query=query, audience=audience, kind=kind)}
 
     @router.get("/entries/{knowledge_id}")
     def get_entry(knowledge_id: str):
-        value = draft_store.detail(knowledge_id)
+        value, missing = draft_store.read_detail(knowledge_id)
         if value is None:
-            raise HTTPException(404, "Knowledge item not found.")
+            raise HTTPException(404, missing or "Knowledge item not found.")
         return value
 
     @router.get("/sources")
@@ -651,33 +769,22 @@ def create_knowledge_admin_router(draft_store: DraftStore, pathway_store):
     def create_entry(body: DraftCreate):
         if body.kind not in {"explanation", "link"}:
             raise HTTPException(422, "Choose an explanation or an external information link.")
-        entry = _entry_with_id(body.entry, body.kind)
-        identifier = _identifier(entry)
-        if draft_store.get(identifier):
-            raise HTTPException(409, "This knowledge ID already exists.")
-        try:
-            saved = draft_store.save(identifier, body.kind, entry, body.sources, None)
-        except (ValueError, TypeError) as exc:
-            raise HTTPException(422, str(exc)) from None
-        return draft_store.detail(identifier)
+        return write_draft(lambda: draft_store.create_draft(body.kind, body.entry, body.sources, body.operation_id))
 
     @router.put("/entries/{knowledge_id}")
     def update_entry(knowledge_id: str, body: DraftSave):
         if not body.entry:
             raise HTTPException(422, "Knowledge item cannot be empty.")
-        current = draft_store.get(knowledge_id)
-        kind = current["kind"] if current else _kind(body.entry)
-        if kind not in {"explanation", "link"}:
-            raise HTTPException(422, "Choose an explanation or an external information link.")
-        try:
-            draft_store.save(knowledge_id, kind, body.entry, body.sources if "sources" in body.model_fields_set else None, body.base_revision, body.base_published_revision)
-        except RevisionConflict as exc:
-            raise HTTPException(409, {"message": "This knowledge item changed in another window. Reload it before saving.", "current_revision": exc.current_revision}) from None
-        except PublishedRevisionConflict as exc:
-            raise HTTPException(409, {"message": "The published article changed in another window. Your edits are preserved locally. Reload before saving.", "current_published_revision": exc.current_revision, "snapshot_id": exc.snapshot_id}) from None
-        except (ValueError, TypeError) as exc:
-            raise HTTPException(422, str(exc)) from None
-        return draft_store.detail(knowledge_id)
+        return write_draft(lambda: draft_store.save_detail(knowledge_id, body.entry,
+            body.sources if "sources" in body.model_fields_set else None, body.base_revision,
+            body.base_published_revision, body.operation_id))
+
+    @router.post("/entries/{knowledge_id}/resolve-conflict")
+    def resolve_entry_conflict(knowledge_id: str, body: DraftResolve):
+        if not body.entry:
+            raise HTTPException(422, "Knowledge item cannot be empty.")
+        return write_draft(lambda: draft_store.resolve_conflict(knowledge_id, body.entry, body.sources,
+            body.expected_draft_revision, body.expected_published_revision, body.operation_id))
 
     @router.delete("/entries/{knowledge_id}/draft")
     def discard_draft(knowledge_id: str, body: DiscardRequest):

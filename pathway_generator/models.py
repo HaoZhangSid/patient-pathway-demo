@@ -4,7 +4,7 @@ from datetime import date, datetime
 import re
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field, field_validator
+from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
 
 class StrictModel(BaseModel):
@@ -32,6 +32,19 @@ class InstructionScope(StrictModel):
     ends_at: str | None = None
     end_condition: str | None = None
     evidence_quotes: list[str] = Field(min_length=1)
+    context_basis: Literal["bounded", "standalone_condition", "standalone_ongoing", "unresolved"] | None = None
+    context_evidence: list[str] | None = Field(default=None, min_length=1)
+
+    @model_serializer(mode="wrap")
+    def preserve_legacy_shape(self, handler):
+        # 只省略新增且未复核的两个键。旧范围的其他空值必须原样保留，
+        # 否则读取旧发布时会改变其医疗事实指纹。
+        value = handler(self)
+        if self.context_basis is None:
+            value.pop("context_basis", None)
+        if self.context_evidence is None:
+            value.pop("context_evidence", None)
+        return value
 
 
 class ScopeTransition(StrictModel):

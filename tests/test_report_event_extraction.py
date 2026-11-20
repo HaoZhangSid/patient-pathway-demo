@@ -7,7 +7,7 @@ import unittest
 
 from pathway_generator.config import Settings
 from pathway_generator.cases import load_cases
-from pathway_generator.extraction import Extractor, ScopeFactSupplement, ScopeSupplement
+from pathway_generator.extraction import Extractor, ScopeFactSupplement, ScopeSupplement, SourceScopeSupplement
 from pathway_generator.models import Extraction, Fact, ReportEvent, SourceEnvelope
 from pathway_generator.report_event_extraction import ReportEventBatch, ReportEventEnricher, ReportEventItem
 from pathway_generator.store import Store
@@ -349,8 +349,11 @@ class ReportEventExtractionTests(unittest.IsolatedAsyncioTestCase):
                 async def parse(**kwargs):
                     provider_formats.append(kwargs["response_format"])
                     answer = (batch(event(source.sourcePayload["content"])) if kwargs["response_format"] is ReportEventBatch
-                              else ScopeSupplement(facts=[ScopeFactSupplement(fact_index=0)]) if kwargs["response_format"] is ScopeSupplement
-                              else facts.model_copy(deep=True))
+                              else SourceScopeSupplement.model_validate({"facts": [{"fact_index": 0,
+                                  "instruction_scope": None, "scope_transition": None}]})
+                              if kwargs["response_format"] is SourceScopeSupplement
+                              else ScopeSupplement(facts=[ScopeFactSupplement(fact_index=0)])
+                              if kwargs["response_format"] is ScopeSupplement else facts.model_copy(deep=True))
                     return SimpleNamespace(model="gpt-6.1-sol", usage=None,
                         choices=[SimpleNamespace(message=SimpleNamespace(parsed=answer))])
                 async def close():
@@ -362,10 +365,10 @@ class ReportEventExtractionTests(unittest.IsolatedAsyncioTestCase):
                 try:
                     result, metrics = await extractor.extract(source)
                     self.assertEqual(len(result.facts[0].report_events), 1)
-                    self.assertEqual(provider_formats, [ScopeSupplement if legacy else Extraction, ReportEventBatch])
+                    self.assertEqual(provider_formats, [SourceScopeSupplement if legacy else Extraction, ReportEventBatch])
                     self.assertEqual(metrics["report_events"]["model_calls"], 1)
                     again, again_metrics = await extractor.extract(source)
-                    self.assertEqual(provider_formats, [ScopeSupplement if legacy else Extraction, ReportEventBatch])
+                    self.assertEqual(provider_formats, [SourceScopeSupplement if legacy else Extraction, ReportEventBatch])
                     self.assertEqual(again.facts[0].report_events, result.facts[0].report_events)
                     self.assertTrue(again_metrics["report_events"]["cache_hit"])
                 finally:

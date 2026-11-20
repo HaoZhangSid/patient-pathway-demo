@@ -324,7 +324,7 @@ class TemporalInstructionTests(unittest.TestCase):
             annotate_applicability([a], "2025-11-01T10:00:00+02:00")
             self.assertEqual(a["instruction_applicability"]["instruction"]["state"], "unknown")
 
-    def medicine(self, as_of, *, duplicate_order=False):
+    def medicine(self, as_of, *, duplicate_order=False, unresolved_precaution=False):
         order_text = "Example medicine: one tablet daily from 8 October, last doses on 18 October 2025."
         first_text = "First oral dose at 15:00 on 8 October, then 23:00;"
         safety = "Take each tablet with water."
@@ -334,6 +334,8 @@ class TemporalInstructionTests(unittest.TestCase):
                     instruction_scope={"kind": "time_window", "starts_at": "2025-10-08", "ends_at": "2025-10-18"}, **base)
         first = row(first_text, fact_id="first", instruction_scope={"kind": "time_window", "starts_at": "2025-10-08T15:00+03:00"}, **base)
         precaution = row(safety, fact_id="precaution", instruction_scope={"kind": "unknown"}, **base)
+        if unresolved_precaution:
+            precaution["instruction_scope"].update(context_basis="unresolved", context_evidence=[content])
         facts = [order, first, precaution]
         if duplicate_order:
             facts.append({**deepcopy(order), "fact_id": "other-order"})
@@ -368,6 +370,12 @@ class TemporalInstructionTests(unittest.TestCase):
         annotate_applicability([a], "2026-03-01T10:00:00+02:00")
         self.assertEqual(a["instruction_applicability"]["instruction"]["state"], "current")
         self.assertNotIn("temporal_instructions", a)
+
+    def test_matching_prescription_does_not_overrule_explicitly_unresolved_context(self):
+        a = self.medicine("2025-10-10T10:00:00+03:00", unresolved_precaution=True)
+        state = a["instruction_applicability"]["precaution"]
+        self.assertEqual(state["state"], "unknown")
+        self.assertFalse(a["temporal_instructions"]["precaution"]["current_lines"])
 
 
 if __name__ == "__main__":
