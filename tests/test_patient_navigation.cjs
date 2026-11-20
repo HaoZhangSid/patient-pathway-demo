@@ -116,6 +116,7 @@ async function runtime({ compact = true, page = "home", unread = 3, playback = n
       state.playbackStep=__navigationInitial.playback.step;
       state.playbackKind=__navigationInitial.playback.mode;
       state.playbackManifest={playback_id:__navigationInitial.playback.id};
+      bindPlaybackHistory();
     }
     PatientUI.render();`);
   const settle = async () => {
@@ -280,6 +281,16 @@ test("八个正常页面和品牌始终使用当前患者地址，选中态随�
   assert.equal(new URL(r.document.querySelector(".patient-brand-inner .brand").href).pathname, "/patient/navigation-patient");
 });
 
+test("正常患者页点品牌回首页时页内切换并保留当前患者", async (t) => {
+  const r = await runtime({ compact: false, page: "contact" }); t.after(r.close);
+  r.requests.length = 0;
+  const brand = r.document.querySelector(".patient-brand-inner .brand");
+  brand.click(); await r.settle();
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient");
+  assert.equal(r.document.getElementById("page-title").textContent, "Hello, Navigation Patient");
+  assert.equal(r.requests.length, 0, "返回首页不应重新读取患者路径");
+});
+
 test("患者切换页面不重新读取大份路径、来源或通知数据", async (t) => {
   const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
   r.requests.length = 0;
@@ -408,6 +419,29 @@ test("回看各入口和品牌保持步号、模式、历史身份、会话；�
   assert.equal(r.requests.some((request) => request.method !== "GET"), false, "查看回看导航不得写入患者状态");
 });
 
+test("从联系页点品牌首页时按页内导航处理，不重载并保留配对回看步号", async (t) => {
+  const playback = { step: 12, mode: "source", id: "navigation-patient:source-history:123" };
+  const r = await runtime({ compact: false, playback }); t.after(r.close);
+  r.requests.length = 0;
+  r.link("contact").click(); await r.settle();
+  let url = new URL(r.window.location.href);
+  assert.equal(url.searchParams.get("step"), "12");
+  assert.equal(url.searchParams.get("section"), "contact");
+
+  const brand = r.document.querySelector(".patient-brand-inner .brand");
+  assert.equal(brand.dataset.patientPage, "home", "品牌首页必须走同一页内导航处理器");
+  brand.click(); await r.settle();
+  url = new URL(r.window.location.href);
+  assert.equal(url.pathname, "/patient/navigation-patient/playback");
+  assert.equal(url.searchParams.get("step"), "12");
+  assert.equal(url.searchParams.get("mode"), "source");
+  assert.equal(url.searchParams.get("playback_id"), playback.id);
+  assert.equal(url.searchParams.get("review_session"), "review-session");
+  assert.equal(url.searchParams.get("section"), null);
+  assert.equal(r.document.getElementById("page-title").textContent, "Hello, Navigation Patient");
+  assert.deepEqual(r.requests, [], "页内返回首页不应重载资料或触发回看重连");
+});
+
 test("未发布预览的所有患者页入口保留同一提案及编辑版，不跳到正式患者页面", async(t)=>{
   const r=await runtime({page:"care",unread:0,preview:{id:"scope-proposal / original",edits:0}});t.after(r.close);
   for(const [page,link] of [...pages.map(page=>[page,r.link(page)]),["home",r.document.querySelector(".patient-brand-inner .brand")]]) {
@@ -416,5 +450,13 @@ test("未发布预览的所有患者页入口保留同一提案及编辑版，�
     assert.equal(url.searchParams.get("preview_proposal"),"scope-proposal / original");
     assert.equal(url.searchParams.get("preview_edits"),"0");assert.equal(url.searchParams.get("mode"),null);
   }
+  r.requests.length = 0;
+  r.document.querySelector(".patient-brand-inner .brand").click(); await r.settle();
+  const home = new URL(r.window.location.href);
+  assert.equal(home.pathname, "/patient/navigation-patient");
+  assert.equal(home.searchParams.get("preview_proposal"), "scope-proposal / original");
+  assert.equal(home.searchParams.get("preview_edits"), "0");
+  assert.equal(r.document.getElementById("page-title").textContent, "Hello, Navigation Patient");
+  assert.equal(r.requests.length, 0, "未发布预览返回首页不能跳出提案或重新读取路径");
   assert.equal(r.requests.some(request=>request.method!=="GET"),false);
 });

@@ -150,7 +150,10 @@ const PatientUI = (() => {
     navigatePatientPage(target.page, target.url, 0);
   }
   function handlePatientPagePopState(event) {
-    if (state.role !== "patient" || !state.patientId) return;
+    // Read-only playback commits its page and step together after the requested
+    // snapshot loads. app.js owns that history transition; changing the page
+    // here first would expose a new section beside the previous step on failure.
+    if (state.role !== "patient" || !state.patientId || state.playbackReadOnly) return;
     const target = patientPageFromUrl(window.location.href);
     if (!target) return;
     state.patientPage = target.page;

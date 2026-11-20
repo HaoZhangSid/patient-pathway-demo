@@ -1,7 +1,7 @@
 /* 中英使用说明的唯一内容来源。流程或按钮变化时，两种语言同次更新。 */
 (() => {
   "use strict";
-  const updated = "2026-11-20";
+  const updated = "2026-11-21";
   const routes = {
     clinician: "/clinician",
     knowledge: "/knowledge",
@@ -49,7 +49,7 @@
           steps: [
             "<strong>打开病例。</strong>点上方的流感或糖尿病入口。工具条通常在底部；大字或矮窗口时在页面上方。",
             "<strong>切换步骤。</strong><code>Next</code> 下一步，<code>Previous</code> 上一步，中间下拉框直接跳步。",
-            "<strong>查看页面。</strong>打开 <code>Reports</code>、<code>Appointments</code> 等，查看<strong>同一步</strong>的内容。<code>Exit review</code> 返回正式患者页。",
+            "<strong>查看页面。</strong>打开 <code>Reports</code>、<code>Appointments</code> 等，查看<strong>同一步</strong>的内容。点顶部品牌标志可回到 Home，仍保留当前步骤；<code>Exit review</code> 返回正式患者页。",
           ],
           notes: [
             { text: "<strong>首页没变？</strong>先看步骤编号，再看报告或历史；这份记录可能只更新了那里。" },
@@ -153,7 +153,7 @@
           steps: [
             "<strong>Open a case.</strong> Choose influenza or diabetes above. The toolbar is usually at the bottom; with large text or a short window, it appears above the patient page.",
             "<strong>Move between steps.</strong> Use <code>Next</code>, <code>Previous</code>, or the middle dropdown to jump to a step.",
-            "<strong>Browse the pages.</strong> Open <code>Reports</code>, <code>Appointments</code> or another page at the <strong>same step</strong>. <code>Exit review</code> returns to the live patient page.",
+            "<strong>Browse the pages.</strong> Open <code>Reports</code>, <code>Appointments</code> or another page at the <strong>same step</strong>. Select the brand at the top to return to Home without changing the step. <code>Exit review</code> returns to the live patient page.",
           ],
           notes: [
             { text: "<strong>Home page unchanged?</strong> Check the step number, then look in reports or history. The record may only have changed those pages." },
