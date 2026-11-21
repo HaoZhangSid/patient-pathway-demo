@@ -482,6 +482,8 @@ test("旧配对页面会同步到医护当前版本，版本与步号对齐后�
 
   const stalePatient = await runtime(patientUrl.pathname + patientUrl.search, { bus }); t.after(stalePatient.close);
 
+  await stalePatient.waitFor(() => stalePatient.run("state.playbackPeerConnected")
+    && stalePatient.state().kind === "published" && stalePatient.state().step === controller.state().step);
   await controller.waitFor(() => controller.document.querySelector(".playback-sync-status")?.textContent.includes("connected"));
   assert.equal(stalePatient.state().kind, "published", "患者窗口应跟随医护端切换后的回看版本");
   assert.equal(stalePatient.state().step, controller.state().step, "患者窗口应显示同一步");
