@@ -110,6 +110,53 @@ class NotificationActivityApiTests(unittest.TestCase):
         self.assertEqual(self.get_activity(patient_id="another-patient").status_code, 404)
         self.assertEqual(self.get_activity("missing-notice").status_code, 404)
 
+    def test_activity_notice_filters_context_marked_detail_before_comparing_versions(self):
+        earlier = self.activity("The patient lives with her spouse", "The patient lives with her spouse.")
+        earlier["patient_display"]["facts_text"] = ["The patient lives with her spouse.", "Bring your medicine list."]
+        earlier["facts"] = [
+            {"fact_id": "spouse", "fact_type": "context", "activity_type": "background",
+             "patient_use": "detail", "responsible_party": "unknown", "status": "reported",
+             "text": "The patient lives with her spouse.", "source_key": "care-source"},
+            {"fact_id": "care-fact", "fact_type": "instruction", "activity_type": "care",
+             "activity_name": "Appointment preparation", "patient_title": "Appointment preparation",
+             "patient_use": "action", "responsible_party": "patient", "patient_action": True,
+             "status": "active", "text": "Bring your medicine list.", "source_key": "care-source"},
+        ]
+        later = self.activity("The patient lives with her spouse", "The patient lives with her spouse in an apartment.")
+        later["patient_display"]["facts_text"] = [
+            "The patient lives with her spouse in an apartment.", "Bring your medicine list.",
+        ]
+        later["facts"] = [
+            {**earlier["facts"][0], "text": "The patient lives with her spouse in an apartment."},
+            earlier["facts"][1],
+        ]
+        self.publish("publication-old", 1, earlier)
+        self.notice()
+        self.publish("publication-new", 2, later)
+
+        response = self.get_activity()
+        self.assertEqual(response.status_code, 200, response.text)
+        data = response.json()
+        self.assertEqual(data["status"], "unchanged")
+        self.assertNotIn("spouse", str(data).casefold())
+        self.assertIn("Bring your medicine list.", data["historical_activity"]["facts"])
+        self.assertEqual(data["historical_activity"]["title"], "Appointment preparation")
+
+    def test_context_marked_detail_alone_has_no_patient_activity_detail(self):
+        activity = self.activity("The patient lives with her spouse", "The patient lives with her spouse.")
+        activity["patient_display"]["facts_text"] = ["The patient lives with her spouse."]
+        activity["facts"] = [{"fact_id": "spouse", "fact_type": "context",
+            "activity_type": "background", "patient_use": "detail", "status": "reported",
+            "text": "The patient lives with her spouse.", "source_key": "care-source"}]
+        self.publish("publication-old", 1, activity)
+        self.notice()
+
+        data = self.get_activity().json()
+
+        self.assertNotIn("spouse", str(data).casefold())
+        self.assertIsNone(data["historical_activity"])
+        self.assertEqual(data["status"], "unresolved")
+
 
 if __name__ == "__main__":
     unittest.main()

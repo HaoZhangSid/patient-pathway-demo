@@ -94,6 +94,10 @@ class Fact(StrictModel):
     episode_id: str | None = None
     responsible_party: ResponsibleParty = "unknown"
     responsibility_text: str | None = None
+    patient_use: Literal["action", "waiting", "detail", "source_only"] | None = Field(
+        default=None,
+        description="Optional reviewed use for structured preparation clauses; null keeps legacy derivation.",
+    )
     instruction_scope: InstructionScope | None = None
     scope_transition: ScopeTransition | None = None
     phase: Phase
@@ -143,6 +147,35 @@ class Extraction(StrictModel):
     facts: list[Fact]
     outcome: Literal["facts", "no_relevant_facts"] = "facts"
     no_relevant_facts: NoRelevantFacts | None = None
+
+
+class PreparationScopeBoundary(StrictModel):
+    """Only source-stated limits on when one preparation instruction applies."""
+
+    stage: str | None = None
+    condition: str | None = None
+    starts_at: str | None = None
+    ends_at: str | None = None
+    end_condition: str | None = None
+    evidence_quotes: list[str] = Field(default_factory=list)
+
+
+class PreparationSegment(StrictModel):
+    """One exact source clause with its reviewed use and responsible party."""
+
+    evidence_quote: str = Field(min_length=1)
+    responsible_party: ResponsibleParty = "unknown"
+    use: Literal["action", "waiting", "detail"] = "detail"
+    scope_boundary: PreparationScopeBoundary | None = Field(
+        default=None,
+        description="Exact applicability limits only. The parent arrangement is bound from its structured ID.",
+    )
+
+
+class PreparationSegmentation(StrictModel):
+    """Complete ordered partition of one structured arrangement's preparation."""
+
+    segments: list[PreparationSegment] = Field(min_length=1)
 
 
 class SourceIdentity(StrictModel):

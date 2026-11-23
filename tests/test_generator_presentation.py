@@ -8,6 +8,7 @@ from pathway_generator.presentation import (
     _recent_completed, _compact_preparation, _practical_preparation,
     _copy_patient_item,
     _source_excerpt_patient_text, _ordinary_update, _patient_updates,
+    _separate_procedure_responsibilities,
 )
 
 
@@ -26,6 +27,47 @@ def make_test_activity(identifier,title,status,fact_type,fact_status,when,track=
 
 
 class PresentationTests(unittest.TestCase):
+    def test_staff_preparation_cannot_be_reintroduced_as_a_message_action(self):
+        sent = {'fact_id': 'message', 'fact_type': 'communication', 'status': 'completed',
+                'text': 'A message was sent to the patient.'}
+        nurse = {'fact_id': 'nurse-task', 'fact_type': 'instruction', 'status': 'planned',
+                 'text': 'The nurse will change the dressing daily.', 'patient_action': True,
+                 'responsible_party': 'care_team', 'patient_use': 'detail'}
+        patient = {'fact_id': 'patient-task', 'fact_type': 'instruction', 'status': 'planned',
+                   'text': 'Do not soak the wound.', 'patient_action': True,
+                   'responsible_party': 'patient', 'patient_use': 'action'}
+        activity = {'id': 'care', 'instruction_applicability': {}, 'facts': [sent, nurse, patient]}
+
+        _, kind, _, text = _ordinary_update([(activity, sent), (activity, nurse), (activity, patient)], {})
+
+        self.assertEqual(kind, 'message')
+        self.assertIn('Do not soak the wound', text)
+        self.assertNotIn('nurse will change the dressing', text.lower())
+
+    def test_procedure_preparation_keeps_staff_detail_out_of_patient_tasks(self):
+        team = {'fact_id': 'team-plan', 'fact_type': 'order', 'status': 'planned',
+                'text': 'The surgeon plans the wound procedure tomorrow.', 'patient_action': False}
+        staff = {'fact_id': 'staff-preparation', 'fact_type': 'instruction', 'status': 'planned',
+                 'text': 'The nurse manages insulin and glucose checks before transfer.',
+                 'patient_action': True, 'responsible_party': 'care_team', 'patient_use': 'detail'}
+        patient = {'fact_id': 'patient-preparation', 'fact_type': 'instruction', 'status': 'planned',
+                   'text': 'Do not eat solid food from midnight.', 'patient_action': True,
+                   'responsible_party': 'patient', 'patient_use': 'action'}
+        activity = {'id': 'procedure', 'title': 'Wound debridement', 'activity_type': 'procedure',
+                    'status': 'planned', 'facts': [team, staff, patient],
+                    'instruction_applicability': {}}
+        item = {'activity_id': 'procedure', 'patient_text': patient['text'],
+                'texts': [patient['text']], 'fact_ids': [fact['fact_id'] for fact in (team, staff, patient)]}
+        buckets = {'now': [item], 'waiting': []}
+
+        _separate_procedure_responsibilities(buckets, {'procedure': activity})
+
+        patient_items = [row for row in buckets['now'] if row.get('activity_id') == 'procedure']
+        self.assertEqual(len(patient_items), 1)
+        self.assertEqual(patient_items[0]['fact_ids'], ['patient-preparation'])
+        self.assertIn('Do not eat solid food', patient_items[0]['patient_text'])
+        self.assertNotIn('nurse manages', str(patient_items[0]).lower())
+
     def test_future_patient_instruction_is_visible_without_becoming_a_current_dose(self):
         text = ('From 4 February 2026 at 13:00 until 6 February 2026 at 23:59, '
                 'take Recorded medicine 250 mg by mouth only if needed for pain, '

@@ -28,7 +28,7 @@ from .patient_organization import information_groups, current_gaps, unresolved_m
 from .instruction_applicability import (
     annotate_applicability, current_patient_item, context_item,
     item_applicability, item_has_current_patient_task, recorded_patient_item, uncertain_patient_item, patient_information_item,
-    conditional_patient_item,
+    conditional_patient_item, is_patient_action_fact,
 )
 
 # Bump the derived-display contract when patient-facing fields change. This
@@ -729,6 +729,12 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                 preparation_scope_checked = True
                 source_facts.append(fact)
                 continue
+            if fact.get("patient_use") is not None and fact.get("patient_use") != "action":
+                # Structured preparation was already split by actor. Keep a
+                # staff/caregiver task or unassigned clause out of the
+                # patient's own visit-preparation checklist.
+                source_facts.append(fact)
+                continue
             instruction = fact.get("text", "")
             if fact.get("fact_type") == "instruction" and re.search(r"fasting|fast\b|no solid food|clear water|bring|identification|reception|arriv|travel|prepare|preparation|metal|implant|transfer|walk on|wear|clothing", instruction, re.I):
                 # Conditional contact instructions are a different component,
@@ -1007,8 +1013,7 @@ def _ended_patient_instruction_items(activities: list[dict]) -> list[dict]:
                         "recorded_waiting_event_ended"
                     }
                     or role.get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
-                    or not (replaced or fact.get("patient_action") or role.get("responsible_party") == "patient"
-                            or fact.get("responsible_party") == "patient")):
+                    or not (replaced or is_patient_action_fact(fact, applicability))):
                 continue
             wording = _fact_patient_text(fact)
             single = {**activity, "facts": [fact]}
@@ -1042,7 +1047,7 @@ def _upcoming_patient_instruction_items(activities: list[dict]) -> list[dict]:
                     or fact.get("status") in _TERMINAL_STATUSES
                     or applicability.get("state") != "upcoming"
                     or role.get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
-                    or not (fact.get("patient_action") or fact.get("responsible_party") == "patient")):
+                    or not is_patient_action_fact(fact, applicability)):
                 continue
             lines = temporal_fact_lines(activity, fact, ("upcoming",))
             if lines is None:
@@ -1773,8 +1778,9 @@ def _ordinary_update(pairs: list[tuple[dict, dict]], document: dict) -> tuple[tu
                 subjects.append("your doctor's care advice")
             if subjects:
                 text += " It includes " + " and ".join(subjects) + "."
-        instruction = next((f for _, f in pairs if f.get("fact_type") in {"instruction", "order"}
-                            and f.get("patient_action") and f.get("status") in {"active", "ordered", "planned"}
+        instruction = next((f for activity, f in pairs if f.get("fact_type") in {"instruction", "order"}
+                            and is_patient_action_fact(f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))
+                            and f.get("status") in {"active", "ordered", "planned"}
                             and not re.search(r"as discussed|message (?:repeats|summarizes)|existing|already", f.get("text", ""), re.I)), None)
         if instruction:
             text += " The message includes this instruction: " + _fact_patient_text(instruction)
@@ -1816,7 +1822,8 @@ def _ordinary_update(pairs: list[tuple[dict, dict]], document: dict) -> tuple[tu
     primary = implemented or fulfilled or min(pairs, key=lambda p: (
         0 if p[1].get("fact_type") == "communication" and p[1].get("status") in _ACTUAL_STATUSES else
         1 if p[1].get("fact_type") in {"procedure", "care_transition", "outcome"} and p[1].get("status") in _ACTUAL_STATUSES else
-        2 if p[1].get("patient_action") and p[1].get("fact_type") in {"instruction", "order", "appointment"} else
+        2 if is_patient_action_fact(p[1], p[0].get("instruction_applicability", {}).get(p[1].get("fact_id")))
+        and p[1].get("fact_type") in {"instruction", "order", "appointment"} else
         3 if p[1].get("fact_type") == "appointment" else
         4 if p[1].get("fact_type") == "diagnosis" else 5,
         p[0].get("id", ""), p[1].get("fact_id", "")))
@@ -2326,7 +2333,8 @@ def _patient_dressing_instructions(items: list[dict], activities: dict, related:
         care_facts = [fact for fact in facts if re.search(r"(?:district nurse|wound-care service) is to change the dressing daily", fact.get("text", ""), re.I)]
         if not care_facts:
             continue
-        patient_facts = [fact for fact in facts if fact.get("fact_type") == "instruction" and fact.get("patient_action")
+        patient_facts = [fact for fact in facts if fact.get("fact_type") == "instruction"
+                         and is_patient_action_fact(fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))
                          and not re.search(r"district nurse|wound-care service|remove the old dressing|cleans.{0,20}saline|contact layer", fact.get("text", ""), re.I)]
         later_dressing_change = any(candidate.get("track_id") == activity.get("track_id")
                                     and fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES
@@ -2496,7 +2504,8 @@ def _separate_procedure_responsibilities(buckets: dict, activities: dict) -> Non
         if not any(row.get("activity_id") == item.get("activity_id") for row in buckets["waiting"]):
             buckets["waiting"].append(team_item)
         buckets["now"].remove(item)
-        prep = [fact for fact in facts if fact.get("fact_type") == "instruction" and fact.get("patient_action")]
+        prep = [fact for fact in facts if fact.get("fact_type") == "instruction"
+                and is_patient_action_fact(fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))]
         existing = " ".join(text for row in buckets["now"] for text in row.get("texts", []))
         uncovered = []
         for fact in prep:

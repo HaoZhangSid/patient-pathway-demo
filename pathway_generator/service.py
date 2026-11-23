@@ -9,7 +9,10 @@ from uuid import uuid4
 
 from .config import Settings
 from . import instruction_applicability
-from .extraction import Extractor, canonical, PROMPT_VERSION, SCHEMA_VERSION, PREPARATION_VERSION, STRUCTURED_VERSION
+from .extraction import (Extractor, ExtractionError, canonical, PROMPT_VERSION, SCHEMA_VERSION,
+                         PREPARATION_VERSION, STRUCTURED_VERSION,
+                         PREPARATION_SEGMENTATION_VERSION)
+from .preparation_review import PREPARATION_REVIEW_VERSION
 from . import projection
 from .models import BoundFact, Extraction, Fact, IngestRequest, SourceEnvelope
 from .projection import build_pathway
@@ -92,6 +95,38 @@ def _update_document(source: dict, mode: str = "incremental") -> dict:
             "content": payload.get("content", "")}
 
 
+def _needs_preparation_resegmentation(source: SourceEnvelope, facts: list[BoundFact],
+                                      previous_cache_key: str | None,
+                                      current_cache_key: str | None) -> bool:
+    """Do not reuse a published whole-paragraph preparation under a new contract."""
+    payload = source.sourcePayload
+    preparation = payload.get("preparation")
+    if source.sourcePayload.get("recordType") != "HospitalArrangement" or not isinstance(preparation, str) or not preparation:
+        return False
+    preparation_facts = [fact for fact in facts if fact.fact_type == "instruction"
+                         and fact.text and fact.text in preparation]
+    if not preparation_facts:
+        return True
+    if not previous_cache_key or not current_cache_key or previous_cache_key != current_cache_key:
+        return True
+    return any(fact.patient_use is None for fact in preparation_facts)
+
+
+def _source_model_calls(metrics: list[dict]) -> int:
+    """按实际来源请求次数汇总；复用缓存不再计费，兼容旧单请求记录。"""
+    return sum(row.get("model_calls", int(row.get("mode") == "model"))
+               for row in metrics if not row.get("cache_hit"))
+
+
+def _source_model_usage(metrics: list[dict], field: str) -> int:
+    return sum(row.get(field, 0) for row in metrics if _source_model_calls([row]) > 0)
+
+
+def _stage_model_usage(metrics: list[dict], field: str) -> int:
+    return sum(row.get(field, 0) for row in metrics
+               if not row.get("cache_hit") and row.get("model_calls", 0) > 0)
+
+
 def _processing_demo_context(processing: dict, result: dict) -> tuple[dict | None, dict | None, dict | None]:
     """由同一次读取的结果生成演示说明，与待审内容一起原子保存。"""
     if not processing.get("run_id"):
@@ -140,7 +175,8 @@ class GeneratorService:
     def pipeline_signature(self):
         catalog_hash = knowledge_signature()
         return sha256(canonical([self.settings.model, self.settings.api_base_url, PROMPT_VERSION, SCHEMA_VERSION,
-            PREPARATION_VERSION, STRUCTURED_VERSION, WORDING_VERSION, EVENT_WORDING_VERSION,
+            PREPARATION_VERSION, STRUCTURED_VERSION, PREPARATION_SEGMENTATION_VERSION, PREPARATION_REVIEW_VERSION,
+            WORDING_VERSION, EVENT_WORDING_VERSION,
             EVENT_PROMPT_VERSION, LANGUAGE_VERSION, bool(self.wording), PRESENTATION_VERSION,
             instruction_applicability.VERSION, TEMPORAL_VERSION,
             REPORT_EVENT_VERSION, REPORT_ASSOCIATION_VERSION,
@@ -212,6 +248,7 @@ class GeneratorService:
             metrics = []
             wording_metrics = []
             read_results = []
+            required_preparation_refreshes = set()
             done = 0
 
             async def extract_one(source):
@@ -225,9 +262,18 @@ class GeneratorService:
                         result.update(outcome="control", primary_outcome="control", facts=[])
                         return
                     known = reusable.get((source.key, source.revisionId, source.identity.token()))
+                    known_key = (source.key, source.revisionId, source.identity.token())
                     if known:
-                        # 已经成功发布的准确原版无需重新询问模型。
-                        # 这仍是一条有独立尝试身份的耐久读取结果，不能套用到新修订。
+                        cache_key_method = getattr(self.extractor, "cache_key", None)
+                        current_cache_key = cache_key_method(source) if callable(cache_key_method) else None
+                        if _needs_preparation_resegmentation(
+                                source, known, reusable_cache_keys.get(known_key), current_cache_key):
+                            required_preparation_refreshes.add(
+                                (source.key, source.identity.token(), source.revisionId))
+                            known = None
+                    if known:
+                        # 已经成功发布且符合当前提取合同的准确原版无需重读。
+                        # 旧准备说明在新合同下只进入待审候选，不覆盖已发布内容。
                         result.update(outcome="facts", primary_outcome="facts", facts=deepcopy(known),
                             cache_key=reusable_cache_keys.get((source.key, source.revisionId, source.identity.token())),
                             fact_ids=[fact.fact_id for fact in known],
@@ -258,7 +304,7 @@ class GeneratorService:
                             for index, fact in enumerate(extraction.facts):
                                 identity = fact.model_dump(exclude={
                                     "care_track_title", "concept_keys", "patient_title", "patient_text",
-                                    "episode_id", "responsible_party", "responsibility_text",
+                                    "episode_id", "responsible_party", "responsibility_text", "patient_use",
                                     "instruction_scope", "scope_transition", "report_events", "report_events_verified",
                                 })
                                 token = canonical([source.identity.token(), source.revisionId, index, identity])
@@ -284,6 +330,11 @@ class GeneratorService:
                     if declaration is not None:
                         result["no_relevant_facts"] = declaration.model_dump(mode="json")
                 except Exception as exc:
+                    failed_usage = getattr(exc, "metrics", None)
+                    if isinstance(exc, ExtractionError) and isinstance(failed_usage, dict):
+                        # 分类或独立核对失败仍可能已经消耗多次请求，不能
+                        # 因为没有可用来源事实就把它们当成零次调用。
+                        metrics.append(deepcopy(failed_usage))
                     message = self.settings.redact(str(exc))[:700]
                     result.update(outcome="failed", primary_outcome="failed", facts=[],
                                   error_code=type(exc).__name__, error_message=message)
@@ -303,13 +354,39 @@ class GeneratorService:
             await asyncio.gather(*(extract_one(source) for source in sources))
             selection = select_source_coverage(source_rows=history, read_results=read_results,
                 baseline=baseline, processing=processing, source_revision=revision)
+            required_preparation_refresh_failures = []
+            if required_preparation_refreshes:
+                failed_refreshes = [row for row in read_results
+                    if (row["source_ref"]["source_key"], tuple(row["source_ref"]["source_identity"]),
+                        row["source_ref"]["source_revision"]) in required_preparation_refreshes
+                    and row.get("outcome", row.get("primary_outcome")) not in {"facts", "no_relevant_facts", "control"}]
+                for row in failed_refreshes:
+                    ref = row["source_ref"]
+                    required_preparation_refresh_failures.append(ref)
+                    selection.issues.append({"code": "preparation_resegmentation_required",
+                        "source_key": ref["source_key"],
+                        "message": "An older appointment preparation must be safely reclassified before a new review candidate can be created."})
+                if failed_refreshes:
+                    # Coverage normally retains a previously approved source
+                    # when a non-target reread fails. A contract-migration read
+                    # is different: retaining its old whole-paragraph patient
+                    # action would create a misleading new candidate.
+                    selection.disposition = "failed"
+                    selection.manifest.update(disposition="failed",
+                        required_preparation_refresh_failures=deepcopy(required_preparation_refresh_failures))
+            report_metrics = [m["report_events"] for m in metrics if m.get("report_events")]
             if not baseline.complete or selection.disposition != "reviewable":
                 processing_result = {"status": "failed" if not baseline.complete else selection.disposition,
                     "read_results": [{key: value for key, value in row.items() if key != "facts"} for row in read_results],
                     "manifest_digest": manifest_digest(selection.manifest),
                     "targets_complete": selection.targets_complete,
                     "failed_target_refs": selection.failed_target_refs,
+                    "required_preparation_refresh_failures": required_preparation_refresh_failures,
                     "error": "The previously confirmed information could not be safely reconstructed." if not baseline.complete else None}
+                if required_preparation_refresh_failures:
+                    processing_result["error"] = (
+                        "An older appointment preparation could not be safely reclassified. "
+                        "The confirmed pathway is unchanged; retry this update before review.")
                 _, _, demo_receipt = _processing_demo_context(processing, processing_result)
                 if demo_receipt is not None:
                     demo_receipt["delivery_id"] = request.delivery_id
@@ -321,7 +398,11 @@ class GeneratorService:
                     proposed_view=None, processing_result=processing_result, demo_receipt=demo_receipt, review=review)
                 return {**committed,
                     "metrics": {"seconds": round(time.perf_counter()-started, 4),
-                                "model_calls": sum(m.get("mode") == "model" and not m.get("cache_hit") for m in metrics)}}
+                                "model_calls": _source_model_calls(metrics) + sum(m.get("model_calls", 0) for m in wording_metrics + report_metrics),
+                                "prompt_tokens": _source_model_usage(metrics, "prompt_tokens")
+                                    + _stage_model_usage(wording_metrics + report_metrics, "prompt_tokens"),
+                                "completion_tokens": _source_model_usage(metrics, "completion_tokens")
+                                    + _stage_model_usage(wording_metrics + report_metrics, "completion_tokens")}}
             all_envelopes = [SourceEnvelope.model_validate({k: s[k] for k in SourceEnvelope.model_fields if k in s})
                              for s in selection.current_sources]
             as_of = selection.clinical_as_of
@@ -341,7 +422,6 @@ class GeneratorService:
             if previous and previous.get("demo_context"):
                 view["demo_context"] = dict(previous["demo_context"])
             patient_state = next(p for p in self.store.list_patients() if p["patient_id"] == patient_id)
-            report_metrics = [m["report_events"] for m in metrics if m.get("report_events")]
             view["source_state"] = {"current_keys": sorted(s["key"] for s in selection.current_sources),
                 "received_keys": [s["key"] for s in history], "received_count": len(history),
                 "history_completeness": patient_state["history_completeness"], "manifest": selection.manifest,
@@ -355,9 +435,12 @@ class GeneratorService:
                 "report_association_version": REPORT_ASSOCIATION_VERSION,
                 "projection_version": getattr(projection, "PROJECTION_VERSION", "projection-1.0"),
                 "cache_hits": sum(bool(m.get("cache_hit")) for m in metrics),
-                "model_calls": sum(m.get("mode") == "model" and not m.get("cache_hit") for m in metrics) + sum(m.get("model_calls", 0) for m in wording_metrics + report_metrics),
-                "prompt_tokens": sum(m.get("prompt_tokens", 0) for m in metrics + wording_metrics + report_metrics),
-                "completion_tokens": sum(m.get("completion_tokens", 0) for m in metrics + wording_metrics + report_metrics),
+                "model_calls": _source_model_calls(metrics) + sum(
+                    m.get("model_calls", 0) for m in wording_metrics + report_metrics + event_wording_metrics),
+                "prompt_tokens": _source_model_usage(metrics, "prompt_tokens")
+                    + _stage_model_usage(wording_metrics + report_metrics + event_wording_metrics, "prompt_tokens"),
+                "completion_tokens": _source_model_usage(metrics, "completion_tokens")
+                    + _stage_model_usage(wording_metrics + report_metrics + event_wording_metrics, "completion_tokens"),
                 "report_events": {"sources": len(report_metrics),
                     "cache_hits": sum(bool(m.get("cache_hit")) for m in report_metrics),
                     "model_calls": sum(m.get("model_calls", 0) for m in report_metrics),
@@ -373,6 +456,8 @@ class GeneratorService:
                 "event_wording": {"events": len(event_wording_metrics),
                     "cache_hits": sum(bool(m.get("cache_hit")) for m in event_wording_metrics),
                     "model_calls": sum(m.get("model_calls", 0) for m in event_wording_metrics),
+                    "prompt_tokens": _stage_model_usage(event_wording_metrics, "prompt_tokens"),
+                    "completion_tokens": _stage_model_usage(event_wording_metrics, "completion_tokens"),
                     "failed_events": sum(m.get("status") in {"failed", "invalid_cache"} for m in event_wording_metrics),
                     "rejected_events": sum(m.get("status") == "rejected" for m in event_wording_metrics)},
                 "failed_sources": sum(i["code"] == "extraction_failed" for i in issues)}

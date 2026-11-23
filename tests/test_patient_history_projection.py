@@ -24,6 +24,93 @@ def approved_content(patient_id="patient-1", rows=None, sources=None, **kwargs):
 
 
 class PatientHistoryProjectionTests(unittest.TestCase):
+    def test_projection_hides_source_only_background_but_keeps_the_visit_facts(self):
+        src = source("triage")
+        transport_src = source("transfer", clinical="2025-10-05T10:30:00+03:00")
+        work_src = source("work-review", clinical="2025-10-19T11:00:00+03:00")
+        rows = [
+            fact(src, "diabetes", fact_type="diagnosis", activity_type="diagnosis",
+                 activity_name="Type 1 diabetes", status="active", phase="ongoing",
+                 patient_use="source_only", text="The patient has type 1 diabetes."),
+            fact(src, "spouse", activity_name="Social background", status="reported",
+                 phase="ongoing",
+                 text="She lives with her spouse and works in school catering, where she stands for much of her shift."),
+            fact(src, "reason", fact_type="symptom", activity_type="contact",
+                 activity_name="New foot problem", text="A new foot wound was reported."),
+            fact(src, "booking", fact_type="appointment", activity_type="contact",
+                 activity_name="Urgent assessment", status="booked",
+                 scheduled_start="2025-10-05T10:05:00+03:00",
+                 text="An urgent assessment was booked."),
+            fact(src, "preparation", fact_type="instruction", activity_type="contact",
+                 activity_name="Appointment preparation", status="planned",
+                 patient_action=True, responsible_party="patient",
+                 text="Bring your medicine list, insulin pump and glucose meter."),
+            fact(transport_src, "transport", fact_type="instruction", activity_type="contact",
+                 activity_name="Transport to hospital", status="planned", phase="assessment",
+                 responsible_party="caregiver", patient_use="detail",
+                 text="Your spouse agreed to drive you directly to the emergency department."),
+            fact(work_src, "work-restriction", fact_type="instruction", activity_type="care",
+                 activity_name="Work restriction", status="active", phase="recovery",
+                 patient_action=True, responsible_party="patient", patient_use="action",
+                 text="Do not return to prolonged-standing catering duties before wound reassessment."),
+        ]
+        content = approved_content(rows=rows, sources=[src, transport_src, work_src])
+        view = {"tracks": [{"id": "foot", "activities": [{
+            "id": "activity-triage", "facts": [row.model_dump(mode="json") for row in rows[:5]]
+        }, {
+            "id": "activity-transfer", "facts": [rows[5].model_dump(mode="json")]
+        }, {
+            "id": "activity-work-review", "facts": [rows[6].model_dump(mode="json")]
+        }]}], "patient_content": content}
+
+        projection = build_patient_history_projection(view)
+        event = next(item for item in projection["events"] if "reason" in item["fact_ids"])
+        visible_ids = set(event["fact_ids"])
+        visible_text = " ".join(item.get("text") or item.get("reason") or "" for key in (
+            "claims", "actions", "waiting", "changes", "detail_sections", "missing_fields"
+        ) for item in event[key])
+
+        self.assertNotIn("diabetes", visible_ids)
+        self.assertNotIn("spouse", visible_ids)
+        self.assertTrue({"reason", "booking", "preparation"}.issubset(visible_ids))
+        self.assertNotIn("lives with her spouse", visible_text)
+        self.assertNotIn("school catering", visible_text.casefold())
+        self.assertNotIn("type 1 diabetes", visible_text.casefold())
+        self.assertEqual(event["legacy_detail_route"], {"type": "activity", "activityId": "activity-triage"})
+
+        transport_event = next(item for item in projection["events"] if "transport" in item["fact_ids"])
+        transport_text = " ".join(item.get("text") or "" for key in (
+            "claims", "actions", "waiting", "changes", "detail_sections", "missing_fields"
+        ) for item in transport_event[key])
+        self.assertIn("Your spouse agreed to drive you directly to the emergency department.", transport_text)
+        self.assertEqual(transport_event["legacy_detail_route"], {
+            "type": "activity", "activityId": "activity-transfer"
+        })
+
+        work_event = next(item for item in projection["events"] if "work-restriction" in item["fact_ids"])
+        work_text = " ".join(item.get("text") or "" for key in (
+            "claims", "actions", "waiting", "changes", "detail_sections", "missing_fields"
+        ) for item in work_event[key])
+        self.assertIn("Do not return to prolonged-standing catering duties before wound reassessment.", work_text)
+        self.assertEqual(work_event["legacy_detail_route"], {
+            "type": "activity", "activityId": "activity-work-review"
+        })
+
+    def test_source_only_event_is_not_rendered(self):
+        src = source("social-background")
+        row = fact(src, "spouse", activity_name="Social background", status="reported",
+                   phase="ongoing", text="The patient lives with her spouse.")
+        content = approved_content(rows=[row], sources=[src])
+
+        projection = build_patient_history_projection({
+            "tracks": [{"id": "general", "activities": [{
+                "id": "social", "facts": [row.model_dump(mode="json")]
+            }]}],
+            "patient_content": content,
+        })
+
+        self.assertEqual(projection["events"], [])
+
     def test_projection_keeps_event_order_precision_sources_and_unique_route(self):
         src = source("phone")
         rows = [
@@ -43,7 +130,7 @@ class PatientHistoryProjectionTests(unittest.TestCase):
 
         projection = build_patient_history_projection(view)
 
-        self.assertEqual(projection["schema_version"], "patient-history-0.1")
+        self.assertEqual(projection["schema_version"], "patient-history-0.3")
         self.assertEqual(len(projection["events"]), 1)
         event = projection["events"][0]
         self.assertEqual(event["source_keys"], ["phone"])
@@ -56,19 +143,100 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         closure = source("plan-closure", links=[{"relation": "closes-plan", "recordKey": "weekly-plan"}])
         rows = [
             fact(plan, "weekly-plan-fact", fact_type="work_plan", activity_type="care",
-                 status="active", text="Community nurses will check the dressing weekly."),
-            fact(closure, "closure-fact", fact_type="context", activity_type="care",
-                 status="completed", text="The temporary dressing service ended.",
+                 status="active", patient_action=True, responsible_party="patient",
+                 text="Continue the recorded dressing plan for now."),
+            fact(closure, "closure-fact", fact_type="care_transition", activity_type="care",
+                 status="stopped", text="The temporary dressing service ended. Type 1 diabetes care continues.",
                  occurred_at="2025-11-14T09:20:00+02:00"),
+            fact(closure, "continuing-condition", fact_type="context", activity_type="diagnosis",
+                 status="active", phase="ongoing", text="Type 1 diabetes care continues."),
         ]
         content = approved_content(rows=rows, sources=[plan, closure])
+        tracks = [{"activities": [{"facts": [row.model_dump(mode="json") for row in rows]}]}]
 
-        projection = build_patient_history_projection({"patient_content": content, "tracks": []})
+        projection = build_patient_history_projection({"patient_content": content, "tracks": tracks})
 
         plan_event = next(event for event in projection["events"] if "weekly-plan-fact" in event["fact_ids"])
         closure_event = next(event for event in projection["events"] if "closure-fact" in event["fact_ids"])
+        self.assertEqual(plan_event["status"], "ended")
+        self.assertEqual(plan_event["status_label"], "Ended")
+        self.assertEqual(plan_event["actions"], [])
+        self.assertEqual([item["text"] for item in plan_event["historical_plan_details"]],
+                         ["Continue the recorded dressing plan for now."])
+        self.assertEqual(closure_event["status"], "ended")
+        self.assertEqual(len(closure_event["relations"]), 1)
         self.assertEqual(closure_event["relations"][0]["kind"], "closes-plan")
         self.assertEqual(closure_event["relations"][0]["target_event_id"], plan_event["event_id"])
+        self.assertEqual(closure_event["relations"][0]["evidence_fact_ids"], ["closure-fact"])
+        self.assertTrue(any("Type 1 diabetes care continues" in item["text"]
+                            for item in closure_event["claims"]))
+
+    def test_projection_marks_explicitly_cancelled_arrangement_as_cancelled(self):
+        plan = source(
+            "booking", record_id="ARR-cancel", clinical="2025-03-04T09:00:00+02:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-cancel",
+                            "kind": "appointment", "status": "booked"},
+        )
+        cancellation = source(
+            "cancel", record_id="ARR-cancel", clinical="2025-03-03T09:00:00+02:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-cancel",
+                            "kind": "appointment", "status": "cancelled"},
+        )
+        plan_fact = fact(plan, "plan-fact", fact_type="appointment", activity_type="contact",
+                         activity_name="Nurse review", status="booked", explicit_id="arr-cancel",
+                         scheduled_start="2025-03-04T09:00:00+02:00", patient_action=True,
+                         responsible_party="patient", text="Attend the nurse review.")
+        cancellation_fact = fact(cancellation, "cancel-fact", fact_type="appointment", activity_type="contact",
+                                  activity_name="Nurse review", status="cancelled", explicit_id="arr-cancel",
+                                  text="The nurse review was cancelled.")
+        content = approved_content(rows=[plan_fact, cancellation_fact], sources=[plan, cancellation])
+
+        projection = build_patient_history_projection({
+            "patient_content": content,
+            "tracks": [{"activities": [{"facts": [
+                plan_fact.model_dump(mode="json"), cancellation_fact.model_dump(mode="json")
+            ]}]}],
+        })
+
+        plan_event = next(item for item in projection["events"] if "plan-fact" in item["fact_ids"])
+        cancellation_event = next(item for item in projection["events"] if "cancel-fact" in item["fact_ids"])
+        self.assertEqual(plan_event["status"], "cancelled")
+        self.assertEqual(plan_event["actions"], [])
+        self.assertEqual(cancellation_event["relations"][0]["kind"], "cancels")
+
+    def test_projection_marks_rescheduled_arrangement_as_cancelled(self):
+        original = source(
+            "booking", record_id="ARR-moved", clinical="2025-10-08T12:00:00+03:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-moved",
+                            "kind": "appointment", "status": "booked"},
+        )
+        moved = source(
+            "moved", record_id="ARR-moved", clinical="2025-10-08T12:50:00+03:00",
+            operation="reschedule", revision="moved",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-moved",
+                            "kind": "appointment", "status": "booked"},
+        )
+        old_fact = fact(original, "old-fact", fact_type="appointment", activity_type="contact",
+                        activity_name="Wound review", status="booked", explicit_id="arr-moved",
+                        scheduled_start="2025-10-10T10:00:00+03:00", patient_action=True,
+                        responsible_party="patient", text="Attend the original wound review.")
+        moved_fact = fact(moved, "moved-fact", fact_type="appointment", activity_type="contact",
+                          activity_name="Wound review", status="booked", explicit_id="arr-moved",
+                          scheduled_start="2025-10-10T14:00:00+03:00", text="The appointment moved to 14:00.")
+        content = approved_content(rows=[old_fact, moved_fact], sources=[original, moved])
+
+        projection = build_patient_history_projection({
+            "patient_content": content,
+            "tracks": [{"activities": [{"facts": [
+                old_fact.model_dump(mode="json"), moved_fact.model_dump(mode="json")
+            ]}]}],
+        })
+
+        old_event = next(item for item in projection["events"] if "old-fact" in item["fact_ids"])
+        moved_event = next(item for item in projection["events"] if "moved-fact" in item["fact_ids"])
+        self.assertEqual(old_event["status"], "cancelled")
+        self.assertEqual(old_event["actions"], [])
+        self.assertEqual(moved_event["relations"][0]["kind"], "replaces")
 
     def test_multi_activity_event_does_not_get_a_guessed_detail_route(self):
         src = source("mixed")
@@ -91,10 +259,60 @@ class PatientHistoryProjectionTests(unittest.TestCase):
     def test_old_snapshot_and_unapproved_content_fall_back(self):
         self.assertIsNone(build_patient_history_projection({"tracks": []}))
         src = source("draft")
-        content = approved_content(rows=[fact(src, "fact", text="A recorded fact.")], sources=[src])
+        content = approved_content(rows=[fact(src, "fact", fact_type="symptom", activity_type="contact",
+                                              text="A recorded fact.")], sources=[src])
+        legacy = copy.deepcopy(content)
+        for event_id, patient_copy in legacy["copy_by_event_id"].items():
+            patient_copy.pop("summary", None)
+            event = legacy["events_by_id"][event_id]
+            patient_copy["claims"] = [{"text":"An earlier recorded fact.", "fact_ids":event["fact_ids"],
+                                        "source_revision_refs":event["source_refs"], "visibility":"detail"}]
+        legacy_projection = build_patient_history_projection({"patient_content": legacy})
+        self.assertIsNotNone(legacy_projection)
+        self.assertIsNone(legacy_projection["events"][0]["summary"])
+        self.assertTrue(legacy_projection["events"][0]["claims"])
         for item in content["copy_by_event_id"].values():
             item["copy_status"] = "draft"
         self.assertIsNone(build_patient_history_projection({"patient_content": content}))
+
+    def test_reviewed_summary_is_projected_as_the_single_patient_narrative(self):
+        src = source("edited-summary")
+        row = fact(src, "summary-fact", fact_type="result", activity_type="test", status="final",
+                   text="MRI performed. No bone infection seen.")
+        content = approved_content(rows=[row], sources=[src])
+        event_id = next(iter(content["events_by_id"]))
+        patient_copy = content["copy_by_event_id"][event_id]
+        patient_copy["title"] = "Your foot scan result"
+        patient_copy["claims"] = [{"text":"Old generated wording.", "fact_ids":[row.fact_id],
+                                    "source_revision_refs":[content["events_by_id"][event_id]["source_refs"][0]],
+                                    "visibility":"detail"}]
+        patient_copy["summary"] = {"text":"The scan did not show a bone infection.",
+                                    "fact_ids":[row.fact_id],
+                                    "source_revision_refs":[content["events_by_id"][event_id]["source_refs"][0]],
+                                    "visibility":"summary"}
+
+        event = build_patient_history_projection({"patient_content":content})["events"][0]
+
+        self.assertEqual(event["title"], "Your foot scan result")
+        self.assertEqual(event["summary"]["text"], "The scan did not show a bone infection.")
+        self.assertEqual(event["claims"], [])
+        self.assertEqual(event["summary"]["fact_ids"], [row.fact_id])
+
+    def test_cleared_reviewed_summary_suppresses_the_old_generated_narrative(self):
+        src = source("edited-empty-summary")
+        row = fact(src, "summary-fact", fact_type="result", activity_type="test", status="final",
+                   text="MRI performed. No bone infection seen.")
+        content = approved_content(rows=[row], sources=[src])
+        event_id = next(iter(content["events_by_id"]))
+        patient_copy = content["copy_by_event_id"][event_id]
+        patient_copy["title"] = "Foot scan"
+        patient_copy["wording_edited"] = True
+
+        event = build_patient_history_projection({"patient_content":content})["events"][0]
+
+        self.assertIsNone(event["summary"])
+        self.assertTrue(event["wording_edited"])
+        self.assertEqual(event["claims"], [])
 
     def test_publish_conversion_requires_binding_and_marks_copies_approved(self):
         src = source("bound")
@@ -127,7 +345,7 @@ class PatientHistoryProjectionTests(unittest.TestCase):
 
         published = store.published_view("patient-1")
         self.assertNotIn("patient_content_candidate", published)
-        self.assertEqual(published["patient_content"]["schema_version"], "patient-content-0.1")
+        self.assertEqual(published["patient_content"]["schema_version"], "patient-content-0.5")
         self.assertTrue(all(item["copy_status"] == "approved"
                             for item in published["patient_content"]["copy_by_event_id"].values()))
 

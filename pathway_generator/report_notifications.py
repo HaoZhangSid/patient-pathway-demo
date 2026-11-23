@@ -375,8 +375,11 @@ def _candidate(report, change_kind, previous=None, control=None):
     body = ("This report was withdrawn. Use your current care information for what to do next."
             if control else " ".join(_patient_result_detail_lines(safe.get("result_lines") or [safe["patient_text"]])))
     content = {"rule": RULE_VERSION, "target": target, "previous_fingerprint": (previous or {}).get("fingerprint")}
+    # A report correction is a change to the record, not proof that the patient
+    # must take a new action. Any patient task remains in the certified facts
+    # and is handled by the ordinary care notification path.
     return {"event_id": "report-change:" + report["report_id"], "kind": "result" if change_kind == "new" else "correction",
-            "priority": "routine" if change_kind == "new" else "action_needed",
+            "priority": "routine",
             "title": prefixes[change_kind] + ": " + safe["patient_title"], "body": body,
             "action_label": "View report change" if control else "View test result",
             "target_route": "reports", "target_identity": _json(target),

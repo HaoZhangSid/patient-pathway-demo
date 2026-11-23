@@ -31,8 +31,13 @@ def manifest_digest(manifest: Mapping) -> str:
 
 
 def fact_digest(fact: BoundFact | Mapping) -> str:
-    """保留全部医疗及适用阶段事实；仅四个可独立审核的患者表达字段除外。"""
+    """绑定全部医疗与用途；未指定的新可选用途兼容升级前的发布。"""
     value = fact.model_dump(mode="json") if isinstance(fact, BoundFact) else dict(fact)
+    # 升级前的发布没有 patient_use；模型解析会补 None。两者都表示尚未
+    # 指定用途，不能因此使原本准确的来源清单失效。非空用途仍参与指纹，
+    # 不能把已确认的 detail/waiting 改成 action 后沿用旧审核依据。
+    if value.get("patient_use") is None:
+        value.pop("patient_use", None)
     return sha256(_canonical({key: item for key, item in value.items() if key not in _DISPLAY_FIELDS}).encode("utf-8")).hexdigest()
 
 

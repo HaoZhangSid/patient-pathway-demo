@@ -329,7 +329,7 @@ test("回看不请求真实当前通知报告或发已读写入，退出必须�
 
 test("Store实际输出的已完成旧电话保留发布原文，却不再冒充当前任务或PatientEvent",async(t)=>{
   const item=noticeFor("call-activity");
-  assert.equal(item.target_identity,"call-activity");assert.match(item.event_id,/^source-update:/);assert.equal(item.priority,"action_needed");
+  assert.equal(item.target_identity,"call-activity");assert.match(item.event_id,/^source-update:/);assert.equal(item.priority,"routine");
   const r=await runtime({items:[item]});t.after(r.close);
   assert.match(r.card(item.notification_id).textContent,/The doctor will call between 12:00 and 14:00/);
   assert.match(r.card(item.notification_id).querySelector("time").textContent,/^Shared /);

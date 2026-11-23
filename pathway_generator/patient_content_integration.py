@@ -10,10 +10,10 @@ from typing import Iterable
 from .event_wording import EVENT_PROMPT_VERSION, EVENT_WORDING_VERSION, EventWording, build_patient_copy_draft
 from .models import BoundFact, SourceEnvelope
 from .patient_events import EVENT_BUILDER_VERSION, build_patient_content_draft
-from .patient_content_models import PatientContent
+from .patient_content_models import PatientClaim, PatientContent
 
 
-PATIENT_CONTENT_CANDIDATE_VERSION = "patient-content-candidate-0.1"
+PATIENT_CONTENT_CANDIDATE_VERSION = "patient-content-candidate-0.4"
 
 
 async def build_patient_content_candidate(
@@ -107,3 +107,60 @@ def approve_patient_content_candidate(candidate: dict | None, *, publication_bas
     for item in value["copy_by_event_id"].values():
         item["copy_status"] = "approved"
     return value
+
+
+def activity_event_copy_match(view: dict, activity: dict) -> tuple[dict, dict] | None:
+    """Match a legacy activity to one event only when their fact sets are identical."""
+    candidate = view.get("patient_content_candidate") if isinstance(view, dict) else None
+    raw = candidate.get("patient_content") if isinstance(candidate, dict) else None
+    if not isinstance(raw, dict):
+        return None
+    try:
+        content = PatientContent.model_validate(raw)
+    except (TypeError, ValueError):
+        return None
+    activity_facts = {fact.get("fact_id") for fact in activity.get("facts", []) if fact.get("fact_id")}
+    if not activity_facts:
+        return None
+    matches = [event for event in content.events_by_id.values()
+               if set(event.fact_ids) == activity_facts]
+    if len(matches) != 1:
+        return None
+    event = matches[0]
+    copy = content.copy_by_event_id.get(event.event_id)
+    if copy is None:
+        return None
+    return event.model_dump(mode="json"), copy.model_dump(mode="json")
+
+
+def apply_activity_wording_to_event_copy(view: dict, activity: dict, *, title: str,
+                                         patient_explanation: str, event_id: str | None = None,
+                                         expected_copy_revision: int | None = None) -> dict:
+    """Apply one exact legacy wording edit to its source-bound event copy."""
+    match = activity_event_copy_match(view, activity)
+    if match is None:
+        raise ValueError("This activity does not map to exactly one patient-history event. Its wording cannot be safely synchronized.")
+    event_data, copy_data = match
+    if event_id is not None and event_id != event_data["event_id"]:
+        raise ValueError("The patient-history event changed. Refresh the review before saving.")
+    if expected_copy_revision is not None and expected_copy_revision != copy_data["copy_revision"]:
+        raise ValueError("The patient-history wording changed since you opened this draft. Refresh the review before saving.")
+    candidate = view["patient_content_candidate"]
+    content = PatientContent.model_validate(candidate["patient_content"])
+    event = content.events_by_id[event_data["event_id"]]
+    copy = content.copy_by_event_id[event.event_id]
+    old_revision = copy.copy_revision
+    copy.title = title
+    copy.wording_edited = True
+    copy.summary = None
+    if patient_explanation:
+        copy.summary = PatientClaim(
+            text=patient_explanation,
+            fact_ids=list(event.fact_ids),
+            source_revision_refs=list(event.source_refs),
+            visibility="summary",
+        )
+    copy.copy_revision += 1
+    candidate["patient_content"] = content.model_dump(mode="json")
+    return {"event_id": event.event_id, "base_copy_revision": old_revision,
+            "evidence_refs": [source.model_dump(mode="json") for source in event.source_refs]}

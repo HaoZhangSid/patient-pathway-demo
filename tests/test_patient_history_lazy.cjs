@@ -115,6 +115,94 @@ test("历史页初始只创建摘要，展开后创建完整记录并保留全�
   assert.match(reopened.textContent, /full detail/);
 });
 
+test("人工审核的事件摘要在患者卡片和详情中取代旧生成文案", async (t) => {
+  const view = makeView();
+  const event = view.patient_content.events[0];
+  event.title = "Your foot scan result";
+  event.summary = {text:"The scan did not show a bone infection.", fact_ids:["fact-1"], source_revision_refs:[], visibility:"summary"};
+  event.claims = [{text:"Old generated wording that must not remain beside the reviewed summary."}];
+  const r = await runtime({view}); t.after(r.close);
+  const card = r.document.querySelector(".patient-content-event-card");
+  assert.match(card.textContent, /Your foot scan result/);
+  assert.match(card.textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(card.textContent, /Old generated wording/);
+  card.querySelector("summary").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const body = card.querySelector(".patient-content-event-content");
+  assert.match(body.textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(body.textContent, /Old generated wording/);
+  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
+  assert.equal(r.document.getElementById("detail-dialog").open, true);
+  assert.match(r.document.querySelector("#drawer-body").textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(r.document.querySelector("#drawer-body").textContent, /Old generated wording/);
+});
+
+test("展开患者就诊记录不会显示被过滤的同住和职业背景", async (t) => {
+  const view = makeView();
+  view.patient_content.events = [{
+    event_id: "foot-triage", event_revision: 1, kind: "contact", status: "recorded",
+    status_label: "Recorded by your care team", title: "Foot assessment",
+    occurred_time: {value: "2025-10-05T09:20:00+03:00", precision: "instant"},
+    planned_time: {value: null, precision: "unknown"}, recorded_at: "2025-10-05T09:20:00+03:00",
+    claims: [{text: "A new foot wound was reported.", fact_ids: ["symptom"]}],
+    summary: null,
+    actions: [{text: "Attend the urgent foot assessment today.", fact_ids: ["appointment"]}],
+    waiting: [], historical_plan_details: [],
+    changes: [], detail_sections: [{text: "Bring your medicine list and glucose meter.", fact_ids: ["preparation"]}],
+    missing_fields: [], source_keys: [], relations: [], fact_ids: ["symptom", "appointment", "preparation"],
+    legacy_detail_route: null,
+  }];
+  const r = await runtime({view}); t.after(r.close);
+  const card = r.document.querySelector(".patient-content-event-card");
+  assert.match(card.textContent, /A new foot wound was reported/);
+  assert.match(card.textContent, /Attend the urgent foot assessment today/);
+  assert.doesNotMatch(card.textContent, /lives with her spouse|school catering/i);
+
+  card.querySelector("summary").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  const detail = card.querySelector(".patient-content-event-content");
+  assert.match(detail.textContent, /What happened/);
+  assert.match(detail.textContent, /A new foot wound was reported/);
+  assert.match(detail.textContent, /What you need to do/);
+  assert.match(detail.textContent, /Attend the urgent foot assessment today/);
+  assert.match(detail.textContent, /Bring your medicine list and glucose meter/);
+  assert.doesNotMatch(detail.textContent, /lives with her spouse|school catering/i);
+
+  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
+  const drawer = r.document.querySelector("#drawer-body");
+  assert.match(drawer.textContent, /A new foot wound was reported/);
+  assert.match(drawer.textContent, /Attend the urgent foot assessment today/);
+  assert.doesNotMatch(drawer.textContent, /lives with her spouse|school catering/i);
+});
+
+test("医护审核预览使用人工审核的摘要而不再显示旧自动摘要", async (t) => {
+  const r = await runtime(); t.after(r.close);
+  const candidate = {patient_content:{
+    events_by_id:{"event-1":{event_id:"event-1",kind:"result",clinical_status:"completed",source_refs:[]}},
+    copy_by_event_id:{"event-1":{title:"Your foot scan result",summary:{text:"The scan did not show a bone infection."},
+      claims:[{text:"Old generated wording that must not be shown."}],actions:[],waiting:[],detail_sections:[],missing_fields:[],validation_issues:[]}},
+  }};
+  const preview = vm.runInContext(`reviewEventCandidate(${JSON.stringify(candidate)})`, r.context);
+  assert.match(preview.textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(preview.textContent, /Old generated wording/);
+});
+
+test("人工清空说明后患者页不回退到旧自动文案", async (t) => {
+  const view = makeView();
+  const event = view.patient_content.events[0];
+  event.title = "Foot scan";
+  event.wording_edited = true;
+  event.claims = [{text:"Old generated wording that was intentionally removed."}];
+  const r = await runtime({view}); t.after(r.close);
+  const card = r.document.querySelector(".patient-content-event-card");
+  assert.match(card.textContent, /Foot scan/);
+  assert.doesNotMatch(card.textContent, /Old generated wording/);
+  card.querySelector("summary").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
+  assert.doesNotMatch(r.document.querySelector("#drawer-body").textContent, /Old generated wording/);
+});
+
 test("旧格式历史卡片只在展开后创建完整详情并保留护理团队入口", async (t) => {
   const r = await runtime({view: makeLegacyView()}); t.after(r.close);
   const card = r.document.querySelector(".patient-story-card");
@@ -143,4 +231,25 @@ test("旧格式历史卡片只在展开后创建完整详情并保留护理团�
   const reopened = r.document.querySelector('.patient-story-card details[data-patient-section*="legacy-event"]');
   assert.ok(reopened?.open, "旧格式卡片重绘后仍保持展开");
   assert.match(reopened.textContent, /Recorded instruction 3/);
+});
+
+test("已结束事项不再显示当前行动，旧安排在展开详情中保留", async (t) => {
+  const view = makeView();
+  const target = view.patient_content.events[0];
+  target.status = "ended";
+  target.status_label = "Ended";
+  target.actions = [];
+  target.historical_plan_details = [{text: "The former dressing plan applied at that time."}];
+  view.patient_content.events[1].relations = [{kind: "closes-plan", target_event_id: target.event_id,
+    target_event_revision: target.event_revision, evidence_fact_ids: ["closure-fact"]}];
+  const r = await runtime({view}); t.after(r.close);
+  const first = r.document.querySelector(".patient-content-event-card");
+  assert.match(first.textContent, /Ended/);
+  assert.match(first.textContent, /not as a task to do now/);
+  assert.doesNotMatch(first.textContent, /What you need to do:/);
+  first.querySelector("summary").click();
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(first.textContent, /Earlier plan details/);
+  assert.match(first.textContent, /former dressing plan applied at that time/);
+  assert.doesNotMatch(first.textContent, /What you need to do/);
 });

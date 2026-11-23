@@ -48,11 +48,8 @@ def _patient_datetime(value: str) -> str:
         parsed = parsed.replace(tzinfo=_HELSINKI)
     else:
         parsed = parsed.astimezone(_HELSINKI)
-    seconds = f":{parsed.second:02d}" if parsed.second or parsed.microsecond else ""
-    if parsed.microsecond:
-        seconds += f".{parsed.microsecond:06d}".rstrip("0")
     return (f"{_WEEKDAYS[parsed.weekday()]} {parsed.day} "
-            f"{_MONTHS[parsed.month - 1]} {parsed.year} at {parsed:%H:%M}{seconds}")
+            f"{_MONTHS[parsed.month - 1]} {parsed.year} at {parsed:%H:%M}")
 
 
 def _patient_date(value: str) -> str:

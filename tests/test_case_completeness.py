@@ -37,6 +37,16 @@ class CaseCompletenessTests(unittest.TestCase):
         self.assertEqual(after['status'], 'completed')
         self.assertLessEqual(datetime.fromisoformat(after['actualPeriod']['end']), datetime.fromisoformat(events[completed]['receivedAt']))
 
+    def test_discharge_stage_does_not_infer_a_home_visit_for_daily_dressing_care(self):
+        version = next(v for v in self.case['expectedPathway']['savedVersions']
+                       if v['basedOnEventId'] == 't1d-run-024')
+        view = version['patientView']
+        self.assertNotIn('home care', view['currentStage'].casefold())
+        daily_care = next(action for action in view['nextActions']
+                          if 'change your dressing daily' in action['text'])
+        self.assertIn('does not say where or at what time', daily_care['text'])
+        self.assertIn('doc-t1d-029-discharge-care-instructions', daily_care['sourceReferences'])
+
     def test_sensor_plan_completes_with_its_handover_and_standby_plans_are_linked(self):
         planned_event = next(e for e in self.case['inputEvents'] if e['eventId'] == 't1d-run-mri-plan')
         completed_event = next(e for e in self.case['inputEvents'] if e['eventId'] == 't1d-run-mri-completed')

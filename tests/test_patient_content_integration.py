@@ -35,7 +35,11 @@ class PatientContentIntegrationTests(unittest.TestCase):
                    for fact_id in item["fact_ids"]}
         self.assertIn("reason", covered)
         self.assertIn("preparation", covered)
-        self.assertIn("background", covered)
+        self.assertNotIn("background", covered)
+        self.assertIn("background", next(iter(content["events_by_id"].values()))["fact_ids"])
+        self.assertIn("source_only", {
+            use for row in content["fact_uses"] if row["fact_id"] == "background" for use in row["uses"]
+        })
         self.assertNotEqual(copy["title"], "The patient has type 1 diabetes.")
 
     def test_candidate_builder_does_not_mutate_facts(self):

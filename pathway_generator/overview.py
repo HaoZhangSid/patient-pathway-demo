@@ -9,7 +9,7 @@ from datetime import datetime, timezone
 import re
 
 from .patient_copy import patient_text, patient_title
-from .instruction_applicability import item_has_current_patient_task
+from .instruction_applicability import item_has_current_patient_task, is_patient_action_fact
 from .patient_organization import arrangement_key
 from .episode_state import annotate_episode_state, item_care_is_current, refresh_episode_state
 from .scheduling_responsibility import resolve_scheduling_responsibility, scoped_scheduling_source
@@ -182,9 +182,20 @@ def _is_patient_action(item, activities):
     mode = (item.get("contact") or {}).get("mode")
     if mode == "phone" and item.get("activity_type") in {"contact", "communication"}:
         return False
+    explicitly_classified = [fact for fact in facts if fact.get("patient_use") is not None]
+    if explicitly_classified:
+        # Audience is assigned per fact, not per event. A structured booking
+        # fact may still be a patient action even when its sibling preparation
+        # facts are explicitly marked as staff details.
+        return any(is_patient_action_fact(
+            fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))
+            for fact in facts)
+    if item.get("patient_use") is not None:
+        return item.get("patient_use") == "action" and item.get("responsible_party") == "patient"
     return (label in {"you", "patient"} or item.get("patient_action") is True or
             item.get("responsible_party") == "patient" or
-            any(f.get("patient_action") or f.get("responsible_party") == "patient" for f in facts))
+            any(is_patient_action_fact(f, activity.get("instruction_applicability", {}).get(f.get("fact_id")))
+                for f in facts))
 
 
 def _action_priority(item):
@@ -214,12 +225,15 @@ def _show_preparation_instructions(items, activities):
             continue
         identifiers = item.get("activity_ids") or [item.get("activity_id")]
         fact_ids = set(item.get("fact_ids") or [])
-        facts = [f for identifier in identifiers for f in _facts(activities.get(identifier, {}))
-                 if not fact_ids or f.get("fact_id") in fact_ids]
+        fact_rows = [(activities.get(identifier, {}), fact)
+                     for identifier in identifiers
+                     for fact in _facts(activities.get(identifier, {}))
+                     if not fact_ids or fact.get("fact_id") in fact_ids]
         preparation = []
-        for fact in facts:
+        for activity, fact in fact_rows:
             if (fact.get("fact_type") != "instruction" or fact.get("status") not in _PLANNED | {"active"}
-                    or fact.get("is_negated") or not (fact.get("patient_action") or fact.get("responsible_party") == "patient")):
+                    or fact.get("is_negated") or not is_patient_action_fact(
+                        fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))):
                 continue
             text = " ".join(str(fact.get(key) or "") for key in ("activity_name", "patient_title", "text"))
             food_drink = re.search(r"\b(?:food|eat|eating|drink|drinking|water|fast|fasting)\b", text, re.I)
@@ -227,11 +241,21 @@ def _show_preparation_instructions(items, activities):
                 r"preoperativ|prepar|\bfasting\b|before.{0,50}\b(?:procedure|operation|surgery|test|scan|appointment)\b|"
                 r"\b(?:food|water|drink).{0,60}\b(?:from|until|after|before)\b", text, re.I)
             if food_drink and finite_preparation:
-                preparation.append(fact)
+                preparation.append((activity, fact))
         if not preparation:
             continue
-        lines = list(dict.fromkeys(patient_text(text) for text in (
-            item.get("instruction_lines") or item.get("texts") or [_text(f) for f in preparation]) if text))
+        # A grouped card may carry text from several clauses. Rebuild this
+        # patient-action preview from only the source facts whose owner/use
+        # passed the check above; do not reuse the event-wide text list, which
+        # may also contain staff preparation details.
+        lines = []
+        for activity, fact in preparation:
+            fact_id = fact.get("fact_id")
+            copy = ((activity.get("patient_display") or {}).get("fact_copy") or {}).get(fact_id)
+            copy = copy or fact.get("patient_text") or fact.get("text")
+            if copy:
+                lines.append(patient_text(copy))
+        lines = list(dict.fromkeys(lines))
         # Keep the restriction and permission distinct, preserving their full
         # dates and times. Other instructions on the same card remain visible.
         lines.sort(key=lambda text: 0 if re.search(r"no solid food|do not eat|don't eat|stop eating", text, re.I)

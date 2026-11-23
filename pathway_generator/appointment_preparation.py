@@ -4,7 +4,8 @@ from __future__ import annotations
 import re
 from copy import deepcopy
 
-from .temporal_instructions import unique_instant
+from .arrangement_text import normalized_arrangement_text
+from .temporal_instructions import local_day, unique_instant
 
 
 _PENDING = {"ordered", "planned", "booked", "active"}
@@ -12,6 +13,7 @@ _ENDED = {"completed", "performed", "cancelled", "stopped", "refuted"}
 _SOURCE_STATUS = {"requested": "ordered", "accepted": "planned", "fulfilled": "completed",
                   "implemented": "active", "proposed": "planned"}
 _CONDITIONAL = re.compile(r"\b(?:if|unless|whenever|when|once|until|as needed|provided that|in case)\b", re.I)
+_APPOINTMENT_KINDS = {"appointment", "home_visit_booking", "expected_contact_window", "recall_plan"}
 
 
 def _not_future(value, cutoff):
@@ -63,10 +65,122 @@ def _bound_preparation(fact, parent, source, as_of):
                 and scope.get("reference_id") in {None, parent["explicit_id"]}
                 and not any(scope.get(key) for key in ("condition", "starts_at", "ends_at", "end_condition", "stage"))
                 and fact.get("status") != "conditional"
+                and (fact.get("patient_use") is None or
+                     (fact.get("patient_use") == "action" and fact.get("responsible_party") == "patient"))
                 and fact.get("responsible_party") not in {"care_team", "caregiver"}
                 and fact.get("text") and fact["text"] in preparation
                 and any(quote and quote in preparation and fact["text"] in quote
                         for quote in fact.get("evidence_quotes", [])))
+
+
+def _reviewed_arrangement_parents(activity, as_of, documents):
+    """预约与正式医嘱共用的原生安排身份；不从相似标题推断父事件。"""
+    parents = []
+    for fact in activity.get("facts", []):
+        source = documents.get(fact.get("source_key"), {})
+        kind = source.get("kind")
+        expected_type = "appointment" if kind in _APPOINTMENT_KINDS else "order"
+        expected_text, scope_quote = normalized_arrangement_text(
+            source.get("content") or "", source.get("preparation"))
+        scope = fact.get("instruction_scope") or {}
+        scope_evidence = scope.get("evidence_quotes") or []
+        if (kind and fact.get("fact_type") == expected_type and _verified(fact, source, as_of)
+                and source.get("recordType") == "HospitalArrangement"
+                and source.get("arrangementId") and source["arrangementId"] == fact.get("explicit_id")
+                and _SOURCE_STATUS.get(source.get("status"), source.get("status")) == fact.get("status")
+                and all(_same_time(source.get(field), fact.get(key)) for field, key in
+                        (("scheduledStart", "scheduled_start"), ("scheduledEnd", "scheduled_end")))
+                and fact.get("text") == expected_text
+                and source.get("content") in (fact.get("evidence_quotes") or [])
+                and scope.get("kind") == "event"
+                and scope.get("reference_id") == source["arrangementId"]
+                and scope.get("text") == scope_quote
+                and scope_quote in scope_evidence
+                and source["arrangementId"] in scope_evidence):
+            parents.append((fact, source))
+    return parents
+
+
+def _reviewed_preparation_is_bound(fact, parent, source, as_of):
+    scope = fact.get("instruction_scope") or {}
+    preparation = source.get("preparation") or ""
+    if not (fact.get("fact_type") == "instruction" and fact.get("patient_use") == "action"
+            and fact.get("responsible_party") == "patient" and fact.get("patient_action")
+            and _verified(fact, source, as_of)
+            and fact.get("source_key") == parent.get("source_key")
+            and fact.get("explicit_id") == parent.get("explicit_id")
+            and scope.get("kind") == "event" and scope.get("context_basis") == "bounded"
+            and scope.get("reference_id") == parent.get("explicit_id")
+            and fact.get("text") and fact["text"] in preparation
+            and any(quote and quote in preparation and fact["text"] in quote
+                    for quote in fact.get("evidence_quotes", []))):
+        return False
+    # 范围已经经过生成时核对；读取旧发布时仍要求同源原句和完整背景。
+    # 条件原文可以保留“by then”，但其前文不能在背景证据中消失。
+    source_fields = [source.get("content") or "", preparation, parent["explicit_id"],
+                     source.get("scheduledStart") or "", source.get("scheduledEnd") or ""]
+    context_quotes, scope_quotes = scope.get("context_evidence") or [], scope.get("evidence_quotes") or []
+    if (not context_quotes or not scope_quotes
+            or any(not quote or not any(quote in field for field in source_fields) for quote in context_quotes)):
+        return False
+    context, evidence = "\n".join(context_quotes), "\n".join(scope_quotes)
+    return bool(preparation in context and parent["explicit_id"] in evidence
+                and all(quote and quote in context for quote in scope_quotes)
+                and all(not scope.get(key) or scope[key] in evidence
+                        for key in ("text", "condition", "stage", "end_condition")))
+
+
+def _arrangement_slot_elapsed(parent, as_of):
+    value = parent.get("scheduled_end") or parent.get("scheduled_start")
+    end, cutoff = unique_instant(value), unique_instant(as_of)
+    if end and cutoff:
+        return end < cutoff
+    # 日/月只有整段结束后才可判已过期；不补出午夜或月份中的日期。
+    cutoff_day = local_day(as_of)
+    return bool(cutoff_day and isinstance(value, str)
+                and re.fullmatch(r"\d{4}(?:-\d{2}(?:-\d{2})?)?", value)
+                and value < cutoff_day[:len(value)])
+
+
+def _annotate_reviewed_arrangement_preparation(activity, as_of, documents):
+    parents = _reviewed_arrangement_parents(activity, as_of, documents)
+    for fact in activity.get("facts", []):
+        prior = activity.get("instruction_applicability", {}).get(fact.get("fact_id"))
+        if prior is None or prior.get("state") in {"ended", "upcoming"}:
+            continue
+        matches = [(parent, source) for parent, source in parents
+                   if _reviewed_preparation_is_bound(fact, parent, source, as_of)]
+        if len(matches) != 1:
+            continue
+        parent, source = matches[0]
+        scope = fact["instruction_scope"]
+        if parent.get("status") in _ENDED:
+            state, reason = "ended", "recorded_arrangement_preparation_ended"
+        elif scope.get("stage"):
+            # 父安排存在不等于“术后”“传感器预热”等阶段已经到达。
+            # 这些限制沿用有证据的原范围判断，不用预约状态强行启动。
+            continue
+        elif parent.get("status") in _PENDING | {"conditional"}:
+            if scope.get("condition") or fact.get("status") == "conditional":
+                # 超过预计来电窗口也不证明电话已完成；“未接到时回拨”
+                # 仍是条件说明，不能恰在患者需要它时按时钟隐藏。
+                state, reason = "conditional", "recorded_condition"
+            elif _arrangement_slot_elapsed(parent, as_of):
+                state, reason = "unknown", "arrangement_completion_unconfirmed"
+            else:
+                state, reason = "current", "verified_arrangement_preparation"
+        else:
+            continue
+        prior.update(state=state, reason=reason, condition_text=scope.get("condition"),
+                     fact_ids=[parent["fact_id"]], source_keys=[parent["source_key"]],
+                     arrangement_fact_id=parent["fact_id"], arrangement_id=parent["explicit_id"],
+                     arrangement_source_revision=parent["source_revision"])
+        if parent.get("fact_type") == "appointment":
+            prior.update(appointment_fact_id=parent["fact_id"], appointment_id=parent["explicit_id"],
+                         appointment_source_revision=parent["source_revision"])
+        if state == "ended":
+            prior["history_note"] = ("These instructions belonged to an arrangement that is no longer active. "
+                                     "They are kept as history.")
 
 
 def annotate_appointment_preparation(activities, as_of, documents):
@@ -76,6 +190,7 @@ def annotate_appointment_preparation(activities, as_of, documents):
     有更细的时间、条件或阶段限制时仍由原适用性规则判断。
     """
     for activity in activities:
+        _annotate_reviewed_arrangement_preparation(activity, as_of, documents)
         # 旧缓存可能连unknown范围字段也没有。明确跟随同一预约的说明
         # 先保持“需核对”，只有下方完整证据核验成功才成为可执行准备。
         appointment_keys = {(fact.get("source_key"), fact.get("explicit_id"))
@@ -94,6 +209,10 @@ def annotate_appointment_preparation(activities, as_of, documents):
         if not preparation:
             continue
         for fact in activity.get("facts", []):
+            if (fact.get("patient_use") is not None
+                    and (fact.get("instruction_scope") or {}).get("context_basis") is not None):
+                # 新逐句范围只走上方严格绑定；失败不能退回旧的整段旁路。
+                continue
             if (not _bound_preparation(fact, parent, source, as_of)
                     or _CONDITIONAL.search(fact.get("text") or "")):
                 continue

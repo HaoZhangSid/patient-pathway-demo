@@ -15,6 +15,7 @@ import sqlite3
 import uuid
 
 from .models import SourceEnvelope
+from .patient_visibility import patient_safe_activity_copy, source_only_ids_in_view
 
 
 def _json(value) -> str:
@@ -83,9 +84,10 @@ def _notification_activity_for_view(view: dict | None, notification: dict) -> di
         unique = {activity.get("id"): activity for activity in matches}
         return next(iter(unique.values())) if len(unique) == 1 else None
 
-    return (exact(explicit_activity)
-            or exact(notification.get("event_id"))
-            or associated(plain_identity))
+    activity = (exact(explicit_activity)
+                or exact(notification.get("event_id"))
+                or associated(plain_identity))
+    return patient_safe_activity_copy(view or {}, activity) if activity else None
 
 
 def _notification_activity_summary(activity: dict) -> dict:
@@ -248,6 +250,34 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     return title, str(body)
 
 
+def _notification_requires_patient_action(group: dict) -> bool:
+    """Return true only for a still-current, source-backed patient task.
+
+    Notification kind describes what changed; it does not establish who must
+    do something. Reuse the same applicability predicates as My care so a
+    completed appointment, historical correction, staff task, or waiting item
+    cannot become an action reminder merely because of its notification kind.
+    """
+    from .instruction_applicability import (fact_is_conditional_patient_task,
+                                            fact_is_current_patient_task)
+
+    activities = list((group or {}).get("activities", {}).values())
+    for fact in (group or {}).get("facts", []):
+        contexts = []
+        for activity in activities:
+            if any(candidate.get("fact_id") == fact.get("fact_id")
+                   for candidate in activity.get("facts", [])):
+                contexts.append((activity.get("instruction_applicability", {}) or {}).get(
+                    fact.get("fact_id"), {}))
+        if not contexts:
+            contexts = [{}]
+        if any(fact_is_current_patient_task(fact, context)
+               or fact_is_conditional_patient_task(fact, context)
+               for context in contexts):
+            return True
+    return False
+
+
 def _notification_candidates(previous: dict | None, current: dict, source_operations: dict[str, str],
                              source_rows: list[dict] | None = None) -> list[dict]:
     from .report_notifications import report_notification_changes, certified_notification_facts
@@ -256,9 +286,11 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
     def residual_groups(view):
         groups = {}
         approved = certified_notification_facts(view, source_rows or [])
+        source_only_ids = source_only_ids_in_view(view or {})
         for activity in _notification_activities(view).values():
             for fact in _notification_facts(activity):
-                if fact.get("fact_id") in consumed or fact.get("fact_id") not in approved:
+                if (fact.get("fact_id") in consumed or fact.get("fact_id") not in approved
+                        or fact.get("fact_id") in source_only_ids):
                     continue
                 category = ("appointment" if fact.get("fact_type") == "appointment" else
                             "message" if fact.get("fact_type") == "communication" else "care")
@@ -321,8 +353,7 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             target = ("history", "source-history:" + _digest(source_refs)[:24])
             action_label = "View care history"
         title, body = _notification_text(detail, activity, kind)
-        patient_action = any(fact.get("patient_action") is True for fact in facts)
-        priority = "action_needed" if patient_action or kind in {"appointment", "correction"} else "routine"
+        priority = "action_needed" if _notification_requires_patient_action(group) else "routine"
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
                             if fact.get(key)), None)
@@ -516,7 +547,12 @@ class Store:
                     source_quote TEXT NOT NULL,
                     note TEXT NOT NULL DEFAULT '',
                     editor TEXT NOT NULL,
-                    edited_at TEXT NOT NULL
+                    edited_at TEXT NOT NULL,
+                    target_type TEXT NOT NULL DEFAULT 'activity',
+                    target_id TEXT NOT NULL DEFAULT '',
+                    field_path TEXT NOT NULL DEFAULT '',
+                    base_copy_revision INTEGER,
+                    evidence_refs_json TEXT NOT NULL DEFAULT '[]'
                 );
                 CREATE TABLE IF NOT EXISTS patient_notifications (
                     notification_id TEXT PRIMARY KEY,
@@ -579,6 +615,17 @@ class Store:
                 db.execute("ALTER TABLE proposal_edits ADD COLUMN field TEXT NOT NULL DEFAULT 'title'")
             if "note" not in edit_columns:
                 db.execute("ALTER TABLE proposal_edits ADD COLUMN note TEXT NOT NULL DEFAULT ''")
+            for name, declaration in (
+                ("target_type", "TEXT NOT NULL DEFAULT 'activity'"),
+                ("target_id", "TEXT NOT NULL DEFAULT ''"),
+                ("field_path", "TEXT NOT NULL DEFAULT ''"),
+                ("base_copy_revision", "INTEGER"),
+                ("evidence_refs_json", "TEXT NOT NULL DEFAULT '[]'"),
+            ):
+                if name not in edit_columns:
+                    db.execute(f"ALTER TABLE proposal_edits ADD COLUMN {name} {declaration}")
+            db.execute("UPDATE proposal_edits SET target_id=activity_id WHERE target_id=''")
+            db.execute("UPDATE proposal_edits SET field_path=field WHERE field_path=''")
             demo_columns = {row[1] for row in db.execute("PRAGMA table_info(demo_runs)")}
             for name in ("queue_version", "queue_fingerprint", "inflight_attempt_id"):
                 if name not in demo_columns:
@@ -1449,6 +1496,21 @@ class Store:
         new_value = (new_value or "").strip()
         if not new_value or len(new_value) > 500:
             raise ValueError("An edited patient-facing value is required.")
+        proposal = self.pending_proposal(patient_id)
+        if proposal and proposal["proposal_id"] == proposal_id and proposal["view"].get("patient_content_candidate"):
+            from .patient_content_integration import activity_event_copy_match
+            view = proposal["view"]
+            activity = next((activity for track in view.get("tracks", []) for activity in track.get("activities", [])
+                             if activity.get("id") == activity_id), None)
+            match = activity_event_copy_match(view, activity) if activity else None
+            if not match:
+                raise ValueError("This activity does not map to exactly one patient-history event. Refresh the review and edit only a clearly matched step.")
+            event_data, copy_data = match
+            title = new_value if field == "title" else activity.get("title", "")
+            explanation = new_value if field == "patient_explanation" else activity.get("patient_explanation", "")
+            return self.edit_activity_wording(patient_id, proposal_id, activity_id, title, explanation,
+                activity.get("title", ""), activity.get("patient_explanation", ""), note or "Patient wording updated",
+                editor, event_id=event_data["event_id"], expected_copy_revision=copy_data["copy_revision"])
         with self._transaction() as db:
             patient = db.execute("SELECT revision FROM patients WHERE patient_id=?", (patient_id,)).fetchone()
             proposal = db.execute("SELECT * FROM pathway_proposals WHERE patient_id=? AND proposal_id=?", (patient_id, proposal_id)).fetchone()
@@ -1484,7 +1546,8 @@ class Store:
     def edit_activity_wording(self, patient_id: str, proposal_id: str, activity_id: str,
                               title: str, patient_explanation: str, expected_title: str,
                               expected_patient_explanation: str, note: str,
-                              editor: str = "demo_clinician") -> dict:
+                              editor: str = "demo_clinician", *, event_id: str | None = None,
+                              expected_copy_revision: int | None = None) -> dict:
         """标题与说明同次保存；校验、冲突检查和审计记录处于同一事务。"""
         values = {"title": title.strip(), "patient_explanation": patient_explanation.strip()}
         if not values["title"] or any(len(value) > 500 for value in values.values()):
@@ -1510,6 +1573,16 @@ class Store:
             if not target.get("source_keys") or not source_quote:
                 raise ValueError("An activity without a source record cannot be edited.")
             changes = [(field, target.get(field, ""), value) for field, value in values.items() if target.get(field, "") != value]
+            event_copy_edit = None
+            if view.get("patient_content_candidate") and changes:
+                from .patient_content_integration import activity_event_copy_match, apply_activity_wording_to_event_copy
+                if not activity_event_copy_match(view, target):
+                    raise ValueError("This activity does not map to exactly one patient-history event. Refresh the review and edit only a clearly matched step.")
+                if event_id is None or expected_copy_revision is None:
+                    raise ValueError("The patient-history wording version is missing. Refresh the review before saving.")
+                event_copy_edit = apply_activity_wording_to_event_copy(view, target,
+                    title=values["title"], patient_explanation=values["patient_explanation"],
+                    event_id=event_id, expected_copy_revision=expected_copy_revision)
             for field, _, value in changes:
                 target[field] = value
                 target.setdefault("patient_wording_overrides", {})[field] = value
@@ -1520,9 +1593,20 @@ class Store:
             edited_at = _now()
             db.execute("UPDATE pathway_proposals SET view_json=? WHERE patient_id=? AND proposal_id=? AND status='pending'", (_json(view), patient_id, proposal_id))
             for field, old_value, new_value in changes:
-                db.execute("INSERT INTO proposal_edits(proposal_id,patient_id,activity_id,field,old_title,new_title,source_quote,note,editor,edited_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
-                    (proposal_id, patient_id, activity_id, field, old_value, new_value, source_quote, note.strip(), editor, edited_at))
+                target_type = "patient_copy" if event_copy_edit else "activity"
+                target_id = event_copy_edit["event_id"] if event_copy_edit else activity_id
+                field_path = "summary" if event_copy_edit and field == "patient_explanation" else field
+                evidence_refs = event_copy_edit["evidence_refs"] if event_copy_edit else []
+                db.execute("""INSERT INTO proposal_edits(
+                    proposal_id,patient_id,activity_id,field,old_title,new_title,source_quote,note,editor,edited_at,
+                    target_type,target_id,field_path,base_copy_revision,evidence_refs_json
+                    ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    (proposal_id, patient_id, activity_id, field, old_value, new_value, source_quote, note.strip(), editor, edited_at,
+                     target_type, target_id, field_path,
+                     event_copy_edit["base_copy_revision"] if event_copy_edit else None,
+                     _json(evidence_refs)))
             return {"proposal_id": proposal_id, "activity_id": activity_id, "fields": list(values),
+                    "patient_content_event_id": event_copy_edit["event_id"] if event_copy_edit else None,
                     "note": note.strip(), "editor": editor, "edited_at": edited_at, "view": view}
 
     def published_view(self, patient_id: str) -> dict | None:

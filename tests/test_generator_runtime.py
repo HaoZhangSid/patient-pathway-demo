@@ -3,13 +3,16 @@ from copy import deepcopy
 from pathlib import Path
 from types import SimpleNamespace
 import unittest
+from unittest.mock import AsyncMock, patch
 
 from pathway_generator.cases import load_cases, _check_boundary
 from pathway_generator.config import Settings
-from pathway_generator.extraction import Extractor, validate_extraction, source_material, structured_extraction, prepare_extraction
-from pathway_generator.models import Extraction, Fact, IngestRequest, InstructionScope, SourceEnvelope
+from pathway_generator.extraction import (Extractor, ExtractionError, validate_extraction, source_material,
+    structured_extraction, prepare_extraction, apply_preparation_segmentation)
+from pathway_generator.models import (Extraction, Fact, IngestRequest, InstructionScope,
+    SourceEnvelope, PreparationSegment, PreparationSegmentation)
 from pathway_generator.report_event_extraction import ReportEventBatch, ReportEventItem
-from pathway_generator.service import GeneratorService
+from pathway_generator.service import GeneratorService, _needs_preparation_resegmentation
 from pathway_generator.store import Store
 
 
@@ -36,6 +39,61 @@ class FakeExtractor:
         if src.key in self.fail: raise RuntimeError("failed " + src.key)
         return result(src), {"mode":"model","cache_hit":False}
     async def close(self): pass
+
+
+class ArrangementRefreshExtractor(FakeExtractor):
+    def __init__(self):
+        super().__init__()
+        self.contract_key = "preparation-contract-old"
+        self.fail_refresh = False
+
+    def cache_key(self, src):
+        return self.contract_key
+
+    async def extract(self, src, patient_id=None):
+        self.calls.append(src.key)
+        self.entered.set()
+        if src.key == "booking":
+            extraction = structured_extraction(src)
+            if self.calls.count("booking") == 1:
+                # Mimic the legacy approved whole-paragraph task.
+                preparation = next(f for f in extraction.facts if f.fact_type == "instruction")
+                preparation.patient_use = None
+                preparation.patient_action = True
+            else:
+                if self.fail_refresh:
+                    raise RuntimeError("preparation classification unavailable")
+                original = src.sourcePayload["preparation"]
+                nurse = "The wound-care service changes the dressing daily."
+                patient = "Do not soak the wound."
+                split = original.index(patient)
+                segmentation = PreparationSegmentation(segments=[
+                    PreparationSegment(evidence_quote=original[:split],
+                                       responsible_party="care_team",
+                                       use="detail"),
+                    PreparationSegment(evidence_quote=original[split:],
+                                       responsible_party="patient",
+                                       use="action"),
+                ])
+                extraction = apply_preparation_segmentation(extraction, src, segmentation)
+            return extraction, {"mode": "structured_source", "cache_key": self.contract_key}
+        if src.key in self.fail:
+            raise RuntimeError("failed " + src.key)
+        return result(src), {"mode": "model", "cache_key": self.contract_key}
+
+
+def arrangement_source():
+    preparation = "Dressing plan: The wound-care service changes the dressing daily. Do not soak the wound."
+    return SourceEnvelope(
+        key="booking",
+        identity={"systemId": "hospital", "sourcePatientId": "local", "recordId": "wound-review"},
+        revisionId="r1", operation="create", organizationId="hospital", unitId="wound-clinic",
+        authorRole="nurse", authoredAt="2026-05-01T10:00:00+03:00",
+        clinicalTime="2026-05-01T10:00:00+03:00",
+        sourcePayload={"recordType": "HospitalArrangement", "kind": "appointment", "status": "accepted",
+            "arrangementId": "wound-review-1", "scheduledStart": "2026-05-10T10:00:00+03:00",
+            "content": preparation, "preparation": preparation},
+    )
 
 
 class ScopeWarningExtractor(FakeExtractor):
@@ -73,7 +131,9 @@ class ExtractionTests(unittest.TestCase):
     def test_booking_keeps_preparation_and_planned_actual_distinction(self):
         case=load_cases()["influenza"]
         planned=structured_extraction(case.records["arr-flu-physician-original"])
-        self.assertTrue(any(f.patient_action for f in planned.facts))
+        preparation = next(f for f in planned.facts if f.fact_type == "instruction")
+        self.assertFalse(preparation.patient_action)
+        self.assertEqual(preparation.patient_use, "source_only")
         self.assertTrue(all(f.performed_start is None for f in planned.facts))
         completed=structured_extraction(case.records["arr-flu-physician-fulfilled"])
         self.assertTrue(all(f.status=="completed" and not f.patient_action for f in completed.facts))
@@ -141,6 +201,179 @@ class RuntimeTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.store=Store(":memory:");self.extractor=FakeExtractor();self.service=GeneratorService(settings(),self.store,self.extractor)
     async def asyncTearDown(self): await self.service.close()
+
+    async def _legacy_preparation_service(self):
+        store = Store(":memory:")
+        extractor = ArrangementRefreshExtractor()
+        service = GeneratorService(settings(), store, extractor)
+        self.addAsyncCleanup(service.close)
+        return service, store, extractor
+
+    async def test_multiple_preparation_calls_are_counted_once_without_recounting_nested_phases(self):
+        async def extract(src, patient_id=None):
+            return result(src), {"mode": "model", "cache_hit": False, "model_calls": 4,
+                "prompt_tokens": 40, "completion_tokens": 8,
+                "preparation_segmentation": {"model_calls": 4, "calls": [
+                    {"mode": "preparation_segmentation", "model_calls": 1},
+                    {"mode": "preparation_semantic_review", "model_calls": 1},
+                    {"mode": "preparation_segmentation", "model_calls": 1},
+                    {"mode": "preparation_semantic_review", "model_calls": 1}]},
+                "report_events": {"model_calls": 1, "prompt_tokens": 10, "completion_tokens": 2}}
+
+        async def enrich(value, src, patient_id=None):
+            return value, {"model_calls": 2, "prompt_tokens": 20, "completion_tokens": 4}
+
+        async def close():
+            pass
+
+        self.extractor.extract = extract
+        self.service.wording = SimpleNamespace(enrich=enrich, close=close)
+        event_usage = [
+            {"event_id": "event-1", "status": "completed", "model_calls": 1,
+             "prompt_tokens": 7, "completion_tokens": 2},
+            {"event_id": "event-2", "status": "completed", "shared_inflight": True,
+             "model_calls": 0, "prompt_tokens": 7, "completion_tokens": 2},
+        ]
+        with patch("pathway_generator.service.build_patient_content_candidate",
+                   new=AsyncMock(return_value=({"draft": True}, event_usage))):
+            outcome = await self.service.ingest(request([source()]))
+        self.assertEqual(outcome["metrics"]["model_calls"], 8)
+        self.assertEqual(outcome["metrics"]["prompt_tokens"], 77)
+        self.assertEqual(outcome["metrics"]["completion_tokens"], 16)
+        self.assertEqual(outcome["metrics"]["wording"]["model_calls"], 2)
+        self.assertEqual(outcome["metrics"]["report_events"]["model_calls"], 1)
+        self.assertEqual(outcome["pathway"]["generation"]["event_wording"]["model_calls"], 1)
+        self.assertEqual(outcome["pathway"]["generation"]["event_wording"]["prompt_tokens"], 7)
+        self.assertEqual(outcome["pathway"]["generation"]["event_wording"]["completion_tokens"], 2)
+        self.assertEqual(outcome["pathway"]["generation"]["model_calls"], 8)
+
+    async def test_source_usage_keeps_legacy_single_call_and_excludes_cache_and_structured_reads(self):
+        usage = {
+            "legacy": {"mode": "model", "cache_hit": False, "prompt_tokens": 6, "completion_tokens": 2},
+            "cached": {"mode": "model", "cache_hit": True, "model_calls": 4, "prompt_tokens": 900, "completion_tokens": 300},
+            "structured": {"mode": "structured_source", "cache_hit": False, "prompt_tokens": 9, "completion_tokens": 3},
+            "explicit-zero": {"mode": "model", "cache_hit": False, "model_calls": 0, "prompt_tokens": 12, "completion_tokens": 4},
+        }
+
+        async def extract(src, patient_id=None):
+            return result(src), deepcopy(usage[src.key])
+
+        self.extractor.extract = extract
+        sources = [source(key) for key in usage]
+        for src in sources:
+            src.identity.recordId = src.key
+        outcome = await self.service.ingest(request(sources))
+        self.assertEqual(outcome["metrics"]["model_calls"], 1)
+        self.assertEqual(outcome["metrics"]["cache_hits"], 1)
+        self.assertEqual(outcome["metrics"]["prompt_tokens"], 6)
+        self.assertEqual(outcome["metrics"]["completion_tokens"], 2)
+
+    async def test_failed_preparation_usage_is_returned_without_changing_confirmed_pathway(self):
+        await self.service.ingest(request([source()]))
+        before = deepcopy(self.store.published_view("p"))
+
+        async def extract(src, patient_id=None):
+            error = ExtractionError("Preparation classification failed after two attempts")
+            error.metrics = {"mode": "model", "cache_hit": False, "model_calls": 4,
+                             "prompt_tokens": 80, "completion_tokens": 16}
+            raise error
+
+        self.extractor.extract = extract
+        update = source("failed-preparation")
+        update.identity.recordId = "new-preparation"
+        outcome = await self.service.ingest(request([update], "d2"), review=True)
+        self.assertEqual(outcome["processing"]["status"], "failed")
+        self.assertEqual(outcome["metrics"]["model_calls"], 4)
+        self.assertEqual(outcome["metrics"]["prompt_tokens"], 80)
+        self.assertEqual(outcome["metrics"]["completion_tokens"], 16)
+        self.assertEqual(self.store.published_view("p"), before)
+        self.assertIsNone(self.store.pending_proposal("p"))
+
+    async def test_partial_source_failure_is_counted_once_in_reviewable_candidate_usage(self):
+        await self.service.ingest(request([source()]))
+        before = deepcopy(self.store.published_view("p"))
+
+        async def extract(src, patient_id=None):
+            if src.key == "failed-preparation":
+                error = ExtractionError("Preparation semantic review failed")
+                error.metrics = {"mode": "model", "cache_hit": False, "model_calls": 4,
+                                 "prompt_tokens": 80, "completion_tokens": 16}
+                raise error
+            return result(src), {"mode": "model", "cache_hit": False, "model_calls": 2,
+                "prompt_tokens": 20, "completion_tokens": 4,
+                "report_events": {"model_calls": 1, "prompt_tokens": 10, "completion_tokens": 2}}
+
+        async def enrich(value, src, patient_id=None):
+            return value, {"model_calls": 1, "prompt_tokens": 5, "completion_tokens": 1}
+
+        async def close():
+            pass
+
+        self.extractor.extract = extract
+        self.service.wording = SimpleNamespace(enrich=enrich, close=close)
+        sources = [source("failed-preparation"), source("new-report")]
+        for src in sources:
+            src.identity.recordId = src.key
+        outcome = await self.service.ingest(request(sources, "d2"), review=True)
+        self.assertEqual(outcome["processing"]["status"], "reviewable")
+        self.assertEqual(outcome["metrics"]["model_calls"], 8)
+        self.assertEqual(outcome["metrics"]["prompt_tokens"], 115)
+        self.assertEqual(outcome["metrics"]["completion_tokens"], 23)
+        self.assertEqual(self.store.published_view("p"), before)
+        proposal = self.store.pending_proposal("p")
+        self.assertIsNotNone(proposal)
+        self.assertNotIn("failed-preparation", {row["source_key"] for row in facts(proposal["view"])})
+
+    async def test_legacy_published_preparation_is_resegmented_into_review_only_candidate(self):
+        service, store, extractor = await self._legacy_preparation_service()
+        booking = arrangement_source()
+        first = await service.ingest(request([booking]), review=False)
+        self.assertIsNotNone(first["pathway"])
+        published_before = deepcopy(store.published_view("p"))
+        old_preparation = next(row for row in facts(published_before)
+                               if row["source_key"] == "booking" and row["fact_type"] == "instruction")
+        self.assertTrue(old_preparation["patient_action"])
+        self.assertIsNone(old_preparation.get("patient_use"))
+
+        extractor.contract_key = "preparation-contract-new"
+        new_record = source("new-report", content="The clinic recorded a wound review.")
+        new_record.identity.recordId = "new-report"
+        second = await service.ingest(request([new_record], "d2"), review=True)
+
+        self.assertEqual(extractor.calls.count("booking"), 2,
+                         "the old approved paragraph must not bypass the new preparation contract")
+        self.assertEqual(store.published_view("p"), published_before,
+                         "resegmentation belongs in the clinician review proposal")
+        proposal = store.pending_proposal("p")
+        self.assertIsNotNone(proposal)
+        refreshed = [row for row in facts(proposal["view"])
+                     if row["source_key"] == "booking" and row["fact_type"] == "instruction"]
+        self.assertEqual({row.get("patient_use") for row in refreshed}, {"detail", "action"})
+        staff = next(row for row in refreshed if row.get("responsible_party") == "care_team")
+        patient = next(row for row in refreshed if row.get("responsible_party") == "patient")
+        self.assertFalse(staff["patient_action"])
+        self.assertTrue(patient["patient_action"])
+        self.assertEqual(second["processing"]["status"], "reviewable")
+
+    async def test_failed_legacy_preparation_refresh_blocks_candidate_and_keeps_publication(self):
+        service, store, extractor = await self._legacy_preparation_service()
+        booking = arrangement_source()
+        first = await service.ingest(request([booking]), review=False)
+        self.assertIsNotNone(first["pathway"])
+        published_before = deepcopy(store.published_view("p"))
+
+        extractor.contract_key = "preparation-contract-new"
+        extractor.fail_refresh = True
+        new_record = source("new-report", content="The clinic recorded a wound review.")
+        new_record.identity.recordId = "new-report"
+        outcome = await service.ingest(request([new_record], "d2"), review=True)
+
+        self.assertEqual(extractor.calls.count("booking"), 2)
+        self.assertEqual(store.published_view("p"), published_before)
+        self.assertIsNone(store.pending_proposal("p"))
+        self.assertIsNone(outcome.get("pathway"))
+        self.assertEqual(outcome["processing"]["status"], "failed")
+        self.assertIn("reclassified", outcome["processing"].get("error", ""))
 
     async def test_correction_replaces_only_its_source_and_old_view_is_auditable(self):
         first=await self.service.ingest(request([source()]))

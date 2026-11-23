@@ -54,6 +54,53 @@ class ReportNotificationTests(unittest.TestCase):
     def changes(self, before, after, rows):
         return report_notification_changes(before, after, rows)[0]
 
+    def test_notification_priority_uses_current_patient_task_not_kind_alone(self):
+        cases = [
+            ("booked", "appointment", "contact", "booked", True, {}, "action_needed"),
+            ("completed", "appointment", "contact", "completed", False, {}, "routine"),
+            ("cancelled", "appointment", "contact", "cancelled", False, {}, "routine"),
+            ("completed-correction", "procedure", "care", "completed", False,
+             {"completed-correction": "correct"}, "routine"),
+            ("active-action", "instruction", "care", "active", True, {}, "action_needed"),
+            ("team-waiting", "instruction", "care", "active", False, {}, "routine"),
+        ]
+        for key, fact_type, activity_type, status, patient_action, operations, expected in cases:
+            with self.subTest(key=key):
+                row = source(key=key, kind="Physician note", texts=["Recorded care information."])
+                values = facts(row, fact_type=fact_type, activity_type=activity_type, status=status)
+                values[0]["patient_action"] = patient_action
+                if not patient_action:
+                    values[0]["responsible_party"] = "care_team" if fact_type == "instruction" else "unknown"
+                notices = _notification_candidates(None, view([row], values), operations, [row])
+                self.assertEqual(len(notices), 1)
+                self.assertEqual(notices[0]["priority"], expected)
+
+    def test_context_marked_detail_does_not_create_or_enter_a_notice(self):
+        row = source(kind="Physician note", texts=[
+            "The patient lives with her spouse.",
+            "An urgent foot assessment is booked for 10:05.",
+        ])
+        background = facts(row, fact_type="context", activity_type="background", status="reported")[0]
+        background["patient_use"] = "detail"
+        booking = facts(row, fact_type="appointment", activity_type="contact", status="booked")[1]
+        booking.update(patient_action=True, responsible_party="patient", scheduled_start="2026-02-01T10:05:00+02:00")
+        current = view([row], [background, booking])
+
+        notices = _notification_candidates(None, current, {}, [row])
+
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0]["kind"], "appointment")
+        self.assertNotIn("spouse", str(notices[0]).casefold())
+
+    def test_context_marked_detail_alone_does_not_create_a_notice(self):
+        row = source(kind="Physician note", texts=["The patient lives with her spouse."])
+        background = facts(row, fact_type="context", activity_type="background", status="reported")[0]
+        background["patient_use"] = "detail"
+
+        notices = _notification_candidates(None, view([row], [background]), {}, [row])
+
+        self.assertEqual(notices, [])
+
     def test_one_formal_report_multiple_results_and_activities_is_one_notice(self):
         row = source()
         items = self.changes(None, view([row], split=True), [row])
@@ -156,6 +203,7 @@ class ReportNotificationTests(unittest.TestCase):
         items = self.changes(old, current, [first, corrected])
         self.assertEqual(len(items), 1)
         self.assertEqual(json.loads(items[0]["target_identity"])["change_kind"], "corrected")
+        self.assertEqual(items[0]["priority"], "routine")
         self.assertIn("Marker C", items[0]["body"])
         removed = view([corrected], facts(corrected)[:2], version=3)
         updates = self.changes(current, removed, [first, corrected])
@@ -297,6 +345,7 @@ class PersistentReportNotificationTests(unittest.TestCase):
             self.publish(view([row], version=index + 1), "publication" + str(index))
         notices = self.store.list_notifications("p")
         self.assertEqual(len(notices), 3)
+        self.assertEqual({notice["priority"] for notice in notices}, {"routine"})
         by_publication = {notice["publication_id"]: notice for notice in notices}
         self.assertEqual(by_publication["publication1"]["supersedes_id"], by_publication["publication0"]["notification_id"])
         self.assertEqual(by_publication["publication2"]["supersedes_id"], by_publication["publication1"]["notification_id"])

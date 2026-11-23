@@ -10,7 +10,7 @@ def bind_source_facts(extraction, source, received_at):
     for index, fact in enumerate(extraction.facts):
         clinical_identity = fact.model_dump(exclude={
             "care_track_title", "concept_keys", "patient_title", "patient_text",
-            "episode_id", "responsible_party", "responsibility_text",
+            "episode_id", "responsible_party", "responsibility_text", "patient_use",
             "instruction_scope", "scope_transition", "report_events", "report_events_verified",
         })
         token = json.dumps([source.identity.token(), source.revisionId, index, clinical_identity],

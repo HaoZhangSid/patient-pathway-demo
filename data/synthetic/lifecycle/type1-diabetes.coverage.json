@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "57ca23183990977db60437415443a4faf36a1f7fdfbe06b0fda3452623ec6a44",
+  "inputsSha256": "b2989d3dd6c18efa392ab73c57377b5e184722c5fb6c7abed50e082a80b9392b",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -319,7 +319,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
+            "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -506,7 +506,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
+            "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [

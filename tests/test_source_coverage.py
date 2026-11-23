@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 from copy import deepcopy
+from hashlib import sha256
+import json
 from pathlib import Path
 import unittest
 from unittest.mock import patch
@@ -62,6 +64,81 @@ def choose(sources, readings, baseline=None, targets=None, attempt="attempt", re
 def empty_declaration(source):
     return {"reason_code": "administrative_only", "explanation": "This is a filing receipt only.",
             "evidence_quotes": [source["sourcePayload"]["content"]]}
+
+
+class FactDigestSchemaCompatibilityTests(unittest.TestCase):
+    @staticmethod
+    def legacy_snapshot():
+        source = row()
+        value = fact(source)
+        selected = choose([source], [reading(source, facts=[value])])
+        saved = view([source], [value], version=2)
+        raw = saved["tracks"][0]["activities"][0]["facts"][0]
+        raw.pop("patient_use")
+        # 按升级前的已存JSON独立计算，避免用待测函数制造自证夹具。
+        clinical = {key: item for key, item in raw.items() if key not in {
+            "patient_title", "patient_text", "responsible_party", "responsibility_text"}}
+        digest = sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,
+            separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        saved["source_state"]["manifest"] = selected.manifest
+        saved["source_state"]["manifest"]["entries"][0]["fact_digests"] = {value.fact_id: digest}
+        return source, saved, raw, digest
+
+    def test_unspecified_use_keeps_legacy_digest_through_model_round_trips(self):
+        _, _, raw, digest = self.legacy_snapshot()
+        self.assertEqual(fact_digest(raw), digest)
+        parsed = BoundFact.model_validate(raw)
+        for value in (parsed, parsed.model_dump(mode="json"),
+                      BoundFact.model_validate(parsed.model_dump(mode="json"))):
+            self.assertEqual(fact_digest(value), digest)
+        explicit = dict(raw, patient_use=None)
+        self.assertEqual(fact_digest(explicit), digest)
+
+    def test_nonempty_use_and_existing_clinical_fields_still_change_the_digest(self):
+        source, saved, raw, digest = self.legacy_snapshot()
+        uses = ("action", "waiting", "detail", "source_only")
+        digests = {fact_digest(dict(raw, patient_use=use)) for use in uses}
+        self.assertEqual(len(digests | {digest}), len(uses) + 1)
+        for field, value in [*(('patient_use', use) for use in uses),
+            ("text", "Another clinical statement."), ("is_negated", True),
+            ("patient_action", True), ("status", "planned"),
+            ("evidence_quotes", ["Unsupported wording."]), ("source_revision", "another")]:
+            with self.subTest(field=field, value=value):
+                changed = deepcopy(saved)
+                changed["tracks"][0]["activities"][0]["facts"][0][field] = value
+                self.assertNotEqual(fact_digest(changed["tracks"][0]["activities"][0]["facts"][0]), digest)
+                coverage = recover_published_coverage(changed, [source],
+                    publication_ref=publication_ref(changed))
+                self.assertFalse(coverage.complete)
+
+    def test_old_manifest_recovers_and_retains_exact_baseline_for_new_publication(self):
+        source, saved, raw, _ = self.legacy_snapshot()
+        reference = publication_ref(saved, "original-approved", 2)
+        baseline = recover_published_coverage(saved, [source], publication_ref=reference)
+        self.assertTrue(baseline.complete, baseline.issues)
+        self.assertEqual(baseline.facts[0].text, raw["text"])
+        self.assertIsNone(baseline.facts[0].patient_use)
+        later = row("later", record="later", day=2)
+        selected = choose([source, later], [reading(later)], baseline, [later], revision=3)
+        proposed = view([source, later], selected.facts, version=3)
+        proposed["source_state"]["manifest"] = selected.manifest
+        processing = {"attempt_id": "attempt", "source_revision": 3,
+            "baseline_publication": reference, "status": "reviewable",
+            "manifest_digest": manifest_digest(selected.manifest), "target_refs": [source_ref(later)],
+            "read_results": [{"source_ref": source_ref(later), "outcome": "facts",
+                "fact_ids": [fact(later).fact_id],
+                "fact_digests": {fact(later).fact_id: fact_digest(fact(later))}}]}
+        assert_reviewable_coverage(proposed, current_publication_ref=reference,
+            current_source_revision=3, saved_processing=processing,
+            source_rows=[source, later], baseline_view=saved)
+        changed = deepcopy(proposed)
+        original = next(value for value in changed["tracks"][0]["activities"][0]["facts"]
+                        if value["source_key"] == source["key"])
+        original["patient_use"] = "action"
+        with self.assertRaises(ValueError):
+            assert_reviewable_coverage(changed, current_publication_ref=reference,
+                current_source_revision=3, saved_processing=processing,
+                source_rows=[source, later], baseline_view=saved)
 
 
 class SourceCoverageTests(unittest.TestCase):

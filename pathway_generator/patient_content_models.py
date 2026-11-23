@@ -22,7 +22,7 @@ EventKind = Literal[
 ]
 EventStatus = Literal[
     "recorded", "planned", "in_progress", "completed", "waiting",
-    "active", "conditional", "cancelled", "unknown",
+    "active", "conditional", "cancelled", "ended", "unknown",
 ]
 TimePrecision = Literal["instant", "date", "month", "year", "unknown"]
 FactUseKind = Literal[
@@ -33,6 +33,7 @@ SlotState = Literal["supported", "missing", "not_applicable"]
 RelationKind = Literal[
     "arranges", "fulfills", "produces_report", "reviews_report",
     "explains_report", "replaces", "cancels", "closes-plan", "part_of",
+    "corroborates-same-arrangement",
 ]
 
 
@@ -129,6 +130,8 @@ class PatientCopy(ContentModel):
     copy_revision: int = Field(default=1, ge=1)
     copy_status: Literal["draft", "proposed", "approved", "rejected"] = "draft"
     title: str | None = None
+    summary: PatientClaim | None = None
+    wording_edited: bool = False
     claims: list[PatientClaim] = Field(default_factory=list)
     actions: list[PatientAction] = Field(default_factory=list)
     waiting: list[PatientWaiting] = Field(default_factory=list)

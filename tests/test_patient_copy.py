@@ -297,6 +297,21 @@ class PatientCopyTests(unittest.TestCase):
                 self.assertIn(expected, result)
                 self.assertNotIn(source, result)
 
+    def test_embedded_patient_datetimes_hide_seconds_and_fractional_seconds(self):
+        cases = {
+            "2026-02-11T10:04:07.123456+02:00": "Wednesday 11 February 2026 at 10:04",
+            "2026-02-11T10:04:59.999999Z": "Wednesday 11 February 2026 at 12:04",
+            "2026-02-11T10:04:07.123456": "Wednesday 11 February 2026 at 10:04",
+        }
+        for source, expected in cases.items():
+            with self.subTest(source=source):
+                result = patient_text("Your appointment is recorded for " + source + ".")
+                self.assertIn(expected, result)
+                self.assertNotIn(":07", result)
+                self.assertNotIn(":59", result)
+                self.assertNotIn(".123456", result)
+                self.assertNotIn(".999999", result)
+
     def test_split_rescheduling_fact_is_readable_without_the_following_sentence(self):
         source = (
             "Rescheduling notice: The service and patient agreed to move the appointment to "

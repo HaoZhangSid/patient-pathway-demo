@@ -14,14 +14,16 @@ from pathway_generator.patient_events import build_patient_content_draft
 
 def source(key: str, *, record_id: str | None = None, patient: str = "local-patient",
            links: list[dict[str, str]] | None = None,
-           clinical: str = "2025-10-05T09:15:00+03:00") -> SourceEnvelope:
+           clinical: str = "2025-10-05T09:15:00+03:00",
+           content: str = "Synthetic evidence.", source_payload: dict | None = None,
+           operation: str = "create", revision: str = "original") -> SourceEnvelope:
     return SourceEnvelope(
         key=key,
         identity={"systemId": "synthetic-hospital", "sourcePatientId": patient,
                   "recordId": record_id or key},
-        revisionId="original", operation="create", organizationId="demo-org",
+        revisionId=revision, operation=operation, organizationId="demo-org",
         unitId="demo-unit", authorRole="Registered nurse", authoredAt=clinical,
-        clinicalTime=clinical, sourcePayload={"content": "Synthetic evidence."},
+        clinicalTime=clinical, sourcePayload=source_payload or {"content": content},
         links=links or [],
     )
 
@@ -32,7 +34,9 @@ def fact(src: SourceEnvelope, identifier: str, *, fact_type: str = "context",
          patient_action: bool = False, responsible_party: str = "unknown",
          explicit_id: str | None = None, encounter_id: str | None = None,
          scheduled_start: str | None = None, source_links=None,
-         phase: str = "assessment", occurred_at: str | None = None) -> BoundFact:
+         phase: str = "assessment", occurred_at: str | None = None,
+         evidence_quotes: list[str] | None = None,
+         patient_use: str | None = None) -> BoundFact:
     return BoundFact(
         fact_id=identifier, source_key=src.key, source_revision=src.revisionId,
         source_identity=src.identity.token(), organization_id=src.organizationId,
@@ -40,8 +44,9 @@ def fact(src: SourceEnvelope, identifier: str, *, fact_type: str = "context",
         clinical_time=src.clinicalTime, received_at=src.authoredAt,
         fact_type=fact_type, activity_type=activity_type,
         activity_name=activity_name, care_track="foot", phase=phase,
-        status=status, text=text, evidence_quotes=[text],
+        status=status, text=text, evidence_quotes=evidence_quotes or [text],
         patient_action=patient_action, responsible_party=responsible_party,
+        patient_use=patient_use,
         explicit_id=explicit_id, encounter_id=encounter_id,
         scheduled_start=scheduled_start, occurred_at=occurred_at,
         source_links=source_links or src.links,
@@ -49,6 +54,219 @@ def fact(src: SourceEnvelope, identifier: str, *, fact_type: str = "context",
 
 
 class PatientEventTests(unittest.TestCase):
+    def test_arrangement_completion_closes_matching_booking(self):
+        booking = source(
+            "booking",
+            record_id="ARR-1",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-1",
+                "kind": "appointment", "status": "booked",
+            },
+        )
+        completion = source(
+            "completion",
+            record_id="ARR-1",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-1",
+                "kind": "appointment", "status": "fulfilled",
+                "completionSourceId": "result-1",
+            },
+        )
+        planned = fact(
+            booking, "booking-fact", fact_type="appointment", activity_type="contact",
+            activity_name="Blood collection", status="booked", explicit_id="arr-1",
+            scheduled_start="2025-03-04T09:50:00+02:00",
+        )
+        done = fact(
+            completion, "completion-fact", fact_type="appointment", activity_type="contact",
+            activity_name="Blood collection", status="completed", explicit_id="arr-1",
+            occurred_at="2025-03-04T09:50:00+02:00",
+        )
+
+        content = build_patient_content_draft("patient-1", [planned, done], [booking, completion])
+
+        booking_event = next(event for event in content.events_by_id.values() if "booking-fact" in event.fact_ids)
+        completion_event = next(event for event in content.events_by_id.values() if "completion-fact" in event.fact_ids)
+        self.assertEqual(booking_event.clinical_status, "ended")
+        relation = next(row for row in completion_event.relations if row.kind == "closes-plan")
+        self.assertEqual(relation.target_event_id, booking_event.event_id)
+        self.assertEqual(relation.evidence_fact_ids, ["completion-fact"])
+
+    def test_arrangement_completion_closes_linked_phone_booking_representation(self):
+        phone = source("phone", record_id="PHONE-1")
+        booking = source(
+            "booking", record_id="ARR-1",
+            links=[{"relation": "corroborates-same-arrangement", "recordKey": "phone"}],
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-1",
+                "kind": "appointment", "status": "booked",
+            },
+        )
+        completion = source(
+            "completion", record_id="ARR-1",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-1",
+                "kind": "appointment", "status": "fulfilled",
+            },
+        )
+        phone_fact = fact(phone, "phone-booking", fact_type="appointment", activity_type="contact",
+                          activity_name="Urgent foot assessment", status="booked",
+                          scheduled_start="2025-10-05T10:05:00+03:00")
+        booking_fact = fact(booking, "structured-booking", fact_type="appointment", activity_type="contact",
+                            activity_name="Urgent foot assessment", status="booked",
+                            explicit_id="arr-1", scheduled_start="2025-10-05T10:05:00+03:00")
+        completion_fact = fact(completion, "completion-fact", fact_type="appointment", activity_type="contact",
+                               activity_name="Urgent foot assessment", status="completed",
+                               explicit_id="arr-1", occurred_at="2025-10-05T10:05:00+03:00")
+
+        content = build_patient_content_draft("patient-1", [phone_fact, booking_fact, completion_fact],
+                                             [phone, booking, completion])
+
+        phone_event = next(event for event in content.events_by_id.values() if "phone-booking" in event.fact_ids)
+        self.assertEqual(phone_event.clinical_status, "ended")
+
+    def test_completed_same_arrangement_link_closes_phone_target_without_original_booking(self):
+        phone = source("phone", record_id="PHONE-2")
+        completion = source(
+            "completion", record_id="ARR-2",
+            links=[{"relation": "corroborates-same-arrangement", "recordKey": "phone"}],
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-2",
+                "kind": "appointment", "status": "fulfilled",
+            },
+        )
+        phone_fact = fact(phone, "phone-booking", fact_type="appointment", activity_type="contact",
+                          activity_name="Urgent foot assessment", status="booked",
+                          scheduled_start="2025-10-05T10:05:00+03:00")
+        completion_fact = fact(completion, "completion-fact", fact_type="appointment", activity_type="contact",
+                               activity_name="Urgent foot assessment", status="completed",
+                               explicit_id="arr-2", occurred_at="2025-10-05T10:05:00+03:00")
+
+        content = build_patient_content_draft("patient-1", [phone_fact, completion_fact],
+                                             [phone, completion])
+
+        phone_event = next(event for event in content.events_by_id.values() if "phone-booking" in event.fact_ids)
+        completion_event = next(event for event in content.events_by_id.values() if "completion-fact" in event.fact_ids)
+        self.assertEqual(phone_event.clinical_status, "ended")
+        self.assertTrue(any(row.kind == "closes-plan" and row.target_event_id == phone_event.event_id
+                            for row in completion_event.relations))
+
+    def test_arrangement_cancellation_invalidates_matching_booking(self):
+        booking = source(
+            "booking",
+            record_id="ARR-2",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-2",
+                "kind": "appointment", "status": "booked",
+            },
+        )
+        cancellation = source(
+            "cancellation",
+            record_id="ARR-2",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-2",
+                "kind": "appointment", "status": "cancelled",
+            },
+        )
+        planned = fact(
+            booking, "booking-fact", fact_type="appointment", activity_type="contact",
+            activity_name="Nurse review", status="booked", explicit_id="arr-2",
+        )
+        cancelled = fact(
+            cancellation, "cancelled-fact", fact_type="appointment", activity_type="contact",
+            activity_name="Nurse review", status="cancelled", explicit_id="arr-2",
+        )
+
+        content = build_patient_content_draft("patient-1", [planned, cancelled], [booking, cancellation])
+
+        booking_event = next(event for event in content.events_by_id.values() if "booking-fact" in event.fact_ids)
+        cancellation_event = next(event for event in content.events_by_id.values() if "cancelled-fact" in event.fact_ids)
+        self.assertEqual(booking_event.clinical_status, "cancelled")
+        relation = next(row for row in cancellation_event.relations if row.kind == "cancels")
+        self.assertEqual(relation.target_event_id, booking_event.event_id)
+
+    def test_same_arrangement_without_terminal_status_does_not_close_booking(self):
+        booking = source(
+            "booking",
+            record_id="ARR-3",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-3",
+                "kind": "appointment", "status": "booked",
+            },
+        )
+        update = source(
+            "update",
+            record_id="ARR-3",
+            source_payload={
+                "recordType": "HospitalArrangement", "arrangementId": "arr-3",
+                "kind": "appointment", "status": "booked",
+            },
+        )
+        planned = fact(booking, "booking-fact", fact_type="appointment", activity_type="contact",
+                       activity_name="Nurse review", status="booked", explicit_id="arr-3")
+        update_fact = fact(update, "update-fact", fact_type="appointment", activity_type="contact",
+                           activity_name="Nurse review", status="booked", explicit_id="arr-3")
+
+        content = build_patient_content_draft("patient-1", [planned, update_fact], [booking, update])
+
+        booking_event = next(event for event in content.events_by_id.values() if "booking-fact" in event.fact_ids)
+        self.assertEqual(booking_event.clinical_status, "planned")
+        self.assertFalse(any(event.relations for event in content.events_by_id.values()))
+
+    def test_reschedule_operation_invalidates_the_previous_booking(self):
+        original = source(
+            "original", record_id="ARR-4",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-4",
+                            "kind": "appointment", "status": "booked"},
+        )
+        moved = source(
+            "moved", record_id="ARR-4", operation="reschedule", revision="moved",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "arr-4",
+                            "kind": "appointment", "status": "booked"},
+        )
+        old_fact = fact(original, "old-fact", fact_type="appointment", activity_type="contact",
+                        activity_name="Wound review", status="booked", explicit_id="arr-4",
+                        scheduled_start="2025-10-10T10:00:00+03:00")
+        new_fact = fact(moved, "new-fact", fact_type="appointment", activity_type="contact",
+                        activity_name="Wound review", status="booked", explicit_id="arr-4",
+                        scheduled_start="2025-10-10T14:00:00+03:00")
+
+        content = build_patient_content_draft("patient-1", [old_fact, new_fact], [original, moved])
+
+        old_event = next(event for event in content.events_by_id.values() if "old-fact" in event.fact_ids)
+        new_event = next(event for event in content.events_by_id.values() if "new-fact" in event.fact_ids)
+        self.assertEqual(old_event.clinical_status, "cancelled")
+        self.assertEqual(next(row for row in new_event.relations if row.kind == "replaces").target_event_id,
+                         old_event.event_id)
+
+    def test_preparation_role_overrides_shared_booking_status(self):
+        src = source("mixed-preparation")
+        facts = [
+            fact(src, "staff", fact_type="instruction", activity_type="care",
+                 status="active", text="The wound-care service changes the dressing daily.",
+                 patient_action=False, responsible_party="care_team", patient_use="detail"),
+            fact(src, "caregiver", fact_type="instruction", activity_type="contact",
+                 status="booked", text="The spouse drives the patient to the clinic.",
+                 patient_action=False, responsible_party="caregiver", patient_use="detail"),
+            fact(src, "patient", fact_type="instruction", activity_type="care",
+                 status="active", text="Do not soak the wound.", patient_action=True,
+                 responsible_party="patient", patient_use="action"),
+            fact(src, "waiting", fact_type="instruction", activity_type="contact",
+                 status="booked", text="The clinic will call the patient by 15 August.",
+                 patient_action=False, responsible_party="care_team", patient_use="waiting"),
+            fact(src, "unknown", fact_type="instruction", activity_type="contact",
+                 status="booked", text="A callback arrangement is recorded.",
+                 patient_action=False, responsible_party="unknown", patient_use="detail"),
+        ]
+        content = build_patient_content_draft("patient-1", facts, [src])
+        roles = {row.fact_id: set(row.uses) for row in content.fact_uses}
+
+        self.assertEqual(roles["staff"], {"detail"})
+        self.assertEqual(roles["caregiver"], {"detail"})
+        self.assertEqual(roles["patient"], {"action"})
+        self.assertEqual(roles["waiting"], {"waiting"})
+        self.assertEqual(roles["unknown"], {"detail"})
+
     def test_same_source_keeps_background_and_action_facts_with_separate_uses(self):
         src = source("triage")
         facts = [
@@ -100,17 +318,43 @@ class PatientEventTests(unittest.TestCase):
         plan = source("weekly-plan")
         closure = source("plan-closure", links=[{"relation": "closes-plan", "recordKey": "weekly-plan"}])
         plan_fact = fact(plan, "weekly-plan-fact", fact_type="work_plan", activity_type="care",
-                         status="active", text="Community nurses will check the dressing weekly.")
-        closure_fact = fact(closure, "closure-fact", fact_type="context", activity_type="care",
-                            status="completed", text="The temporary dressing service ended.")
+                         status="active", patient_action=True, responsible_party="patient",
+                         text="Continue the recorded dressing plan for now.")
+        closure_fact = fact(closure, "closure-fact", fact_type="care_transition", activity_type="care",
+                            status="stopped", text="The temporary dressing service ended. Type 1 diabetes care continues.")
+        continued_condition = fact(closure, "continuing-condition", fact_type="context", activity_type="diagnosis",
+                                  status="active", phase="ongoing", text="Type 1 diabetes care continues.")
 
-        content = build_patient_content_draft("patient-1", [plan_fact, closure_fact], [plan, closure])
+        content = build_patient_content_draft("patient-1", [plan_fact, closure_fact, continued_condition], [plan, closure])
 
         self.assertEqual(len(content.events_by_id), 2)
         plan_event = next(event for event in content.events_by_id.values() if "weekly-plan-fact" in event.fact_ids)
         closure_event = next(event for event in content.events_by_id.values() if "closure-fact" in event.fact_ids)
         relation = next(row for row in closure_event.relations if row.kind == "closes-plan")
         self.assertEqual(relation.target_event_id, plan_event.event_id)
+        self.assertEqual(relation.evidence_fact_ids, ["closure-fact"])
+        self.assertEqual(len(closure_event.relations), 1)
+        self.assertEqual(plan_event.clinical_status, "ended")
+        self.assertEqual(closure_event.clinical_status, "ended")
+        closure_copy = build_patient_content_draft("patient-1", [closure_fact, continued_condition], [closure])
+        closure_fact_use = {row.fact_id: row.uses for row in closure_copy.fact_uses}
+        self.assertIn("source_only", closure_fact_use["continuing-condition"])
+        self.assertIn("Type 1 diabetes care continues", closure_fact.text)
+
+    def test_closes_plan_requires_current_terminal_evidence(self):
+        plan = source("weekly-plan")
+        closure = source("plan-closure", links=[{"relation": "closes-plan", "recordKey": "weekly-plan"}])
+        plan_fact = fact(plan, "weekly-plan-fact", fact_type="work_plan", activity_type="care",
+                         status="active", text="Community dressing care is planned.")
+        nonterminal = fact(closure, "nonterminal-closure-fact", fact_type="care_transition",
+                           activity_type="care", status="active", text="The dressing plan may change.")
+
+        content = build_patient_content_draft("patient-1", [plan_fact, nonterminal], [plan, closure])
+
+        plan_event = next(event for event in content.events_by_id.values() if "weekly-plan-fact" in event.fact_ids)
+        closure_event = next(event for event in content.events_by_id.values() if "nonterminal-closure-fact" in event.fact_ids)
+        self.assertEqual(plan_event.clinical_status, "active")
+        self.assertFalse(any(row.kind == "closes-plan" for row in closure_event.relations))
 
     def test_same_day_different_sources_are_not_merged_without_link(self):
         first = source("first")
@@ -199,6 +443,267 @@ class PatientEventTests(unittest.TestCase):
         self.assertEqual(len(content.events_by_id), 3)
         ambiguous = next(event for event in content.events_by_id.values() if event.fact_ids == ["reason"])
         self.assertTrue(any("could not be assigned" in issue for issue in ambiguous.validation_issues))
+
+    def test_distinct_unlabelled_appointments_use_unique_source_passages(self):
+        lab = "Laboratory booking: Blood and urine collection is booked for 4 March at 09:50. Check in at 09:40 and bring identification."
+        nurse_plan = "Plan: A diabetes nurse review was planned for June 2025."
+        nurse_booking = "Nurse-review booking: The review was booked for 18 June 2025 at 14:00. Arrive ten minutes early and bring the pump."
+        src = source("baseline", content="\n".join([lab, nurse_plan, nurse_booking]))
+        facts = [
+            fact(src, "lab-booking", fact_type="appointment", activity_type="test",
+                 activity_name="Blood and urine collection", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-review",
+                 text="Blood and urine collection is booked.", evidence_quotes=[lab]),
+            fact(src, "nurse-booking", fact_type="appointment", activity_type="contact",
+                 activity_name="Diabetes nurse review", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-review",
+                 text="The diabetes nurse review is booked.",
+                 evidence_quotes=[nurse_plan, nurse_booking]),
+            fact(src, "lab-preparation", fact_type="instruction", activity_type="test",
+                 activity_name="Appointment preparation", status="booked", encounter_id="enc-review",
+                 text="Check in at 09:40 and bring identification.",
+                 evidence_quotes=["Check in at 09:40 and bring identification."]),
+            fact(src, "nurse-preparation", fact_type="instruction", activity_type="contact",
+                 activity_name="Appointment preparation", status="booked", encounter_id="enc-review",
+                 text="Arrive ten minutes early and bring the pump.",
+                 evidence_quotes=["Arrive ten minutes early and bring the pump."]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 2)
+        lab_event = next(event for event in content.events_by_id.values() if "lab-booking" in event.fact_ids)
+        nurse_event = next(event for event in content.events_by_id.values() if "nurse-booking" in event.fact_ids)
+        self.assertIn("lab-preparation", lab_event.fact_ids)
+        self.assertIn("nurse-preparation", nurse_event.fact_ids)
+        self.assertNotIn("lab-preparation", nurse_event.fact_ids)
+        self.assertNotIn("nurse-preparation", lab_event.fact_ids)
+        self.assertNotEqual(lab_event.event_id, nurse_event.event_id)
+        self.assertFalse(lab_event.validation_issues)
+        self.assertFalse(nurse_event.validation_issues)
+
+    def test_shared_or_ambiguous_appointment_evidence_remains_separate_for_review(self):
+        shared = "Bring the glucose meter."
+        first = "Laboratory booking: Blood collection is booked for 4 March at 09:50."
+        second = "Nurse booking: Review is booked for 18 June at 14:00."
+        src = source("shared-preparation", content="\n".join([first, second, shared]))
+        facts = [
+            fact(src, "first", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="First appointment.", evidence_quotes=[first, shared]),
+            fact(src, "second", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Second appointment.", evidence_quotes=[second, shared]),
+            fact(src, "shared-prep", fact_type="instruction", activity_type="contact", status="booked",
+                 activity_name="Appointment preparation",
+                 encounter_id="enc-1", text=shared, evidence_quotes=[shared]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 3)
+        shared_event = next(event for event in content.events_by_id.values() if "shared-prep" in event.fact_ids)
+        self.assertTrue(any("remain separate for review" in issue for issue in shared_event.validation_issues))
+        appointment_events = [event for event in content.events_by_id.values()
+                              if {"first", "second"} & set(event.fact_ids)]
+        self.assertEqual(len(appointment_events), 2)
+        self.assertNotEqual(appointment_events[0].event_id, appointment_events[1].event_id)
+
+    def test_unmatched_fact_in_shared_encounter_requires_review(self):
+        lab = "Laboratory booking: Blood collection is booked for 4 March at 09:50."
+        nurse = "Nurse booking: Review is booked for 18 June at 14:00."
+        src = source("missing-appointment-evidence", content="\n".join([lab, nurse]))
+        facts = [
+            fact(src, "lab", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="Laboratory appointment.", evidence_quotes=[lab]),
+            fact(src, "nurse", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Nurse appointment.", evidence_quotes=[nurse]),
+            fact(src, "unmatched-preparation", fact_type="instruction", activity_type="contact",
+                 activity_name="Appointment preparation", status="booked", encounter_id="enc-1",
+                 text="Bring the glucose meter.",
+                 evidence_quotes=[]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 3)
+        preparation_event = next(event for event in content.events_by_id.values()
+                                 if "unmatched-preparation" in event.fact_ids)
+        self.assertEqual(preparation_event.fact_ids, ["unmatched-preparation"])
+        self.assertTrue(any("remain separate for review" in issue
+                            for issue in preparation_event.validation_issues))
+
+    def test_source_level_encounter_does_not_mark_general_facts_as_appointment_ambiguous(self):
+        assessment = "Assessment: Type 1 diabetes was reviewed."
+        background = "Background: The patient uses an insulin pump."
+        orders = "Plan: Routine blood and urine tests were requested."
+        lab = "Laboratory booking: Blood and urine collection is booked for 4 March at 09:50."
+        nurse = "Nurse-review booking: A diabetes nurse appointment is booked for 18 June at 14:00."
+        src = source("source-level-encounter", content="\n".join([assessment, background, orders, lab, nurse]))
+        facts = [
+            fact(src, "lab", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="Laboratory appointment.", evidence_quotes=[lab]),
+            fact(src, "nurse", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Nurse appointment.", evidence_quotes=[nurse]),
+            fact(src, "assessment", fact_type="diagnosis", activity_type="diagnosis",
+                 encounter_id="enc-1", text="Type 1 diabetes was reviewed.",
+                 evidence_quotes=[assessment]),
+            fact(src, "background", fact_type="context", activity_type="background",
+                 encounter_id="enc-1", text="The patient uses an insulin pump.",
+                 evidence_quotes=[background]),
+            fact(src, "orders", fact_type="order", activity_type="test",
+                 encounter_id="enc-1", text="Routine blood and urine tests were requested.",
+                 evidence_quotes=[orders]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 3)
+        lab_event = next(event for event in content.events_by_id.values() if "lab" in event.fact_ids)
+        nurse_event = next(event for event in content.events_by_id.values() if "nurse" in event.fact_ids)
+        general_event = next(event for event in content.events_by_id.values()
+                             if "assessment" in event.fact_ids)
+        self.assertEqual(set(general_event.fact_ids), {"assessment", "background", "orders"})
+        self.assertFalse(lab_event.validation_issues)
+        self.assertFalse(nurse_event.validation_issues)
+        self.assertFalse(general_event.validation_issues)
+
+    def test_encounter_preparation_follows_the_unique_named_appointment(self):
+        src = source("triage", source_payload={"encounterId": "enc-1"})
+        contact = fact(src, "contact", fact_type="communication", activity_type="contact",
+                       activity_name="Urgent-care telephone triage", explicit_id="enc-1",
+                       encounter_id="enc-1", status="performed", text="The nurse handled the triage call.")
+        appointment = fact(src, "appointment", fact_type="appointment", activity_type="contact",
+                           activity_name="Urgent foot assessment", status="booked",
+                           encounter_id="enc-1",
+                           scheduled_start="2025-10-05T10:05:00+03:00",
+                           text="The urgent foot assessment was booked.")
+        preparation = fact(src, "preparation", fact_type="instruction", activity_type="care",
+                           activity_name="Urgent foot assessment fasting preparation", status="active",
+                           encounter_id="enc-1",
+                           patient_action=True, text="No fasting was requested for the urgent foot assessment.")
+
+        content = build_patient_content_draft("patient-1", [contact, appointment, preparation], [src])
+
+        appointment_event = next(event for event in content.events_by_id.values()
+                                 if "appointment" in event.fact_ids)
+        self.assertIn("preparation", appointment_event.fact_ids)
+        self.assertFalse(any("remain separate for review" in issue
+                             for issue in appointment_event.validation_issues))
+
+    def test_unanchored_appointments_remain_separate_for_review(self):
+        src = source("unanchored-appointments")
+        facts = [
+            fact(src, "first", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="Blood collection is booked.", evidence_quotes=["Missing lab booking quote."]),
+            fact(src, "second", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Nurse review is booked.", evidence_quotes=["Missing nurse booking quote."]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 2)
+        self.assertEqual(len({event.event_id for event in content.events_by_id.values()}), 2)
+        for event in content.events_by_id.values():
+            self.assertEqual(len(event.fact_ids), 1)
+            self.assertTrue(any("remain separate for review" in issue
+                                for issue in event.validation_issues))
+        rerun = build_patient_content_draft("patient-1", list(reversed(facts)), [src])
+        self.assertEqual(set(content.events_by_id), set(rerun.events_by_id))
+
+    def test_two_appointments_in_one_source_paragraph_are_not_joined_by_shared_boundary(self):
+        first = "Blood collection is booked for 4 March at 09:50."
+        second = "Nurse review is booked for 18 June at 14:00."
+        shared_paragraph = first + " " + second
+        src = source("same-paragraph", content=shared_paragraph)
+        facts = [
+            fact(src, "first", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="Blood collection.", evidence_quotes=[first]),
+            fact(src, "second", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Nurse review.", evidence_quotes=[second]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 2)
+        self.assertEqual(len({event.event_id for event in content.events_by_id.values()}), 2)
+        for event in content.events_by_id.values():
+            self.assertTrue(any("remain separate for review" in issue
+                                for issue in event.validation_issues))
+
+    def test_structured_arrangement_origin_quote_selects_one_source_appointment(self):
+        lab = "Laboratory booking: Blood collection is booked for 4 March at 09:50."
+        nurse = "Nurse booking: Review is booked for 18 June at 14:00."
+        baseline = source("baseline", content="\n".join([lab, nurse]))
+        linked = source("arrangement", record_id="ARR-1",
+                        links=[{"relation": "corroborates-same-arrangement", "recordKey": "baseline"}],
+                        source_payload={"content": lab, "originDocumentId": "baseline", "originQuote": lab})
+        facts = [
+            fact(baseline, "lab", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text="Laboratory appointment.", evidence_quotes=[lab]),
+            fact(baseline, "nurse", fact_type="appointment", activity_type="contact", status="booked",
+                 scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                 text="Nurse appointment.", evidence_quotes=[nurse]),
+            fact(linked, "arrangement", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", explicit_id="labs-1",
+                 text="Structured laboratory arrangement."),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [baseline, linked])
+
+        lab_event = next(event for event in content.events_by_id.values() if "lab" in event.fact_ids)
+        nurse_event = next(event for event in content.events_by_id.values() if "nurse" in event.fact_ids)
+        linked_event = next(event for event in content.events_by_id.values() if "arrangement" in event.fact_ids)
+        relation = next(row for row in linked_event.relations
+                        if row.kind == "corroborates-same-arrangement")
+        self.assertEqual(relation.target_event_id, lab_event.event_id)
+        self.assertNotEqual(relation.target_event_id, nurse_event.event_id)
+
+    def test_missing_duplicate_or_wrong_origin_quote_cannot_select_source_appointment(self):
+        lab = "Laboratory booking: Blood collection is booked for 4 March at 09:50."
+        nurse = "Nurse booking: Review is booked for 18 June at 14:00."
+        for name, origin_quote, baseline_content in (
+            ("missing", None, "\n".join([lab, nurse])),
+            ("wrong", "Nurse booking is the lab booking.", "\n".join([lab, nurse])),
+            ("duplicate", lab, "\n".join([lab, nurse, lab])),
+        ):
+            with self.subTest(name=name):
+                baseline = source("baseline", content=baseline_content)
+                payload = {"content": lab, "originDocumentId": "baseline"}
+                if origin_quote is not None:
+                    payload["originQuote"] = origin_quote
+                linked = source("arrangement", record_id="ARR-1",
+                                links=[{"relation": "corroborates-same-arrangement", "recordKey": "baseline"}],
+                                source_payload=payload)
+                facts = [
+                    fact(baseline, "lab", fact_type="appointment", activity_type="test", status="booked",
+                         scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                         text="Laboratory appointment.", evidence_quotes=[lab]),
+                    fact(baseline, "nurse", fact_type="appointment", activity_type="contact", status="booked",
+                         scheduled_start="2025-06-18T14:00:00+03:00", encounter_id="enc-1",
+                         text="Nurse appointment.", evidence_quotes=[nurse]),
+                    fact(linked, "arrangement", fact_type="appointment", activity_type="test", status="booked",
+                         scheduled_start="2025-03-04T09:50:00+02:00", explicit_id="labs-1",
+                         text="Structured laboratory arrangement."),
+                ]
+
+                content = build_patient_content_draft("patient-1", facts, [baseline, linked])
+
+                linked_event = next(event for event in content.events_by_id.values()
+                                    if "arrangement" in event.fact_ids)
+                self.assertFalse(any(row.kind == "corroborates-same-arrangement"
+                                      for row in linked_event.relations))
+                self.assertTrue(any("could not identify one target event" in issue
+                                    for issue in linked_event.validation_issues))
 
     def test_flu_results_call_keeps_all_recorded_parts_of_one_contact(self):
         src = source("flu-results-call")

@@ -73,6 +73,66 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertEqual(result["action"]["text"], fasting)
         self.assertEqual((view, summary), before)
 
+    def test_explicit_staff_preparation_does_not_hide_the_booked_patient_appointment(self):
+        booking = activity("urgent-visit", "appointment", "contact", "booked", fact={
+            "patient_action": True, "text": "Attend the urgent assessment at 10:05."})
+        staff = {**booking["facts"][0], "fact_id": "staff-preparation", "fact_type": "instruction",
+                 "activity_name": "Dressing care", "text": "The nurse will change the dressing.",
+                 "patient_action": True, "responsible_party": "care_team", "patient_use": "detail"}
+        booking["facts"].append(staff)
+        booking["instruction_applicability"] = {"staff-preparation": {"state": "current",
+            "responsible_party": "care_team"}}
+        item = {"activity_id": "urgent-visit", "track_id": "case", "activity_type": "contact",
+                "status": "booked", "bucket": "scheduled", "patient_action": True,
+                "patient_text": "Attend the urgent assessment at 10:05.",
+                "texts": ["Attend the urgent assessment at 10:05."],
+                "fact_ids": ["fact-urgent-visit", "staff-preparation"],
+                "source_keys": ["source-urgent-visit"]}
+
+        result = build_overview(view_for(booking), {"today": [item], "next_arrangement": item})
+
+        self.assertEqual(result["action"]["kind"], "recorded")
+        self.assertIn("Attend the urgent assessment", result["action"]["text"])
+        self.assertNotIn("nurse will change the dressing", result["action"]["text"].lower())
+        self.assertEqual(result["next_arrangement"]["activity_id"], "urgent-visit")
+
+    def test_staff_preparation_text_is_removed_from_patient_action_preview(self):
+        patient_instruction = "Do not eat solid food from midnight before the procedure."
+        staff_instruction = "The nurse will review the food restriction before transfer."
+        prepare = activity("procedure-preparation", "instruction", "procedure", "planned", fact={
+            "activity_name": "Procedure preparation", "patient_action": True,
+            "responsible_party": "patient", "patient_use": "action", "text": patient_instruction})
+        prepare["facts"].append({**prepare["facts"][0], "fact_id": "fact-staff-preparation",
+            "text": staff_instruction, "patient_action": True, "responsible_party": "care_team",
+            "patient_use": "detail"})
+        item = {"activity_id": "procedure-preparation", "track_id": "case",
+                "activity_type": "procedure", "status": "planned", "bucket": "now",
+                "patient_title": "Preparing for your procedure", "patient_action": True,
+                "patient_text": patient_instruction, "texts": [staff_instruction, patient_instruction],
+                "instruction_lines": [staff_instruction, patient_instruction],
+                "fact_ids": ["fact-procedure-preparation", "fact-staff-preparation"],
+                "source_keys": ["source-procedure-preparation"]}
+
+        result = build_overview(view_for(prepare), {"today": [item]})
+
+        self.assertEqual(len(result["actions"]), 1)
+        self.assertEqual(result["actions"][0]["instruction_lines"], [patient_instruction])
+        self.assertNotIn(staff_instruction, str(result["actions"]))
+
+    def test_preparation_classifier_uses_the_fact_owner_not_an_event_wide_classification(self):
+        from pathway_generator.overview import _is_patient_action
+
+        booking = activity("urgent-visit", "appointment", "contact", "booked", fact={
+            "patient_action": True, "text": "Attend the urgent assessment."})
+        staff = {**booking["facts"][0], "fact_id": "staff-preparation", "fact_type": "instruction",
+                 "patient_action": True, "responsible_party": "care_team", "patient_use": "detail"}
+        booking["facts"].append(staff)
+        activity_map = {"urgent-visit": booking}
+        self.assertTrue(_is_patient_action({"activity_id": "urgent-visit", "patient_action": False}, activity_map))
+        staff_only = {"id": "staff-only", "facts": [staff]}
+        self.assertFalse(_is_patient_action({"activity_id": "staff-only", "patient_action": True},
+                                            {"staff-only": staff_only}))
+
     def test_preparation_does_not_turn_long_term_diet_or_conditional_fasting_into_new_tasks(self):
         for name, instruction, status in (
                 ("Healthy eating", "Eat regular meals and drink water.", "active"),

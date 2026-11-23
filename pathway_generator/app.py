@@ -31,6 +31,8 @@ from .wording_review import approved_overrides, retain_overrides
 from .source_coverage import recover_published_coverage, resolve_published_sources, manifest_digest
 from .publication_display import PublishedDisplayCache, display_input_key
 from .patient_content import detached_patient_history_projection
+from .patient_visibility import (remove_source_only_projection_references,
+                                 remove_source_only_track_facts, source_only_ids_in_view)
 from .playback import build_source_playback_view, source_playback_id, source_playback_steps
 from .access import DemoBasicAuthMiddleware
 
@@ -54,6 +56,11 @@ def _activity_facts(view: dict) -> list[dict]:
 def _patient_view_copy(view: dict) -> dict:
     """Return a detached patient-safe copy without changing the stored snapshot."""
     patient_view = deepcopy(view)
+    source_only_ids = source_only_ids_in_view(patient_view)
+    # The health profile is a separate, conservative allowlist projection.
+    # It may include useful long-term conditions/devices/allergy facts even
+    # when those facts are not suitable as narrative for a particular event.
+    profile_items = build_profile_items(patient_view)
     # The event-level candidate is clinician review material, never patient
     # content. Published snapshots are already stripped at write time; this
     # guard also protects legacy snapshots and read-only previews.
@@ -65,7 +72,29 @@ def _patient_view_copy(view: dict) -> dict:
         patient_view["patient_content"] = history
     else:
         patient_view.pop("patient_content", None)
+    original_activity_ids = {activity.get("id") for track in patient_view.get("tracks", [])
+                             for activity in track.get("activities", []) if activity.get("id")}
+    original_track_ids = {track.get("id") for track in patient_view.get("tracks", []) if track.get("id")}
+    if remove_source_only_track_facts(patient_view, source_only_ids):
+        remaining_activity_ids = {activity.get("id") for track in patient_view.get("tracks", [])
+                                  for activity in track.get("activities", []) if activity.get("id")}
+        remaining_track_ids = {track.get("id") for track in patient_view.get("tracks", []) if track.get("id")}
+        remove_source_only_projection_references(
+            patient_view, source_only_ids,
+            original_activity_ids - remaining_activity_ids,
+            original_track_ids - remaining_track_ids,
+        )
+        # Rebuild every derived patient summary after filtering so old saved
+        # overview cards cannot keep text that was removed from the facts.
+        if patient_view.get("patient_id"):
+            for track in patient_view.get("tracks", []):
+                for activity in track.get("activities", []):
+                    activity.setdefault("phase", "other")
+            if not isinstance(patient_view.get("summary"), dict):
+                patient_view["summary"] = {}
+            add_care_steps(patient_view)
     _ensure_profile_projection(patient_view)
+    patient_view["patient_summary"]["profile_items"] = profile_items
     for track in patient_view.get("tracks", []):
         for activity in track.get("activities", []):
             activity.pop("history", None)
@@ -383,6 +412,8 @@ class ReviewEdit(BaseModel):
     patient_explanation: str | None = None
     expected_title: str | None = None
     expected_patient_explanation: str | None = None
+    event_id: str | None = None
+    expected_copy_revision: int | None = Field(default=None, ge=1)
     note: str | None = None
     reviewer: str = "demo_clinician"
 
@@ -1037,11 +1068,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 if content is not None:
                     proposed["patient_content"] = content
             proposed.pop("patient_content_candidate", None)
-            history_projection = detached_patient_history_projection(proposed)
-            if history_projection is not None:
-                proposed["patient_content"] = history_projection
-            else:
-                proposed.pop("patient_content", None)
+            proposed = _patient_view_copy(proposed)
             proposed["patient_name"] = record_patient_name(patient_id)
             proposed["review_pending"] = False
             proposed["update_status"] = "preview"
@@ -1101,7 +1128,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         try:
             result = (service.store.edit_activity_wording(patient_id, body.proposal_id, body.activity_id,
                         body.title, body.patient_explanation, body.expected_title, body.expected_patient_explanation,
-                        body.note or "", body.reviewer) if combined else
+                        body.note or "", body.reviewer, event_id=body.event_id,
+                        expected_copy_revision=body.expected_copy_revision) if combined else
                       service.store.edit_activity_field(patient_id, body.proposal_id, body.activity_id, body.field, body.value, body.note or "", body.reviewer))
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None

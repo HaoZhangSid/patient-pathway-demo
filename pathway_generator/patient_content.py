@@ -6,13 +6,15 @@
 """
 from __future__ import annotations
 
+from collections import defaultdict
 from copy import deepcopy
 from typing import Any
 
 from .patient_content_models import PatientContent, PatientCopy, PatientEvent
+from .patient_visibility import source_only_fact_ids
 
 
-PATIENT_HISTORY_SCHEMA_VERSION = "patient-history-0.1"
+PATIENT_HISTORY_SCHEMA_VERSION = "patient-history-0.3"
 
 _STATUS_LABELS = {
     "recorded": "Recorded by your care team",
@@ -23,8 +25,11 @@ _STATUS_LABELS = {
     "active": "Ongoing",
     "conditional": "Only if needed",
     "cancelled": "Cancelled",
+    "ended": "Ended",
     "unknown": "Status not recorded",
 }
+
+_CLOSURE_EVIDENCE_STATUSES = {"stopped", "cancelled", "completed", "final", "performed"}
 
 
 def _activity_route(view: dict[str, Any], event: PatientEvent) -> dict[str, str] | None:
@@ -49,8 +54,129 @@ def _source_keys(event: PatientEvent) -> list[str]:
     return list(dict.fromkeys(source.source_key for source in event.source_refs))
 
 
+def _fact_index(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    return {
+        fact["fact_id"]: fact
+        for track in view.get("tracks", [])
+        for activity in track.get("activities", [])
+        for fact in activity.get("facts", [])
+        if fact.get("fact_id")
+    }
+
+
+def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tuple[dict[tuple[str, int], str], dict[str, list[dict[str, Any]]]]:
+    """Resolve only current, terminal relations with evidence in the event.
+
+    ``closes-plan`` represents a completed/ended arrangement. ``cancels`` and
+    ``replaces`` make the old arrangement invalid, so the patient must not see
+    its action as current. All three still require an explicit relation and
+    evidence that belongs to the event. Completion closures require a terminal
+    fact status; cancellation/replacement relations already encode that source
+    transition. Similar dates or titles never close an event.
+    """
+    fact_index = _fact_index(view)
+    closed_targets: dict[tuple[str, int], str] = {}
+    valid_by_event: dict[str, list[dict[str, Any]]] = {}
+    for event in content.events_by_id.values():
+        relation_rows: dict[tuple[str, str, int], dict[str, Any]] = {}
+        for relation in event.relations:
+            target = content.events_by_id.get(relation.target_event_id)
+            relation_key = (relation.kind, relation.target_event_id, relation.target_event_revision)
+            if relation.kind not in {"closes-plan", "cancels", "replaces"}:
+                row = relation_rows.setdefault(relation_key, relation.model_dump(mode="json"))
+                row["evidence_fact_ids"] = sorted(set(row.get("evidence_fact_ids", [])) | set(relation.evidence_fact_ids))
+                continue
+            evidence_ids = set(relation.evidence_fact_ids)
+            if (not target or target.event_revision != relation.target_event_revision
+                    or not evidence_ids or not evidence_ids.issubset(set(event.fact_ids))):
+                continue
+            target_activity_types = {
+                fact_index[fact_id].get("activity_type")
+                for fact_id in target.fact_ids if fact_id in fact_index
+            }
+            valid_evidence_ids = {
+                fact_id for fact_id in evidence_ids
+                if fact_id in fact_index
+                and (relation.kind in {"cancels", "replaces"}
+                     or fact_index[fact_id].get("status") in _CLOSURE_EVIDENCE_STATUSES)
+                and not fact_index[fact_id].get("is_negated", False)
+                and not fact_index[fact_id].get("is_historical", False)
+                and fact_index[fact_id].get("activity_type") in target_activity_types
+            }
+            if not valid_evidence_ids:
+                continue
+            row = relation_rows.setdefault(relation_key, relation.model_dump(mode="json"))
+            row["evidence_fact_ids"] = sorted(set(row.get("evidence_fact_ids", [])) | valid_evidence_ids)
+            target_status = "cancelled" if relation.kind in {"cancels", "replaces"} else "ended"
+            closed_targets[(relation.target_event_id, relation.target_event_revision)] = target_status
+        valid_by_event[event.event_id] = list(relation_rows.values())
+
+    # One appointment can be represented by a structured booking and a
+    # telephone note. Once an explicit completion/cancellation closes the
+    # structured event, propagate that status only through the explicit
+    # same-arrangement relation and only to events that contain appointment
+    # facts. Symptoms and other facts in the telephone note stay untouched.
+    appointment_events = {
+        (event.event_id, event.event_revision)
+        for event in content.events_by_id.values()
+        if any(fact_index.get(fact_id, {}).get("fact_type") == "appointment"
+               for fact_id in event.fact_ids)
+    }
+    same_arrangement: dict[tuple[str, int], set[tuple[str, int]]] = defaultdict(set)
+    for event in content.events_by_id.values():
+        event_key = (event.event_id, event.event_revision)
+        if event_key not in appointment_events:
+            continue
+        for relation in event.relations:
+            if relation.kind != "corroborates-same-arrangement":
+                continue
+            target_key = (relation.target_event_id, relation.target_event_revision)
+            if target_key in appointment_events:
+                same_arrangement[event_key].add(target_key)
+                same_arrangement[target_key].add(event_key)
+    frontier = list(closed_targets)
+    while frontier:
+        current = frontier.pop()
+        for related in same_arrangement.get(current, set()):
+            if related not in closed_targets:
+                closed_targets[related] = closed_targets[current]
+                frontier.append(related)
+    return closed_targets, valid_by_event
+
+
 def _copy_items(items: list[Any]) -> list[dict[str, Any]]:
-    return [item.model_dump(mode="json") for item in items]
+    return [item.model_dump(mode="json") for item in items
+            if item.visibility != "source_only"]
+
+
+def _visible_copy_items(items: list[Any], hidden_ids: set[str]) -> list[dict[str, Any]]:
+    return [item.model_dump(mode="json") for item in items
+            if item.visibility != "source_only" and not (set(item.fact_ids) & hidden_ids)]
+
+
+def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict[str, dict[str, Any]],
+                   fallback: str) -> str:
+    for fact_id in visible_ids:
+        fact = fact_index.get(fact_id, {})
+        title = fact.get("patient_title") or fact.get("activity_name") or fact.get("patient_text")
+        if title:
+            return str(title).strip()
+    labels = {
+        "contact": "Contact with your care team",
+        "encounter": "Care visit",
+        "appointment": "Appointment information",
+        "assessment": "Clinical assessment",
+        "diagnosis": "Health information",
+        "test": "Test information",
+        "result": "Test result",
+        "medication": "Medicine information",
+        "procedure": "Procedure information",
+        "care": "Care information",
+        "discharge": "Discharge information",
+        "follow_up": "Follow-up information",
+        "message": "Message from your care team",
+    }
+    return labels.get(event.kind, fallback or "Care record")
 
 
 def _event_sort_key(event: PatientEvent) -> tuple[int, str, str]:
@@ -88,28 +214,71 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             return None
 
     events: list[dict[str, Any]] = []
+    fact_index = _fact_index(view)
+    hidden_ids = source_only_fact_ids(fact_index.values(), content.fact_uses)
+    closed_targets, valid_relations_by_event = _valid_closed_targets(content, view)
     for event in sorted(content.events_by_id.values(), key=_event_sort_key):
         copy: PatientCopy = content.copy_by_event_id[event.event_id]
+        visible_ids = [fact_id for fact_id in event.fact_ids if fact_id not in hidden_ids]
+        if not visible_ids:
+            continue
+        hidden_in_event = bool(set(event.fact_ids) & hidden_ids)
+        closure_status = closed_targets.get((event.event_id, event.event_revision))
+        closed = closure_status is not None
+        status = closure_status or event.clinical_status
+        actions = [] if closed else _visible_copy_items(copy.actions, hidden_ids)
+        waiting = [] if closed else _visible_copy_items(copy.waiting, hidden_ids)
+        summary = (copy.summary.model_dump(mode="json") if copy.summary
+                   and copy.summary.visibility != "source_only"
+                   and not (set(copy.summary.fact_ids) & hidden_ids) else None)
+        claims = ([] if summary or copy.wording_edited
+                  else _visible_copy_items(copy.claims, hidden_ids))
+        historical_plan_details = (_visible_copy_items([*copy.actions, *copy.waiting], hidden_ids)
+                                   if closed else [])
+        changes = _visible_copy_items(copy.changes, hidden_ids)
+        details = _visible_copy_items(copy.detail_sections, hidden_ids)
+        missing_fields = [item.model_dump(mode="json") for item in copy.missing_fields
+                          if not (set(item.fact_ids) & hidden_ids)]
+        if not any((claims, summary, actions, waiting, historical_plan_details, changes, details, missing_fields)):
+            continue
+        safe_relations = []
+        for relation in valid_relations_by_event[event.event_id]:
+            evidence_ids = [fact_id for fact_id in relation.get("evidence_fact_ids", [])
+                            if fact_id not in hidden_ids]
+            if relation.get("evidence_fact_ids") and not evidence_ids:
+                continue
+            safe_relations.append({**relation, "evidence_fact_ids": evidence_ids})
+        safe_event = event.model_copy(update={"fact_ids": visible_ids})
+        source_keys = list(dict.fromkeys(
+            fact_index[fact_id].get("source_key") for fact_id in visible_ids
+            if fact_id in fact_index and fact_index[fact_id].get("source_key")))
         events.append({
             "event_id": event.event_id,
             "event_revision": event.event_revision,
             "kind": event.kind,
-            "status": event.clinical_status,
-            "status_label": _STATUS_LABELS.get(event.clinical_status, "Status not recorded"),
-            "title": copy.title or "Care record",
+            "status": status,
+            "status_label": _STATUS_LABELS.get(status, "Status not recorded"),
+            "title": (_visible_title(event, visible_ids, fact_index, copy.title)
+                      if hidden_in_event else copy.title or "Care record"),
             "occurred_time": event.occurred_time.model_dump(mode="json"),
             "planned_time": event.planned_time.model_dump(mode="json"),
             "recorded_at": event.recorded_at,
-            "claims": _copy_items(copy.claims),
-            "actions": _copy_items(copy.actions),
-            "waiting": _copy_items(copy.waiting),
-            "changes": _copy_items(copy.changes),
-            "detail_sections": _copy_items(copy.detail_sections),
-            "missing_fields": [item.model_dump(mode="json") for item in copy.missing_fields],
-            "source_keys": _source_keys(event),
-            "relations": [relation.model_dump(mode="json") for relation in event.relations],
-            "fact_ids": list(event.fact_ids),
-            "legacy_detail_route": _activity_route(view, event),
+            # A reviewed summary is the single patient-facing account of this
+            # event. Keep the generated claims in the approved snapshot, but do
+            # not publish a second narrative that may disagree with the edit.
+            "claims": claims,
+            "summary": summary,
+            "wording_edited": copy.wording_edited,
+            "actions": actions,
+            "historical_plan_details": historical_plan_details,
+            "waiting": waiting,
+            "changes": changes,
+            "detail_sections": details,
+            "missing_fields": missing_fields,
+            "source_keys": source_keys,
+            "relations": safe_relations,
+            "fact_ids": visible_ids,
+            "legacy_detail_route": _activity_route(view, safe_event),
         })
     return {
         "schema_version": PATIENT_HISTORY_SCHEMA_VERSION,

@@ -1184,7 +1184,12 @@ function reviewChangeItem(activity, kind, { wordingOnly = false } = {}) {
   });
   if (kind === "removed") article.append(node("p", "review-extra", "This activity is no longer included in the proposed patient pathway."));
   if (kind !== "removed") article.append(reviewEvidence(activity));
-  if (kind !== "removed") article.append(reviewEditForm(activity));
+  if (kind !== "removed") {
+    const hasEventCandidate = Boolean((state.review?.patient_content_candidate || reviewProposal()?.view?.patient_content_candidate)?.patient_content);
+    if (hasEventCandidate && !reviewEventCopyForActivity(activity)) {
+      article.append(node("p", "review-extra", "This step does not map to exactly one history event, so its patient wording cannot be safely edited here."));
+    } else article.append(reviewEditForm(activity));
+  }
   return article;
 }
 
@@ -1268,12 +1273,14 @@ async function editReview(activity, draft) {
   if (!proposal?.proposal_id) { notice("This update has no review identifier. Refresh the record and try again.", true); return; }
   const submittedVersion = draft.version;
   const submitted = {title:draft.title.trim(),patient_explanation:draft.explanation.trim()};
+  const eventTarget = reviewEventCopyForActivity(activity);
   state.busy = true;
   state.reviewOperationError = null;
   updateControls();
   try {
     const result = await api(`/api/patients/${id}/review/edit`, { method: "POST", body: JSON.stringify({ proposal_id: proposalId, activity_id: activity.id,
-      ...submitted, expected_title:draft.baseTitle, expected_patient_explanation:draft.baseExplanation, note:draft.note.trim() }) });
+      ...submitted, expected_title:draft.baseTitle, expected_patient_explanation:draft.baseExplanation,
+      event_id:eventTarget?.event_id, expected_copy_revision:eventTarget?.copy_revision, note:draft.note.trim() }) });
     if (state.patientId !== patient || reviewProposal()?.proposal_id !== proposalId) return;
     if (draft.version === submittedVersion) window.ClinicianReview.discard(draft);
     else { draft.baseTitle = submitted.title; draft.baseExplanation = submitted.patient_explanation; window.ClinicianReview.saveDraft(draft); }
@@ -1295,6 +1302,21 @@ async function editReview(activity, draft) {
     state.busy = false;
     updateControls();
   }
+}
+
+function reviewEventCopyForActivity(activity) {
+  const candidate = state.review?.patient_content_candidate || reviewProposal()?.view?.patient_content_candidate;
+  const content = candidate?.patient_content;
+  const activityFacts = [...new Set(list(activity?.facts).map((fact) => fact.fact_id).filter(Boolean))].sort();
+  if (!content || !activityFacts.length) return null;
+  const matches = Object.values(content.events_by_id || {}).filter((event) => {
+    const eventFacts = [...new Set(list(event.fact_ids).filter(Boolean))].sort();
+    return eventFacts.length === activityFacts.length && eventFacts.every((factId, index) => factId === activityFacts[index]);
+  });
+  if (matches.length !== 1) return null;
+  const event = matches[0];
+  const copy = content.copy_by_event_id?.[event.event_id];
+  return copy ? {event_id:event.event_id, copy_revision:copy.copy_revision} : null;
 }
 
 function reviewGroup(title, kind, activities, options = {}) {
@@ -1339,7 +1361,9 @@ function reviewEventCandidate(candidate) {
       values.forEach((row) => block.append(node("p", "", row.text || "")));
       article.append(block);
     };
-    addSentences("What was recorded", copy.claims);
+    if (copy.summary?.text) addSentences("Patient-facing summary", [copy.summary]);
+    else if (copy.wording_edited) article.append(node("p", "review-extra", "No separate patient explanation was added."));
+    else addSentences("What was recorded", copy.claims);
     addSentences("What the patient may need to do", copy.actions);
     addSentences("Waiting or next step", copy.waiting);
     addSentences("Details", copy.detail_sections);

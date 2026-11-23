@@ -1,14 +1,31 @@
 """已核发布读取缓存的版本、失效、内存和并发反例。"""
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
+from hashlib import sha256
+import json
 from threading import Barrier, Event, Lock
 import unittest
 from unittest.mock import patch
 
 from pathway_generator import source_coverage
 from pathway_generator.publication_reads import VerifiedPublicationReads
+from pathway_generator.projection import source_document_metadata
 from pathway_generator.scheduling_responsibility import published_scheduling_references
-from test_source_coverage import fact, row, view
+from test_source_coverage import choose, fact, reading, row, view
+
+
+def legacy_manifest_view(source, *, version):
+    saved = view([source], [fact(source)], version=version)
+    raw = saved["tracks"][0]["activities"][0]["facts"][0]
+    raw.pop("patient_use")
+    clinical = {key: value for key, value in raw.items() if key not in {
+        "patient_title", "patient_text", "responsible_party", "responsibility_text"}}
+    digest = sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,
+        separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+    selected = choose([source], [reading(source)], revision=version)
+    saved["source_state"]["manifest"] = selected.manifest
+    saved["source_state"]["manifest"]["entries"][0]["fact_digests"] = {raw["fact_id"]: digest}
+    return saved
 
 
 class PublicationReadTests(unittest.TestCase):
@@ -48,6 +65,40 @@ class PublicationReadTests(unittest.TestCase):
             publication_ref=self.reference, published_history=self.history)
         actual, _ = self.read(VerifiedPublicationReads())
         self.assertEqual(actual, expected)
+
+    def test_legacy_manifests_keep_current_and_old_sources_after_cache_round_trip(self):
+        self.view = legacy_manifest_view(self.current, version=2)
+        self.history = [{"revision": 1, "view": legacy_manifest_view(self.old, version=1)}]
+        self.reference = source_coverage.publication_ref(self.view, "legacy-approved", 2)
+        cache = VerifiedPublicationReads()
+        for _ in range(2):
+            coverage, evidence = self.read(cache)
+            self.assertTrue(coverage.complete, coverage.issues)
+            self.assertEqual({source["key"] for source in coverage.current_sources}, {"current"})
+            self.assertEqual({source["key"] for source in coverage.historical_sources}, {"old", "current"})
+            self.assertIsNone(coverage.facts[0].patient_use)
+            documents = source_document_metadata([], {"current"}, coverage=coverage)
+            self.assertEqual(set(documents), {"current"})
+            self.assertEqual(documents["current"]["content"], self.current["sourcePayload"]["content"])
+            self.assertEqual(evidence[0]["view"]["source_documents"]["old"]["content"],
+                             self.old["sourcePayload"]["content"])
+            coverage.facts[0].patient_use = "action"
+            evidence[0]["view"]["source_documents"].clear()
+        self.assertEqual(self.loads, 1)
+
+    def test_legacy_manifest_cache_does_not_admit_an_unapproved_use(self):
+        self.view = legacy_manifest_view(self.current, version=2)
+        self.reference = source_coverage.publication_ref(self.view, "legacy-approved", 2)
+        cache = VerifiedPublicationReads()
+        self.assertTrue(self.read(cache)[0].complete)
+        changed = deepcopy(self.view)
+        changed["tracks"][0]["activities"][0]["facts"][0]["patient_use"] = "action"
+        reference = source_coverage.publication_ref(changed, "legacy-approved", 2)
+        for _ in range(2):
+            coverage, _ = self.read(cache, view=changed, publication_ref=reference)
+            self.assertFalse(coverage.complete)
+            self.assertIn("coverage_manifest_unverified", {issue["code"] for issue in coverage.issues})
+        self.assertEqual(self.loads, 3)
 
     def test_compact_evidence_preserves_the_historical_scheduling_reference(self):
         self.current["links"] = [{"relation": "scheduling-responsibility-for", "recordKey": "old"}]

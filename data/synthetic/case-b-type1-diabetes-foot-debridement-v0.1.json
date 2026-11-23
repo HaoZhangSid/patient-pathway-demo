@@ -25400,7 +25400,7 @@
         ],
         "patientView": {
           "asOf": "2025-10-08T13:05:00+03:00",
-          "currentStage": "Home care and the first wound-clinic appointment are arranged; discharge is awaiting its final record.",
+          "currentStage": "Discharged with daily dressing care planned and a wound-clinic review booked for 10 October.",
           "nextActions": [
             {
               "text": "Follow the oral antibiotic schedule already reviewed with you, including today's first two doses.",

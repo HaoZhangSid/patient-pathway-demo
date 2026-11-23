@@ -6,7 +6,7 @@ from types import SimpleNamespace
 from pathway_generator.config import Settings
 from pathway_generator.event_wording import (
     EventModelCopy, EventSentenceModel, EventWording, build_event_prompt_payload,
-    build_patient_copy_draft,
+    build_patient_copy_draft, _model_copy_issues,
 )
 from pathway_generator.models import BoundFact
 from pathway_generator.patient_events import build_patient_content_draft
@@ -41,7 +41,18 @@ class EventWordingTests(unittest.TestCase):
         self.assertIn("reason", {fact_id for item in copy.claims for fact_id in item.fact_ids})
         self.assertIn("bring", {fact_id for item in copy.actions for fact_id in item.fact_ids})
         self.assertIn("fasting", {fact_id for item in copy.actions for fact_id in item.fact_ids})
-        self.assertIn("diabetes", {fact_id for item in copy.detail_sections for fact_id in item.fact_ids})
+        self.assertIn("diabetes", event.fact_ids)
+        self.assertIn("source_only", {
+            use for item in content.fact_uses if item.fact_id == "diabetes" for use in item.uses
+        })
+        self.assertNotIn("diabetes", {fact_id for item in [
+            *copy.claims, *copy.actions, *copy.waiting, *copy.changes, *copy.detail_sections,
+            *([copy.summary] if copy.summary else []),
+        ] for fact_id in item.fact_ids})
+        self.assertNotIn("type 1 diabetes", " ".join(
+            item.text for item in [*copy.claims, *copy.actions, *copy.waiting,
+                                   *copy.changes, *copy.detail_sections]
+        ).casefold())
         self.assertNotEqual(copy.title, "The patient has type 1 diabetes.")
 
     def test_every_output_claim_has_event_local_fact_and_source_reference(self):
@@ -190,6 +201,7 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         cached, cached_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
         self.assertEqual(cached_metrics["status"], "completed")
         self.assertTrue(cached_metrics["cache_hit"])
+        self.assertIsNotNone(self.store.get_cached(self.wording.cache_key(event, rows, uses)))
         self.assertEqual(len(self.calls), 1)
         self.assertEqual(cached.claims[0].source_revision_refs[0].source_key, "triage")
 
@@ -205,6 +217,142 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metrics["status"], "rejected")
         self.assertIn("model_output_rejected", copy.validation_issues)
         self.assertNotIn("other-event", [fact_id for item in copy.claims for fact_id in item.fact_ids])
+        self.assertIsNone(self.store.get_cached(self.wording.cache_key(event, rows, uses)))
+
+    async def test_rejected_model_output_is_not_cached_and_can_be_retried(self):
+        event, rows, uses = self.event_fixture()
+        self.answer = EventModelCopy(
+            title="Incomplete",
+            claims=[EventSentenceModel(text="A new foot wound was reported.", fact_ids=["other-event"])],
+        )
+
+        rejected, first_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertEqual(first_metrics["status"], "rejected")
+        self.assertIsNone(self.store.get_cached(first_metrics["cache_key"]))
+
+        self.answer = EventModelCopy(
+            title="Your urgent foot assessment",
+            claims=[EventSentenceModel(text="A new foot wound was reported.", fact_ids=["reason"])],
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
+        )
+        accepted, second_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        self.assertEqual(second_metrics["status"], "completed")
+        self.assertEqual(len(self.calls), 2)
+        self.assertIsNotNone(self.store.get_cached(second_metrics["cache_key"]))
+        self.assertEqual(accepted.copy_status, "proposed")
+
+    def appointment_fixture(self):
+        src = source("lab-booking")
+        booking = fact(src, "booking", fact_type="appointment", activity_type="test",
+                       activity_name="Blood and urine collection", status="booked",
+                       scheduled_start="2025-03-04T09:50:00+02:00",
+                       text="Blood and urine collection is booked for 4 March at 09:50 at the sampling centre.")
+        action = fact(src, "preparation", fact_type="instruction", activity_type="test",
+                      activity_name="Blood and urine collection", status="booked",
+                      text="Check in at 09:40, bring identification and your glucose meter; no fasting is needed.",
+                      patient_action=True, responsible_party="patient", patient_use="action")
+        action.patient_text = action.text
+        rows = [booking, action]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(event for event in content.events_by_id.values() if "booking" in event.fact_ids)
+        return event, rows, content.fact_uses
+
+    async def test_split_appointment_summary_and_detail_keep_same_fact_numbers(self):
+        event, rows, uses = self.appointment_fixture()
+        self.answer = EventModelCopy(
+            title="Blood and urine collection",
+            claims=[EventSentenceModel(text="Your blood and urine collection is booked for 4 March at 09:50.",
+                                       fact_ids=["booking"])],
+            actions=[EventSentenceModel(text="Check in at 09:40, bring identification and your glucose meter; you do not need to fast.",
+                                        fact_ids=["preparation"])],
+            detail_sections=[EventSentenceModel(text="The collection is at the sampling centre.",
+                                                fact_ids=["booking"])],
+        )
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "completed")
+        self.assertNotIn("purpose", {item.field for item in copy.missing_fields},
+                         "The model cannot override source-supported slot evidence")
+        self.assertNotIn("missing_fields", EventModelCopy.model_fields)
+
+    async def test_action_omissions_and_swapped_booking_times_remain_rejected(self):
+        event, rows, uses = self.appointment_fixture()
+        for action_text in (
+            "Check in at 09:50, bring identification and your glucose meter; you do not need to fast.",
+            "Check in at 09:40, bring identification; you do not need to fast.",
+            "Check in at 09:40, bring identification and your glucose meter. Do not bring extra medicine.",
+        ):
+            with self.subTest(action_text=action_text):
+                candidate = EventModelCopy(
+                    title="Blood and urine collection",
+                    claims=[EventSentenceModel(text="Your blood and urine collection is booked for 4 March at 09:40.",
+                                               fact_ids=["booking"])],
+                    actions=[EventSentenceModel(text=action_text, fact_ids=["preparation"])],
+                )
+                base = build_patient_copy_draft(event, rows, uses)
+                from pathway_generator.event_wording import _copy_from_model
+                issues = _model_copy_issues(_copy_from_model(candidate, event, rows, base), event, rows, uses)
+                self.assertTrue(issues)
+                self.assertTrue(any("claim_drops_recorded_number" in issue or
+                                    "model_drops_patient_action_detail" in issue or
+                                    "model_drops_negated_action_subject" in issue for issue in issues))
+
+    async def test_model_cannot_turn_staff_preparation_into_patient_action(self):
+        src = source("mixed-preparation")
+        staff = fact(src, "staff", fact_type="instruction", activity_type="care",
+                     patient_action=False, responsible_party="care_team",
+                     patient_use="detail", status="active",
+                     text="The wound-care service changes the dressing daily.")
+        patient = fact(src, "patient", fact_type="instruction", activity_type="care",
+                       patient_action=True, responsible_party="patient",
+                       patient_use="action", status="active",
+                       text="Do not soak the wound.")
+        rows = [staff, patient]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        self.answer = EventModelCopy(
+            title="Wound care",
+            actions=[
+                EventSentenceModel(text="The team changes the dressing daily.", fact_ids=["staff"]),
+                EventSentenceModel(text="Do not soak the wound.", fact_ids=["patient"]),
+            ],
+        )
+
+        copy, metrics = await self.wording.enrich(event, rows, content.fact_uses,
+                                                 patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "rejected")
+        self.assertIn("model_output_rejected", copy.validation_issues)
+        self.assertEqual([fact_id for item in copy.actions for fact_id in item.fact_ids], ["patient"])
+        self.assertIn("staff", [fact_id for item in copy.claims for fact_id in item.fact_ids])
+
+    async def test_model_can_describe_a_care_team_call_as_something_the_patient_waits_for(self):
+        src = source("planned-call")
+        reason = fact(src, "reason", fact_type="symptom", activity_type="contact",
+                      text="The patient asked about a test result.")
+        call = fact(src, "call", fact_type="work_plan", activity_type="contact",
+                    status="booked", patient_action=False, responsible_party="care_team",
+                    patient_use="waiting", text="The clinic will call you today between 12:00 and 14:00.")
+        rows = [reason, call]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        self.answer = EventModelCopy(
+            title="Waiting for a call about your result",
+            claims=[EventSentenceModel(text="You asked about a test result.", fact_ids=["reason"])],
+            waiting=[EventSentenceModel(text="The clinic will call you today between 12:00 and 14:00.",
+                                        fact_ids=["call"])],
+        )
+
+        copy, metrics = await self.wording.enrich(event, rows, content.fact_uses,
+                                                 patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "completed")
+        self.assertEqual([item.fact_ids for item in copy.waiting], [["call"]])
+        prompt = self.calls[0]["messages"][0]["content"]
+        self.assertIn("A care_team task may appear in waiting", prompt)
+        self.assertNotIn("Never place a care_team", prompt)
 
     async def test_model_failure_returns_fallback_without_cache(self):
         event, rows, uses = self.event_fixture()

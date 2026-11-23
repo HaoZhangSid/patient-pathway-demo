@@ -1,5 +1,7 @@
 """更正预约的身份证据可保存和恢复，但不能扩充当前医疗事实。"""
 from copy import deepcopy
+from hashlib import sha256
+import json
 import unittest
 
 from pathway_generator.models import SourceEnvelope
@@ -112,6 +114,47 @@ class HistoricalAppointmentCoverageTests(unittest.TestCase):
                                                                 for value in row["facts"])]), 1)
         self.assertEqual(after["source_state"]["historical_appointment_facts"],
                          imported["source_state"]["historical_appointment_facts"])
+
+    def test_legacy_current_and_historical_facts_keep_exact_appointment_evidence(self):
+        initial, facts, changed, corrected = scenario()
+        envelopes = [*initial, changed]
+        reads = [reading(owner, [value]) for owner, value in zip(initial, facts)]
+        saved, _, _ = publication(envelopes, [*reads, reading(changed, [corrected])])
+        current = [raw for track in saved["tracks"] for activity in track["activities"]
+                   for raw in activity["facts"]]
+        historical = saved["source_state"]["historical_appointment_facts"]
+        legacy_digests = {}
+        for raw in [*current, *historical]:
+            raw.pop("patient_use")
+            # 独立复原升级前写入的JSON指纹，不用待测函数生成旧证据。
+            clinical = {key: value for key, value in raw.items() if key not in {
+                "patient_title", "patient_text", "responsible_party", "responsibility_text"}}
+            legacy_digests[raw["fact_id"]] = sha256(json.dumps(clinical, ensure_ascii=False,
+                sort_keys=True, separators=(",", ":"), allow_nan=False).encode("utf-8")).hexdigest()
+        for entry in saved["source_state"]["manifest"]["entries"]:
+            for fact_id in entry["fact_digests"]:
+                entry["fact_digests"][fact_id] = legacy_digests[fact_id]
+
+        coverage = recover_published_coverage(saved, records(envelopes),
+            publication_ref=publication_ref(saved, "legacy-approved", saved["version"]))
+        self.assertTrue(coverage.complete, coverage.issues)
+        self.assertEqual([value.fact_id for value in coverage.historical_appointment_facts],
+                         [facts[0].fact_id])
+        self.assertIsNone(coverage.historical_appointment_facts[0].patient_use)
+        self.assertNotIn(initial[0].key, {row["key"] for row in coverage.current_sources})
+        self.assertIn(initial[0].key, {row["key"] for row in coverage.historical_sources})
+        rebuilt = build_pathway("patient", coverage.facts, [], coverage=coverage,
+            as_of=saved["as_of"], version=saved["version"], knowledge_snapshot=SNAPSHOT)
+        self.assertEqual(len(cards(rebuilt)), 1)
+        self.assertEqual(cards(rebuilt)[0]["planned_start"], changed.sourcePayload["scheduledStart"])
+        self.assertNotIn(initial[0].key, rebuilt["source_documents"])
+
+        changed_use = deepcopy(saved)
+        changed_use["source_state"]["historical_appointment_facts"][0]["patient_use"] = "action"
+        rejected = recover_published_coverage(changed_use, records(envelopes))
+        self.assertFalse(rejected.complete)
+        self.assertIn("coverage_historical_appointment_unverified",
+                      {issue["code"] for issue in rejected.issues})
 
     def test_failed_or_unread_original_does_not_supply_old_window(self):
         initial, facts, changed, corrected = scenario()

@@ -19,13 +19,15 @@ from .patient_content_models import (
 )
 
 
-PATIENT_CONTENT_SCHEMA_VERSION = "patient-content-0.1"
-EVENT_BUILDER_VERSION = "patient-events-0.1"
+PATIENT_CONTENT_SCHEMA_VERSION = "patient-content-0.5"
+EVENT_BUILDER_VERSION = "patient-events-0.5"
 
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _ACTUAL = {"performed", "final", "completed"}
+_CLOSURE_EVIDENCE_STATUSES = {"stopped", "cancelled", "completed", "final", "performed"}
 _RELATION_KINDS = {"arranges", "fulfills", "produces_report", "reviews_report",
-                   "explains_report", "replaces", "cancels", "closes-plan", "part_of"}
+                   "explains_report", "replaces", "cancels", "closes-plan",
+                   "part_of", "corroborates-same-arrangement"}
 
 
 def _canonical(value) -> str:
@@ -48,8 +50,75 @@ def _identity_anchor(fact: BoundFact) -> tuple[str, str]:
     return "source", f"{fact.source_key}@{fact.source_revision}"
 
 
-def _event_id(patient_id: str, facts: list[BoundFact]) -> str:
+def _source_paragraph(source: SourceEnvelope | None, quote: str) -> tuple[int, int] | None:
+    """Return one exact source paragraph only when the quote occurs once."""
+    content = source.sourcePayload.get("content") if source else None
+    if not isinstance(content, str) or not content or not quote or "\n" in quote:
+        return None
+    start = content.find(quote)
+    if start < 0 or content.find(quote, start + len(quote)) >= 0:
+        return None
+    end = start + len(quote)
+    paragraph_start = content.rfind("\n", 0, start) + 1
+    paragraph_end = content.find("\n", end)
+    if paragraph_end < 0:
+        paragraph_end = len(content)
+    return paragraph_start, paragraph_end
+
+
+def _fact_source_paragraphs(fact: BoundFact, sources: Mapping[str, SourceEnvelope]) -> frozenset[tuple[int, int]] | None:
+    source = sources.get(fact.source_key)
+    if (not source or source.revisionId != fact.source_revision
+            or source.identity.token() != fact.source_identity):
+        return None
+    spans = {_source_paragraph(source, quote) for quote in dict.fromkeys(fact.evidence_quotes)}
+    if not spans or None in spans:
+        return None
+    return frozenset(spans)
+
+
+def _requires_appointment_identity(fact: BoundFact) -> bool:
+    if fact.fact_type == "appointment" or fact.patient_use is not None:
+        return True
+    scope = fact.instruction_scope
+    if scope and (scope.kind in {"event", "time_window"} or scope.reference_id):
+        return True
+    activity_name = " ".join(fact.activity_name.casefold().replace("_", " ").split())
+    return any(term in activity_name for term in ("appointment", "booking", "arrival", "preparation"))
+
+
+def _preparation_appointment_matches(fact: BoundFact, group: list[BoundFact]) -> bool:
+    """Match an encounter-scoped preparation clause to one named appointment."""
+    appointments = [item for item in group if item.fact_type == "appointment"]
+    if len(appointments) != 1 or fact.fact_type != "instruction":
+        return False
+    appointment = appointments[0]
+    scope = fact.instruction_scope
+    stage = scope.stage if scope else None
+    instruction_text = " ".join((fact.activity_name, fact.text, stage or "")).casefold()
+    appointment_name = appointment.activity_name.casefold()
+    words = [word for word in re.findall(r"[a-z]+", appointment_name)
+             if len(word) >= 4 and word not in {"your", "with", "care", "visit", "booked"}]
+    return bool(words) and all(word in instruction_text for word in words)
+
+
+def _event_id(patient_id: str, facts: list[BoundFact],
+              sources: Mapping[str, SourceEnvelope]) -> str:
     anchors = [_identity_anchor(fact) for fact in facts]
+    # A source paragraph can distinguish two unnumbered appointments in one
+    # encounter. Keep that internal identity separate from a hospital ID.
+    source_anchors = {
+        _canonical([fact.source_key, fact.source_revision, fact.fact_id,
+                    sorted(_fact_source_paragraphs(fact, sources))])
+        for fact in facts if fact.fact_type == "appointment" and not fact.explicit_id
+        and _fact_source_paragraphs(fact, sources) is not None
+    }
+    source_anchors.update(
+        _canonical([fact.source_key, fact.source_revision, "unanchored-appointment", fact.fact_id])
+        for fact in facts if fact.fact_type == "appointment" and not fact.explicit_id
+        and _fact_source_paragraphs(fact, sources) is None
+    )
+    anchors.extend(("source-quote", value) for value in sorted(source_anchors))
     # Pydantic returns dictionaries here; deduplicate by their canonical JSON
     # representation so the event identity is deterministic and hashable.
     source_ref_json = {_canonical(_source_ref(fact).model_dump(mode="json")) for fact in facts}
@@ -116,11 +185,23 @@ def _kind(facts: list[BoundFact]) -> str:
 
 
 def _status(facts: list[BoundFact], kind: str) -> str:
-    statuses = {fact.status for fact in facts if not fact.is_negated}
+    # A source may record that one service ended while a separate background
+    # condition continues. Context facts describe the patient, not the state of
+    # the event being recorded, so do not let them keep a closed care plan active.
+    event_facts = [fact for fact in facts if not fact.is_negated and fact.fact_type != "context"]
+    if not event_facts:
+        event_facts = [fact for fact in facts if not fact.is_negated]
+    statuses = {fact.status for fact in event_facts}
     # Terminal status wins. In particular, a cancelled contact must not be
     # rendered as a generic recorded contact just because its kind is contact.
     if statuses & {"cancelled"}:
         return "cancelled"
+    if "stopped" in statuses:
+        if statuses <= (_ACTUAL | {"stopped"}):
+            return "ended"
+        # Conflicting statuses on one source do not prove that the event itself
+        # is ongoing or ended. Describe the source event as recorded instead.
+        return "recorded"
     if kind in {"contact", "encounter", "assessment", "message"} and statuses:
         return "recorded"
     if statuses & _ACTUAL:
@@ -136,6 +217,26 @@ def _status(facts: list[BoundFact], kind: str) -> str:
 
 def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
     uses: list[str] = []
+    if fact.patient_use is not None:
+        # Structured preparation clauses carry an explicit, source-validated
+        # audience role. Do not re-derive an action or waiting item from their
+        # shared appointment status.
+        valid_use = {
+            ("action", "patient"): "action",
+            ("waiting", "care_team"): "waiting",
+            ("detail", "patient"): "detail",
+            ("detail", "care_team"): "detail",
+            ("detail", "caregiver"): "detail",
+            ("detail", "unknown"): "detail",
+            ("source_only", "patient"): "source_only",
+            ("source_only", "care_team"): "source_only",
+            ("source_only", "caregiver"): "source_only",
+            ("source_only", "unknown"): "source_only",
+        }.get((fact.patient_use, fact.responsible_party), "source_only")
+        uses.append(valid_use)
+        return FactUse(fact_id=fact.fact_id, event_id=event_id, uses=uses,
+                       reason="Derived from the source-validated preparation clause role; booking status does not change who performs it.",
+                       evidence_fact_ids=[fact.fact_id])
     if fact.fact_type in {"symptom", "diagnosis"} and event_kind in {"contact", "encounter", "assessment", "appointment"}:
         uses.append("event_reason")
     elif fact.fact_type == "context" or (
@@ -148,9 +249,9 @@ def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
         uses.append("outcome")
     else:
         uses.append("detail")
-    if fact.patient_action:
+    if fact.patient_action and fact.responsible_party not in {"care_team", "caregiver"}:
         uses.append("action")
-    if fact.status in _PENDING and fact.responsible_party != "patient":
+    if fact.status in _PENDING and fact.responsible_party == "care_team":
         uses.append("waiting")
     if fact.fact_type in {"instruction", "order", "work_plan"} and fact.patient_action:
         uses.append("action")
@@ -160,7 +261,8 @@ def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
                    evidence_fact_ids=[fact.fact_id])
 
 
-def _event_groups(facts: Iterable[BoundFact]) -> list[list[BoundFact]]:
+def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelope]
+                  ) -> tuple[list[list[BoundFact]], set[str]]:
     # First keep each source revision isolated. Within one source, an
     # unanchored fact can join a single explicit event, but cannot be guessed
     # across multiple explicit events. This handles a common record shape in
@@ -171,6 +273,7 @@ def _event_groups(facts: Iterable[BoundFact]) -> list[list[BoundFact]]:
         source_groups[(fact.source_key, fact.source_revision, fact.source_identity)].append(fact)
 
     groups: list[list[BoundFact]] = []
+    unresolved_fact_ids: set[str] = set()
     for source_key, rows in sorted(source_groups.items(), key=lambda item: item[0]):
         explicit: dict[str, list[BoundFact]] = defaultdict(list)
         encounter_only: dict[str, list[BoundFact]] = defaultdict(list)
@@ -184,25 +287,129 @@ def _event_groups(facts: Iterable[BoundFact]) -> list[list[BoundFact]]:
                 source_only.append(fact)
 
         candidate_groups: list[list[BoundFact]] = [values for _, values in sorted(explicit.items())]
-        # Encounter-only facts may belong to one explicit event when the same
-        # encounter is evidence for exactly one such event. If the encounter
-        # spans multiple explicit objects, keep it separate rather than guess.
-        for encounter_id, values in sorted(encounter_only.items()):
+        appointments = [fact for fact in rows if fact.fact_type == "appointment" and not fact.explicit_id]
+        appointment_segments: dict[str, frozenset[tuple[int, int]] | None] = {
+            fact.fact_id: _fact_source_paragraphs(fact, sources) for fact in appointments
+        }
+        anchored_appointments: list[tuple[BoundFact, frozenset[tuple[int, int]]]] = []
+        unanchored_by_encounter: dict[str | None, list[BoundFact]] = defaultdict(list)
+        for fact in appointments:
+            segments = appointment_segments[fact.fact_id]
+            if segments is None:
+                unanchored_by_encounter[fact.encounter_id].append(fact)
+            else:
+                anchored_appointments.append((fact, segments))
+
+        anchored_fact_ids = set()
+        appointment_group_segments: dict[int, frozenset[tuple[int, int]]] = {}
+        paragraph_owners: dict[tuple[int, int], list[list[BoundFact]]] = defaultdict(list)
+        for appointment_fact, segments in sorted(
+                anchored_appointments, key=lambda item: (sorted(item[1]), item[0].fact_id)):
+            group = [appointment_fact]
+            candidate_groups.append(group)
+            appointment_group_segments[id(group)] = segments
+            anchored_fact_ids.add(appointment_fact.fact_id)
+            for segment in segments:
+                paragraph_owners[segment].append(group)
+        for encounter_id, appointment_facts in sorted(unanchored_by_encounter.items(), key=lambda item: item[0] or ""):
+            if len(appointments) > 1:
+                for fact in appointment_facts:
+                    unresolved_fact_ids.add(fact.fact_id)
+                    candidate_groups.append([fact])
+            else:
+                candidate_groups.append(list(appointment_facts))
+
+        # Explicitly identified appointments also provide a source-text anchor
+        # for preparation/reason facts that cite the same exact paragraph.
+        for group in candidate_groups:
+            if id(group) in appointment_group_segments:
+                continue
+            appointment_facts = [fact for fact in group if fact.fact_type == "appointment"]
+            segments = set().union(*(
+                _fact_source_paragraphs(fact, sources) or frozenset()
+                for fact in appointment_facts
+            )) if appointment_facts else set()
+            if segments:
+                appointment_group_segments[id(group)] = frozenset(segments)
+                for segment in segments:
+                    paragraph_owners[segment].append(group)
+
+        # If different appointment facts claim overlapping source paragraphs,
+        # keep them separate and require review instead of using shared text as
+        # a merge bridge.
+        for owners in paragraph_owners.values():
+            if len(owners) > 1:
+                for owner in owners:
+                    unresolved_fact_ids.update(fact.fact_id for fact in owner
+                                               if fact.fact_type == "appointment")
+
+        remaining_encounter: dict[str, list[BoundFact]] = defaultdict(list)
+        remaining_source_only: list[BoundFact] = []
+        for fact in [*source_only, *(item for values in encounter_only.values() for item in values)]:
+            if fact.fact_id in anchored_fact_ids or fact.fact_type == "appointment" and not fact.explicit_id:
+                continue
+            segments = _fact_source_paragraphs(fact, sources)
+            if segments:
+                matching = [group for group in candidate_groups
+                            if segments.issubset(appointment_group_segments.get(id(group), frozenset()))]
+                if len(matching) == 1:
+                    matching[0].append(fact)
+                    continue
+                if len(matching) > 1:
+                    unresolved_fact_ids.add(fact.fact_id)
+            if fact.encounter_id:
+                remaining_encounter[fact.encounter_id].append(fact)
+            else:
+                remaining_source_only.append(fact)
+
+        # Remaining encounter facts may join one event only when their encounter
+        # identifies exactly one candidate. Multiple candidates stay separate.
+        for encounter_id, values in sorted(remaining_encounter.items()):
             candidates = [group for group in candidate_groups
                           if any(fact.encounter_id == encounter_id for fact in group)]
-            if len(candidates) == 1:
-                candidates[0].extend(values)
-            else:
-                candidate_groups.append(values)
-        if source_only:
-            if len(candidate_groups) == 1:
-                candidate_groups[0].extend(source_only)
-            else:
-                candidate_groups.append(source_only)
+            attached_ids: set[str] = set()
+            if len(candidates) > 1:
+                for fact in values:
+                    matching = [group for group in candidates
+                                if _preparation_appointment_matches(fact, group)]
+                    if len(matching) == 1:
+                        matching[0].append(fact)
+                        attached_ids.add(fact.fact_id)
+                values = [fact for fact in values if fact.fact_id not in attached_ids]
+            review_facts = [fact for fact in values if fact.fact_id in unresolved_fact_ids]
+            if len(candidates) > 1:
+                for fact in values:
+                    if fact.fact_id not in unresolved_fact_ids and _requires_appointment_identity(fact):
+                        unresolved_fact_ids.add(fact.fact_id)
+                        review_facts.append(fact)
+            review_ids = {fact.fact_id for fact in review_facts}
+            ordinary_facts = [fact for fact in values if fact.fact_id not in review_ids]
+            if ordinary_facts:
+                if len(candidates) == 1:
+                    candidates[0].extend(ordinary_facts)
+                else:
+                    candidate_groups.append(ordinary_facts)
+            candidate_groups.extend([[fact] for fact in review_facts])
+        if remaining_source_only:
+            review_facts = [fact for fact in remaining_source_only if fact.fact_id in unresolved_fact_ids]
+            if len(appointments) > 1:
+                for fact in remaining_source_only:
+                    if fact.fact_id not in unresolved_fact_ids and _requires_appointment_identity(fact):
+                        unresolved_fact_ids.add(fact.fact_id)
+                        review_facts.append(fact)
+            review_ids = {fact.fact_id for fact in review_facts}
+            ordinary_facts = [fact for fact in remaining_source_only if fact.fact_id not in review_ids]
+            if ordinary_facts:
+                if len(candidate_groups) == 1:
+                    candidate_groups[0].extend(ordinary_facts)
+                else:
+                    candidate_groups.append(ordinary_facts)
+            candidate_groups.extend([[fact] for fact in review_facts])
         groups.extend(sorted((sorted(values, key=lambda fact: fact.fact_id)
                               for values in candidate_groups),
-                             key=lambda values: tuple(_identity_anchor(values[0]))))
-    return groups
+                             key=lambda values: (tuple(_identity_anchor(values[0])),
+                                                 tuple(fact.fact_id for fact in values))))
+    return groups, unresolved_fact_ids
 
 
 def _source_event_index(events: list[PatientEvent], facts_by_event: Mapping[str, list[BoundFact]]) -> dict[str, list[str]]:
@@ -218,22 +425,194 @@ def _attach_link_candidates(events: list[PatientEvent], facts_by_event: Mapping[
     """Attach only uniquely resolvable, explicitly typed source-link relations."""
     source_events = _source_event_index(events, facts_by_event)
     by_event = {event.event_id: event for event in events}
+    relation_evidence: dict[tuple[str, str, str, int], set[str]] = defaultdict(set)
     for event in events:
         for fact in facts_by_event[event.event_id]:
-            links = list(fact.source_links) + list((sources.get(fact.source_key).links if sources.get(fact.source_key) else []))
+            source = sources.get(fact.source_key)
+            links = list(fact.source_links) + list((source.links if source else []))
             for link in links:
                 relation = link.get("relation")
                 target_key = link.get("recordKey") or link.get("sourceKey") or link.get("targetKey")
                 if relation not in _RELATION_KINDS or not target_key:
                     continue
+                if relation == "closes-plan" and (
+                    fact.is_negated or fact.is_historical
+                    or fact.status not in _CLOSURE_EVIDENCE_STATUSES
+                ):
+                    continue
                 targets = [event_id for event_id in source_events.get(target_key, []) if event_id != event.event_id]
+                if relation == "corroborates-same-arrangement" and len(targets) > 1:
+                    source_payload = source.sourcePayload if source else {}
+                    origin_document = source_payload.get("originDocumentId")
+                    origin_quote = link.get("originQuote") or link.get("targetText") or source_payload.get("originQuote")
+                    target_source = sources.get(target_key)
+                    quote_span = _source_paragraph(target_source, origin_quote) if isinstance(origin_quote, str) else None
+                    appointment_targets = [event_id for event_id in targets
+                                           if any(fact.fact_type == "appointment"
+                                                  for fact in facts_by_event[event_id])]
+                    scheduled_start = source_payload.get("scheduledStart")
+                    scheduled_targets = [event_id for event_id in appointment_targets
+                                         if scheduled_start and any(
+                                             fact.fact_type == "appointment"
+                                             and fact.scheduled_start == scheduled_start
+                                             for fact in facts_by_event[event_id])]
+                    if len(scheduled_targets) == 1:
+                        targets = scheduled_targets
+                    elif len(appointment_targets) == 1:
+                        targets = appointment_targets
+                    elif (origin_document and origin_document != target_key) or quote_span is None:
+                        targets = []
+                    else:
+                        targets = [event_id for event_id in targets
+                                   if any(fact.fact_type == "appointment"
+                                          and quote_span in (_fact_source_paragraphs(fact, sources) or frozenset())
+                                          for fact in facts_by_event[event_id])]
                 if len(targets) != 1:
                     event.validation_issues.append("An explicit source link could not identify one target event; the relation was not applied.")
                     continue
-                relation_value = EventRelation(kind=relation, target_event_id=targets[0], target_event_revision=by_event[targets[0]].event_revision,
-                                               evidence_fact_ids=[fact.fact_id])
-                if relation_value not in event.relations:
-                    event.relations.append(relation_value)
+                if relation == "closes-plan":
+                    target_activity_types = {item.activity_type for item in facts_by_event[targets[0]]}
+                    if fact.activity_type not in target_activity_types:
+                        continue
+                relation_evidence[(event.event_id, relation, targets[0], by_event[targets[0]].event_revision)].add(fact.fact_id)
+
+    # Hospital arrangement records carry a stable arrangementId even when the
+    # completion document does not repeat the original booking's source key.
+    # Treat that pair as an auditable transition. A same-day or same-title
+    # match is deliberately insufficient because it can close the wrong visit.
+    arrangement_events: dict[tuple[str, tuple[str, str, str]], list[tuple[PatientEvent, SourceEnvelope]]] = defaultdict(list)
+    for event in events:
+        for source_ref in event.source_refs:
+            source = sources.get(source_ref.source_key)
+            payload = source.sourcePayload if source else {}
+            arrangement_id = payload.get("arrangementId")
+            if payload.get("recordType") != "HospitalArrangement" or not arrangement_id:
+                continue
+            # Revisions of one source record share the stable source identity.
+            # The arrangementId is the explicit appointment identity across
+            # the original booking and its later completion/cancellation.
+            arrangement_events[(str(arrangement_id), source.identity.token())].append((event, source))
+    for event in events:
+        for source_ref in event.source_refs:
+            source = sources.get(source_ref.source_key)
+            payload = source.sourcePayload if source else {}
+            arrangement_id = payload.get("arrangementId")
+            status = str(payload.get("status") or "").casefold()
+            operation = source.operation if source else "create"
+            if payload.get("recordType") != "HospitalArrangement" or not arrangement_id:
+                continue
+            if operation == "reschedule" or status in {"rescheduled", "replaced", "superseded"}:
+                relation = "replaces"
+            elif operation in {"cancel", "stop", "retract"}:
+                relation = "cancels"
+            elif status in {"fulfilled", "completed", "performed", "final"}:
+                relation = "closes-plan"
+            elif status in {"cancelled", "canceled", "stopped"}:
+                relation = "cancels"
+            elif status in {"rescheduled", "replaced", "superseded"}:
+                relation = "replaces"
+            else:
+                continue
+            candidates: set[tuple[str, int]] = set()
+            for (candidate_id, identity), rows in arrangement_events.items():
+                if candidate_id != str(arrangement_id) or identity != source.identity.token():
+                    continue
+                for target, target_source in rows:
+                    if target.event_id == event.event_id:
+                        continue
+                    target_status = str(target_source.sourcePayload.get("status") or "").casefold()
+                    if target_status not in {"ordered", "planned", "booked", "active"}:
+                        continue
+                    candidates.add((target.event_id, target.event_revision))
+            if len(candidates) != 1:
+                continue
+            target_id, target_revision = next(iter(candidates))
+            evidence = {
+                fact.fact_id for fact in facts_by_event[event.event_id]
+                if fact.source_key == source.key
+            }
+            if not evidence:
+                continue
+            relation_evidence[(event.event_id, relation, target_id, target_revision)].update(evidence)
+    for (event_id, relation, target_id, target_revision), evidence_fact_ids in relation_evidence.items():
+        by_event[event_id].relations.append(EventRelation(
+            kind=relation, target_event_id=target_id, target_event_revision=target_revision,
+            evidence_fact_ids=sorted(evidence_fact_ids),
+        ))
+    # A completed arrangement may link directly to the earlier telephone note
+    # rather than to a separately received original booking. In that case the
+    # explicit same-arrangement link plus terminal evidence is itself the
+    # auditable closure of the earlier appointment representation.
+    for event in events:
+        evidence_ids = [fact.fact_id for fact in facts_by_event[event.event_id]
+                        if fact.status in _CLOSURE_EVIDENCE_STATUSES
+                        and not fact.is_negated and not fact.is_historical]
+        if not evidence_ids:
+            continue
+        for relation in list(event.relations):
+            if relation.kind != "corroborates-same-arrangement":
+                continue
+            target = by_event.get(relation.target_event_id)
+            if not target or target.event_revision != relation.target_event_revision:
+                continue
+            if target.clinical_status not in _PENDING:
+                continue
+            target_types = {fact.activity_type for fact in facts_by_event[target.event_id]}
+            if not any(fact.activity_type in target_types for fact in facts_by_event[event.event_id]
+                       if fact.status in _CLOSURE_EVIDENCE_STATUSES):
+                continue
+            if not any(item.kind == "closes-plan"
+                       and item.target_event_id == target.event_id
+                       and item.target_event_revision == target.event_revision
+                       for item in event.relations):
+                event.relations.append(EventRelation(
+                    kind="closes-plan", target_event_id=target.event_id,
+                    target_event_revision=target.event_revision,
+                    evidence_fact_ids=sorted(set(evidence_ids) | set(relation.evidence_fact_ids)),
+                ))
+    for event in events:
+        for relation in event.relations:
+            if relation.kind not in {"closes-plan", "cancels", "replaces"}:
+                continue
+            target = by_event.get(relation.target_event_id)
+            if (target and target.event_revision == relation.target_event_revision
+                    and target.clinical_status not in {"completed", "cancelled"}):
+                target.clinical_status = "cancelled" if relation.kind in {"cancels", "replaces"} else "ended"
+
+    # A telephone note may carry the same appointment as a structured
+    # arrangement. Propagate an explicit terminal status only across that
+    # relation and only to events containing appointment facts.
+    appointment_events = {
+        (event.event_id, event.event_revision)
+        for event in events
+        if any(fact.fact_type == "appointment" for fact in facts_by_event[event.event_id])
+    }
+    same_arrangement: dict[tuple[str, int], set[tuple[str, int]]] = defaultdict(set)
+    for event in events:
+        event_key = (event.event_id, event.event_revision)
+        if event_key not in appointment_events:
+            continue
+        for relation in event.relations:
+            if relation.kind != "corroborates-same-arrangement":
+                continue
+            target_key = (relation.target_event_id, relation.target_event_revision)
+            if target_key in appointment_events:
+                same_arrangement[event_key].add(target_key)
+                same_arrangement[target_key].add(event_key)
+    closed_statuses = {
+        (event.event_id, event.event_revision): event.clinical_status
+        for event in events
+        if event.clinical_status in {"ended", "cancelled"}
+    }
+    frontier = list(closed_statuses)
+    while frontier:
+        current = frontier.pop()
+        for related in same_arrangement.get(current, set()):
+            if related not in closed_statuses:
+                closed_statuses[related] = closed_statuses[current]
+                frontier.append(related)
+    for (event_id, revision), status in closed_statuses.items():
+        by_event[event_id].clinical_status = status
 
 
 def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
@@ -243,9 +622,9 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
     source_map = {source.key: source for source in sources}
     events: list[PatientEvent] = []
     facts_by_event: dict[str, list[BoundFact]] = {}
-    groups = _event_groups(rows)
+    groups, unresolved_fact_ids = _event_groups(rows, source_map)
     for group in groups:
-        event_id = _event_id(patient_id, group)
+        event_id = _event_id(patient_id, group, source_map)
         facts_by_event[event_id] = group
         kind = _kind(group)
         occurred, occurred_ids = _first_time(group, "occurred_at")
@@ -260,6 +639,8 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
                                     if fact.responsible_party != "unknown"})
         care_context_refs = sorted({fact.episode_id for fact in group if fact.episode_id})
         issues: list[str] = []
+        if any(fact.fact_id in unresolved_fact_ids for fact in group):
+            issues.append("Source evidence did not identify one appointment for every related fact; the items remain separate for review.")
         encounter_ids = {fact.encounter_id for fact in group if fact.encounter_id}
         explicit_ids = {fact.explicit_id for fact in group if fact.explicit_id}
         if encounter_ids and not explicit_ids:

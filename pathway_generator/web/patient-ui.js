@@ -2407,7 +2407,7 @@ const PatientUI = (() => {
     return precision === "month" || precision === "year" ? `${label} · time to be confirmed` : label;
   }
   function patientEventStatusClass(status) {
-    return ["completed", "planned", "waiting", "cancelled"].includes(status) ? `patient-event-status-${status}` : "";
+    return ["completed", "planned", "waiting", "cancelled", "ended"].includes(status) ? `patient-event-status-${status}` : "";
   }
   function patientEventClosureNotice(event, events) {
     const closures = list(events).filter((candidate) => candidate.event_id !== event.event_id
@@ -2421,6 +2421,11 @@ const PatientUI = (() => {
   }
   function patientEventItems(event, key) {
     return list(event[key]).filter((item) => item && item.text);
+  }
+  function patientEventNarrative(event) {
+    if (event?.summary?.text) return [event.summary];
+    if (event?.wording_edited) return [];
+    return patientEventItems(event, "claims");
   }
   function patientEventListSection(parent, heading, items, className = "patient-event-copy") {
     const values = patientEventItems(items, "items");
@@ -2453,8 +2458,8 @@ const PatientUI = (() => {
       heading.append(top, node("h3", "", event.title || "Care record"));
       const closureNotice = patientEventClosureNotice(event, events);
       if (closureNotice) heading.append(node("p", "patient-story-notice", closureNotice));
-      const claims = patientEventItems(event, "claims");
-      if (claims.length) heading.append(node("p", "patient-story-highlight", claims[0].text));
+      const narrative = patientEventNarrative(event);
+      if (narrative.length) heading.append(node("p", "patient-story-highlight", narrative[0].text));
       const actions = patientEventItems(event, "actions");
       if (actions.length) heading.append(node("p", "patient-story-arrangement", `What you need to do: ${actions[0].text}`));
       const toggle = node("span", "patient-story-toggle");
@@ -2464,9 +2469,10 @@ const PatientUI = (() => {
       const buildBody = () => {
         if (disclosure.querySelector(":scope > .patient-content-event-content")) return;
         const body = node("div", "patient-story-content patient-content-event-content");
-        patientEventListSection(body, "What happened", {items:claims});
+        patientEventListSection(body, "What happened", {items:narrative});
         patientEventListSection(body, "What you need to do", {items:actions});
         patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
+        patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
         patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
         const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
         if (missing.length) {
@@ -2500,9 +2506,10 @@ const PatientUI = (() => {
     body.append(row("calendar", "When", patientEventTime(event)));
     const closureNotice = patientEventClosureNotice(event, state.view?.patient_content?.events);
     if (closureNotice) body.append(node("p", "patient-detail-note", closureNotice));
-    patientEventListSection(body, "What happened", {items:patientEventItems(event, "claims")});
+    patientEventListSection(body, "What happened", {items:patientEventNarrative(event)});
     patientEventListSection(body, "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
+    patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
     patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
     const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
     if (missing.length) patientEventListSection(body, "Not recorded in this care record", {items:missing.map((item) => ({text:item.reason || item.field}))}, "patient-event-copy patient-event-missing");

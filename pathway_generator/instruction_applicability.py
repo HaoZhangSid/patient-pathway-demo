@@ -41,6 +41,21 @@ def _dict(value):
     return value.model_dump() if hasattr(value, "model_dump") else value if isinstance(value, dict) else {}
 
 
+def _is_patient_action_fact(fact, applicability=None):
+    """Respect the explicit audience decision on structured preparation clauses."""
+    party = (applicability or {}).get("responsible_party", fact.get("responsible_party"))
+    patient_use = fact.get("patient_use")
+    if patient_use is not None:
+        return patient_use == "action" and party == "patient"
+    return bool(fact.get("patient_action") or
+                party == "patient" and fact.get("fact_type") in _INSTRUCTIONS)
+
+
+def is_patient_action_fact(fact, applicability=None):
+    """Public presentation predicate for an explicit or legacy patient task."""
+    return _is_patient_action_fact(fact, applicability)
+
+
 def _time(fact):
     return fact.get("occurred_at") or fact.get("clinical_time") or fact.get("authored_at") or ""
 
@@ -315,8 +330,7 @@ def fact_is_current_patient_task(fact, applicability=None):
         return (applicability or {}).get("state") not in {"ended", "upcoming"}
     if (applicability or {}).get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}:
         return False
-    if not (fact.get("patient_action") or fact.get("responsible_party") == "patient"
-            and fact.get("fact_type") in _INSTRUCTIONS):
+    if not _is_patient_action_fact(fact, applicability):
         return False
     scope = _dict(fact.get("instruction_scope"))
     if (scope.get("kind") == "condition" or scope.get("condition")
@@ -342,8 +356,7 @@ def fact_is_conditional_patient_task(fact, applicability=None):
             or (applicability or {}).get("responsible_party", fact.get("responsible_party")) in {"care_team", "caregiver"}
             or (applicability or {}).get("state") != "conditional"):
         return False
-    return bool(fact.get("patient_action") or fact.get("responsible_party") == "patient"
-                and fact.get("fact_type") in _INSTRUCTIONS)
+    return _is_patient_action_fact(fact, applicability)
 
 
 def _members(item, activities):
@@ -423,8 +436,7 @@ def recorded_patient_item(item, activities):
                 and not a.get("recorded_arrangement_summaries", {}).get(f.get("fact_id"), {}).get("verified")
                 and f.get("status") not in _DONE
                 and a.get("record_roles", {}).get(f.get("fact_id"), {}).get("responsible_party", f.get("responsible_party")) not in {"care_team", "caregiver"}
-                and (f.get("patient_action") or f.get("responsible_party") == "patient"
-                     and f.get("fact_type") in _INSTRUCTIONS)]
+                and _is_patient_action_fact(f, a.get("instruction_applicability", {}).get(f.get("fact_id")))]
     if not retained:
         return None
     result = (deepcopy(item) if len(retained) == len(members) and len(retained) < 2
@@ -440,7 +452,7 @@ def uncertain_patient_item(item, activities):
         return None
     members = [(a, f) for a, f in _members(result, activities)
                if f.get("fact_type") in _INSTRUCTIONS and f.get("instruction_scope")
-               and (f.get("patient_action") or f.get("responsible_party") == "patient")
+               and _is_patient_action_fact(f, a.get("instruction_applicability", {}).get(f.get("fact_id")))
                and a.get("instruction_applicability", {}).get(f.get("fact_id"), {}).get("state") == "unknown"]
     if not members:
         return None

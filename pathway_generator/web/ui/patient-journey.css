@@ -60,6 +60,7 @@
 .patient-event-copy .patient-bullets { margin-top: .25rem; }
 .patient-event-missing { padding: .75rem; border-left: 3px solid var(--color-warning, #9b6b00); background: var(--color-canvas); }
 .patient-event-status-completed { color: var(--color-success); background: var(--color-success-surface); }
+.patient-event-status-ended { color: var(--color-muted); background: var(--color-canvas); }
 .patient-event-status-planned { color: var(--color-action-hover); background: var(--color-info-surface); }
 .patient-event-status-waiting { color: var(--color-muted); background: var(--color-canvas); }
 .patient-event-status-cancelled { color: var(--color-muted); background: var(--color-canvas); text-decoration: line-through; }

@@ -11,6 +11,14 @@ from .temporal_instructions import unique_instant, local_day
 from .medication_questions import decorate_medication_gaps
 
 
+_REVIEWED_PREPARATION_PARTIES = {
+    "action": {"patient"},
+    "waiting": {"care_team"},
+    "detail": {"patient", "care_team", "caregiver", "unknown"},
+    "source_only": {"patient", "care_team", "caregiver", "unknown"},
+}
+
+
 def details(fact):
     return {re.sub(r"[^a-z]", "", row.get("name", "").casefold()): row.get("value") for row in fact.get("details", [])}
 
@@ -30,14 +38,22 @@ def source_role(fact, documents=None):
     party = fact.get("responsible_party") or "unknown"
     role = "instruction" if fact.get("fact_type") == "instruction" else "clinical_record"
     explicit_patient = bool(re.match(r"(?:the patient (?:must|should|was told to|was instructed to)|you (?:must|should))", own, re.I))
-    if patient_clause and (party not in {"care_team", "caregiver"} or explicit_patient):
+    reviewed_preparation = (fact.get("fact_type") == "instruction" and
+                            party in _REVIEWED_PREPARATION_PARTIES.get(fact.get("patient_use"), set()))
+    if reviewed_preparation:
+        # 逐句核对过的责任优先于旧的整份文档类型推断。护士换药单里的
+        # 患者限制仍由患者遵守；未知、照护者或仅供历史的条款也不借
+        # nursing 类型变成护士任务。无明确用途的旧事实保持原推断。
+        if party == "care_team" and (nursing or staff_clause):
+            role = "implementation_receipt" if status == "implemented" or re.search(r"implementation (?:record|evidence)", own, re.I) else "care_team_plan"
+    elif patient_clause and (party not in {"care_team", "caregiver"} or explicit_patient):
         party = "patient"
     elif nursing or staff_clause:
         party = "care_team"
         role = "implementation_receipt" if status == "implemented" or re.search(r"implementation (?:record|evidence)", own, re.I) else "care_team_plan"
     return {"responsible_party": party, "record_role": role, "source_key": fact.get("source_key"),
             "source_revision": fact.get("source_revision"), "evidence_quotes": list(fact.get("evidence_quotes") or []),
-            "basis": "structured_nursing_order" if nursing else "explicit_source_actor" if staff_clause or patient_clause else "recorded_fact_role"}
+            "basis": "reviewed_preparation_clause" if reviewed_preparation else "structured_nursing_order" if nursing else "explicit_source_actor" if staff_clause or patient_clause else "recorded_fact_role"}
 
 
 def source_position(fact, documents=None):
