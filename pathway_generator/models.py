@@ -96,7 +96,7 @@ class Fact(StrictModel):
     responsibility_text: str | None = None
     patient_use: Literal["action", "waiting", "detail", "source_only"] | None = Field(
         default=None,
-        description="Optional reviewed use for structured preparation clauses; null keeps legacy derivation.",
+        description="Reviewed use for structured preparation clauses only; ordinary extraction leaves this null and uses patient_action plus responsible_party.",
     )
     instruction_scope: InstructionScope | None = None
     scope_transition: ScopeTransition | None = None

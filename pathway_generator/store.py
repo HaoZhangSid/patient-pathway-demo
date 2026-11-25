@@ -464,6 +464,15 @@ class Store:
                     error TEXT,
                     updated_at TEXT NOT NULL
                 );
+                CREATE TABLE IF NOT EXISTS demo_branches (
+                    branch_patient_id TEXT PRIMARY KEY,
+                    source_patient_id TEXT NOT NULL,
+                    case_id TEXT NOT NULL,
+                    scenario_id TEXT NOT NULL,
+                    base_publication_id TEXT NOT NULL,
+                    base_revision INTEGER NOT NULL,
+                    created_at TEXT NOT NULL
+                );
                 CREATE TABLE IF NOT EXISTS demo_step_receipts (
                     patient_id TEXT NOT NULL, run_id TEXT NOT NULL, step_index INTEGER NOT NULL,
                     receipt_json TEXT NOT NULL, updated_at TEXT NOT NULL,
@@ -686,8 +695,143 @@ class Store:
                     raise ValueError("Source patient identity must not be empty")
                 old = db.execute("SELECT patient_id FROM bindings WHERE system_id=? AND source_patient_id=?", (system, source_patient)).fetchone()
                 if old and old["patient_id"] != patient_id:
-                    raise ValueError("Source patient identity is already bound to another patient")
+                    branch = db.execute("SELECT source_patient_id FROM demo_branches WHERE branch_patient_id=?",
+                                        (patient_id,)).fetchone()
+                    if not branch or branch["source_patient_id"] != old["patient_id"]:
+                        raise ValueError("Source patient identity is already bound to another patient")
+                    continue
                 db.execute("INSERT OR IGNORE INTO bindings VALUES(?,?,?)", (system, source_patient, patient_id))
+
+    @staticmethod
+    def _rewrite_branch_patient_ids(value, source_patient_id: str, branch_patient_id: str):
+        if isinstance(value, dict):
+            return {key: (branch_patient_id if key in {"patient_id", "patientId"} and item == source_patient_id
+                          else Store._rewrite_branch_patient_ids(item, source_patient_id, branch_patient_id))
+                    for key, item in value.items()}
+        if isinstance(value, list):
+            return [Store._rewrite_branch_patient_ids(item, source_patient_id, branch_patient_id) for item in value]
+        return value
+
+    def create_change_branch(self, source_patient_id: str, branch_patient_id: str,
+                             case_id: str, scenario_id: str, expected_publication: dict,
+                             required_source_refs: list[dict] | None = None,
+                             initial_demo_run: dict | None = None) -> dict:
+        """Fork only the exact evidence represented by a confirmed publication."""
+        from .source_coverage import manifest_digest
+
+        with self._transaction() as db:
+            source = db.execute("SELECT * FROM patients WHERE patient_id=?", (source_patient_id,)).fetchone()
+            if not source or not source["published_view_json"]:
+                raise ValueError("Publish the patient pathway before starting a change simulation.")
+            source_view = json.loads(source["published_view_json"])
+            current_publication = self._published_ref_db(db, source_patient_id)
+            if current_publication != expected_publication:
+                raise ValueError("The published pathway changed. Refresh it before starting a change simulation.")
+            if source["published_revision"] is None:
+                raise ValueError("The published source revision is unavailable.")
+            manifest = ((source_view.get("source_state") or {}).get("manifest") or {})
+            manifest_entries = manifest.get("entries")
+            if not isinstance(manifest_entries, list) or not manifest_entries:
+                raise ValueError("This published pathway has no verifiable source history to copy.")
+            source_tokens = set()
+            for entry in manifest_entries:
+                ref = entry.get("source_ref") if isinstance(entry, dict) else None
+                identity = (ref or {}).get("source_identity") if isinstance(ref, dict) else None
+                if (not isinstance(ref, dict) or not isinstance(identity, list) or len(identity) != 3
+                        or not ref.get("source_key") or not ref.get("source_revision")):
+                    raise ValueError("The published source history is incomplete. Refresh it before branching.")
+                source_tokens.add((ref["source_key"], tuple(identity), ref["source_revision"]))
+            for ref in required_source_refs or []:
+                identity = ref.get("source_identity")
+                if (not isinstance(identity, list) or len(identity) != 3
+                        or not ref.get("source_key") or not ref.get("source_revision")):
+                    raise ValueError("The appointment revision needed by this change is incomplete.")
+                source_tokens.add((ref["source_key"], tuple(identity), ref["source_revision"]))
+            rows = list(db.execute("SELECT * FROM sources WHERE patient_id=? ORDER BY id", (source_patient_id,)))
+            row_tokens = {(row["source_key"], (row["system_id"], row["source_patient_id"], row["record_id"]),
+                           row["revision_id"]): row for row in rows}
+            if any(token not in row_tokens for token in source_tokens):
+                raise ValueError("A source record needed by the published pathway is missing. The branch was not created.")
+            if db.execute("SELECT 1 FROM patients WHERE patient_id=?", (branch_patient_id,)).fetchone():
+                raise ValueError("This change branch already exists. Refresh and start a new branch.")
+
+            branch_view = self._rewrite_branch_patient_ids(source_view, source_patient_id, branch_patient_id)
+            branch_view["patient_id"] = branch_patient_id
+            branch_manifest = (branch_view.setdefault("source_state", {}).get("manifest") or {})
+            branch_manifest["patient_id"] = branch_patient_id
+            content = branch_view.get("patient_content")
+            if isinstance(content, dict):
+                content["patient_id"] = branch_patient_id
+                content["source_manifest_digest"] = manifest_digest(branch_manifest)
+
+            branch_publication_id = str(uuid.uuid4())
+            published_at_row = db.execute("SELECT published_at FROM published_view_snapshots WHERE patient_id=? AND proposal_id=? ORDER BY id DESC LIMIT 1",
+                                          (source_patient_id, source["published_proposal_id"])).fetchone()
+            published_at = published_at_row["published_at"] if published_at_row else _now()
+            db.execute("INSERT INTO patients(patient_id,revision,history_completeness,view_json,view_revision,published_view_json,published_revision,published_proposal_id,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?)",
+                (branch_patient_id, source["published_revision"], source["history_completeness"], _json(branch_view),
+                 source["published_revision"], _json(branch_view), source["published_revision"], branch_publication_id,
+                 published_at, published_at))
+            db.execute("INSERT INTO demo_branches VALUES(?,?,?,?,?,?,?)",
+                (branch_patient_id, source_patient_id, case_id, scenario_id,
+                 current_publication["publication_id"], source["published_revision"], _now()))
+
+            for token in source_tokens:
+                row = row_tokens[token]
+                cursor = db.execute("INSERT INTO sources(patient_id,system_id,source_patient_id,record_id,revision_id,predecessor_id,source_key,operation,envelope_json,payload_digest,metadata_digest,received_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (branch_patient_id, row["system_id"], row["source_patient_id"], row["record_id"], row["revision_id"],
+                     row["predecessor_id"], row["source_key"], row["operation"], row["envelope_json"],
+                     row["payload_digest"], row["metadata_digest"], row["received_at"]))
+                db.execute("INSERT INTO aliases VALUES(?,?,?)", (branch_patient_id, row["source_key"], cursor.lastrowid))
+                extraction = db.execute("SELECT cache_key FROM source_extractions WHERE patient_id=? AND source_key=?",
+                                        (source_patient_id, row["source_key"])).fetchone()
+                if extraction:
+                    db.execute("INSERT INTO source_extractions VALUES(?,?,?)",
+                        (branch_patient_id, row["source_key"], extraction["cache_key"]))
+
+            db.execute("INSERT INTO pathway_proposals(proposal_id,patient_id,source_revision,base_published_revision,view_json,status,created_at,decided_at,decision_note,reviewer) VALUES(?,?,?,?,?,'approved',?,?,?,?)",
+                (branch_publication_id, branch_patient_id, source["published_revision"], None,
+                 _json(branch_view), published_at, published_at, "Baseline copied for a change simulation.", "demo_branch"))
+            db.execute("INSERT INTO view_snapshots(patient_id,revision,view_json,saved_at) VALUES(?,?,?,?)",
+                (branch_patient_id, source["published_revision"], _json(branch_view), published_at))
+            snapshot = db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)",
+                (branch_patient_id, source["published_revision"], branch_publication_id, _json(branch_view), published_at))
+            self._record_report_lineage_db(db, branch_patient_id, snapshot.lastrowid, branch_view)
+
+            if (initial_demo_run is None or initial_demo_run.get("patient_id") != branch_patient_id
+                    or initial_demo_run.get("case_id") != case_id or initial_demo_run.get("mode") != "change_branch"
+                    or initial_demo_run.get("scenario_id") != scenario_id
+                    or not self._save_demo_run_db(db, initial_demo_run)):
+                raise ValueError("The separate change preview could not be initialized. No branch was created.")
+
+            if source["published_proposal_id"]:
+                edits = list(db.execute("SELECT * FROM proposal_edits WHERE patient_id=? AND proposal_id=?",
+                    (source_patient_id, source["published_proposal_id"])))
+                columns = ("proposal_id", "patient_id", "activity_id", "field", "old_title", "new_title", "source_quote",
+                    "note", "editor", "edited_at", "target_type", "target_id", "field_path", "base_copy_revision", "evidence_refs_json")
+                for edit in edits:
+                    values = {key: edit[key] for key in columns if key in edit.keys()}
+                    values.update(proposal_id=branch_publication_id, patient_id=branch_patient_id)
+                    ordered = [key for key in columns if key in values]
+                    db.execute(f"INSERT INTO proposal_edits({','.join(ordered)}) VALUES({','.join('?' for _ in ordered)})",
+                        tuple(values[key] for key in ordered))
+
+            for issue in db.execute("SELECT issue_digest,issue_json FROM persistent_issues WHERE patient_id=?", (source_patient_id,)):
+                db.execute("INSERT INTO persistent_issues VALUES(?,?,?)", (branch_patient_id, issue["issue_digest"], issue["issue_json"]))
+
+            return {"patient_id": branch_patient_id, "source_patient_id": source_patient_id,
+                "case_id": case_id, "scenario_id": scenario_id, "base_publication_id": current_publication["publication_id"],
+                "base_revision": source["published_revision"], "created_at": _now()}
+
+    def demo_branch(self, branch_patient_id: str) -> dict | None:
+        with self._read() as db:
+            row = db.execute("SELECT * FROM demo_branches WHERE branch_patient_id=?", (branch_patient_id,)).fetchone()
+            return dict(row) if row else None
+
+    def list_demo_branches(self, source_patient_id: str) -> list[dict]:
+        with self._read() as db:
+            return [dict(row) for row in db.execute(
+                "SELECT * FROM demo_branches WHERE source_patient_id=? ORDER BY created_at DESC", (source_patient_id,))]
 
     @staticmethod
     def _rows(db, patient_id):
@@ -803,7 +947,9 @@ class Store:
                     identity = source.identity
                     bound = db.execute("SELECT patient_id FROM bindings WHERE system_id=? AND source_patient_id=?", (identity.systemId, identity.sourcePatientId)).fetchone()
                     issue = None
-                    if not bound or bound[0] != patient_id:
+                    branch = db.execute("SELECT source_patient_id FROM demo_branches WHERE branch_patient_id=?", (patient_id,)).fetchone()
+                    inherited_binding = bool(bound and branch and branch["source_patient_id"] == bound[0])
+                    if not bound or (bound[0] != patient_id and not inherited_binding):
                         issue = {"code": "unmapped_patient", "source_key": source.key, "message": "The source patient is not explicitly bound to this patient."}
                     data = source.model_dump(mode="json")
                     payload_digest = _digest(source.sourcePayload)
@@ -1910,22 +2056,26 @@ class Store:
     def save_demo_run(self, run: dict, *, expected_run_id: str | None = None) -> bool:
         """Create/replace a run only if the caller still owns the previous run."""
         with self._transaction() as db:
-            row = db.execute("SELECT run_id FROM demo_runs WHERE patient_id=?", (run["patient_id"],)).fetchone()
-            if (row["run_id"] if row else None) != expected_run_id:
-                return False
-            db.execute("""INSERT INTO demo_runs(patient_id,run_id,case_id,mode,scenario_id,next_delivery_index,
-                          inflight_delivery_index,phase,error,updated_at,queue_version,queue_fingerprint,inflight_attempt_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
-                          ON CONFLICT(patient_id) DO UPDATE SET run_id=excluded.run_id,case_id=excluded.case_id,
-                          mode=excluded.mode,scenario_id=excluded.scenario_id,next_delivery_index=excluded.next_delivery_index,
-                          inflight_delivery_index=excluded.inflight_delivery_index,phase=excluded.phase,
-                          error=excluded.error,updated_at=excluded.updated_at,
-                          queue_version=excluded.queue_version,queue_fingerprint=excluded.queue_fingerprint,
-                          inflight_attempt_id=excluded.inflight_attempt_id""",
-                       (run["patient_id"], run["run_id"], run["case_id"], run["mode"], run.get("scenario_id"),
-                        run.get("next_delivery_index", 0), run.get("inflight_delivery_index"),
-                        run.get("phase", "idle"), run.get("error"), _now(),
-                        run.get("queue_version"), run.get("queue_fingerprint"), run.get("inflight_attempt_id")))
-            return True
+            return self._save_demo_run_db(db, run, expected_run_id=expected_run_id)
+
+    @staticmethod
+    def _save_demo_run_db(db, run: dict, *, expected_run_id: str | None = None) -> bool:
+        row = db.execute("SELECT run_id FROM demo_runs WHERE patient_id=?", (run["patient_id"],)).fetchone()
+        if (row["run_id"] if row else None) != expected_run_id:
+            return False
+        db.execute("""INSERT INTO demo_runs(patient_id,run_id,case_id,mode,scenario_id,next_delivery_index,
+                      inflight_delivery_index,phase,error,updated_at,queue_version,queue_fingerprint,inflight_attempt_id) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)
+                      ON CONFLICT(patient_id) DO UPDATE SET run_id=excluded.run_id,case_id=excluded.case_id,
+                      mode=excluded.mode,scenario_id=excluded.scenario_id,next_delivery_index=excluded.next_delivery_index,
+                      inflight_delivery_index=excluded.inflight_delivery_index,phase=excluded.phase,
+                      error=excluded.error,updated_at=excluded.updated_at,
+                      queue_version=excluded.queue_version,queue_fingerprint=excluded.queue_fingerprint,
+                      inflight_attempt_id=excluded.inflight_attempt_id""",
+                   (run["patient_id"], run["run_id"], run["case_id"], run["mode"], run.get("scenario_id"),
+                    run.get("next_delivery_index", 0), run.get("inflight_delivery_index"),
+                    run.get("phase", "idle"), run.get("error"), _now(),
+                    run.get("queue_version"), run.get("queue_fingerprint"), run.get("inflight_attempt_id")))
+        return True
 
     def save_demo_step_receipt(self, patient_id: str, run_id: str, index: int, receipt: dict) -> bool:
         """独立保存接收结果；旧运行的迟到结果不能附到新运行上。"""
@@ -2182,6 +2332,7 @@ class Store:
     def reset_patient(self, patient_id: str, *, preserve_demo_run: bool = False) -> None:
         """Reset one evaluation patient; retain shared cache and usage accounting."""
         with self._transaction() as db:
+            db.execute("DELETE FROM demo_branches WHERE branch_patient_id=?", (patient_id,))
             for table in ("demo_step_receipts", "patient_contact_requests", "patient_notification_reads", "patient_notifications", "aliases", "source_extractions", "sources", "bindings", "deliveries", "delivery_attempts", "persistent_issues", "proposal_edits", "pathway_proposals", "published_view_snapshots", "view_snapshots", "patients"):
                 db.execute(f"DELETE FROM {table} WHERE patient_id=?", (patient_id,))
             if not preserve_demo_run:

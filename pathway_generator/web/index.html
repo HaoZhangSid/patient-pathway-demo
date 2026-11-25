@@ -14,7 +14,7 @@
     <script src="/ui/professional-navigation.js" defer></script>
     <script src="/ui/clinician-review.js" defer></script>
     <script src="/patient-ui.js" defer></script>
-    <script src="/app.js?v=20261118-workspace-modes-2" defer></script>
+    <script src="/app.js?v=20261125-change-branch-2" defer></script>
   </head>
   <body data-role="clinician" data-presentation="clinician">
     <a class="skip-link" href="#main-content">Skip to pathway review</a>
@@ -42,8 +42,17 @@
           <div class="demo-reset-actions">
             <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
           </div>
+          <section class="change-branch-controls" id="change-branch-controls" aria-labelledby="change-branch-title">
+            <h2 id="change-branch-title">Simulate one change</h2>
+            <p class="control-note" id="change-branch-help">Available while the appointment is still current. The original page stays unchanged.</p>
+            <label class="field-label" for="change-branch-select">Change to simulate</label>
+            <select id="change-branch-select" disabled><option value="">Checking available examples…</option></select>
+            <button class="button button-secondary" id="change-branch-button" type="button" disabled>Start a separate preview</button>
+            <p class="control-note" id="change-branch-status" role="status"></p>
+            <a class="workspace-link" id="change-branch-patient-link" hidden target="_blank" rel="noopener">Open branch patient page</a>
+          </section>
           <details class="scenario-controls">
-            <summary>Change scenario or import history</summary>
+            <summary>Replay a prepared scenario or import full history</summary>
             <label class="field-label sequence-label" for="scenario-select">Prepare another demo</label>
             <select id="scenario-select" aria-describedby="scenario-help" disabled><option value="">Select an option…</option></select>
             <p class="control-note" id="scenario-help">Choosing an option does not change the current demo.</p>

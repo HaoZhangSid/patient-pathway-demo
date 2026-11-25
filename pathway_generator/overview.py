@@ -13,7 +13,7 @@ from .instruction_applicability import item_has_current_patient_task, is_patient
 from .patient_organization import arrangement_key
 from .episode_state import annotate_episode_state, item_care_is_current, refresh_episode_state
 from .scheduling_responsibility import resolve_scheduling_responsibility, scoped_scheduling_source
-from .result_availability import ResultAvailability
+from .result_availability import ResultAvailability, same_test_request_subject
 
 
 _DONE = {"performed", "final", "completed"}
@@ -88,6 +88,61 @@ def _item(activity):
     return result
 
 
+def _assessment_context(assessment, activities, focus, available):
+    """Expose the recorded reason and explicit test purpose from the same visit."""
+    if not assessment:
+        return None
+    _, diagnosis = assessment
+    encounter_id = diagnosis.get("encounter_id")
+    if not encounter_id:
+        return None
+
+    same_visit = [(activity, fact) for activity in activities.values()
+                  if activity.get("track_id") == focus and available(activity)
+                  for fact in _facts(activity)
+                  if fact.get("encounter_id") == encounter_id
+                  and not fact.get("is_negated") and not fact.get("is_historical")
+                  and fact.get("status") not in _INACTIVE]
+    reasons = [(activity, fact) for activity, fact in same_visit
+               if fact.get("fact_type") == "symptom"]
+    test_purposes = [(activity, fact) for activity, fact in same_visit
+                     if fact.get("fact_type") == "order"
+                     and fact.get("activity_type") == "test"
+                     and fact.get("status") in _PLANNED | _DONE
+                     and re.search(r"\bto\s+(?:confirm|check|find out|identify|determine)\b",
+                                   fact.get("text", ""), re.I)]
+    if not reasons and not test_purposes:
+        return None
+
+    def patient_copy(activity, fact):
+        copies = activity.get("patient_display", {}).get("fact_copy", {})
+        return patient_text(copies.get(fact.get("fact_id") or "")
+                            or fact.get("patient_text") or fact.get("text") or "")
+
+    parts, used = [], [diagnosis]
+    reason_copies = list(dict.fromkeys(copy for activity, fact in reasons
+                                       if (copy := patient_copy(activity, fact))))
+    if reason_copies:
+        parts.append("Why you were assessed: " + " ".join(reason_copies))
+        used.extend(fact for _, fact in reasons)
+    if len(test_purposes) == 1:
+        activity, fact = test_purposes[0]
+        purpose_copy = patient_copy(activity, fact)
+        if purpose_copy:
+            parts.append("Why the test was ordered: " + purpose_copy)
+            used.append(fact)
+    if not parts:
+        return None
+    used_ids = {fact.get("fact_id") for fact in used if fact.get("fact_id")}
+    return {
+        "text": " ".join(parts),
+        "fact_ids": list(dict.fromkeys(fact["fact_id"] for fact in used if fact.get("fact_id"))),
+        "source_keys": list(dict.fromkeys(fact["source_key"] for fact in used if fact.get("source_key"))),
+        "activity_ids": list(dict.fromkeys(activity["id"] for activity, fact in same_visit
+                                           if fact.get("fact_id") in used_ids and activity.get("id"))),
+    }
+
+
 def _transition(fact):
     """Recognize explicit care setting/end statements, never a disease name."""
     if fact.get("is_negated") or fact.get("is_historical"):
@@ -139,6 +194,56 @@ def _is_test_event(activity):
     if activity.get("phase") != "investigation":
         return False
     return activity.get("activity_type") == "test" or _is_collection(activity)
+
+
+def _same_test_context(first, first_activity, second, second_activity):
+    first_encounter = first.get("encounter_id")
+    second_encounter = second.get("encounter_id")
+    if not first_encounter or first_encounter != second_encounter:
+        return False
+    first_episode = first.get("episode_id") or next(iter(first_activity.get("episode_ids", [])), None)
+    second_episode = second.get("episode_id") or next(iter(second_activity.get("episode_ids", [])), None)
+    return not (first_episode and second_episode and first_episode != second_episode)
+
+
+def _booked_test_arrangement_matches(order_activity, arrangement, activities):
+    """Match a booked sample to one order only when its encounter is unique."""
+    appointment_activity = activities.get(arrangement.get("activity_id"))
+    if (not appointment_activity or appointment_activity.get("activity_type") != "test"
+            or appointment_activity.get("status") not in _PLANNED
+            or not (arrangement.get("scheduled_start") or arrangement.get("planned_start"))
+            or arrangement.get("track_id") != order_activity.get("track_id")):
+        return False
+
+    order_facts = [fact for fact in _facts(order_activity)
+                   if fact.get("fact_type") == "order" and fact.get("status") in _PLANNED]
+    appointment_facts = [fact for fact in _facts(appointment_activity)
+                         if fact.get("fact_type") == "appointment" and fact.get("status") in _PLANNED]
+    if not order_facts or not appointment_facts:
+        return False
+
+    matching_orders = []
+    matching_appointments = []
+    for candidate in activities.values():
+        if candidate.get("track_id") != order_activity.get("track_id"):
+            continue
+        for fact in _facts(candidate):
+            if fact.get("is_negated") or fact.get("status") not in _PLANNED:
+                continue
+            if fact.get("fact_type") == "order" and any(
+                    same_test_request_subject(fact, appointment_fact)
+                    and _same_test_context(fact, candidate, appointment_fact, appointment_activity)
+                    for appointment_fact in appointment_facts):
+                matching_orders.append((candidate, fact))
+            if fact.get("fact_type") == "appointment" and any(
+                    same_test_request_subject(order_fact, fact)
+                    and _same_test_context(order_fact, order_activity, fact, candidate)
+                    for order_fact in order_facts):
+                matching_appointments.append((candidate, fact))
+
+    return (len(matching_orders) == 1 and matching_orders[0][0].get("id") == order_activity.get("id")
+            and len(matching_appointments) == 1
+            and matching_appointments[0][0].get("id") == appointment_activity.get("id"))
 
 
 def _explicit_result_wait(item):
@@ -555,6 +660,17 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
             arrangements.append(primary)
     arrangements = [deepcopy(i) for i in arrangements if i and available(i) and
                     _is_patient_arrangement(i, activities) and i.get("bucket") != "waiting"]
+    scheduled_activity_ids = {item.get("activity_id") for item in arrangements}
+    for activity in activities.values():
+        if activity.get("id") in scheduled_activity_ids or activity.get("status") not in _PLANNED:
+            continue
+        item = _item(activity)
+        if (not available(activity) or not (item.get("scheduled_start") or item.get("planned_start"))
+                or item.get("schedule_role") == "care_note_date"
+                or not _is_patient_arrangement(item, activities)):
+            continue
+        arrangements.append(item)
+        scheduled_activity_ids.add(item.get("activity_id"))
     arrangements = list({item.get("activity_id"): item for item in arrangements}.values())
     arrangements.sort(key=lambda i: (i.get("track_id") != focus, arrangement_key(i)))
     next_arrangement = next((item for item in arrangements if item.get("schedule_role") != "care_note_date"), None)
@@ -618,7 +734,8 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
         elif _is_test_event(activity or item) and not (item.get("scheduled_start") or item.get("planned_start")):
             # A real booked sample/test in the same care episode is already a
             # more useful source-backed next step than this old order.
-            if next_arrangement and next_arrangement.get("track_id") == focus and next_arrangement.get("activity_type") == "test":
+            if any(_booked_test_arrangement_matches(activity, arrangement, activities)
+                   for arrangement in arrangements if arrangement.get("track_id") == focus):
                 continue
             waiting = {**_refs(item), "kind": "booking", "text": f"{_test_subject(activity or item)} has been requested. A date and time have not been recorded yet.",
                        "responsible_party": "unknown", "responsibility_text": "The record does not say who will arrange the appointment."}
@@ -647,6 +764,19 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
                 waiting["fact_ids"] = list(dict.fromkeys([*waiting["fact_ids"], *waiting["responsibility_fact_ids"]]))
             break
 
+    pending_report_messages = [report for report in results
+                               if report.get("track_id") == focus
+                               and report.get("result_contact", {}).get("state") == "scheduled"
+                               and report.get("result_contact", {}).get("contact_mode") == "message"]
+    if len(pending_report_messages) == 1:
+        report = pending_report_messages[0]
+        contact = report["result_contact"]
+        waiting = {**_refs(contact), "track_id": focus, "kind": "contact",
+                   "text": ((contact.get("patient_text") or "Your doctor plans to send a secure message about this result.")
+                            + " The message is not recorded as sent yet."),
+                   "contact_mode": "message",
+                   "responsible_party": "care_team"}
+
     def home(kind, headline, description, item, reason):
         return {"kind": kind, "headline": headline, "description": description, **_refs(item),
                 "stage_label": item.get("stage_label"),
@@ -656,7 +786,12 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
 
     alerts = summary.get("assessment_alerts", [])
     corrected = next((a for a in alerts if a.get("corrected") or str(a.get("kind", "")).startswith("corrected")), None)
-    relevant_results = [r for r in results if r.get("track_id") == focus]
+    # A result repeated in a narrative care note is not, by itself, evidence
+    # that a test report has arrived. Keep that note in the record, but reserve
+    # the "test result is available" home state for a report or message.
+    relevant_results = [r for r in results
+                        if r.get("track_id") == focus
+                        and r.get("source_kind") != "clinical_recap"]
     latest_result = max(relevant_results, key=report_time, default=None)
     focus_activities = [a for a in activities.values() if a["track_id"] == focus and available(a)]
     latest_time = max((_time(f) for a in focus_activities for f in _facts(a) if not f.get("is_historical")), default=float("-inf"))
@@ -680,11 +815,12 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
     current = [pair for pair in diagnoses if pair[0]["id"] in current_diagnoses]
     assessment = max(current or diagnoses, key=lambda pair: (_time(pair[1]), pair[1].get("status") == "confirmed"), default=None)
     assessment_description = _text(assessment[1]) if assessment else "Your recorded care instructions are below."
+    assessment_context = _assessment_context(assessment, activities, focus, available) if assessment and not latest_result else None
     assessment_follows_result = latest_result and assessment and care_context_follows_report(assessment[1], latest_result)
     setting_follows_result = latest_result and setting_fact and care_context_follows_report(setting_fact, latest_result)
     report_current = latest_result and latest_result.get("review_status") not in {"discussed", "reviewed"} \
         and not (assessment_follows_result or setting_follows_result) and (
-        report_time(latest_result) >= latest_time or latest_result.get("review_status") == "awaiting_discussion")
+        report_time(latest_result) >= latest_time or latest_result.get("review_status") in {"awaiting_discussion", "awaiting_contact"})
 
     if corrected:
         current_result = corrected.get("current_result")
@@ -761,4 +897,14 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
                   continuing_tracks=[{"track_id": key, "title": t.get("title"), "stage": t.get("current_stage")}
                                      for key, t in tracks.items() if key != result.get("track_id") and key not in closed_tracks
                                      and t.get("current_stage") == "ongoing"])
+    # The secure-message plan already states who is expected to act. Do not
+    # attach the entire physician note as a second owner sentence.
+    if (isinstance(result.get("waiting"), dict)
+            and result["waiting"].get("kind") == "contact"
+            and result["waiting"].get("contact_mode") == "message"):
+        # Keep an explicit empty field so the patient-copy pass does not infer
+        # an owner sentence from the full physician note.
+        result["waiting"]["responsibility_text"] = ""
+    if assessment_context:
+        result["assessment_context"] = assessment_context
     return result

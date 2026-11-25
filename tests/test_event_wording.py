@@ -8,7 +8,7 @@ from pathway_generator.event_wording import (
     EventModelCopy, EventSentenceModel, EventWording, build_event_prompt_payload,
     build_patient_copy_draft, _model_copy_issues,
 )
-from pathway_generator.models import BoundFact
+from pathway_generator.models import BoundFact, Detail
 from pathway_generator.patient_events import build_patient_content_draft
 from pathway_generator.store import Store
 
@@ -94,6 +94,39 @@ class EventWordingTests(unittest.TestCase):
         self.assertEqual(copy.required_slots["planned_time"].state, "supported")
         self.assertEqual(copy.required_slots["where_or_how"].state, "missing")
         self.assertIn("where_or_how", {item.field for item in copy.missing_fields})
+
+    def test_source_role_conflict_is_not_reported_as_a_model_misroute(self):
+        src = source("triage")
+        booking = fact(src, "booking", fact_type="appointment", activity_type="contact",
+                       status="booked", explicit_id="appointment-1",
+                       scheduled_start="2025-10-05T10:05:00+03:00",
+                       patient_action=True, responsible_party="care_team",
+                       patient_use="action", text="The nurse booked the appointment and told you to arrive.")
+        content = build_patient_content_draft("patient-1", [booking], [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, [booking], content.fact_uses)
+
+        issues = _model_copy_issues(copy, event, [booking], content.fact_uses)
+
+        self.assertIn("source_patient_action_role_inconsistent:booking", issues)
+        self.assertFalse(any(issue.startswith("model_misroutes_source_patient_action:") for issue in issues))
+
+    def test_recorded_arrival_clock_is_not_reported_missing(self):
+        src = source("triage", content="The assessment is booked. Arrive at 09:10.")
+        booking = fact(src, "booking", fact_type="appointment", activity_type="contact",
+                       status="booked", explicit_id="appointment-1",
+                       scheduled_start="2025-10-05T10:05:00+03:00",
+                       text="The assessment is booked. Arrive at 09:10.")
+        booking.arrival_time = "2025-10-05T09:10:00+03:00"
+        booking.details = [Detail(name="Arrival local time", value="09:10",
+                                  evidence_quote="Arrive at 09:10.")]
+        content = build_patient_content_draft("patient-1", [booking], [src])
+        event = next(iter(content.events_by_id.values()))
+        copy = build_patient_copy_draft(event, [booking], content.fact_uses)
+
+        self.assertEqual(copy.required_slots["arrival_time"].state, "supported")
+        self.assertEqual(copy.required_slots["arrival_time"].fact_ids, ["booking"])
+        self.assertNotIn("arrival_time", {item.field for item in copy.missing_fields})
 
     def test_future_model_payload_is_typed_and_contains_only_event_facts(self):
         src = source("triage")

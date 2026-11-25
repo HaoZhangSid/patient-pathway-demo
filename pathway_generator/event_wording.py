@@ -205,7 +205,9 @@ def _slot_evidence(event: PatientEvent, facts: list[BoundFact], uses: dict[str, 
         evidence["planned_time"] = list(event.planned_time.evidence_fact_ids)
     if event.occurred_time.value:
         evidence["occurred_time"] = list(event.occurred_time.evidence_fact_ids)
-    evidence["arrival_time"] = ids_for("arrival time", "arrival", "arrivaltime")
+    arrival_time_ids = [fact.fact_id for fact in facts if fact.arrival_time]
+    arrival_time_ids.extend(ids_for("arrival time", "arrival", "arrivaltime", "arrival local time"))
+    evidence["arrival_time"] = list(dict.fromkeys(arrival_time_ids))
     evidence["where_or_how"] = ids_for("location", "mode", "contact method", "contact route")
     evidence["preparation"] = list(evidence.get("patient_action", []))
     if event.responsibilities:
@@ -483,7 +485,8 @@ def _model_copy_issues(copy: PatientCopy, event: PatientEvent,
         assigned = use_map.get(fact.fact_id, set())
         if fact.patient_use == "action":
             if fact.responsible_party != "patient" or "action" not in assigned:
-                issues.append("invalid_source_patient_action_role:" + fact.fact_id)
+                issues.append("source_patient_action_role_inconsistent:" + fact.fact_id)
+                continue
             if fact.fact_id not in action_ids or fact.fact_id in waiting_ids:
                 issues.append("model_misroutes_source_patient_action:" + fact.fact_id)
             else:
@@ -497,7 +500,8 @@ def _model_copy_issues(copy: PatientCopy, event: PatientEvent,
                     issues.append("model_drops_negated_action_subject:" + fact.fact_id + ":" + token)
         elif fact.patient_use == "waiting":
             if fact.responsible_party != "care_team" or "waiting" not in assigned:
-                issues.append("invalid_source_care_team_waiting_role:" + fact.fact_id)
+                issues.append("source_care_team_waiting_role_inconsistent:" + fact.fact_id)
+                continue
             if fact.fact_id not in waiting_ids or fact.fact_id in action_ids:
                 issues.append("model_misroutes_source_care_team_waiting:" + fact.fact_id)
         elif fact.fact_id in action_ids or fact.fact_id in waiting_ids:

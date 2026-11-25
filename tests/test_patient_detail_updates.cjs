@@ -2710,6 +2710,125 @@ test("报告的护理引用按需展开，原文往返后保留展开并读取�
   assert.match(r.body().querySelector(".patient-report-review-section").textContent, /The results call took place/);
 });
 
+test("患者查看原始记录时只看到可读标题，不显示来源键或内部编号", async (t) => {
+  const view = makeView();
+  const sources = sourcesFor(view);
+  const appointment = sources.find((source) => source.key === "call-source");
+  appointment.sourcePayload = { recordType:"HospitalArrangement", content:"The team documented a results call." };
+  appointment.identity = { systemId:"demo-system", sourcePatientId:"demo-patient", recordId:"INTERNAL-RESULTS-CALL-91" };
+  appointment.revisionId = "revision-internal-7";
+  const r = await runtime(view, {sources}); t.after(r.close);
+
+  r.window.PatientUI.openSource("call-source");
+  assert.equal(r.dialog.open, true);
+  assert.equal(r.window.document.getElementById("drawer-title").textContent, "Appointment record");
+  assert.doesNotMatch(r.body().textContent, /call-source|INTERNAL-RESULTS-CALL-91|revision-internal-7/);
+  assert.match(r.body().textContent, /The team documented a results call/);
+
+  r.close();
+
+  const generic = sources.find((source) => source.key === "message-source");
+  generic.sourcePayload = { content:"A care note without a document type." };
+  generic.identity = { systemId:"demo-system", sourcePatientId:"demo-patient", recordId:"INTERNAL-MESSAGE-12" };
+  const genericRuntime = await runtime(view, {sources}); t.after(genericRuntime.close);
+  genericRuntime.window.PatientUI.openSource("message-source");
+  assert.equal(genericRuntime.window.document.getElementById("drawer-title").textContent, "Care record");
+  assert.doesNotMatch(genericRuntime.body().textContent, /message-source|INTERNAL-MESSAGE-12|message-revision/);
+  assert.match(genericRuntime.body().textContent, /A care note without a document type/);
+});
+
+test("预约详情不再把已显示的预约摘要重复放进Full appointment record", async (t) => {
+  const view = makeView();
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.facts[0].fact_type = "appointment";
+  const r = await runtime(view); t.after(r.close);
+  r.window.PatientUI.openActivity(call);
+  assert.equal([...r.body().querySelectorAll("summary")].some((summary) => /Full appointment record|Appointment instructions from your care record/.test(summary.textContent)), false,
+    "无补充预约事实时不生成重复折叠区");
+  assert.doesNotMatch(r.body().textContent, /Full appointment record|Appointment instructions from your care record/);
+  assert.ok([...r.body().querySelectorAll("summary")].some((summary) => summary.textContent === "Where this information comes from"),
+    "来源入口仍保留，患者仍可查看原始记录");
+
+  r.close();
+  call.patient_display.patient_text = "Your doctor will call in the expected time window.";
+  call.facts[0].text = "The doctor will call between noon and two. If you miss the call, ask a nurse to call you.";
+  const richer = await runtime(view); t.after(richer.close);
+  richer.window.PatientUI.openActivity(call);
+  assert.match(richer.body().textContent, /Additional appointment information/);
+  assert.match(richer.body().textContent, /If you miss the call, ask a nurse to call you/);
+  assert.equal([...richer.body().querySelectorAll("details")].some((item) => /Additional appointment information/.test(item.textContent)), false,
+    "简短且不重复的补充内容应直接显示");
+});
+
+test("预约详情按时间和联系字段去掉不同说法的重复短句", async (t) => {
+  const view = makeView();
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.facts[0].fact_type = "appointment";
+  call.facts[0].text = "Your physician is expected to phone you between noon and two.";
+  call.patient_display.patient_text = "A phone review is planned from 12:00 to 14:00.";
+  call.patient_display.contact.who_contacts_whom = "The doctor will call you.";
+  call.patient_display.contact.mode = "phone";
+  call.patient_display.contact.period_label = "Call window";
+  const r = await runtime(view); t.after(r.close);
+
+  r.window.PatientUI.openActivity(call);
+  assert.match(r.body().textContent, /12:00[\s\S]*14:00/);
+  assert.match(r.body().textContent, /The doctor will call you/);
+  assert.doesNotMatch(r.body().textContent, /Your physician is expected to phone you between noon and two/);
+  assert.doesNotMatch(r.body().textContent, /Additional appointment information|Further appointment details/);
+});
+
+test("只有电话类型但没有显示联系对象时不隐藏独有的预约说明", async (t) => {
+  const view = makeView();
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.facts[0].fact_type = "appointment";
+  call.facts[0].text = "Phone appointment at 12:00.";
+  call.patient_display.patient_title = "Test review";
+  call.patient_display.patient_text = "A test review is planned.";
+  call.patient_display.contact.who_contacts_whom = null;
+  call.patient_display.contact.mode = "phone";
+  const r = await runtime(view); t.after(r.close);
+
+  r.window.PatientUI.openActivity(call);
+  assert.match(r.body().textContent, /Phone appointment at 12:00/);
+  assert.match(r.body().textContent, /Additional appointment information/);
+});
+
+test("完成的电话预约隐藏重复预约短句，但保留实际完成记录", async (t) => {
+  const view = makeView({completed:true});
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.status = "completed";
+  call.facts = [
+    {fact_id:"booking-fact", fact_type:"appointment", status:"planned", text:"The doctor will phone you between noon and two.", source_key:"call-source"},
+    {fact_id:"completion-fact", fact_type:"communication", status:"completed", text:"Completion record: The results call took place.", source_key:"call-source"},
+  ];
+  call.patient_display.patient_title = "Results call";
+  call.patient_display.patient_text = "The doctor called you between 12:00 and 14:00.";
+  call.patient_display.facts_text = call.facts.map((fact) => fact.text);
+  call.patient_display.contact.who_contacts_whom = "The doctor called you.";
+  call.patient_display.contact.mode = "phone";
+  const r = await runtime(view); t.after(r.close);
+
+  r.window.PatientUI.openActivity(call);
+  assert.doesNotMatch(r.body().textContent, /The doctor will phone you between noon and two/);
+  assert.match(r.body().textContent, /results call took place/i);
+});
+
+test("较长的独有预约说明仍可按需展开", async (t) => {
+  const view = makeView();
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.facts[0].fact_type = "appointment";
+  call.facts[0].text = "Your doctor will call between noon and two. If you have not heard by then, ask a nurse to call you. The nurse can help confirm whether the result has been reviewed and explain what to do next.";
+  call.patient_display.patient_text = "A result call is planned between noon and two.";
+  const r = await runtime(view); t.after(r.close);
+
+  r.window.PatientUI.openActivity(call);
+  const disclosure = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Further appointment details");
+  assert.ok(disclosure, "较长补充内容仍有按需展开入口");
+  assert.equal(disclosure.open, false);
+  assert.match(disclosure.textContent, /ask a nurse to call you/);
+});
+
 
 test("联系加载失败不能冒充未分享，恢复后准确服务与时间可见", async (t) => {
   const r = await runtime(makeView(), {contactsNetworkError:true}); t.after(r.close);

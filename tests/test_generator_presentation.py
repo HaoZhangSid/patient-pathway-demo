@@ -371,6 +371,50 @@ class PresentationTests(unittest.TestCase):
 
         self.assertEqual(_recent_completed([activity_row], [result]), [])
 
+    def test_completed_sample_booking_is_not_a_second_recent_completion(self):
+        booking = {
+            'id': 'sample-booking', 'title': 'Nasopharyngeal respiratory virus PCR panel collection',
+            'track_id': 'respiratory', 'activity_type': 'test', 'status': 'completed',
+            'clinical_time': '2026-02-04T09:47:00+02:00', 'source_keys': ['arr-flu-sample-fulfilled'],
+            'facts': [{'fact_id': 'booking', 'fact_type': 'appointment', 'status': 'completed',
+                       'source_key': 'arr-flu-sample-fulfilled', 'text': 'The sample collection was fulfilled.',
+                       'details': [{'name': 'completionSourceId', 'value': 'doc-flu-003-specimen-collection'}]}],
+        }
+        sample = {
+            'id': 'sample-collected', 'title': 'Nasopharyngeal specimen collection',
+            'track_id': 'respiratory', 'activity_type': 'procedure', 'status': 'completed',
+            'clinical_time': '2026-02-04T09:47:00+02:00', 'source_keys': ['doc-flu-003-specimen-collection'],
+            'facts': [{'fact_id': 'sample', 'fact_type': 'procedure', 'status': 'completed',
+                       'source_key': 'doc-flu-003-specimen-collection', 'text': 'A nose sample was collected.'}],
+        }
+
+        recent = _recent_completed([booking, sample], [])
+
+        self.assertEqual([item['patient_title'] for item in recent], ['Sample collected'])
+
+    def test_sample_collection_booking_stays_visible_without_matching_completion_source(self):
+        booking = {
+            'id': 'sample-booking', 'title': 'Nasopharyngeal respiratory virus PCR panel collection',
+            'track_id': 'respiratory', 'activity_type': 'test', 'status': 'completed',
+            'clinical_time': '2026-02-04T09:47:00+02:00', 'source_keys': ['arr-flu-sample-fulfilled'],
+            'facts': [{'fact_id': 'booking', 'fact_type': 'appointment', 'status': 'completed',
+                       'source_key': 'arr-flu-sample-fulfilled', 'text': 'The sample collection was fulfilled.',
+                       'details': [{'name': 'completionSourceId', 'value': 'doc-flu-003-specimen-collection'}]}],
+        }
+        unrelated_sample = {
+            'id': 'sample-collected', 'title': 'Nasopharyngeal specimen collection',
+            'track_id': 'respiratory', 'activity_type': 'procedure', 'status': 'completed',
+            'clinical_time': '2026-02-04T09:47:00+02:00', 'source_keys': ['different-collection-record'],
+            'facts': [{'fact_id': 'sample', 'fact_type': 'procedure', 'status': 'completed',
+                       'source_key': 'different-collection-record', 'text': 'A nose sample was collected.'}],
+        }
+
+        recent = _recent_completed([booking, unrelated_sample], [])
+
+        self.assertEqual(len(recent), 2)
+        self.assertEqual({tuple(item['source_keys']) for item in recent},
+                         {('arr-flu-sample-fulfilled',), ('different-collection-record',)})
+
     def test_updated_result_change_details_keep_before_and_after_text(self):
         changes = _revision_result_changes([{
             'id': 'report', 'type': 'updated',
@@ -1278,7 +1322,7 @@ class PresentationTests(unittest.TestCase):
 
     def test_patient_summary_keeps_long_term_and_conditional_items_out_of_now(self):
         ongoing = {'id': 'pump', 'title': 'Pump plan', 'track_id': 'diabetes', 'activity_type': 'medication', 'phase': 'ongoing', 'status': 'active', 'facts': [{'fact_id': 'pump-fact', 'fact_type': 'instruction', 'status': 'active', 'patient_action': True, 'responsible_party': 'patient', 'text': 'Continue existing pump plan.', 'source_key': 'pump-source'}]}
-        conditional = {'id': 'warning', 'title': 'Warning signs', 'track_id': 'diabetes', 'activity_type': 'communication', 'phase': 'recovery', 'status': 'conditional', 'facts': [{'fact_id': 'warning-fact', 'fact_type': 'instruction', 'activity_type': 'communication', 'status': 'conditional', 'patient_action': True, 'responsible_party': 'patient', 'text': 'Seek urgent help if the stated warning signs occur.', 'source_key': 'warning-source'}]}
+        conditional = {'id': 'warning', 'title': 'Warning signs', 'track_id': 'diabetes', 'activity_type': 'communication', 'phase': 'recovery', 'status': 'conditional', 'instruction_applicability': {'warning-fact': {'state': 'conditional', 'reason': 'recorded_condition', 'responsible_party': 'patient'}}, 'facts': [{'fact_id': 'warning-fact', 'fact_type': 'instruction', 'activity_type': 'communication', 'status': 'conditional', 'patient_action': True, 'responsible_party': 'patient', 'text': 'Seek urgent help if the stated warning signs occur.', 'source_key': 'warning-source'}]}
         view = {
             'tracks': [{'id': 'diabetes', 'title': 'Diabetes care', 'status': 'active', 'current_stage': 'ongoing', 'activities': [ongoing, conditional]}],
             'next_actions': [

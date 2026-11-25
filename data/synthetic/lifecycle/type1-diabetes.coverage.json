@@ -319,7 +319,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
+            "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -506,7 +506,7 @@
         {
           "evidence": {
             "pointer": "/preparation",
-            "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
+            "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [

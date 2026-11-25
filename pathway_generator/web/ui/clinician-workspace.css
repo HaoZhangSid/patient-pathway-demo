@@ -66,6 +66,11 @@
 .demo-controls .demo-reset-actions { display: grid; gap: .5rem; margin-top: .5rem; }
 .demo-controls .text-button { justify-content: start; }
 .demo-controls .scenario-controls, .record-import-controls { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #ffffff2b; }
+.change-branch-controls { margin-top: 1rem; padding: 1rem .75rem .75rem; border-top: 1px solid #ffffff2b; }
+.change-branch-controls h2 { margin: 0; color: var(--color-on-dark); font: 650 1rem/1.4 var(--font-heading); }
+.change-branch-controls .field-label { margin-top: .75rem; }
+.change-branch-controls select { width: 100%; }
+.change-branch-controls .workspace-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .5rem; color: var(--color-on-dark); font-size: .875rem; overflow-wrap: anywhere; }
 .demo-controls .button { margin-top: .5rem; }
 .demo-controls .button-secondary { background: transparent; border-color: #c9dde870; color: var(--color-on-dark); }
 .demo-controls .button-secondary:hover:not(:disabled) { background: #ffffff12; }

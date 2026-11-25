@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -122,6 +123,15 @@ class DemoRunApiTests(unittest.TestCase):
         self.assertEqual(response.status_code, 200, response.text)
         return review
 
+    def decide_patient(self, patient_id, decision="confirm"):
+        review = self.client.get(f"/api/patients/{patient_id}/review").json()
+        self.assertEqual(review["status"], "pending", review)
+        response = self.client.post(f"/api/patients/{patient_id}/review/{decision}", json={
+            "proposal_id": review["proposal"]["proposal_id"],
+        })
+        self.assertEqual(response.status_code, 200, response.text)
+        return review
+
     def reset(self, case_id="influenza"):
         response = self.client.post(f"/api/patients/{self.patient(case_id)}/reset")
         self.assertEqual(response.status_code, 200, response.text)
@@ -152,6 +162,114 @@ class DemoRunApiTests(unittest.TestCase):
                     if option["change_step"] is not None:
                         self.assertEqual(option["change_step"], option["baseline_prefix"] + 1)
                 self.assertFalse(self.source_keys(case_id))
+
+    def test_reschedule_branch_copies_current_publication_and_keeps_original_separate(self):
+        case = self.cases["influenza"]
+        self.start("influenza-sequential")
+        state = self.state()
+        target_booking = "arr-flu-follow-up-original"
+        for _ in range(20):
+            if target_booking in self.source_keys():
+                if state["status"] == "awaiting_review":
+                    self.decide()
+                break
+            if state["status"] == "awaiting_review":
+                self.decide()
+            state = self.state()
+            self.advance(run_id=state["run_id"])
+            state = self.state()
+        else:
+            self.fail("The nurse follow-up appointment did not arrive in the baseline story")
+        original_before = self.service.store.published_view(case.patient_id)
+        self.assertIsNotNone(original_before)
+        state = self.state()
+        self.advance(run_id=state["run_id"])
+        pending_state = self.state()
+        self.assertEqual(pending_state["status"], "awaiting_review")
+        original_pending = self.service.store.pending_proposal(case.patient_id)
+        self.assertIsNotNone(original_pending)
+        self.assertIn("doc-flu-006-patient-message", self.source_keys())
+        signature = self.state()["scenario_catalog"]["signature"]
+
+        request = {
+            "patient_id": case.patient_id,
+            "scenario_id": "influenza-booking-reschedule",
+            "run_id": self.state()["run_id"],
+            "catalog_signature": signature,
+        }
+        with patch.object(Store, "_save_demo_run_db", return_value=False):
+            rolled_back = self.client.post("/api/cases/influenza/change-branches", json=request)
+        self.assertEqual(rolled_back.status_code, 409, rolled_back.text)
+        self.assertEqual(self.service.store.list_demo_branches(case.patient_id), [])
+        self.assertEqual(self.service.store.pending_proposal(case.patient_id), original_pending)
+
+        created = self.client.post("/api/cases/influenza/change-branches", json=request)
+        self.assertEqual(created.status_code, 200, created.text)
+        branch_id = created.json()["patient_id"]
+        self.assertNotEqual(branch_id, case.patient_id)
+        self.assertEqual(self.service.store.pending_proposal(case.patient_id), original_pending)
+        branch_state = self.client.get(f"/api/cases/influenza/demo-state?patient_id={branch_id}").json()
+        self.assertEqual(branch_state["mode"], "change_branch")
+        branch_before = self.client.get(f"/api/patients/{branch_id}/pathway?audience=patient").json()
+        branch_notifications = self.client.get(f"/api/patients/{branch_id}/notifications").json()
+        branch_stored_before = self.service.store.published_view(branch_id)
+        self.assertEqual(branch_before["version"], original_before["version"])
+        self.assertEqual(branch_before["patient_summary"], original_before["patient_summary"])
+        self.assertNotEqual(branch_before["publication_id"], original_before.get("publication_id"))
+        self.assertEqual(branch_notifications["notifications"], [])
+        branch_source_keys = {row["key"] for row in self.service.store.source_history(branch_id)}
+        self.assertNotIn("doc-flu-006-patient-message", branch_source_keys)
+
+        changed = self.await_job(self.client.post("/api/cases/influenza/advance", json={
+            "patient_id": branch_id, "run_id": branch_state["run_id"],
+        }))
+        self.assertEqual(changed["status"], "completed", changed)
+        proposal = self.client.get(f"/api/patients/{branch_id}/review").json()
+        self.assertEqual(proposal["status"], "pending")
+        self.assertEqual(self.service.store.published_view(case.patient_id), original_before)
+        self.assertEqual(self.service.store.published_view(branch_id), branch_stored_before)
+        self.assertEqual(self.service.store.pending_proposal(case.patient_id), original_pending)
+        self.assertIn("influenza-booking-moved", {row["key"] for row in self.service.store.source_history(branch_id)})
+        self.assertNotIn("influenza-booking-moved", self.source_keys())
+
+        self.decide_patient(branch_id)
+        branch_after = self.client.get(f"/api/patients/{branch_id}/pathway?audience=patient").json()
+        self.assertNotEqual(branch_after["publication_id"], branch_before["publication_id"])
+        self.assertEqual(self.service.store.published_view(case.patient_id), original_before)
+        self.assertEqual(self.service.store.pending_proposal(case.patient_id), original_pending)
+        branch_after_json = json.dumps(branch_after, ensure_ascii=False)
+        self.assertIn("2026-02-11", branch_after_json)
+        self.assertIn("2026-02-10", branch_after_json)
+        self.assertEqual(self.service.store.published_view(case.patient_id), original_before)
+        self.service.store.reset_patient(branch_id)
+        self.assertIsNone(self.service.store.demo_branch(branch_id))
+        self.assertEqual(self.service.store.published_view(case.patient_id), original_before)
+        self.assertEqual(self.service.store.pending_proposal(case.patient_id), original_pending)
+
+        self.decide()
+        state = self.state()
+        completed_booking = "arr-flu-follow-up-fulfilled"
+        for _ in range(20):
+            if completed_booking in self.source_keys():
+                if state["status"] == "awaiting_review":
+                    self.decide()
+                break
+            if state["status"] == "awaiting_review":
+                self.decide()
+            state = self.state()
+            self.advance(run_id=state["run_id"])
+            state = self.state()
+        else:
+            self.fail("The original nurse follow-up appointment did not reach its completion record")
+        ended_original = self.service.store.published_view(case.patient_id)
+        stale_branch = self.client.post("/api/cases/influenza/change-branches", json={
+            "patient_id": case.patient_id, "scenario_id": "influenza-booking-reschedule",
+            "run_id": self.state()["run_id"], "catalog_signature": self.state()["scenario_catalog"]["signature"],
+        })
+        self.assertEqual(stale_branch.status_code, 409, stale_branch.text)
+        self.assertTrue(any(message in stale_branch.json()["detail"] for message in
+            ("ended", "not part of the current patient page")), stale_branch.json())
+        self.assertEqual(self.service.store.published_view(case.patient_id), ended_original)
 
     def test_unconfirmed_or_stale_catalog_cannot_clear_or_start_a_different_demo(self):
         self.start()

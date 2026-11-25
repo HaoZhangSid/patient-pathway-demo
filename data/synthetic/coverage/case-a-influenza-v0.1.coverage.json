@@ -163,22 +163,6 @@
           "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
         },
         {
-          "factId": "flu-src001-fact-010",
-          "fact": "The patient lives with her partner and reports managing daily activities independently.",
-          "exactQuote": "She lives with her partner and manages daily activities independently.",
-          "assertionIds": [
-            "assert-flu-living-situation-001"
-          ],
-          "projectionIds": [
-            "Observation/obs-flu-living-situation-001"
-          ],
-          "pathwayNodeIds": [
-            "pathnode-flu-assessment-001"
-          ],
-          "disposition": "projected",
-          "reason": "Preserved as patient-reported history in an evidenced observation; not a verified medication, allergy or diagnostic record."
-        },
-        {
           "factId": "flu-src001-fact-011",
           "fact": "The triage nurse arranges same-day face-to-face assessment because of reported fever and systemic symptoms and the need for an in-person examination.",
           "exactQuote": "Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.",
@@ -440,8 +424,8 @@
         },
         {
           "factId": "flu-src002-fact-012",
-          "fact": "The patient is stable for home while results are pending, and the physician plans to review the report and contact her.",
-          "exactQuote": "The patient is stable for home while results are pending. The physician will review the report and contact her.",
+          "fact": "The patient is stable for home while results are pending, and the physician plans to review the report and send the result and care plan in a secure message.",
+          "exactQuote": "The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message.",
           "assertionIds": [
             "assert-flu-home-while-pending-001"
           ],
@@ -453,7 +437,7 @@
             "pathnode-flu-result-001"
           ],
           "disposition": "projected",
-          "reason": "The recorded outpatient disposition and pending result-contact plan are represented in the pathway."
+          "reason": "The recorded outpatient disposition and pending result-message plan are represented in the pathway."
         },
         {
           "factId": "fact-flu-002-logistics-01",
@@ -469,23 +453,6 @@
             "pathnode-flu-assessment-001",
             "pathnode-flu-testing-001",
             "pathnode-flu-specimen-001"
-          ],
-          "disposition": "projected",
-          "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
-        },
-        {
-          "factId": "fact-flu-002-logistics-02",
-          "fact": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "exactQuote": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "assertionIds": [
-            "assert-flu-002-logistics-02"
-          ],
-          "projectionIds": [
-            "Communication/communication-flu-002-logistics-02"
-          ],
-          "pathwayNodeIds": [
-            "pathnode-flu-assessment-001",
-            "pathnode-flu-result-001"
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
@@ -676,9 +643,8 @@
     },
     {
       "sourceRecordId": "SYN-FLU-SRC-005",
-      "documentType": "Physician result review and telephone note",
+      "documentType": "Physician result review and care-plan note",
       "authorRole": "General practitioner",
-      "encounterId": "enc-flu-result-contact-001",
       "authoredAt": "2026-02-04T12:28:00+02:00",
       "clinicalTime": "2026-02-04T12:25:00+02:00",
       "receivedAt": "2026-02-04T12:31:00+02:00",
@@ -711,22 +677,6 @@
           ],
           "disposition": "projected",
           "reason": "The physician's review changes the diagnosis from provisional to confirmed."
-        },
-        {
-          "factId": "flu-src005-fact-003",
-          "fact": "During the call, the patient reports easing fever and normal drinking and denies new breathlessness or chest pain.",
-          "exactQuote": "The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
-          "assertionIds": [
-            "assert-flu-current-status-001"
-          ],
-          "projectionIds": [
-            "Observation/obs-flu-result-call-status-001"
-          ],
-          "pathwayNodeIds": [
-            "pathnode-flu-management-001"
-          ],
-          "disposition": "projected",
-          "reason": "Preserved as current patient-reported status supporting the documented outpatient plan."
         },
         {
           "factId": "flu-src005-fact-004",
@@ -887,7 +837,6 @@
       "sourceRecordId": "SYN-FLU-SRC-006",
       "documentType": "Secure patient portal message",
       "authorRole": "Registered nurse",
-      "encounterId": "enc-flu-result-contact-001",
       "authoredAt": "2026-02-04T12:42:00+02:00",
       "clinicalTime": "2026-02-04T12:42:00+02:00",
       "receivedAt": "2026-02-04T12:45:00+02:00",
@@ -895,18 +844,19 @@
         {
           "factId": "flu-src006-fact-001",
           "fact": "A secure message is sent to the patient.",
-          "exactQuote": "A secure message was sent to the patient.",
+          "exactQuote": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan.",
           "assertionIds": [
             "assert-flu-message-sent-001"
           ],
           "projectionIds": [
-            "Communication/communication-flu-result-001"
+            "Communication/communication-flu-result-001",
+            "CarePlan/careplan-flu-await-results-001"
           ],
           "pathwayNodeIds": [
             "pathnode-flu-communication-001"
           ],
           "disposition": "projected",
-          "reason": "Communication delivery is a separate event from the clinician's result call."
+          "reason": "The secure message is recorded separately from the physician's review and ends the waiting plan."
         },
         {
           "factId": "flu-src006-fact-002",

@@ -629,6 +629,24 @@ const PatientUI = (() => {
     b.dataset.patientDetailAddress = detailRouteKey({...sourceRoute(key), patientId:state.patientId});
     return b;
   }
+  function patientSourceTitle(source) {
+    const payload = source?.sourcePayload || source?.source_payload || {};
+    const candidates = [
+      payload.title, source?.title, source?.document_title,
+      payload.documentType, payload.document_type, payload.recordType, payload.kind,
+    ].map((value) => textValue(value).trim()).filter(Boolean);
+    const key = textValue(source?.key).trim();
+    const value = candidates.find((candidate) => candidate !== key);
+    if (!value) return "Care record";
+    const knownTypes = {
+      HospitalArrangement: "Appointment record",
+      ClinicalNote: "Care note",
+      ClinicalDocument: "Care record",
+      RadiologyReport: "Imaging report",
+      LaboratoryReport: "Laboratory report",
+    };
+    return knownTypes[value] || human(value);
+  }
   function display(item) {
     const activity = item?.facts ? item : findActivity(item?.activity_id);
     const merged = item?.facts ? {...item, ...(activity?.patient_display || {})}
@@ -765,7 +783,7 @@ const PatientUI = (() => {
     const links = node("div", "patient-source-links");
     [...new Set(list(keys))].forEach((key) => {
       const source = state.sources.find((x) => x.key === key);
-      links.append(sourceLink(source ? sourceTitle(source) : "Care record", key, back));
+      links.append(sourceLink(source ? patientSourceTitle(source) : "Care record", key, back));
     });
     return rememberedDetails(`source-links-${entityKey({source_keys: keys})}`, "Where this information comes from", links);
   }
@@ -952,7 +970,7 @@ const PatientUI = (() => {
     const scope = item.applicability?.state;
     const patientLabel = (scope === "conditional" || (!scope && (item.conditional || item.status === "conditional")))
       ? "Only in the situation described below" : "For you to do";
-    const labelText = options.responsibilityLabel || (item.responsibility_label === "You" ? patientLabel : item.responsibility_label);
+    const labelText = options.responsibilityLabel || (item.responsibility_label === "You" ? "What you need to do" : item.responsibility_label);
     const label = node("p", "patient-responsibility", labelText);
     return label;
   }
@@ -1773,10 +1791,20 @@ const PatientUI = (() => {
         const link = navigationButton("View test result", reportRoute(result), "patient-link patient-home-result-link"); link.append(icon("arrow", 18)); contents.append(link);
       }
     }
-    // 预约全文移到同一预约卡。等待正文相同时只读一次；独立完成事实必须保留。
-    const description = (home.kind === "arranged" && home.activity_id && home.activity_id === summary.next_arrangement?.activity_id)
+    // 预约全文移到同一预约卡。优先按稳定事项身份去重；旧发布结果有时
+    // 使用不同的活动身份，但如果当前说明与下一安排的患者文字完全相同，
+    // 仍然是同一段已经完整显示的预约说明。只有完全相同才收起，避免
+    // 把带有额外病情背景的当前情况误删。
+    const nextArrangement = summary.next_arrangement;
+    const normalizePatientText = (value) => textValue(value).replace(/\s+/g, " ").trim();
+    const nextArrangementText = nextArrangement ? normalizePatientText(display(nextArrangement).patient_text || nextArrangement.text) : "";
+    const repeatedArrangementText = Boolean(home.description && nextArrangementText
+      && normalizePatientText(home.description) === nextArrangementText);
+    const description = (home.kind === "arranged" && home.activity_id && home.activity_id === nextArrangement?.activity_id)
+      || repeatedArrangementText
       || (home.kind === "waiting" && home.waiting?.text === home.description) ? null : home.description;
     if (description && description !== shownResultText) contents.append(node("p", "patient-now-description", description));
+    if (home.assessment_context?.text) contents.append(node("p", "patient-now-description", home.assessment_context.text));
     appendArrangementNotes(contents, home.arrangement_notes || summary.arrangement_notes);
     if (home.kind === "corrected") {
       const report = home.report_id ? reportForActivity(home.activity_id, home.report_id) : list(summary.results).find((r) => r.corrected);
@@ -1795,6 +1823,30 @@ const PatientUI = (() => {
     return {...raw, home,
       next_arrangement: currentArrangements ? home.next_arrangement || null : raw.next_arrangement,
       arrangements: currentArrangements ? list(home.arrangements).length ? home.arrangements : home.next_arrangement ? [home.next_arrangement] : [] : raw.arrangements};
+  }
+  function samePatientArrangement(left, right) {
+    if (!left || !right) return false;
+    if (left.activity_id && left.activity_id === right.activity_id) return true;
+    const leftFacts = new Set(list(left.fact_ids).filter(Boolean));
+    const rightFacts = new Set(list(right.fact_ids).filter(Boolean));
+    if (leftFacts.size && rightFacts.size && leftFacts.size === rightFacts.size
+        && [...leftFacts].every((factId) => rightFacts.has(factId))) return true;
+    const leftStart = left.scheduled_start || left.planned_start || "";
+    const rightStart = right.scheduled_start || right.planned_start || "";
+    if (!leftStart || leftStart !== rightStart) return false;
+    const leftSources = new Set(list(left.source_keys).filter(Boolean));
+    const rightSources = new Set(list(right.source_keys).filter(Boolean));
+    const sharedSource = [...leftSources].some((key) => rightSources.has(key));
+    const leftTitle = textValue(left.patient_title || left.title).trim().toLowerCase();
+    const rightTitle = textValue(right.patient_title || right.title).trim().toLowerCase();
+    return sharedSource && leftTitle && leftTitle === rightTitle;
+  }
+  function uniquePatientArrangements(items) {
+    const unique = [];
+    list(items).forEach((item) => {
+      if (!unique.some((existing) => samePatientArrangement(existing, item))) unique.push(item);
+    });
+    return unique;
   }
   function patientNotifications() {
     if (state.notifications?.patient_id && state.notifications.patient_id !== state.patientId) return [];
@@ -1912,13 +1964,13 @@ const PatientUI = (() => {
     const records = list(data.original_records);
     if (records.length) {
       const originals = node("div", "patient-report-originals");
-      records.forEach((source) => originals.append(button(sourceTitle(source), (b) => notificationReportSource(source, route, b))));
+      records.forEach((source) => originals.append(button(patientSourceTitle(source), (b) => notificationReportSource(source, route, b))));
       body.append(rememberedDetails(`notification-report-originals-${route.notificationId}`, "Original report from this update", originals));
     } else if (data.status === "available") body.append(node("p", "patient-detail-note", "The original report is not available here right now."));
     const controls = list(data.control_records);
     if (controls.length) {
       const withdrawal = node("div", "patient-report-originals");
-      controls.forEach((source) => withdrawal.append(button(sourceTitle(source), (b) => notificationReportSource(source, route, b, "withdrawal"))));
+      controls.forEach((source) => withdrawal.append(button(patientSourceTitle(source), (b) => notificationReportSource(source, route, b, "withdrawal"))));
       body.append(rememberedDetails(`notification-report-withdrawal-${route.notificationId}`, "Withdrawal record", withdrawal));
     }
     body.append(pageLink("My current care", "care"));
@@ -2984,10 +3036,9 @@ const PatientUI = (() => {
     records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
     const resultConversations = renderResultConversations(summary); if (resultConversations) records.append(resultConversations);
     const teamRecords = renderCareTeamRecords(summary); if (teamRecords) records.append(teamRecords);
-    const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [summary.next_arrangement,
+    const arrangements = uniquePatientArrangements(Array.isArray(summary.arrangements) ? summary.arrangements : [summary.next_arrangement,
       ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
-      ...list(summary.sections?.scheduled)].filter(Boolean)
-      .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
+      ...list(summary.sections?.scheduled)].filter(Boolean));
     const careNoteDates = [...list(summary.care_note_dates), ...arrangements.filter((item) => display(item).schedule_role === "care_note_date")]
       .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
     if (careNoteDates.length) {
@@ -3044,7 +3095,7 @@ const PatientUI = (() => {
         {featured:true, home:true, context});
       appointment.id = "patient-next-arrangement"; nextColumn.append(appointment);
     }
-    const later = booked.filter((item) => item.activity_id !== next?.activity_id);
+    const later = booked.filter((item) => !samePatientArrangement(item, next));
     if (later.length) {
       const section = node("section", "patient-later-arrangements"); section.append(node("h3", "", "Later arrangements"));
       later.forEach((item) => section.append(appointmentCard(item, "", false, {home:true, compactTime:false, suppressKnowledge:true})));
@@ -3150,11 +3201,11 @@ const PatientUI = (() => {
       overview.append(renderHome(summary, tracks));
       const records = node("section", "patient-records"); records.id = "patient-records";
       records.append(node("p", "patient-card-eyebrow", "Your care information"), node("h2", "", "Notes, results and instructions"));
-      const arrangements = Array.isArray(summary.arrangements) ? summary.arrangements : [
+      const arrangements = uniquePatientArrangements(Array.isArray(summary.arrangements) ? summary.arrangements : [
         summary.next_arrangement,
         ...(summary.primary_next_action?.bucket === "scheduled" ? [summary.primary_next_action] : []),
         ...list(summary.sections?.scheduled),
-      ].filter(Boolean).filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
+      ].filter(Boolean));
       const bookedArrangements = arrangements.filter((item) => display(item).schedule_role !== "care_note_date");
       const careNoteDates = [...list(summary.care_note_dates), ...arrangements.filter((item) => display(item).schedule_role === "care_note_date")]
         .filter((item, index, items) => !item.activity_id || items.findIndex((other) => other.activity_id === item.activity_id) === index);
@@ -3172,7 +3223,7 @@ const PatientUI = (() => {
       const recent = renderCompleted(summary); if (recent) recentCare.append(recent);
       const resultConversations = renderResultConversations(summary); if (resultConversations) records.append(resultConversations);
       const teamRecords = renderCareTeamRecords(summary); if (teamRecords) records.append(teamRecords);
-      const later = bookedArrangements.filter((x) => x.activity_id !== next?.activity_id);
+      const later = bookedArrangements.filter((x) => !samePatientArrangement(x, next));
       if (later.length) {
         const section = node("section", "patient-later-arrangements"); section.append(node("h3", "", "Later arrangements"));
         later.forEach((item) => section.append(appointmentCard(item, "", false, {home:true, compactTime:false, suppressKnowledge:true})));
@@ -3404,7 +3455,7 @@ const PatientUI = (() => {
         const source = state.sources.find((entry) => entry.key === key);
         const meta = state.view?.source_documents?.[key] || {};
         const date = recordedAt || meta.clinical_time || source?.clinicalTime || source?.clinical_time;
-        const recordTitle = title || (source ? sourceTitle(source) : "Original care record");
+        const recordTitle = title || (source ? patientSourceTitle(source) : "Original care record");
         const caption = [recordTitle, date ? formatDate(date) : ""].filter(Boolean).join(" · ");
         if (source) group.append(sourceLink(caption, key, () => openReport(result)));
         else group.append(node("p", "patient-body", `${caption}. The original record is not available here right now. The published result remains above.`));
@@ -3479,7 +3530,7 @@ const PatientUI = (() => {
         const sourceKeys = [...new Set(list(reference.source_keys))];
         sourceKeys.forEach((sourceKey) => {
           const source = state.sources.find((item) => item.key === sourceKey);
-          if (source) entry.append(sourceLink(sourceKeys.length === 1 ? "Read this care note" : sourceTitle(source),
+          if (source) entry.append(sourceLink(sourceKeys.length === 1 ? "Read this care note" : patientSourceTitle(source),
             sourceKey, () => openReport(result)));
           else entry.append(node("p", "patient-body", "The original care note is not available here right now."));
         });
@@ -3545,6 +3596,60 @@ const PatientUI = (() => {
     } else if (item.patient_text || item.text) body.append(node("p", "patient-body", item.patient_text || item.text));
     body.append(sourceDisclosure(list(raw.source_keys).length ? raw.source_keys : list(activity?.source_keys), () => openCareNoteDate(raw)));
   }
+  const appointmentCopyFillers = new Set([
+    "a", "an", "and", "appointment", "arranged", "at", "be", "between", "booked", "booking",
+    "by", "date", "expected", "for", "from", "have", "in", "is", "it", "of", "on", "or",
+    "planned", "scheduled", "the", "this", "time", "to", "was", "were", "will", "with", "would",
+    "you", "your",
+  ]);
+  const appointmentWordNumbers = new Map([
+    ["one", "1"], ["two", "2"], ["three", "3"], ["four", "4"], ["five", "5"],
+    ["six", "6"], ["seven", "7"], ["eight", "8"], ["nine", "9"], ["ten", "10"],
+    ["eleven", "11"], ["twelve", "12"],
+  ]);
+  function appointmentCopyTokens(value) {
+    let text = textValue(value).toLowerCase()
+      .replace(/\bnoon\s+(?:and|to|until)\s+(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,
+        (_, hourText) => `12:00 ${(Number(appointmentWordNumbers.get(hourText)) % 12) + 12}:00`)
+      .replace(/\bnoon\b/g, "12:00")
+      .replace(/\bmidnight\b/g, "00:00")
+      .replace(/\bphysician\b/g, "doctor")
+      .replace(/\b(contact|contacts|contacted|contacting|phone|phones|phoned|telephones?|called|calling|calls|ring|rings|rang)\b/g, "call");
+    text = text.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s*(am|pm)\b/g,
+      (_, hourText, meridiem) => {
+        const hour = Number(appointmentWordNumbers.get(hourText));
+        return String((hour % 12) + (meridiem === "pm" ? 12 : 0));
+      });
+    text = text.replace(/\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/g, (_, hourText, minuteText = "00", meridiem) => {
+      const hour = Number(hourText);
+      return `${String((hour % 12) + (meridiem === "pm" ? 12 : 0))} ${minuteText}`;
+    });
+    text = text.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/g,
+      (word) => appointmentWordNumbers.get(word));
+    return text.split(/[^a-z0-9]+/).filter(Boolean).map((token) => {
+      if (["calls", "called", "calling", "rings", "rang"].includes(token)) return "call";
+      if (["phones", "phoned", "telephone", "telephones"].includes(token)) return "phone";
+      return token;
+    });
+  }
+  // 只比较详情中实际显示的字段，不凭活动类型猜患者已经看到了什么。
+  function appointmentCopyRepeatsVisibleDetails(copy, item, visibleStatus = "") {
+    const visible = [
+      item.patient_title, timeLabel(item), item.arrival_time, item.local_arrival_time,
+      item.contact.who_contacts_whom, item.historical_contact_text, item.contact.modality_note,
+      item.location, visibleStatus, ...list(item.preparation),
+    ];
+    const statusTokens = appointmentCopyTokens(visibleStatus);
+    const completedStatus = statusTokens.some((token) => ["complete", "completed", "finished", "done"].includes(token));
+    const comparedCopy = completedStatus ? textValue(copy).replace(/\b(took place|happened|occurred|was held)\b/gi, "completed") : copy;
+    const visibleTokens = new Set(visible.flatMap(appointmentCopyTokens));
+    const uniqueTokens = appointmentCopyTokens(comparedCopy).filter((token) => !appointmentCopyFillers.has(token));
+    return uniqueTokens.length > 0 && uniqueTokens.every((token) => visibleTokens.has(token));
+  }
+  function isShortAppointmentCopy(value) {
+    const text = textValue(value).trim();
+    return text.length <= 220 && text.split(/\s+/).length <= 28;
+  }
   function renderActivity(activity, trigger) {
     const completeInstructions = summaryItems().filter((item) => item.activity_id === activity.id
       && item.instruction_context && list(item.instruction_lines).length);
@@ -3602,24 +3707,49 @@ const PatientUI = (() => {
       const s = drawerSection("What your care team recorded");
       const mixedHistory = ["completed", "performed", "final"].includes(activity.status) && list(activity.facts).some((fact) => ["planned", "requested"].includes(fact.status) || /Completion record:/i.test(fact.text || ""));
       const changedBooking = appendRescheduledBookingFacts(s, activity, list(activity.facts));
-      if (!changedBooking) {
-        const scopedInstructions = list(activity.facts).some((fact) => ["instruction", "order", "work_plan"].includes(fact.fact_type)
-          && ["ended", "unknown"].includes(activity.instruction_applicability?.[fact.fact_id]?.state));
-        if (historicalArrangement || mixedHistory || scopedInstructions || Object.keys(activity.temporal_instructions || {}).length) appendRecordedFacts(s, activity, list(activity.facts)); else s.append(listText(facts));
-      }
       const bookingFacts = list(activity.facts).filter((fact) => fact.fact_type === "appointment" && !fact.is_historical && !fact.is_negated);
-      const bookingDetailsAlreadyVisible = bookingFacts.length && when && !historicalArrangement && !mixedHistory && !changedBooking;
-      if (bookingDetailsAlreadyVisible) {
-        const otherFacts = list(activity.facts).filter((fact) => !bookingFacts.includes(fact));
+      const visibleAppointmentDetails = Boolean(when || activity.performed_start || activity.clinical_time || item.arrival_time
+        || item.local_arrival_time || item.contact.who_contacts_whom || item.contact.modality_note || item.location
+        || list(item.preparation).length);
+      const projectAppointmentFacts = bookingFacts.length && visibleAppointmentDetails && !historicalArrangement && !changedBooking;
+      if (!changedBooking && projectAppointmentFacts) {
         const copy = (fact) => activity.patient_display?.fact_copy?.[fact.fact_id] || fact.text;
+        const otherFacts = list(activity.facts).filter((fact) => !bookingFacts.includes(fact));
         if (otherFacts.length) {
           const instructions = drawerSection("What your care team recorded");
-          appendRecordedFacts(instructions, activity, otherFacts); body.append(instructions);
+          const scopedInstructions = otherFacts.some((fact) => ["instruction", "order", "work_plan"].includes(fact.fact_type)
+            && ["ended", "unknown"].includes(activity.instruction_applicability?.[fact.fact_id]?.state));
+          if (mixedHistory || scopedInstructions || Object.keys(activity.temporal_instructions || {}).length) appendRecordedFacts(instructions, activity, otherFacts);
+          else instructions.append(listText(otherFacts.map(copy)));
+          body.append(instructions);
         }
-        const booking = drawerSection("Appointment record"); booking.append(listText(bookingFacts.map(copy)));
-        body.append(rememberedDetails(`recorded-${entityKey(activity)}`, "Full appointment record", booking, "patient-more patient-record-details"));
-      } else if (medicine) body.append(rememberedDetails(`prescription-record-${entityKey(activity)}`, "Recorded prescription and instructions", s));
-      else body.append(s);
+        const normalizeRecordText = (value) => textValue(value).replace(/\s+/g, " ").trim().toLowerCase();
+        const summaryCopies = new Set([
+          item.patient_text,
+          ...list(activity.patient_display?.facts_text),
+        ].map(normalizeRecordText).filter(Boolean));
+        const additionalBookingCopies = [...new Set(bookingFacts.map(copy).map(textValue).map((value) => value.trim()).filter(Boolean))]
+          .filter((value) => !summaryCopies.has(normalizeRecordText(value)) && !appointmentCopyRepeatsVisibleDetails(value, item, label));
+        const directCopies = additionalBookingCopies.filter(isShortAppointmentCopy);
+        const supportingCopies = additionalBookingCopies.filter((value) => !isShortAppointmentCopy(value));
+        if (directCopies.length) {
+          const booking = drawerSection("Additional appointment information");
+          booking.append(listText(directCopies)); body.append(booking);
+        }
+        if (supportingCopies.length) {
+          const booking = drawerSection("Further details from your care record");
+          booking.append(listText(supportingCopies));
+          body.append(rememberedDetails(`recorded-${entityKey(activity)}`, "Further appointment details", booking, "patient-more patient-record-details"));
+        }
+      } else if (!changedBooking) {
+        const scopedInstructions = list(activity.facts).some((fact) => ["instruction", "order", "work_plan"].includes(fact.fact_type)
+          && ["ended", "unknown"].includes(activity.instruction_applicability?.[fact.fact_id]?.state));
+        if (historicalArrangement || mixedHistory || scopedInstructions || Object.keys(activity.temporal_instructions || {}).length) appendRecordedFacts(s, activity, list(activity.facts));
+        else s.append(listText(facts));
+      }
+      if (changedBooking) body.append(s);
+      else if (!projectAppointmentFacts && medicine) body.append(rememberedDetails(`prescription-record-${entityKey(activity)}`, "Recorded prescription and instructions", s));
+      else if (!projectAppointmentFacts) body.append(s);
     }
     if (!body.querySelector(".patient-word-help")) { const words = languageHelp(activity); if (words) body.append(words); }
     const explanation = knowledgeSlot(activity); if (explanation) body.append(explanation);
@@ -3673,7 +3803,7 @@ const PatientUI = (() => {
     const activity = findActivity(item.activity_id); if (activity && contactServiceFor(activity)) body.append(contactButton("Ask about these instructions", activity));
   }
   function renderSource(key, back, source) {
-    showDrawer(source ? sourceTitle(source) : "Care record", "Original care record");
+    showDrawer(source ? patientSourceTitle(source) : "Care record", "Original care record");
     const body = elements["drawer-body"];
     if (back && detailFrames.length < 2) body.append(button("Back to care details", back, "patient-link patient-back"));
     if (!source) { body.append(node("p", "patient-body", "This original record is not available right now. Your care details remain available.")); return; }
@@ -3700,12 +3830,6 @@ const PatientUI = (() => {
     else {
       const values = Object.entries(payload).filter(([name, value]) => typeof value === "string" && !/id$|hash|resource|schema|endpoint|url|key|version/i.test(name));
       body.append(detailGrid(values.map(([key, value]) => [human(key), value])));
-    }
-    const version = source.revisionId || source.source_revision || source.revision_id;
-    const recordId = source.identity?.recordId || source.identity?.record_id;
-    if (version || recordId) {
-      body.append(rememberedDetails(`original-identity-${detailRoute?.documentKey || key}`, "About this original record",
-        detailGrid([["Record version", version], ["Source reference", recordId]].filter(([, value]) => value))));
     }
   }
   function contactSection() {

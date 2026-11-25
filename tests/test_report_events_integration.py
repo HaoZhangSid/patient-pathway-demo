@@ -15,7 +15,7 @@ from pathway_generator.cases import load_cases
 from pathway_generator.config import Settings
 from pathway_generator.extraction import Extractor, canonical
 from pathway_generator.knowledge_publication import KnowledgeSnapshotStore
-from pathway_generator.models import Extraction, Fact, IngestRequest
+from pathway_generator.models import Extraction, Fact, IngestRequest, ReportEvent
 from pathway_generator.projection import source_document_metadata
 from pathway_generator.report_association import associate_reports, unresolved_report_events
 from pathway_generator.report_event_extraction import ReportEventEnricher
@@ -31,8 +31,8 @@ def source_line(source, contains):
     return matches[0]
 
 
-def event(action, object_text, quote, *, role=None, recipient="unspecified", names=(), **extra):
-    return dict(action=action, status="completed", performer_role=role,
+def event(action, object_text, quote, *, role=None, recipient="unspecified", names=(), status="completed", **extra):
+    return dict(action=action, status=status, performer_role=role,
                 recipient=recipient, object_text=object_text, result_names=list(names),
                 evidence_quote=quote, **extra)
 
@@ -118,7 +118,7 @@ class SourceFacts:
         ])
         return report, note
 
-    def flu(self, *, follow_up=False):
+    def flu(self, *, follow_up=False, include_patient_message=False):
         report = self.add("influenza", "doc-flu-004-pcr-report", lambda s: [
             fact(s, "Influenza A RNA PCR", "Influenza A RNA:", status="final"),
             fact(s, "Influenza B RNA PCR", "Influenza B RNA:", status="final"),
@@ -128,11 +128,18 @@ class SourceFacts:
             fact(s, "Results reviewed", "Result review:", kind="procedure", activity="care", status="performed", events=[
                 event("review", "The laboratory PCR", source_line(s, "Result review:"),
                       names=["influenza A", "influenza B", "SARS-CoV-2"])]),
-            fact(s, "Telephone review", "Telephone review:", kind="communication", activity="contact",
-                 status="completed", events=[
-                     event("contact", "Telephone review", source_line(s, "Telephone review:"),
-                           recipient="patient")]),
+            fact(s, "Secure message authorization", "Communication record:", kind="care_transition",
+                 activity="care", status="unknown"),
         ])
+        if include_patient_message:
+            self.add("influenza", "doc-flu-006-patient-message", lambda s: [
+                fact(s, "Secure result message", "A secure message was sent", kind="communication",
+                     activity="communication", status="completed", events=[
+                         event("contact", "secure message", source_line(s, "A secure message was sent"),
+                               role="the nurse", recipient="patient",
+                               names=["influenza A", "influenza B", "SARS-CoV-2"],
+                               report_reference="doc-flu-004-pcr-report", report_revision="original")]),
+            ])
         if follow_up:
             self.add("influenza", "doc-flu-007-follow-up", lambda s: [
                 fact(s, "Nurse result and care discussion", "The nurse reviewed the result", kind="communication",
@@ -141,6 +148,17 @@ class SourceFacts:
                                role="The nurse", recipient="patient")]),
             ])
         return report, note
+
+    def planned_flu_result_message(self):
+        return self.add("influenza", "doc-flu-002-physician-assessment", lambda s: [
+            fact(s, "Planned result review and message", "Plan:", kind="work_plan", activity="care",
+                 status="planned", events=[
+                     event("review", "the report", source_line(s, "Plan:"), role="the physician",
+                           status="planned"),
+                     event("contact", "secure message about the result", source_line(s, "Plan:"),
+                           role="the physician", status="planned"),
+                 ]),
+        ])
 
     def clarified_flu_follow_up(self):
         """只取后续正式补充版本，不把原版本的泛称讨论叠加成第二次通话。"""
@@ -251,17 +269,82 @@ class RealSourceReportEventTests(unittest.TestCase):
             self.assertEqual(row[field]["state"], "not_recorded")
         self.assertFalse(row["references"])
 
-    def test_flu_result_review_and_completed_call_do_not_invent_patient_discussion(self):
+    def test_flu_result_review_and_secure_message_do_not_invent_patient_discussion(self):
         report, _ = self.inputs.flu()
         reports, _ = self.inputs.associated()
         row = report_for(reports, report.key)
         self.assertEqual(row["clinical_review"]["state"], "recorded")
-        self.assertEqual(row["result_contact"]["state"], "recorded")
+        self.assertEqual(row["result_contact"]["state"], "not_recorded")
         self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
-        self.assertNotEqual(row["clinical_review"]["evidence_fact_ids"], row["result_contact"]["evidence_fact_ids"])
+        self.assertIn("doc-flu-005-physician-result-note", row["clinical_review"]["source_keys"])
+        self.assertEqual(row["result_contacts"], [])
         self.assertIn("reviewed this test result.", row["review_summary_text"])
-        self.assertIn("The results call took place.", row["review_summary_text"])
+        self.assertNotIn("results call", row["review_summary_text"])
         self.assertIn("Whether this result was discussed with you is not recorded here.", row["review_summary_text"])
+
+    def test_generic_final_report_review_uses_matching_results_in_the_same_source(self):
+        report, note = self.inputs.flu()
+        quote = source_line(note, "Communication record:")
+        review = ReportEvent.model_validate(event("review", "the final report", quote, role="physician"))
+        note_facts = self.inputs.extractions[note.key].facts
+        note_facts[0].report_events = [review]
+        note_facts.append(fact(note, "Influenza A PCR results recap", "Result review:", status="reported"))
+
+        reports, _ = self.inputs.associated()
+
+        row = report_for(reports, report.key)
+        self.assertEqual(row["clinical_review"]["state"], "recorded")
+        self.assertEqual(row["clinical_review"]["association_basis"], "same_source_report_results")
+        self.assertEqual(row["clinical_review"]["subject_fact_ids"], [
+            f["fact_id"] for _, f in row["rows"] if f.get("fact_id")])
+
+    def test_generic_report_review_without_same_source_result_stays_unresolved(self):
+        report, note = self.inputs.flu()
+        quote = "The physician reviewed the final report."
+        review = ReportEvent.model_validate(event("review", "the final report", quote, role="physician"))
+        self.inputs.extractions[note.key].facts[0].report_events = [review]
+
+        reports, unresolved = self.inputs.associated()
+
+        row = report_for(reports, report.key)
+        self.assertEqual(row["clinical_review"]["state"], "not_recorded")
+        self.assertTrue(any(item["action"] == "review" for item in unresolved))
+
+    def test_flu_secure_message_is_a_completed_contact_but_not_proof_of_reading_or_reply(self):
+        report, _ = self.inputs.flu(include_patient_message=True)
+        self.inputs.planned_flu_result_message()
+        reports, _ = self.inputs.associated()
+        row = report_for(reports, report.key)
+        self.assertEqual(row["clinical_review"]["state"], "recorded")
+        self.assertEqual(row["result_contact"]["state"], "recorded")
+        self.assertEqual(row["result_contact"]["contact_mode"], "message")
+        self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
+        self.assertIn("A message about these results was sent to you.", row["review_summary_text"])
+        self.assertNotIn("plans to send", row["review_summary_text"])
+        self.assertIn("Whether this result was discussed with you is not recorded here.", row["review_summary_text"])
+
+    def test_planned_secure_result_message_is_linked_to_the_only_report_in_its_episode(self):
+        report, note = self.inputs.flu()
+        self.inputs.sources.pop(note.key)
+        self.inputs.extractions.pop(note.key)
+        self.inputs.planned_flu_result_message()
+
+        reports, unresolved = self.inputs.associated()
+
+        row = report_for(reports, report.key)
+        self.assertEqual(row["clinical_review"]["state"], "not_recorded")
+        self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
+        self.assertEqual(row["result_contact"]["state"], "scheduled")
+        self.assertEqual(row["result_contact"]["association_basis"], "unique_report_in_same_episode")
+        self.assertEqual(row["review_status"], "awaiting_contact")
+        self.assertIn("plans to send a secure message", row["result_contact"]["patient_text"])
+        self.assertNotIn("plans to send a secure message", row["review_summary_text"])
+        self.assertNotIn("Whether this result was discussed", row["review_summary_text"])
+        planned_review = next(event for event in row["report_events"] if event["action"] == "review")
+        self.assertEqual(planned_review["status"], "planned")
+        self.assertIn("plans to review", planned_review["patient_text"])
+        self.assertNotIn("reviewed this test result", planned_review["patient_text"])
+        self.assertEqual(unresolved, [])
 
     def test_generic_nurse_discussion_is_visible_without_certifying_a_report(self):
         report, _ = self.inputs.flu(follow_up=True)
@@ -451,21 +534,37 @@ class ReportEventBoundaryTests(unittest.TestCase):
         }
 
     @staticmethod
-    def row(identifier, source, kind, text, name, *, events=()):
+    def row(identifier, source, kind, text, name, *, events=(), episode="episode"):
         return dict(fact_id=identifier, source_key=source, fact_type=kind,
                     activity_type="test" if kind == "result" else "contact",
                     status="final" if kind == "result" else "completed", text=text,
-                    evidence_quotes=[text], activity_name=name, episode_id="episode", report_events=list(events))
+                    evidence_quotes=[text], activity_name=name, episode_id=episode, report_events=list(events))
 
     def activity(self, key, rows):
         return dict(id=key, title=key, activity_type="test" if key == "mri" else "contact",
                     clinical_time=self.report_time if key == "mri" else self.note_time,
                     source_keys=[key], facts=rows)
 
+    def associated_all(self, rows, extra_reports=()):
+        activities = [deepcopy(self.report), *extra_reports, self.activity("note", rows)]
+        documents = deepcopy(self.documents)
+        reports = associate_reports(activities, documents)
+        unresolved = unresolved_report_events(activities, documents)
+        return reports, unresolved
+
     def associated(self, rows):
-        activities = [deepcopy(self.report), self.activity("note", rows)]
-        reports = associate_reports(activities, deepcopy(self.documents))
-        return report_for(reports, "mri"), unresolved_report_events(activities, deepcopy(self.documents))
+        reports, unresolved = self.associated_all(rows)
+        return report_for(reports, "mri"), unresolved
+
+    def planned_message_row(self, *, episode="episode"):
+        quote = "The physician will review the report and send the result and care plan in a secure message."
+        planned = event("contact", "secure message about the result", quote,
+                        role="physician", status="planned")
+        row = self.row("planned-message", "note", "work_plan", quote,
+                       "Planned secure result message", events=[planned], episode=episode)
+        row["status"] = "planned"
+        self.documents["note"]["content"] = quote
+        return row
 
     def test_clinician_to_clinician_call_does_not_make_the_patient_wait(self):
         quote = "The physician will call the radiologist about the MRI report."
@@ -478,6 +577,32 @@ class ReportEventBoundaryTests(unittest.TestCase):
         self.assertEqual(report["result_contact"]["state"], "not_recorded")
         self.assertTrue(any(entry["recipient"] == "clinician" for entry in report["report_events"]),
                         "应保留医护内部联络，只是不把它当成患者电话")
+
+    def test_planned_message_is_not_attached_when_two_reports_share_the_episode(self):
+        row = self.planned_message_row()
+        second_result = self.row("other-result", "other-report", "result",
+                                  "Influenza A RNA was detected.", "Influenza A PCR")
+        other_report = dict(id="other-report", title="Other PCR report", activity_type="test",
+                            clinical_time=self.report_time, source_keys=["other-report"],
+                            facts=[second_result])
+        self.documents["other-report"] = dict(
+            documentType="Final laboratory report", source_identity=["system", "patient", "other-report"],
+            source_revision="r1", clinical_time=self.report_time, conditionEpisodeId="episode")
+
+        reports, unresolved = self.associated_all([row], [other_report])
+
+        self.assertEqual({report["result_contact"]["state"] for report in reports}, {"not_recorded"})
+        self.assertEqual(len(unresolved), 1)
+        self.assertEqual(unresolved[0]["resolution"], "unresolved")
+
+    def test_planned_message_is_not_attached_across_different_episodes(self):
+        row = self.planned_message_row(episode="other-episode")
+        self.documents["note"]["conditionEpisodeId"] = "other-episode"
+
+        report, unresolved = self.associated([row])
+
+        self.assertEqual(report["result_contact"]["state"], "not_recorded")
+        self.assertTrue(unresolved)
 
     def test_known_object_in_same_sentence_does_not_swallow_an_unknown_other_report(self):
         quote = "The nurse discussed the MRI and blood glucose results with the patient."
@@ -516,10 +641,38 @@ class ReportEventBoundaryTests(unittest.TestCase):
                 self.assertEqual(report["patient_discussion"]["state"], "recorded")
                 self.assertEqual({entry["recipient"] for entry in report["report_events"]}, {"patient", "clinician"})
 
+    def test_explicit_report_reference_accepts_a_date_qualified_report_title(self):
+        quote = "The nurse discussed the 1 January 2026 MRI report with the patient."
+        discussion = event("discussion", "1 January 2026 MRI report", quote,
+                           role="nurse", recipient="patient", report_reference="mri", report_revision="r1")
+        row = self.row("dated-report-discussion", "note", "communication", quote, "Report discussion",
+                       events=[discussion])
+        self.documents["note"]["content"] = quote
+
+        report, unresolved = self.associated([row])
+
+        self.assertEqual(report["patient_discussion"]["state"], "recorded")
+        self.assertEqual(report["patient_discussion"]["association_basis"], "explicit_report_reference")
+        self.assertEqual(unresolved, [])
+
+    def test_explicit_report_reference_rejects_a_conflicting_report_date(self):
+        quote = "The nurse discussed the 2 January 2026 MRI report with the patient."
+        discussion = event("discussion", "2 January 2026 MRI report", quote,
+                           role="nurse", recipient="patient", report_reference="mri", report_revision="r1")
+        row = self.row("wrong-dated-report-discussion", "note", "communication", quote, "Report discussion",
+                       events=[discussion])
+        self.documents["note"]["content"] = quote
+
+        report, unresolved = self.associated([row])
+
+        self.assertEqual(report["patient_discussion"]["state"], "not_recorded")
+        self.assertEqual(len(unresolved), 1)
+        self.assertIn("2 January 2026 MRI report", unresolved[0]["object_text"])
+
     def test_explicitly_different_discussion_cannot_borrow_a_same_paragraph_recap(self):
         quote = "No osteomyelitis. The blood glucose report was discussed with the patient."
         discussion = event("discussion", "The blood glucose report", quote,
-                           recipient="patient", names=["blood glucose"])
+                           recipient="patient", names=["blood glucose"], report_reference="mri", report_revision="r1")
         row = self.row("discussion", "note", "communication", quote, "Blood glucose discussion", events=[discussion])
         recap = self.row("mri-recap", "note", "result", "No osteomyelitis.", "MRI")
         recap["status"] = "reported"
@@ -767,7 +920,7 @@ class ReportPublicationIntegrationTests(unittest.IsolatedAsyncioTestCase):
         source_fact = plain.extractions[note.key].facts[0]
         clinical = source_fact.model_dump(exclude={"report_events", "report_events_verified", "care_track_title", "concept_keys", "patient_title",
                                                  "patient_text", "episode_id", "responsible_party", "responsibility_text",
-                                                 "instruction_scope", "scope_transition"})
+                                                 "patient_use", "instruction_scope", "scope_transition"})
         expected = "fact-" + sha256(canonical([note.identity.token(), note.revisionId, 0, clinical]).encode()).hexdigest()[:20]
         self.assertEqual(identities(new["pathway"])[note.key, source_fact.text], expected)
 

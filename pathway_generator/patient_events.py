@@ -10,7 +10,7 @@ from collections import defaultdict
 from hashlib import sha256
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Iterable, Mapping
 
 from .models import BoundFact, SourceEnvelope
@@ -20,7 +20,7 @@ from .patient_content_models import (
 
 
 PATIENT_CONTENT_SCHEMA_VERSION = "patient-content-0.5"
-EVENT_BUILDER_VERSION = "patient-events-0.5"
+EVENT_BUILDER_VERSION = "patient-events-0.8"
 
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _ACTUAL = {"performed", "final", "completed"}
@@ -156,6 +156,65 @@ def _first_time(facts: list[BoundFact], field: str) -> tuple[str | None, list[st
     return value, [fact_id for candidate, fact_id in values if candidate == value]
 
 
+def _instant_key(value: str) -> str:
+    try:
+        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return value
+    if parsed.tzinfo is None:
+        return parsed.isoformat()
+    return parsed.astimezone(timezone.utc).isoformat()
+
+
+def _scheduled_times_conflict(values: Iterable[str]) -> bool:
+    values = sorted(set(values))
+    if len({_instant_key(value) for value in values if "T" in value}) > 1:
+        return True
+
+    exact_values = [value for value in values if "T" in value]
+    coarse_values = [value for value in values if "T" not in value]
+    if exact_values:
+        exact_date = exact_values[0][:10]
+        if any(not exact_date.startswith(value) for value in coarse_values):
+            return True
+
+    for left in coarse_values:
+        if any(not right.startswith(left) and not left.startswith(right)
+               for right in coarse_values):
+            return True
+    return False
+
+
+def _planned_time(facts: list[BoundFact]) -> tuple[str | None, list[str]]:
+    appointment_facts = [fact for fact in facts
+                         if fact.fact_type == "appointment" and fact.scheduled_start]
+    candidates = appointment_facts or [fact for fact in facts if fact.scheduled_start]
+    values = [fact.scheduled_start for fact in candidates if fact.scheduled_start]
+    if not values or _scheduled_times_conflict(values):
+        return None, [fact.fact_id for fact in candidates]
+
+    def precision(value: str) -> tuple[int, int]:
+        if "T" in value:
+            return 3, len(value)
+        if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return 2, len(value)
+        if re.fullmatch(r"\d{4}-\d{2}", value):
+            return 1, len(value)
+        return 0, len(value)
+
+    selected_precision = max(precision(value) for value in values)
+    selected = [fact for fact in candidates if fact.scheduled_start
+                and precision(fact.scheduled_start) == selected_precision]
+    selected.sort(key=lambda fact: (fact.scheduled_start or "", fact.fact_id))
+    value = selected[0].scheduled_start
+    if value and "T" in value:
+        evidence_ids = [fact.fact_id for fact in selected
+                        if fact.scheduled_start and _instant_key(fact.scheduled_start) == _instant_key(value)]
+    else:
+        evidence_ids = [fact.fact_id for fact in selected if fact.scheduled_start == value]
+    return value, evidence_ids
+
+
 def _kind(facts: list[BoundFact]) -> str:
     types = {fact.fact_type for fact in facts}
     activity_types = {fact.activity_type for fact in facts}
@@ -251,7 +310,10 @@ def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
         uses.append("detail")
     if fact.patient_action and fact.responsible_party not in {"care_team", "caregiver"}:
         uses.append("action")
-    if fact.status in _PENDING and fact.responsible_party == "care_team":
+    is_expected_team_contact = _is_explicit_team_contact(fact)
+    if (fact.status in _PENDING
+            and (fact.responsible_party == "care_team" or is_expected_team_contact)
+            and (fact.fact_type != "appointment" or is_expected_team_contact)):
         uses.append("waiting")
     if fact.fact_type in {"instruction", "order", "work_plan"} and fact.patient_action:
         uses.append("action")
@@ -259,6 +321,27 @@ def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
                    uses=list(dict.fromkeys(uses)),
                    reason="Derived from the recorded fact type, status and responsibility; no clinical conclusion was added.",
                    evidence_fact_ids=[fact.fact_id])
+
+
+def _is_explicit_team_contact(fact: BoundFact) -> bool:
+    if fact.fact_type != "appointment":
+        return False
+    details = {item.name.casefold().replace("_", " "): item.value.casefold()
+               for item in fact.details}
+    if details.get("kind") in {"expected_contact_window", "recall_plan"}:
+        return True
+    source_text = " ".join(fact.evidence_quotes).casefold()
+    provider_before_contact = re.search(
+        r"\b(?:nurse|doctor|clinician|clinic|health[- ]centre|health centre)\b"
+        r"[^\n.]{0,80}\b(?:call(?:s|ed|ing)?|phone|telephone|contact(?:s|ed|ing)?)\b",
+        source_text,
+    )
+    contact_from_provider = re.search(
+        r"\b(?:call|phone|telephone|contact)\b[^\n.]{0,50}\b(?:from|by)\s+"
+        r"(?:the\s+)?(?:nurse|doctor|clinician|clinic|health[- ]centre|health centre)\b",
+        source_text,
+    )
+    return provider_before_contact is not None or contact_from_provider is not None
 
 
 def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelope]
@@ -534,6 +617,58 @@ def _attach_link_candidates(events: list[PatientEvent], facts_by_event: Mapping[
             if not evidence:
                 continue
             relation_evidence[(event.event_id, relation, target_id, target_revision)].update(evidence)
+
+    # A fulfilled appointment may name a separate clinical record as the
+    # evidence that the booked visit or procedure actually happened.
+    for arrangement_event in events:
+        for source_ref in arrangement_event.source_refs:
+            arrangement_source = sources.get(source_ref.source_key)
+            payload = arrangement_source.sourcePayload if arrangement_source else {}
+            if (payload.get("recordType") != "HospitalArrangement"
+                    or str(payload.get("status") or "").casefold()
+                    not in {"fulfilled", "completed", "performed", "final"}):
+                continue
+            completion_source_key = payload.get("completionSourceId")
+            completion_quote = payload.get("completionQuote")
+            if not isinstance(completion_source_key, str) or not completion_source_key:
+                continue
+
+            completion_source = sources.get(completion_source_key)
+            completion_revision = payload.get("completionRevisionId")
+            completion_events = []
+            for candidate_id in source_events.get(completion_source_key, []):
+                candidate = by_event[candidate_id]
+                refs = [ref for ref in candidate.source_refs
+                        if ref.source_key == completion_source_key
+                        and (not completion_revision or ref.source_revision == completion_revision)]
+                evidence_ids = [fact.fact_id for fact in facts_by_event[candidate_id]
+                                if fact.source_key == completion_source_key
+                                and fact.status in _ACTUAL
+                                and not fact.is_negated and not fact.is_historical
+                                and isinstance(completion_quote, str)
+                                and completion_quote in fact.evidence_quotes]
+                if refs and evidence_ids:
+                    completion_events.append((candidate, evidence_ids))
+
+            if (not completion_source or not isinstance(completion_quote, str)
+                    or _source_paragraph(completion_source, completion_quote) is None
+                    or len(completion_events) != 1):
+                issue = "The appointment completion source did not identify one supported event; the relation was not applied."
+                if issue not in arrangement_event.validation_issues:
+                    arrangement_event.validation_issues.append(issue)
+                continue
+
+            completion_event, evidence_ids = completion_events[0]
+            if (completion_source.identity.systemId != arrangement_source.identity.systemId
+                    or completion_source.identity.sourcePatientId != arrangement_source.identity.sourcePatientId
+                    or completion_event.event_id == arrangement_event.event_id):
+                issue = "The appointment completion evidence did not belong to this patient's separate event; the relation was not applied."
+                if issue not in arrangement_event.validation_issues:
+                    arrangement_event.validation_issues.append(issue)
+                continue
+
+            relation_evidence[(completion_event.event_id, "fulfills", arrangement_event.event_id,
+                               arrangement_event.event_revision)].update(evidence_ids)
     for (event_id, relation, target_id, target_revision), evidence_fact_ids in relation_evidence.items():
         by_event[event_id].relations.append(EventRelation(
             kind=relation, target_event_id=target_id, target_event_revision=target_revision,
@@ -628,7 +763,7 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
         facts_by_event[event_id] = group
         kind = _kind(group)
         occurred, occurred_ids = _first_time(group, "occurred_at")
-        planned, planned_ids = _first_time(group, "scheduled_start")
+        planned, planned_ids = _planned_time(group)
         clinical, clinical_ids = _first_time(group, "clinical_time")
         if occurred is None:
             occurred, occurred_ids = clinical, clinical_ids
@@ -651,8 +786,13 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
             )
             if ambiguous:
                 issues.append("Encounter-only facts could not be assigned to one explicit event.")
-        scheduled_values = sorted({fact.scheduled_start for fact in group if fact.scheduled_start})
-        if len(scheduled_values) > 1 and not any(fact.explicit_id for fact in group):
+        scheduled_values = [
+            fact.scheduled_start for fact in group
+            if fact.scheduled_start
+            and not (fact.fact_type == "instruction" and fact.arrival_time)
+        ]
+        if (_scheduled_times_conflict(scheduled_values)
+                and not any(fact.explicit_id for fact in group)):
             issues.append("More than one planned time is present without an explicit appointment identity.")
         events.append(PatientEvent(
             event_id=event_id, kind=kind, source_refs=source_refs,

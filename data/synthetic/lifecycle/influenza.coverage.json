@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "34220754fbc07bb88d28cf575dc076d0018d05f33bc7ac147ae2165915b1cb49",
+  "inputsSha256": "aabfc2187a7435c3b77ff9015c7beb20b7893ac18cbcd9e8cd094656c75207ac",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -845,444 +845,6 @@
       ]
     },
     {
-      "recordKey": "arr-flu-result-call-original",
-      "basis": "inline_source",
-      "facts": [
-        {
-          "evidence": {
-            "pointer": "/recordType",
-            "value": "HospitalArrangement"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-original-fact-001"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrangementId",
-            "value": "flu-result-call"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-original-fact-002"
-        },
-        {
-          "evidence": {
-            "pointer": "/patientIdAtSource",
-            "value": "influenza-local-001"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-original-fact-003"
-        },
-        {
-          "evidence": {
-            "pointer": "/kind",
-            "value": "expected_contact_window"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-004"
-        },
-        {
-          "evidence": {
-            "pointer": "/status",
-            "value": "planned"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-005"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledStart",
-            "value": "2026-02-04T12:00:00+02:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-006"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledEnd",
-            "value": "2026-02-04T14:00:00+02:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-007"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrivalTime",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-008"
-        },
-        {
-          "evidence": {
-            "pointer": "/periodMeaning",
-            "value": "arrival_or_contact_window_not_actual_activity_duration"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-009"
-        },
-        {
-          "evidence": {
-            "pointer": "/location",
-            "value": "Telephone"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-010"
-        },
-        {
-          "evidence": {
-            "pointer": "/preparation",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-011"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 0,
-            "end": 155,
-            "quote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-012"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 155,
-            "end": 312,
-            "quote": "This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-013"
-        },
-        {
-          "evidence": {
-            "pointer": "/originDocumentId",
-            "value": "doc-flu-002-physician-assessment"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-original-fact-014"
-        },
-        {
-          "evidence": {
-            "pointer": "/originQuote",
-            "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-          },
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-015"
-        },
-        {
-          "evidence": {
-            "pointer": "/unknowns",
-            "value": []
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-original-fact-016"
-        },
-        {
-          "evidence": {
-            "pointer": "/authoringOrigin",
-            "value": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-original-fact-017"
-        }
-      ]
-    },
-    {
-      "recordKey": "arr-flu-result-call-fulfilled",
-      "basis": "inline_source",
-      "facts": [
-        {
-          "evidence": {
-            "pointer": "/recordType",
-            "value": "HospitalArrangement"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-001"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrangementId",
-            "value": "flu-result-call"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-002"
-        },
-        {
-          "evidence": {
-            "pointer": "/patientIdAtSource",
-            "value": "influenza-local-001"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-003"
-        },
-        {
-          "evidence": {
-            "pointer": "/kind",
-            "value": "expected_contact_window"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-004"
-        },
-        {
-          "evidence": {
-            "pointer": "/status",
-            "value": "fulfilled"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-005"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledStart",
-            "value": "2026-02-04T12:00:00+02:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-006"
-        },
-        {
-          "evidence": {
-            "pointer": "/scheduledEnd",
-            "value": "2026-02-04T14:00:00+02:00"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-007"
-        },
-        {
-          "evidence": {
-            "pointer": "/arrivalTime",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-008"
-        },
-        {
-          "evidence": {
-            "pointer": "/periodMeaning",
-            "value": "arrival_or_contact_window_not_actual_activity_duration"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-009"
-        },
-        {
-          "evidence": {
-            "pointer": "/location",
-            "value": "Telephone"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-010"
-        },
-        {
-          "evidence": {
-            "pointer": "/preparation",
-            "value": null
-          },
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-011"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 0,
-            "end": 155,
-            "quote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-012"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 155,
-            "end": 313,
-            "quote": "This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.\n"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-013"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 313,
-            "end": 428,
-            "quote": "Completion record: Telephone review: The patient reports that the fever is easing and that she can drink normally. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-014"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 428,
-            "end": 477,
-            "quote": "She denies new shortness of breath or chest pain."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-015"
-        },
-        {
-          "evidence": {
-            "pointer": "/originDocumentId",
-            "value": "doc-flu-002-physician-assessment"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-016"
-        },
-        {
-          "evidence": {
-            "pointer": "/originQuote",
-            "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-          },
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-017"
-        },
-        {
-          "evidence": {
-            "pointer": "/unknowns",
-            "value": []
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-018"
-        },
-        {
-          "evidence": {
-            "pointer": "/authoringOrigin",
-            "value": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-019"
-        },
-        {
-          "evidence": {
-            "pointer": "/completionSourceId",
-            "value": "doc-flu-005-physician-result-note"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-020"
-        },
-        {
-          "evidence": {
-            "pointer": "/completionEvidenceClinicalTime",
-            "value": "2026-02-04T12:25:00+02:00"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-021"
-        },
-        {
-          "evidence": {
-            "pointer": "/completionTimeMeaning",
-            "value": "source_clinical_time_not_inferred_start_or_end"
-          },
-          "disposition": "identity_or_audit",
-          "pathwayTargets": [],
-          "factId": "arr-flu-result-call-fulfilled-fact-022"
-        },
-        {
-          "evidence": {
-            "pointer": "/completionQuote",
-            "value": "Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain."
-          },
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ],
-          "factId": "arr-flu-result-call-fulfilled-fact-023"
-        }
-      ]
-    },
-    {
       "recordKey": "arr-flu-follow-up-original",
       "basis": "inline_source",
       "facts": [
@@ -1781,17 +1343,6 @@
         },
         {
           "evidence": {
-            "pointer": "/encounterId",
-            "value": "enc-flu-result-contact-001"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-management-001"
-          ],
-          "factId": "flu-medication-clarification-fact-005"
-        },
-        {
-          "evidence": {
             "pointer": "/language",
             "value": "en"
           },
@@ -1799,7 +1350,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-006"
+          "factId": "flu-medication-clarification-fact-005"
         },
         {
           "evidence": {
@@ -1810,7 +1361,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-007"
+          "factId": "flu-medication-clarification-fact-006"
         },
         {
           "evidence": {
@@ -1821,7 +1372,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-008"
+          "factId": "flu-medication-clarification-fact-007"
         },
         {
           "evidence": {
@@ -1834,7 +1385,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-009"
+          "factId": "flu-medication-clarification-fact-008"
         },
         {
           "evidence": {
@@ -1847,7 +1398,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-010"
+          "factId": "flu-medication-clarification-fact-009"
         },
         {
           "evidence": {
@@ -1860,7 +1411,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-011"
+          "factId": "flu-medication-clarification-fact-010"
         },
         {
           "evidence": {
@@ -1873,7 +1424,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-012"
+          "factId": "flu-medication-clarification-fact-011"
         },
         {
           "evidence": {
@@ -1886,7 +1437,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-013"
+          "factId": "flu-medication-clarification-fact-012"
         },
         {
           "evidence": {
@@ -1899,7 +1450,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-014"
+          "factId": "flu-medication-clarification-fact-013"
         },
         {
           "evidence": {
@@ -1912,7 +1463,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-015"
+          "factId": "flu-medication-clarification-fact-014"
         },
         {
           "evidence": {
@@ -1925,7 +1476,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-016"
+          "factId": "flu-medication-clarification-fact-015"
         },
         {
           "evidence": {
@@ -1938,7 +1489,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-017"
+          "factId": "flu-medication-clarification-fact-016"
         },
         {
           "evidence": {
@@ -1951,7 +1502,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-018"
+          "factId": "flu-medication-clarification-fact-017"
         },
         {
           "evidence": {
@@ -1964,7 +1515,7 @@
           "pathwayTargets": [
             "pathnode-flu-management-001"
           ],
-          "factId": "flu-medication-clarification-fact-019"
+          "factId": "flu-medication-clarification-fact-018"
         }
       ]
     },

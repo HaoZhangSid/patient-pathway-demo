@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "34220754fbc07bb88d28cf575dc076d0018d05f33bc7ac147ae2165915b1cb49",
+  "inputsSha256": "aabfc2187a7435c3b77ff9015c7beb20b7893ac18cbcd9e8cd094656c75207ac",
   "reviewType": "authored_evaluation_expectations_not_generator_output",
   "scenarios": [
     {
@@ -8,7 +8,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-fulfilled",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -24,8 +23,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -49,12 +46,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
             "flu-medication-clarification",
@@ -72,7 +67,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-fulfilled",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -88,8 +82,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -113,12 +105,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
             "flu-medication-clarification",
@@ -136,7 +126,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-fulfilled",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -150,7 +139,6 @@
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -171,7 +159,6 @@
           "sourceKeys": [
             "arr-flu-follow-up-fulfilled",
             "arr-flu-physician-fulfilled",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-sample-fulfilled",
             "doc-flu-001-triage",
             "doc-flu-002-physician-assessment",
@@ -191,7 +178,6 @@
       "scenarioId": "influenza-booking-correction",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -205,8 +191,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -236,12 +220,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         },
@@ -258,12 +240,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }
@@ -273,7 +253,6 @@
       "scenarioId": "influenza-booking-reschedule",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -287,8 +266,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -318,12 +295,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }
@@ -333,7 +308,6 @@
       "scenarioId": "influenza-booking-cancel",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -347,8 +321,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -374,12 +346,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }
@@ -389,7 +359,6 @@
       "scenarioId": "influenza-import-then-update",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -403,8 +372,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -434,12 +401,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         },
@@ -456,12 +421,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }
@@ -472,7 +435,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -485,8 +447,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -512,12 +472,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -528,7 +486,6 @@
       "scenarioId": "influenza-late-old",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -542,8 +499,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -573,12 +528,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         },
@@ -595,12 +548,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }
@@ -634,7 +585,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -647,8 +597,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -676,12 +624,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -693,7 +639,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -706,8 +651,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -734,12 +677,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -751,7 +692,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -765,8 +705,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -793,12 +731,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -810,7 +746,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -823,8 +758,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -851,11 +784,9 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -867,7 +798,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -880,8 +810,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -908,11 +836,9 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -924,7 +850,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -938,8 +863,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -968,11 +891,9 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -993,7 +914,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -1006,8 +926,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -1034,11 +952,9 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -1050,7 +966,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -1063,8 +978,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -1090,11 +1003,9 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -1106,7 +1017,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -1120,8 +1030,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -1148,12 +1056,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -1165,7 +1071,6 @@
       "expectedCurrentKeys": [
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -1179,8 +1084,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -1209,12 +1112,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message"
           ]
@@ -1272,7 +1173,6 @@
       "scenarioId": "influenza-stale-generation",
       "expectedCurrentKeys": [
         "arr-flu-physician-fulfilled",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-sample-fulfilled",
         "doc-flu-001-triage",
         "doc-flu-002-physician-assessment",
@@ -1286,8 +1186,6 @@
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
-        "arr-flu-result-call-fulfilled",
-        "arr-flu-result-call-original",
         "arr-flu-sample-fulfilled",
         "arr-flu-sample-original",
         "doc-flu-001-triage",
@@ -1317,12 +1215,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         },
@@ -1339,12 +1235,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "doc-flu-006-patient-message"
           ]
         }

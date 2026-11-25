@@ -3,7 +3,7 @@
   "caseId": "influenza",
   "patientId": "syn-patient-flu-001",
   "baseFixturePath": "../case-a-influenza-v0.1.json",
-  "baseFixtureSha256": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
+  "baseFixtureSha256": "046af783ce0195786f922e247f0a10754f869ad7eb8c7f3dbc6e7fdb6f53086c",
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
@@ -60,9 +60,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-001-triage",
-        "contentHash": "fca4ba001826c9c41d1d2a891f7e97fe0110006e6fb3378ad748e02462174f9b"
+        "contentHash": "15fc9de11d12c9898d039a264cdc95fc745215e633145542da09c165fcbf8134"
       },
-      "payloadHash": "dadff239de6c5e77916b82b43e1d4c27a9312e8f54662b2ad0335595804b8ad7"
+      "payloadHash": "9f4ab70148455429016f5730d6aee4414ceaac6de6ecb9b26085d1fffd7e85eb"
     },
     {
       "key": "doc-flu-002-physician-assessment",
@@ -83,9 +83,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-002-physician-assessment",
-        "contentHash": "430efe9307f06b1d33b488b479f1f1f49a642f0095290ecaef9fa29207a96e4d"
+        "contentHash": "252472a53ff0bbdac56aa7d1c1a84a4b7c1dbe9b2a3bf33c2c034253a32dae99"
       },
-      "payloadHash": "00088c2e71b92be2f420d57485f7b285b7900b6ae968a588d85f9adf34e92cbe"
+      "payloadHash": "7424ae719552ca3d44e5572f267f5f98ab7f42b1fa3f69fe51dae2a709ec998f"
     },
     {
       "key": "doc-flu-003-specimen-collection",
@@ -157,9 +157,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-005-physician-result-note",
-        "contentHash": "c94df7a76afcc8b2ffd9b3a36059983076ba08970a6afa99ec57a5e3c87525b0"
+        "contentHash": "68863db9e78d34ae16d17d0b0164b73119820295fd605c27d39cb0841a10f168"
       },
-      "payloadHash": "5a3f6107ffb5f58da5990bdd4fc945b4bfbb28f812c86b9cff157b14cfe153f0"
+      "payloadHash": "d5d74945c9ad665b51c4a0edc345520031ec8da5e9b58ec9c6f5cc419b8bab94"
     },
     {
       "key": "doc-flu-006-patient-message",
@@ -180,9 +180,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-006-patient-message",
-        "contentHash": "3ad5c986a364d970a11d2232849c149365d8e2b6e408cf9a60e23b75e81c6f8f"
+        "contentHash": "5200b6c048ecb2e35dcdb53df1ee8a38bb63288e2bdcc1e50216737127ca0e56"
       },
-      "payloadHash": "9ec0ea6d047d7c412f495d726e7c5e2f4292024ba14ff1e9502c05c6fd4126d7"
+      "payloadHash": "97f786c2b356741c75404932bf724ab5f7d359f0c727f3978fc4d7997b635f21"
     },
     {
       "key": "doc-flu-007-follow-up",
@@ -936,360 +936,6 @@
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
     {
-      "key": "arr-flu-result-call-original",
-      "identity": {
-        "systemId": "system-north-health-centre",
-        "sourcePatientId": "influenza-local-001",
-        "recordId": "ARR-flu-result-call"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-north-health-centre",
-      "unitId": "unit-north-health-centre",
-      "authorRole": "General practitioner",
-      "authoredAt": "2026-02-04T09:28:00+02:00",
-      "clinicalTime": "2026-02-04T09:28:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-flu-002-physician-assessment"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "flu-result-call",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "influenza-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "expected_contact_window",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "planned",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2026-02-04T12:00:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": "2026-02-04T14:00:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "arrival_or_contact_window_not_actual_activity_duration",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Telephone",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-flu-002-physician-assessment",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/unknowns",
-          "value": [],
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "flu-result-call",
-        "patientIdAtSource": "influenza-local-001",
-        "kind": "expected_contact_window",
-        "status": "planned",
-        "scheduledStart": "2026-02-04T12:00:00+02:00",
-        "scheduledEnd": "2026-02-04T14:00:00+02:00",
-        "arrivalTime": null,
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
-        "location": "Telephone",
-        "preparation": null,
-        "content": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-        "originDocumentId": "doc-flu-002-physician-assessment",
-        "originQuote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-        "unknowns": [],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "0fcb1c9083c2481712ec0366587721bd90d3d1006cc412c56290ca348f6d1679"
-    },
-    {
-      "key": "arr-flu-result-call-fulfilled",
-      "identity": {
-        "systemId": "system-north-health-centre",
-        "sourcePatientId": "influenza-local-001",
-        "recordId": "ARR-flu-result-call"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-north-health-centre",
-      "unitId": "unit-north-health-centre",
-      "authorRole": "General practitioner",
-      "authoredAt": "2026-02-04T12:28:00+02:00",
-      "clinicalTime": "2026-02-04T09:28:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-flu-002-physician-assessment"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "flu-result-call",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "influenza-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "expected_contact_window",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2026-02-04T12:00:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": "2026-02-04T14:00:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "arrival_or_contact_window_not_actual_activity_duration",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Telephone",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.\nCompletion record: Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-flu-002-physician-assessment",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/unknowns",
-          "value": [],
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-flu-005-physician-result-note",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2026-02-04T12:25:00+02:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "pathnode-flu-result-001"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "flu-result-call",
-        "patientIdAtSource": "influenza-local-001",
-        "kind": "expected_contact_window",
-        "status": "fulfilled",
-        "scheduledStart": "2026-02-04T12:00:00+02:00",
-        "scheduledEnd": "2026-02-04T14:00:00+02:00",
-        "arrivalTime": null,
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
-        "location": "Telephone",
-        "preparation": null,
-        "content": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.\nCompletion record: Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
-        "originDocumentId": "doc-flu-002-physician-assessment",
-        "originQuote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-        "unknowns": [],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-flu-005-physician-result-note",
-        "completionEvidenceClinicalTime": "2026-02-04T12:25:00+02:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain."
-      },
-      "payloadHash": "e955a82e6f4626f25cd324edaec4b6d23d0da9256ada24ccd13a8f9cbb99260f",
-      "revisionEffectiveAt": "2026-02-04T12:28:00+02:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
       "key": "arr-flu-follow-up-original",
       "identity": {
         "systemId": "system-north-health-centre",
@@ -1716,14 +1362,6 @@
           ]
         },
         {
-          "pointer": "/encounterId",
-          "value": "enc-flu-result-contact-001",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-management-001"
-          ]
-        },
-        {
           "pointer": "/language",
           "value": "en",
           "disposition": "pathway_fact",
@@ -1761,13 +1399,12 @@
         "documentType": "Physician written symptom-relief medication clarification",
         "patientId": "syn-patient-flu-001",
         "conditionEpisodeId": "episode-syn-flu-001",
-        "encounterId": "enc-flu-result-contact-001",
         "language": "en",
         "organizationContext": "Finnish public health centre",
         "dataOrigin": "synthetic",
         "content": "Written physician clarification at 12:55 on 4 February 2026 following the result review and secure patient message; this is a written instruction, not a new telephone contact.\nMedication instruction: Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.\nUse window: This instruction applies only from 4 February 2026 at 13:00 until 6 February 2026 at 23:59, Finnish local time. Take it only when needed; there are no fixed dose times, and no dose is required when there is no fever or pain.\nMedicine safety: Do not take another product containing paracetamol at the same time. If fever or pain still needs medicine after this window, or if you are unsure about these instructions, request a health-centre nurse callback through this care record before taking further medicine under this instruction.\nScope of clarification: This instruction replaces only the incomplete symptom-relief medicine instruction in the physician result note (source doc-flu-005-physician-result-note, revision original) and the symptom relief recap in the secure patient message (source doc-flu-006-patient-message, revision original). The original notes remain part of the record; their unspecified medicine wording is no longer the current medication instruction.\nOther care: The existing rest, fluids, worsening-symptom contact advice and 10 February 10:00-11:00 nurse follow-up arrangements are unchanged. The physician's recorded decisions not to prescribe an antiviral or antibiotic are unchanged; this clarification adds neither medicine.\nSupply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient."
       },
-      "payloadHash": "d6fc046c72b4807b27c4e0bde4ebf515947c7b17523f5b00369b79a7dc2db6a0",
+      "payloadHash": "deb98cf93d5d38983dbbb1df8b2372ce34496bc0a0a12366167edf4534bec023",
       "clinicalTimeMeaning": "time_of_written_medication_clarification_not_a_new_patient_contact",
       "authoringOrigin": "new_fictional_individual_medication_instruction_not_recovered_hospital_data_or_model_output",
       "authoringReferences": [
@@ -3648,8 +3285,7 @@
       "recordKeys": [
         "doc-flu-002-physician-assessment",
         "arr-flu-physician-fulfilled",
-        "arr-flu-sample-original",
-        "arr-flu-result-call-original"
+        "arr-flu-sample-original"
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
@@ -3678,7 +3314,6 @@
       "receivedAt": "2026-02-04T12:31:00+02:00",
       "recordKeys": [
         "doc-flu-005-physician-result-note",
-        "arr-flu-result-call-fulfilled",
         "arr-flu-follow-up-original"
       ],
       "mode": "incremental",
@@ -3746,12 +3381,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
             "flu-medication-clarification",
@@ -3777,7 +3410,6 @@
           "recordKeys": [
             "arr-flu-follow-up-fulfilled",
             "arr-flu-physician-fulfilled",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-sample-fulfilled",
             "doc-flu-001-triage",
             "doc-flu-002-physician-assessment",
@@ -3863,12 +3495,10 @@
             "doc-flu-002-physician-assessment",
             "arr-flu-physician-fulfilled",
             "arr-flu-sample-original",
-            "arr-flu-result-call-original",
             "doc-flu-003-specimen-collection",
             "arr-flu-sample-fulfilled",
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-follow-up-original"
           ],
           "mode": "historical_import",
@@ -4224,7 +3854,6 @@
           "sourceRevisionKeys": [
             "arr-flu-follow-up-original",
             "arr-flu-physician-fulfilled",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-sample-fulfilled",
             "doc-flu-001-triage",
             "doc-flu-002-physician-assessment",
@@ -4239,7 +3868,6 @@
           "jobId": "new-job",
           "sourceRevisionKeys": [
             "arr-flu-physician-fulfilled",
-            "arr-flu-result-call-fulfilled",
             "arr-flu-sample-fulfilled",
             "doc-flu-001-triage",
             "doc-flu-002-physician-assessment",

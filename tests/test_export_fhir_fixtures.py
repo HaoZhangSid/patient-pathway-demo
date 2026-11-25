@@ -437,6 +437,10 @@ class FHIRFixtureExportTests(unittest.TestCase):
         self.assertIn("not yet confirmed", condition["code"]["text"])
         self.assertEqual(assessment[("ServiceRequest", "request-flu-pcr-001")]["status"], "active")
         self.assertNotIn(("Specimen", "specimen-flu-nasopharyngeal-001"), assessment)
+        waiting_plan = assessment[("CarePlan", "careplan-flu-await-results-001")]
+        self.assertEqual(waiting_plan["title"], "Wait for your result message")
+        self.assertEqual(waiting_plan["status"], "active")
+        self.assertNotIn("end", waiting_plan.get("period", {}))
         specimen = bundles["flu-run-003"][("Specimen", "specimen-flu-nasopharyngeal-001")]
         self.assertEqual(specimen["collection"]["collectedDateTime"], "2026-02-04T09:47:00+02:00")
         self.assertEqual(specimen["request"], [{"reference": "ServiceRequest/request-flu-pcr-001"}])
@@ -444,6 +448,17 @@ class FHIRFixtureExportTests(unittest.TestCase):
         self.assertEqual(report[("ServiceRequest", "request-flu-pcr-001")]["status"], "completed")
         self.assertEqual(report[("Observation", "obs-flu-pcr-a-001")]["specimen"], {"reference": "Specimen/specimen-flu-nasopharyngeal-001"})
         self.assertEqual(report[("DiagnosticReport", "report-flu-pcr-001")]["specimen"], [{"reference": "Specimen/specimen-flu-nasopharyngeal-001"}])
+        result_note = bundles["flu-run-005"][("DocumentReference", "doc-flu-005-physician-result-note")]
+        self.assertNotIn("encounter", result_note.get("context", {}))
+        self.assertNotIn(("Encounter", "enc-flu-result-review-001"), bundles["flu-run-005"])
+        waiting_before_message = bundles["flu-run-005"][("CarePlan", "careplan-flu-await-results-001")]
+        self.assertEqual(waiting_before_message["status"], "active")
+        self.assertNotIn("end", waiting_before_message.get("period", {}))
+        waiting_message = bundles["flu-run-006"][("CarePlan", "careplan-flu-await-results-001")]
+        self.assertEqual(waiting_message["status"], "completed")
+        self.assertEqual(waiting_message["period"]["end"], "2026-02-04T12:42:00+02:00")
+        result_message = bundles["flu-run-006"][("Communication", "communication-flu-result-001")]
+        self.assertNotIn("encounter", result_message)
         plan = bundles["flu-run-005"][("CarePlan", "careplan-flu-home-001")]
         self.assertEqual(plan["status"], "active")
         self.assertNotIn("end", plan["period"])

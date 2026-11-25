@@ -327,7 +327,7 @@ test("派生current压过旧条件标签，已核实独立安全条件仍保留"
   const safety=instruction("independent-safety","Recorded safety condition","Only in the explicitly recorded safety situation.",{state:"conditional"});
   summary.sections.conditional=[current,safety];buildActivities(initial);
   const r=await runtime(initial);t.after(r.close);
-  const entry=card(section(r.page(),"Current care"),current.patient_title);assert.match(entry.textContent,/For you to do/);
+  const entry=card(section(r.page(),"Current care"),current.patient_title);assert.match(entry.textContent,/What you need to do/);
   assert.doesNotMatch(entry.textContent,/Only in the situation/);
   assert.match(section(r.page(),"Only in these situations").textContent,/Recorded safety condition/);
 });

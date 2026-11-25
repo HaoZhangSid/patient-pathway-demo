@@ -22,7 +22,11 @@ from .preparation_review import (
     preparation_review_messages, validate_preparation_review,
 )
 
-PROMPT_VERSION = "source-facts-2.7"
+PROMPT_VERSION = "source-facts-3.3"
+PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION = "source-facts-2.7"
+PREVIOUS_GENERAL_PROMPT_VERSION = "source-facts-2.8"
+PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS = ("source-facts-3.2", "source-facts-3.1", "source-facts-3.0")
+PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION = "source-facts-2.9"
 SCHEMA_VERSION = "facts-2.3"
 SCOPE_CONTEXT_VERSION = "instruction-context-3"
 STRUCTURED_VERSION = "structured-1.6"
@@ -89,6 +93,43 @@ activity_name names the medical/operational matter (e.g. 'Left-foot MRI',
 Different actual tests, prescriptions and encounters stay distinguishable.
 explicit_id is only an actual order/appointment/test identifier in the source;
 never invent it or copy a document ID as a test identifier.
+
+An appointment fact represents one actual planned visit, call or test booking,
+not every sentence that mentions why it was arranged. If a record first says
+that a same-day or in-person assessment is needed or arranged, then gives the
+booking details for that same assessment, create one appointment fact using the
+booking details and include the source-supported reason in that fact, quoting
+both clauses. Do not create a second appointment or a separate work-plan fact
+whose only meaning is this same booking decision. Keep independent symptoms,
+diagnoses and care-team plans as separate facts. Use the source wording to
+establish that both clauses refer to the same assessment. Do not merge two
+distinct appointments just because they occur on the same day or have similar
+names. If the source only says an appointment was arranged and gives no later
+booking details, retain one date-only or time-unknown appointment with its
+supported facts.
+
+When an appointment source records a local clock, preserve it. If the date is
+known but the clock cannot be represented as a full offset datetime, add a
+detail named exactly "Scheduled local start time" with the exact clock and an
+exact source quote. Never silently reduce a supported appointment clock to a
+date-only value. An arrival clock belongs to the patient's arrival instruction,
+not to the appointment start.
+
+Classify the kind of fact by what the source says happened, not by a model-chosen
+activity title. Use fact_type=symptom for symptoms the patient reports or denies,
+including answers in a red-flag screen or review of systems. A denied symptom is
+a symptom fact with is_negated=true; it is not a test result just because the
+questions were asked during an assessment. Use fact_type=measurement for a
+recorded measured value such as a home temperature or glucose reading. Use
+fact_type=result and activity_type=test only for an outcome of an explicitly
+named diagnostic test, imaging study, laboratory investigation or other
+investigation whose result is actually stated in this source. The evidence must
+identify the investigation and what its result was. A symptom question, a
+patient's answer, an assessment reason or a clinician's general impression is
+not a test result. If no test was performed or its result is not recorded here,
+preserve the symptom, measurement, diagnosis or assessment as that fact type.
+Do not invent a screening test from a symptom questionnaire. A negative test
+result may use is_negated=true; a patient's denial remains fact_type=symptom.
 care_track groups the recorded problem using a short stable lowercase key, not
 a treatment template. Keep respiratory for acute respiratory care, diabetes for
 continuing diabetes/device/glucose care and foot for a foot wound as compatible
@@ -230,9 +271,26 @@ status is the status stated in this source, not what ought to happen: reported,
 suspected, confirmed, ordered, planned, booked, performed, final, completed,
 active, stopped, cancelled, refuted, conditional, unknown. A negative lab result
 is a result fact with is_negated=true, not a refuted clinical diagnosis.
-patient_action is true ONLY for a recorded pending patient task, booked future
-contact/test or current/conditional instruction, never for performed/historical
-care, a result, a background condition or an invented follow-up.
+patient_action is true ONLY for a recorded pending task the patient is expected
+to carry out, never for performed/historical care, a result, a background
+condition or an invented follow-up. A booking made by staff is not itself a
+patient action merely because the appointment is for the patient. Split a sentence
+into separate facts when it records actions by different people. For example,
+"the nurse booked the assessment and told the patient to arrive at 09:10" needs
+one care-team appointment fact and one patient arrival instruction fact. Keep the
+exact source evidence for each and do not assign both responsibilities to one fact.
+Attach arrival_time to the patient's arrival instruction fact, not the staff booking fact.
+
+For unstructured source documents, patient_use must be null. It is reserved for
+the program's separately reviewed segmentation of a structured HospitalArrangement
+preparation field. Use patient_action and responsible_party for ordinary source
+facts. An explicit patient task requires patient_action=true, responsible_party=patient,
+and an exact responsibility_text quote. A direct imperative in patient-directed
+advice (for example, "For urgent advice outside those hours use 116117") is addressed
+to the patient when the surrounding source clearly gives advice to the patient; use
+the exact instruction clause as responsibility_text. If the audience or actor is
+unclear, do not create a patient task. Mark patient_action=false and retain
+responsible_party=unknown. Do not combine that unknown instruction with a staff task.
 
 Times must retain precision: ISO date/month or offset datetime when supported;
 use document context only to interpret a stated relative date. Do not invent
@@ -604,6 +662,25 @@ _ISO_OFFSET_DATETIME = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\
 _LOCAL_TIME_DETAILS = {"scheduled_start": "Scheduled local start time", "scheduled_end": "Scheduled local end time", "arrival_time": "Arrival local time"}
 
 
+def _appointment_clock_without_detail(fact: Fact) -> str | None:
+    """Find a source-backed booking clock that needs a structured detail."""
+    if fact.fact_type != "appointment" or not fact.scheduled_start:
+        return None
+    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", fact.scheduled_start):
+        return None
+    text = " ".join([fact.text, *fact.evidence_quotes])
+    patterns = (
+        r"\b(?:booked|scheduled|appointment|assessment|visit|review|slot|collection|call)"
+        r"[^.!?\n]{0,90}\b(?:at|for)\s+(\d{1,2}:\d{2})\b",
+        r"\b(?:at|for)\s+(\d{1,2}:\d{2})\b[^.!?\n]{0,90}\b(?:booked|scheduled|appointment|assessment|visit|review|slot|collection|call)\b",
+    )
+    for pattern in patterns:
+        match = re.search(pattern, text, re.I)
+        if match:
+            return match.group(1)
+    return None
+
+
 def _validate_fact_time(index: int, field: str, value: str | None) -> None:
     if value is None:
         return
@@ -861,6 +938,28 @@ def _unresolved_instruction_context(fact: Fact, source: SourceEnvelope) -> Instr
     return result
 
 
+def validate_unstructured_patient_roles(extraction: Extraction) -> Extraction:
+    """Reject free-text role combinations reserved for reviewed preparation segmentation."""
+    for index, fact in enumerate(extraction.facts):
+        if fact.patient_use is not None:
+            raise ValueError(
+                f"facts[{index}]: patient_use is reserved for reviewed structured preparation; "
+                "use patient_action and responsible_party for this source"
+            )
+        if fact.patient_action and fact.responsible_party != "patient":
+            raise ValueError(
+                f"facts[{index}]: patient_action requires responsible_party='patient', "
+                f"not {fact.responsible_party!r}; split different actors into separate facts "
+                "or mark an unclear instruction as detail"
+            )
+        if fact.arrival_time and (not fact.patient_action or fact.responsible_party != "patient"):
+            raise ValueError(
+                f"facts[{index}]: arrival_time belongs to the patient's arrival instruction; "
+                "keep it on a patient action fact, separate from a staff booking"
+            )
+    return extraction
+
+
 def validate_extraction(extraction: Extraction, source: SourceEnvelope, *, enforce_time_provenance: bool = False,
                         scope_warnings: list[dict] | None = None, require_scope_context: bool = False) -> Extraction:
     text = evidence_text(source)
@@ -908,6 +1007,17 @@ def validate_extraction(extraction: Extraction, source: SourceEnvelope, *, enfor
             raise ValueError("Empty extracted fact or activity name")
         for field in _TIME_FIELDS:
             _validate_fact_time(index, field, getattr(fact, field))
+        appointment_clock = _appointment_clock_without_detail(fact)
+        if appointment_clock:
+            detail = next((item for item in fact.details
+                           if item.name.casefold() == "scheduled local start time"), None)
+            if detail is None:
+                raise ValueError(
+                    f"facts[{index}].scheduled_start={fact.scheduled_start!r}: "
+                    f"the source records appointment clock {appointment_clock}; "
+                    "add an exact Scheduled local start time detail with its source quote "
+                    "or preserve the full offset datetime"
+                )
         _resolve_planned_times(index, fact, source, enforce_provenance=enforce_time_provenance)
         for field in ("instruction_scope", "scope_transition"):
             if getattr(fact, field) is None:
@@ -1277,9 +1387,16 @@ class Extractor:
         self.report_events = ReportEventEnricher(settings, cache_store, self.client, self.semaphore)
 
     def cache_key(self, source, *, prompt_version=None, schema_version=None):
-        material = {"model": self.settings.model, "provider": self.settings.api_base_url, "prompt": prompt_version or PROMPT_VERSION, "schema": schema_version or SCHEMA_VERSION,
+        record_type = source.sourcePayload.get("recordType")
+        structured_source = record_type in {"HospitalArrangement", "MedicationDispensing", "CommunityNursingClosure"}
+        # Structured arrangements use their own extraction and segmentation
+        # versions. A free-text wording-rule change must not invalidate them.
+        active_prompt_version = prompt_version or (
+            PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION if structured_source else PROMPT_VERSION
+        )
+        material = {"model": self.settings.model, "provider": self.settings.api_base_url, "prompt": active_prompt_version, "schema": schema_version or SCHEMA_VERSION,
                     "material": source_material(source)}
-        if source.sourcePayload.get("recordType") in {"HospitalArrangement", "MedicationDispensing", "CommunityNursingClosure"}:
+        if structured_source:
             material["structured_version"] = STRUCTURED_VERSION
         if source.sourcePayload.get("recordType") == "HospitalArrangement" and source.sourcePayload.get("preparation"):
             material["preparation_segmentation_version"] = PREPARATION_SEGMENTATION_VERSION
@@ -1407,7 +1524,12 @@ class Extractor:
                                      review_attempts=review_attempts)}) from None
 
     def _cached_entry(self, source):
-        versions = [(PROMPT_VERSION, SCHEMA_VERSION), ("source-facts-2.6", "facts-2.2"), ("source-facts-2.5", "facts-2.1"), ("source-facts-2.2", "facts-2.0"), ("source-facts-2.1", "facts-2.0"),
+        versions = [(PROMPT_VERSION, SCHEMA_VERSION),
+                    *((prompt, SCHEMA_VERSION) for prompt in PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS),
+                    (PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION, SCHEMA_VERSION),
+                    (PREVIOUS_GENERAL_PROMPT_VERSION, SCHEMA_VERSION),
+                    (PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION, SCHEMA_VERSION),
+                    ("source-facts-2.6", "facts-2.2"), ("source-facts-2.5", "facts-2.1"), ("source-facts-2.2", "facts-2.0"), ("source-facts-2.1", "facts-2.0"),
                     ("source-facts-2.0", "facts-2.0"), ("source-facts-1.0", "facts-1.0")]
         for prompt_version, schema_version in dict.fromkeys(versions):
             key = self.cache_key(source, prompt_version=prompt_version, schema_version=schema_version)
@@ -1570,10 +1692,32 @@ class Extractor:
     async def _extract_facts(self, source: SourceEnvelope, patient_id: str | None = None):
         key = self.cache_key(source)
         used_key, cached = self._cached_entry(source)
+        structured_source = source.sourcePayload.get("recordType") in {
+            "HospitalArrangement", "MedicationDispensing", "CommunityNursingClosure"}
+        refresh_generic_versions = {
+            self.cache_key(source, prompt_version=prompt, schema_version=SCHEMA_VERSION)
+            for prompt in (*PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS,
+                           PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION)
+        }
+        if cached and used_key in refresh_generic_versions and not structured_source:
+            # These versions changed event identity or fact classification.
+            # Re-read generic sources instead of reusing their old fact splits.
+            cached, used_key = None, None
+        if cached and not structured_source:
+            try:
+                cached_extraction = Extraction.model_validate(cached.get("extraction", cached))
+                validate_unstructured_patient_roles(cached_extraction)
+            except (TypeError, ValueError):
+                # Old generic caches can contain mixed actors or place the
+                # patient's arrival time on the staff booking. Refresh them.
+                cached, used_key = None, None
         # 新上下文合同不重新生成旧医疗事实。旧范围只有显式补充并审核后
         # 才具有新含义；不能仅因读取新版本便把旧condition当独立医嘱。
         compatible_keys = {self.cache_key(source, prompt_version=prompt, schema_version=schema)
-                           for prompt, schema in (("source-facts-2.6", "facts-2.2"), ("source-facts-2.5", "facts-2.1"))}
+                           for prompt, schema in ((PREVIOUS_GENERAL_PROMPT_VERSION, SCHEMA_VERSION),
+                                                  (PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION, SCHEMA_VERSION),
+                                                  ("source-facts-2.6", "facts-2.2"),
+                                                  ("source-facts-2.5", "facts-2.1"))}
         if cached and used_key in {key, *compatible_keys}:
             value = cached.get("extraction", cached)
             value = prepare_extraction(validate_extraction(Extraction.model_validate(value), source), source)
@@ -1715,7 +1859,7 @@ class Extractor:
                 try:
                     messages = [{"role": "system", "content": SYSTEM_PROMPT}, {"role": "user", "content": canonical(source_material(source))}]
                     if error:
-                        messages.append({"role": "user", "content": "The previous attempt failed validation: " + error + ". Re-read the source. Every evidence quote must be copied as one exact, contiguous span, including all words between its beginning and end; do not shorten, paraphrase, or join separated words. Replace an invalid quote with a source-supported contiguous span, or omit only a fact that has no exact supporting span. Preserve every supported patient-relevant fact."})
+                        messages.append({"role": "user", "content": "The previous attempt failed validation: " + error + ". Re-read the source and correct the fact roles. Do not set patient_use in an unstructured source. Split any sentence where the care team and patient have separate actions, such as making an appointment versus arriving for it. Put arrival_time on the patient's arrival instruction fact, not the staff booking fact. patient_action=true requires responsible_party=patient and an exact responsibility_text quote. A patient-directed imperative in contact advice may use the exact instruction clause as responsibility_text; when its audience is unclear, keep it as detail with patient_action=false. Never give one fact two actors or assign a care-team action to the patient. Every evidence quote must also be copied as one exact, contiguous span, including all words between its beginning and end; do not shorten, paraphrase, or join separated words. Replace an invalid quote with a source-supported contiguous span, or omit only a fact that has no exact supporting span. Preserve every supported patient-relevant fact."})
                     response = await self.client.chat.completions.parse(model=self.settings.model, messages=messages, response_format=Extraction,
                                                                         max_completion_tokens=16000, reasoning_effort="low")
                     metrics.update(response_model=response.model, seconds=round(time.perf_counter() - started, 4), **(response.usage.model_dump() if response.usage else {}))
@@ -1724,6 +1868,7 @@ class Extractor:
                     scope_warnings = []
                     result = validate_extraction(result, source, enforce_time_provenance=True,
                                                  scope_warnings=scope_warnings, require_scope_context=True)
+                    validate_unstructured_patient_roles(result)
                     metrics.update(status="completed", fact_count=len(result.facts), primary_outcome=result.outcome,
                         scope_enrichment_status=_scope_enrichment_state(result),
                         scope_metadata_warnings=scope_warnings)

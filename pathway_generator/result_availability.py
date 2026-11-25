@@ -293,7 +293,8 @@ def _same_subject(a, b):
     return a - sides == b - sides
 
 
-def _same_request_subject(left, right):
+def same_test_request_subject(left, right):
+    """Match test names; callers must separately verify event identity."""
     a, b = _subject(left), _subject(right)
     return _same_subject(a, b) or frozenset(a) in _KIDNEY_REQUESTS and frozenset(b) in _KIDNEY_REQUESTS
 
@@ -407,7 +408,7 @@ def _same_order(old, completed, documents, tests, rows=(), owners=None):
     links = [link for link in meta.get("links", []) if link.get("relation") in {"fulfills-order", "performance-of"}
              and _reference_matches(link, old, documents)]
     if (completed.get("fact_type") == "order" and meta.get("kind") == "diagnostic_order"
-            and completed.get("status") in _ENDED and _same_request_subject(old, completed)):
+            and completed.get("status") in _ENDED and same_test_request_subject(old, completed)):
         links += [link for link in meta.get("links", [])
                   if link.get("relation") == "corroborates-same-arrangement"
                   and _reference_matches(link, old, documents)]
@@ -502,7 +503,7 @@ def _same_arrangement(old, completed, documents, all_tests):
 def _performance_of_arrangement(performed, completed, documents, tests):
     """执行记录和报告各自明确引用同一安排，不靠时间或页面分组连接。"""
     if (performed.get("fact_type") != "procedure" or performed.get("status") not in _ENDED
-            or not _same_patient(performed, completed) or not _same_request_subject(performed, completed)):
+            or not _same_patient(performed, completed) or not same_test_request_subject(performed, completed)):
         return False
     if performed.get("episode_id") and completed.get("episode_id") and performed["episode_id"] != completed["episode_id"]:
         return False
@@ -510,7 +511,7 @@ def _performance_of_arrangement(performed, completed, documents, tests):
     links = [link for link in source.get("links", []) if link.get("relation") == "performance-of"
              and _reference_matches(link, completed, documents)]
     candidates = [other for other in tests if other.get("source_key") == performed.get("source_key")
-                  and _same_request_subject(other, completed)]
+                  and same_test_request_subject(other, completed)]
     return bool(links and len(candidates) == 1)
 
 
@@ -533,7 +534,7 @@ def _collection_request_result(order, completed, documents, tests, rows, as_of):
         return False
     local = [other for other in tests if other.get("source_key") == order.get("source_key")]
     orders = [other for other in local if other.get("fact_type") == "order"]
-    if sum(_same_request_subject(other, order) for other in orders) != 1:
+    if sum(same_test_request_subject(other, order) for other in orders) != 1:
         return False
     # 一份来源若包含不同的申请组，不能把“这些已申请的检查”猜给任意一组。
     groups = []

@@ -24,6 +24,8 @@ def deliveries_for_run(case, run):
         deliveries = case.scenario_deliveries(case.id + "-historical-full")
     elif run.get("mode") == "scenario" and run.get("scenario_id") in case.scenarios:
         deliveries = case.scenario_deliveries(run["scenario_id"])
+    elif run.get("mode") == "change_branch" and run.get("scenario_id") in case.scenarios:
+        deliveries = case.scenarios[run["scenario_id"]].get("deliveries", [])
     else:
         return []
     return case.source_deliveries(deliveries) if run.get("queue_version") == SOURCE_QUEUE_VERSION else deliveries
@@ -225,11 +227,12 @@ def build_demo_state(store, case, patient_id, jobs):
     blocked = bool(active or pending or status == "unknown")
     change_step = None
     change_steps = []
-    if run and run.get("mode") == "scenario":
+    if run and run.get("mode") in {"scenario", "change_branch"}:
         definition = case.scenarios.get(run.get("scenario_id"), {})
         if definition.get("deliveries"):
-            prefix = (case.source_baseline_prefix(run["scenario_id"]) if run.get("queue_version") == SOURCE_QUEUE_VERSION
-                      else int(definition.get("baselinePrefix", 0)))
+            prefix = (case.source_baseline_prefix(run["scenario_id"])
+                      if run.get("mode") == "scenario" and run.get("queue_version") == SOURCE_QUEUE_VERSION
+                      else int(definition.get("baselinePrefix", 0)) if run.get("mode") == "scenario" else 0)
             change_step = prefix + 1
             change_steps = [{"step": step, "label": "First change record" if step == change_step else "Next change record"}
                             for step in range(change_step, total + 1)]

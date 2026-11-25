@@ -1,6 +1,6 @@
 {
   "catalogId": "fi-pathway-knowledge",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "status": "maintained_original_publisher_link_catalog",
   "maintainedIn": "data/knowledge/catalog-v0.2.json",
   "createdAt": "2026-11-09",
@@ -104,9 +104,9 @@
       "knowledgeId": "knowledge-flu-testing-fi",
       "version": "0.1.0",
       "sourceId": "source-flu-thl-professional-fi",
-      "displayTitle": "About influenza testing",
+      "displayTitle": "THL professional guidance on influenza testing",
       "displayLanguage": "en",
-      "sourceTopic": "Laboratory confirmation",
+      "sourceTopic": "Professional laboratory testing guidance",
       "contentMode": "original_publisher_link",
       "publicationState": "verified_source_link_only",
       "reviewState": "source_identity_and_topic_checked_by_AI",
@@ -274,6 +274,11 @@
       "version": "0.1.0",
       "date": "2026-11-09",
       "change": "Established fixed source IDs, entry versions, original-language links and article revision digests. Selected the actual Duodecim patient articles rather than a professional guideline section."
+    },
+    {
+      "version": "0.2.1",
+      "date": "2026-11-24",
+      "change": "Label the THL influenza laboratory-testing link as professional guidance so the title matches the linked source."
     }
   ],
   "changeHistory": [
@@ -281,6 +286,11 @@
       "version": "0.2.0",
       "date": "2026-11-09",
       "change": "Clarify that the selected product mode is fixed publisher links. An unimplemented English full-text mode is a separate feature, not a missing source-link deliverable. Source articles and entry versions are unchanged."
+    },
+    {
+      "version": "0.2.1",
+      "date": "2026-11-24",
+      "change": "Label the THL influenza laboratory-testing link as professional guidance so the title matches the linked source."
     }
   ],
   "matchingVersion": "1.0.0"

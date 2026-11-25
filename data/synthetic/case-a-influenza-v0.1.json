@@ -102,7 +102,6 @@
       }
     ],
     "syntheticBackground": {
-      "livingSituation": "Lives with her partner and manages daily activities independently, as reported during nurse triage.",
       "relevantHistory": [
         "The patient reports no chronic lung or heart disease and no immunosuppressive treatment."
       ],
@@ -169,7 +168,6 @@
       "enc-flu-triage-001",
       "enc-flu-assessment-001",
       "enc-flu-specimen-001",
-      "enc-flu-result-contact-001",
       "enc-flu-follow-up-001"
     ],
     "initialStatus": "active",
@@ -252,18 +250,6 @@
       "timePrecision": "Recorded clinical time; encounter duration is not supplied."
     },
     {
-      "id": "enc-flu-result-contact-001",
-      "dataOrigin": "synthetic",
-      "patientId": "syn-patient-flu-001",
-      "conditionEpisodeId": "episode-syn-flu-001",
-      "type": "Physician result review and patient contact",
-      "class": "telephone",
-      "start": "2026-02-04T12:25:00+02:00",
-      "location": "Health centre telephone service",
-      "status": "finished",
-      "timePrecision": "Recorded clinical time; encounter duration is not supplied."
-    },
-    {
       "id": "enc-flu-follow-up-001",
       "dataOrigin": "synthetic",
       "patientId": "syn-patient-flu-001",
@@ -294,8 +280,8 @@
       "clinicalTime": "2026-02-04T08:15:00+02:00",
       "receivedAt": "2026-02-04T08:22:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Reason for contact: Fever, chills, muscle aches, headache, and dry cough.\nSymptoms began on 1 February 2026. The patient reports a maximum home temperature of 39.1 C and says the fever is beginning to ease.\nExposure: Her partner had a laboratory-confirmed influenza A result on 1 February 2026, according to the patient.\nRed-flag screen: She denies shortness of breath, chest pain, confusion, and difficulty drinking.\nHealth history: She reports no chronic lung or heart disease and no immunosuppressive treatment. She reports no regular prescription medicines and no known drug allergies.\nLiving situation: She lives with her partner and manages daily activities independently.\nDisposition: Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.\nBooking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nPreparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.\nContact route: For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
-      "contentHash": "fca4ba001826c9c41d1d2a891f7e97fe0110006e6fb3378ad748e02462174f9b",
+      "content": "Reason for contact: Fever, chills, muscle aches, headache, and dry cough.\nSymptoms began on 1 February 2026. The patient reports a maximum home temperature of 39.1 C and says the fever is beginning to ease.\nExposure: Her partner had a laboratory-confirmed influenza A result on 1 February 2026, according to the patient.\nRed-flag screen: She denies shortness of breath, chest pain, confusion, and difficulty drinking.\nHealth history: She reports no chronic lung or heart disease and no immunosuppressive treatment. She reports no regular prescription medicines and no known drug allergies.\nDisposition: Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.\nBooking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nPreparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.\nContact route: For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
+      "contentHash": "15fc9de11d12c9898d039a264cdc95fc745215e633145542da09c165fcbf8134",
       "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
     },
     {
@@ -315,9 +301,9 @@
       "clinicalTime": "2026-02-04T09:20:00+02:00",
       "receivedAt": "2026-02-04T09:30:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.\nVitals: temperature 37.8 C; pulse 92/min; respiratory rate 18/min; blood pressure 138/82 mmHg; oxygen saturation 97% on room air.\nExamination: Alert and speaking in full sentences. Oral mucosa is moist. Lungs are clear to auscultation. No respiratory distress is observed.\nAssessment: Acute influenza-like respiratory illness. Influenza A is suspected but is not yet confirmed. No focal finding suggesting pneumonia is recorded.\nPlan: A nasopharyngeal laboratory PCR panel for influenza A, influenza B, and SARS-CoV-2 is ordered to confirm the suspected cause. The patient is stable for home while results are pending. The physician will review the report and contact her.\nCollection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.\nResult contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-      "contentHash": "430efe9307f06b1d33b488b479f1f1f49a642f0095290ecaef9fa29207a96e4d",
-      "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
+      "content": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.\nVitals: temperature 37.8 C; pulse 92/min; respiratory rate 18/min; blood pressure 138/82 mmHg; oxygen saturation 97% on room air.\nExamination: Alert and speaking in full sentences. Oral mucosa is moist. Lungs are clear to auscultation. No respiratory distress is observed.\nAssessment: Acute influenza-like respiratory illness. Influenza A is suspected but is not yet confirmed. No focal finding suggesting pneumonia is recorded.\nPlan: A nasopharyngeal laboratory PCR panel for influenza A, influenza B, and SARS-CoV-2 is ordered to confirm the suspected cause. The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message.\nCollection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
+      "contentHash": "252472a53ff0bbdac56aa7d1c1a84a4b7c1dbe9b2a3bf33c2c034253a32dae99",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to remove an unverified telephone-result workflow and record secure written result communication; not recovered real-patient information."
     },
     {
       "id": "doc-flu-003-specimen-collection",
@@ -363,12 +349,11 @@
       "id": "doc-flu-005-physician-result-note",
       "sourceRecordId": "SYN-FLU-SRC-005",
       "ingestionEventId": "ingest-flu-run-005",
-      "encounterId": "enc-flu-result-contact-001",
       "conditionEpisodeId": "episode-syn-flu-001",
       "sourceSystemVersion": "synthetic-demo-adapter/0.1",
       "dataOrigin": "synthetic",
       "patientId": "syn-patient-flu-001",
-      "documentType": "Physician result review and telephone note",
+      "documentType": "Physician result review and care-plan note",
       "authorRole": "General practitioner",
       "organizationContext": "Finnish public health centre",
       "language": "en",
@@ -376,15 +361,14 @@
       "clinicalTime": "2026-02-04T12:25:00+02:00",
       "receivedAt": "2026-02-04T12:31:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nTelephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
-      "contentHash": "c94df7a76afcc8b2ffd9b3a36059983076ba08970a6afa99ec57a5e3c87525b0",
-      "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
+      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nCommunication record: The physician reviewed the final report and authorized the result and care plan to be sent in a secure patient message. No telephone contact or patient reply is recorded for this review.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+      "contentHash": "68863db9e78d34ae16d17d0b0164b73119820295fd605c27d39cb0841a10f168",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to record clinician review and secure written communication without inventing a telephone contact or patient reply; not recovered real-patient information."
     },
     {
       "id": "doc-flu-006-patient-message",
       "sourceRecordId": "SYN-FLU-SRC-006",
       "ingestionEventId": "ingest-flu-run-006",
-      "encounterId": "enc-flu-result-contact-001",
       "conditionEpisodeId": "episode-syn-flu-001",
       "sourceSystemVersion": "synthetic-demo-adapter/0.1",
       "dataOrigin": "synthetic",
@@ -397,9 +381,9 @@
       "clinicalTime": "2026-02-04T12:42:00+02:00",
       "receivedAt": "2026-02-04T12:45:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "A secure message was sent to the patient. It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA.\nThe message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician.\nThe message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving. It confirms that a nurse follow-up call is arranged for 10 February 2026.\nMessage contents: The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
-      "contentHash": "3ad5c986a364d970a11d2232849c149365d8e2b6e408cf9a60e23b75e81c6f8f",
-      "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
+      "content": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan. It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA.\nThe message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician.\nThe message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving. It confirms that a nurse follow-up call is arranged for 10 February 2026.\nMessage contents: The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
+      "contentHash": "5200b6c048ecb2e35dcdb53df1ee8a38bb63288e2bdcc1e50216737127ca0e56",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to make the secure message the documented result communication; not recovered real-patient information."
     },
     {
       "id": "doc-flu-007-follow-up",
@@ -466,9 +450,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-temperature-home-001",
@@ -498,9 +482,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-fever-easing-001",
@@ -528,9 +512,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-household-exposure-001",
@@ -558,9 +542,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-red-flags-triage-001",
@@ -588,9 +572,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-health-history-001",
@@ -618,9 +602,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-medication-history-001",
@@ -648,9 +632,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-allergy-history-001",
@@ -678,39 +662,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
-        },
-        {
-          "assertionId": "assert-flu-living-situation-001",
-          "candidateResourceType": "Patient",
-          "assertionType": "reported",
-          "fact": "The patient lives with her partner and reports managing daily activities independently.",
-          "candidateValue": {
-            "text": "Lives with partner; independent daily activities, patient-reported."
-          },
-          "evidence": [
-            "doc-flu-001-triage#Living situation"
-          ],
-          "sourceSpans": [
-            {
-              "sourceDocumentId": "doc-flu-001-triage",
-              "sourceRecordId": "SYN-FLU-SRC-001",
-              "section": "Living situation",
-              "quote": "She lives with her partner and manages daily activities independently."
-            }
-          ],
-          "sourceDocumentIds": [
-            "doc-flu-001-triage"
-          ],
-          "clinicalVerification": "patient_reported_unverified",
-          "reviewState": "needs_review",
-          "reviewOutcome": "pending",
-          "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
-          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-same-day-assessment-001",
@@ -738,9 +692,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-001-logistics-01",
@@ -769,9 +723,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-001-logistics-02",
@@ -800,9 +754,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-001-logistics-03",
@@ -831,9 +785,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         }
       ]
     },
@@ -875,9 +829,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-vitals-temp-001",
@@ -909,9 +863,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-vitals-pulse-001",
@@ -943,9 +897,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-vitals-respiratory-rate-001",
@@ -977,9 +931,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-vitals-blood-pressure-001",
@@ -1031,9 +985,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-vitals-spo2-001",
@@ -1067,9 +1021,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-exam-general-001",
@@ -1097,9 +1051,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-exam-lungs-001",
@@ -1127,9 +1081,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-provisional-diagnosis-001",
@@ -1157,9 +1111,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-no-focal-pneumonia-finding-001",
@@ -1187,9 +1141,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-pcr-order-001",
@@ -1217,17 +1171,17 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-home-while-pending-001",
           "candidateResourceType": "CarePlan",
           "assertionType": "planned",
-          "fact": "The physician records that the patient is stable for home while results are pending and will review the report and contact her.",
+          "fact": "The physician records that the patient is stable for home while results are pending and will review the report and send the result and care plan in a secure message.",
           "candidateValue": {
-            "text": "Home while awaiting result; physician result review and contact planned."
+            "text": "Home while awaiting result; physician result review and secure message planned."
           },
           "evidence": [
             "doc-flu-002-physician-assessment#Plan"
@@ -1237,7 +1191,7 @@
               "sourceDocumentId": "doc-flu-002-physician-assessment",
               "sourceRecordId": "SYN-FLU-SRC-002",
               "section": "Plan",
-              "quote": "The patient is stable for home while results are pending. The physician will review the report and contact her."
+              "quote": "The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message."
             }
           ],
           "sourceDocumentIds": [
@@ -1247,9 +1201,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-002-logistics-01",
@@ -1278,40 +1232,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
-        },
-        {
-          "assertionId": "assert-flu-002-logistics-02",
-          "dataOrigin": "synthetic",
-          "candidateResourceType": "Communication",
-          "assertionType": "documented",
-          "fact": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-          "candidateValue": {
-            "text": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-          },
-          "evidence": [
-            "doc-flu-002-physician-assessment#Result contact plan"
-          ],
-          "sourceSpans": [
-            {
-              "sourceDocumentId": "doc-flu-002-physician-assessment",
-              "sourceRecordId": "SYN-FLU-SRC-002",
-              "section": "Result contact plan",
-              "quote": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-            }
-          ],
-          "sourceDocumentIds": [
-            "doc-flu-002-physician-assessment"
-          ],
-          "reviewState": "needs_review",
-          "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
-          "clinicalVerification": "confirmed_as_recorded",
-          "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
-          "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         }
       ]
     },
@@ -1351,9 +1274,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-specimen-time-001",
@@ -1381,9 +1304,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-specimen-test-association-001",
@@ -1411,9 +1334,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-specimen-transfer-001",
@@ -1441,9 +1364,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         }
       ]
     },
@@ -1483,9 +1406,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-report-panel-001",
@@ -1513,9 +1436,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-result-b-001",
@@ -1543,9 +1466,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-result-sars-001",
@@ -1573,9 +1496,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-report-final-001",
@@ -1603,9 +1526,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         }
       ]
     },
@@ -1645,39 +1568,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
-        },
-        {
-          "assertionId": "assert-flu-current-status-001",
-          "candidateResourceType": "Observation",
-          "assertionType": "reported",
-          "fact": "During the result call, the patient reports easing fever and normal fluid intake and denies new shortness of breath or chest pain.",
-          "candidateValue": {
-            "text": "Fever easing; drinking normally; no new shortness of breath or chest pain, patient-reported."
-          },
-          "evidence": [
-            "doc-flu-005-physician-result-note#Telephone review"
-          ],
-          "sourceSpans": [
-            {
-              "sourceDocumentId": "doc-flu-005-physician-result-note",
-              "sourceRecordId": "SYN-FLU-SRC-005",
-              "section": "Telephone review",
-              "quote": "The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain."
-            }
-          ],
-          "sourceDocumentIds": [
-            "doc-flu-005-physician-result-note"
-          ],
-          "clinicalVerification": "patient_reported",
-          "reviewState": "needs_review",
-          "reviewOutcome": "pending",
-          "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
-          "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-no-antiviral-001",
@@ -1705,9 +1598,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-no-antibiotic-001",
@@ -1735,9 +1628,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-home-care-plan-001",
@@ -1765,9 +1658,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-safety-net-plan-001",
@@ -1795,9 +1688,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-follow-up-arranged-001",
@@ -1825,9 +1718,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-005-logistics-01",
@@ -1856,9 +1749,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-005-logistics-02",
@@ -1887,9 +1780,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         }
       ]
     },
@@ -1919,7 +1812,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Message delivery",
-              "quote": "A secure message was sent to the patient."
+              "quote": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan."
             }
           ],
           "sourceDocumentIds": [
@@ -1929,9 +1822,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-message-result-001",
@@ -1959,9 +1852,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-message-plan-001",
@@ -1989,9 +1882,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-message-warning-001",
@@ -2019,9 +1912,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-006-logistics-01",
@@ -2050,9 +1943,9 @@
           "reviewOutcome": "accepted_for_simulated_demo_workflow_only",
           "clinicalVerification": "confirmed_as_recorded",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Manually authored fictional source and evaluation assertion; no extraction model ran.",
-          "workflowVersion": "synthetic-fixture-authoring/0.3"
+          "workflowVersion": "synthetic-fixture-authoring/0.3",
+          "extractionConfidence": null
         }
       ]
     },
@@ -2092,9 +1985,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-follow-up-completed-001",
@@ -2122,9 +2015,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-recovery-report-001",
@@ -2152,9 +2045,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-red-flags-follow-up-001",
@@ -2182,9 +2075,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-resolved-001",
@@ -2212,9 +2105,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         },
         {
           "assertionId": "assert-flu-follow-up-safety-net-001",
@@ -2242,9 +2135,9 @@
           "reviewState": "needs_review",
           "reviewOutcome": "pending",
           "sourceStatementStatus": "supported_by_exact_source_quote",
-          "extractionConfidence": null,
           "extractionConfidenceReason": "Not applicable: this assertion was manually authored for a synthetic fixture.",
-          "workflowVersion": "synthetic-fixture-authoring/0.1"
+          "workflowVersion": "synthetic-fixture-authoring/0.1",
+          "extractionConfidence": null
         }
       ]
     }
@@ -2510,25 +2403,6 @@
         "assert-flu-exam-general-001",
         "assert-flu-exam-lungs-001",
         "assert-flu-no-focal-pneumonia-finding-001"
-      ]
-    },
-    {
-      "resourceType": "Observation",
-      "id": "obs-flu-result-call-status-001",
-      "dataOrigin": "synthetic",
-      "recordOrigin": "accepted_in_simulated_demo_workflow",
-      "status": "final",
-      "code": {
-        "text": "Patient-reported status during result call"
-      },
-      "subject": "Patient/syn-patient-flu-001",
-      "valueString": "Fever easing; drinking normally; no new shortness of breath or chest pain.",
-      "effectiveDateTime": "2026-02-04T12:25:00+02:00",
-      "sourceRecordIds": [
-        "doc-flu-005-physician-result-note"
-      ],
-      "reviewedAssertionIds": [
-        "assert-flu-current-status-001"
       ]
     },
     {
@@ -3028,37 +2902,18 @@
       ]
     },
     {
-      "resourceType": "Observation",
-      "id": "obs-flu-living-situation-001",
-      "dataOrigin": "synthetic",
-      "recordOrigin": "accepted_in_simulated_demo_workflow",
-      "status": "final",
-      "code": {
-        "text": "Patient-reported living situation"
-      },
-      "subject": "Patient/syn-patient-flu-001",
-      "effectiveDateTime": "2026-02-04T08:15:00+02:00",
-      "valueString": "Lives with her partner and manages daily activities independently.",
-      "sourceRecordIds": [
-        "doc-flu-001-triage"
-      ],
-      "reviewedAssertionIds": [
-        "assert-flu-living-situation-001"
-      ]
-    },
-    {
       "resourceType": "CarePlan",
       "id": "careplan-flu-await-results-001",
       "dataOrigin": "synthetic",
       "recordOrigin": "accepted_in_simulated_demo_workflow",
       "status": "completed",
       "intent": "plan",
-      "title": "Wait at home for the test result and physician contact",
-      "description": "The physician recorded that the patient was stable for home while results were pending and would review the report and contact her.",
+      "title": "Wait for your result message",
+      "description": "The physician recorded that the patient was stable for home while results were pending and would review the report and send the result and care plan in a secure message.",
       "subject": "Patient/syn-patient-flu-001",
       "period": {
         "start": "2026-02-04T09:20:00+02:00",
-        "end": "2026-02-04T12:25:00+02:00"
+        "end": "2026-02-04T12:42:00+02:00"
       },
       "statusHistory": [
         {
@@ -3068,17 +2923,19 @@
         },
         {
           "status": "completed",
-          "effectiveAt": "2026-02-04T12:25:00+02:00",
-          "sourceRecordId": "doc-flu-005-physician-result-note"
+          "effectiveAt": "2026-02-04T12:42:00+02:00",
+          "sourceRecordId": "doc-flu-006-patient-message"
         }
       ],
       "sourceRecordIds": [
         "doc-flu-002-physician-assessment",
-        "doc-flu-005-physician-result-note"
+        "doc-flu-005-physician-result-note",
+        "doc-flu-006-patient-message"
       ],
       "reviewedAssertionIds": [
         "assert-flu-home-while-pending-001",
-        "assert-flu-current-status-001"
+        "assert-flu-current-status-001",
+        "assert-flu-message-sent-001"
       ],
       "fieldSources": {
         "/intent": [
@@ -3097,7 +2954,7 @@
           "doc-flu-002-physician-assessment"
         ],
         "/period/end": [
-          "doc-flu-005-physician-result-note"
+          "doc-flu-006-patient-message"
         ]
       }
     },
@@ -3312,48 +3169,6 @@
     },
     {
       "resourceType": "Communication",
-      "id": "communication-flu-002-logistics-02",
-      "dataOrigin": "synthetic",
-      "recordOrigin": "accepted_in_simulated_demo_workflow",
-      "status": "completed",
-      "category": [
-        {
-          "text": "recorded appointment, access or care-coordination instructions"
-        }
-      ],
-      "subject": "Patient/syn-patient-flu-001",
-      "sent": "2026-02-04T09:20:00+02:00",
-      "payload": [
-        {
-          "contentString": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-        }
-      ],
-      "sourceRecordIds": [
-        "doc-flu-002-physician-assessment"
-      ],
-      "reviewedAssertionIds": [
-        "assert-flu-002-logistics-02"
-      ],
-      "sourceEvidence": [
-        {
-          "sourceDocumentId": "doc-flu-002-physician-assessment",
-          "sourceRecordId": "SYN-FLU-SRC-002",
-          "section": "Result contact plan",
-          "quote": "The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record."
-        }
-      ],
-      "sender": {
-        "display": "General practitioner"
-      },
-      "recipient": [
-        {
-          "reference": "Patient/syn-patient-flu-001"
-        }
-      ],
-      "encounter": "Encounter/enc-flu-assessment-001"
-    },
-    {
-      "resourceType": "Communication",
       "id": "communication-flu-005-logistics-01",
       "dataOrigin": "synthetic",
       "recordOrigin": "accepted_in_simulated_demo_workflow",
@@ -3391,8 +3206,7 @@
         {
           "reference": "Patient/syn-patient-flu-001"
         }
-      ],
-      "encounter": "Encounter/enc-flu-result-contact-001"
+      ]
     },
     {
       "resourceType": "Communication",
@@ -3433,8 +3247,7 @@
         {
           "reference": "Patient/syn-patient-flu-001"
         }
-      ],
-      "encounter": "Encounter/enc-flu-result-contact-001"
+      ]
     },
     {
       "resourceType": "Communication",
@@ -3475,8 +3288,7 @@
         {
           "reference": "Patient/syn-patient-flu-001"
         }
-      ],
-      "encounter": "Encounter/enc-flu-result-contact-001"
+      ]
     }
   ],
   "pathwayTemplate": {
@@ -3691,7 +3503,6 @@
           "Observation/obs-flu-health-history-001",
           "Observation/obs-flu-medication-history-001",
           "Observation/obs-flu-allergy-history-001",
-          "Observation/obs-flu-living-situation-001",
           "Observation/obs-flu-home-temperature-001",
           "Observation/obs-flu-triage-symptom-screen-001",
           "Communication/communication-flu-001-logistics-01",
@@ -3720,14 +3531,12 @@
           "Observation/obs-flu-health-history-001",
           "Observation/obs-flu-medication-history-001",
           "Observation/obs-flu-allergy-history-001",
-          "Observation/obs-flu-living-situation-001",
           "CarePlan/careplan-flu-await-results-001",
           "Observation/obs-flu-triage-symptom-screen-001",
           "Communication/communication-flu-001-logistics-01",
           "Communication/communication-flu-001-logistics-02",
           "Communication/communication-flu-001-logistics-03",
-          "Communication/communication-flu-002-logistics-01",
-          "Communication/communication-flu-002-logistics-02"
+          "Communication/communication-flu-002-logistics-01"
         ]
       },
       {
@@ -3772,8 +3581,7 @@
           "Observation/obs-flu-pcr-b-001",
           "Observation/obs-flu-pcr-sars-001",
           "Condition/condition-syn-flu-001",
-          "CarePlan/careplan-flu-await-results-001",
-          "Communication/communication-flu-002-logistics-02"
+          "CarePlan/careplan-flu-await-results-001"
         ]
       },
       {
@@ -3786,7 +3594,6 @@
         "referenceRefs": [
           "CarePlan/careplan-flu-home-001",
           "Condition/condition-syn-flu-001",
-          "Observation/obs-flu-result-call-status-001",
           "Communication/communication-flu-005-logistics-01",
           "Communication/communication-flu-005-logistics-02"
         ]
@@ -3876,7 +3683,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_as_recorded",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T08:15:00+02:00"
         },
@@ -3891,7 +3697,6 @@
           "Observation/obs-flu-health-history-001",
           "Observation/obs-flu-medication-history-001",
           "Observation/obs-flu-allergy-history-001",
-          "Observation/obs-flu-living-situation-001",
           "Observation/obs-flu-home-temperature-001",
           "Observation/obs-flu-triage-symptom-screen-001",
           "Communication/communication-flu-001-logistics-01",
@@ -3951,14 +3756,12 @@
           "Observation/obs-flu-health-history-001",
           "Observation/obs-flu-medication-history-001",
           "Observation/obs-flu-allergy-history-001",
-          "Observation/obs-flu-living-situation-001",
           "CarePlan/careplan-flu-await-results-001",
           "Observation/obs-flu-triage-symptom-screen-001",
           "Communication/communication-flu-001-logistics-01",
           "Communication/communication-flu-001-logistics-02",
           "Communication/communication-flu-001-logistics-03",
-          "Communication/communication-flu-002-logistics-01",
-          "Communication/communication-flu-002-logistics-02"
+          "Communication/communication-flu-002-logistics-01"
         ],
         "statusHistory": [
           {
@@ -3996,7 +3799,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_as_recorded",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T09:28:00+02:00"
         },
@@ -4033,7 +3835,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_as_recorded",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T09:47:00+02:00"
         },
@@ -4077,7 +3878,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_by_laboratory_and_physician",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T11:58:00+02:00"
         },
@@ -4091,8 +3891,7 @@
           "Observation/obs-flu-pcr-b-001",
           "Observation/obs-flu-pcr-sars-001",
           "Condition/condition-syn-flu-001",
-          "CarePlan/careplan-flu-await-results-001",
-          "Communication/communication-flu-002-logistics-02"
+          "CarePlan/careplan-flu-await-results-001"
         ],
         "statusHistory": [
           {
@@ -4126,7 +3925,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_as_recorded_plan",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T12:25:00+02:00"
         },
@@ -4137,7 +3935,6 @@
         "referenceRefs": [
           "CarePlan/careplan-flu-home-001",
           "Condition/condition-syn-flu-001",
-          "Observation/obs-flu-result-call-status-001",
           "Communication/communication-flu-005-logistics-01",
           "Communication/communication-flu-005-logistics-02"
         ],
@@ -4171,7 +3968,6 @@
         "workflowStatus": "completed",
         "finalStatus": "completed",
         "verificationStatus": "confirmed_as_sent",
-        "plannedPeriod": null,
         "actualPeriod": {
           "start": "2026-02-04T12:42:00+02:00"
         },
@@ -4296,7 +4092,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -4307,7 +4103,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -4383,7 +4178,7 @@
               ]
             },
             {
-              "text": "The report is expected later today and the physician plans to call between 12:00 and 14:00. If no call arrives by 14:00, request a nurse callback through this care record.",
+              "text": "The report is expected later today. The physician will review it and send the result and care plan in a secure message.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment"
               ]
@@ -4394,7 +4189,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -4405,7 +4200,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -4420,7 +4214,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -4438,14 +4232,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -4490,14 +4282,13 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Virus test result pending",
               "status": "planned",
-              "text": "The test has been ordered, but no result is available in the records received so far. Influenza A remains suspected. The doctor will review the report and contact you; the expected physician-call window is 12:00-14:00, with a nurse-callback route if no call arrives by 14:00.",
+              "text": "The test has been ordered, but no result is available in the records received so far. Influenza A remains suspected. The doctor will review the report and send the result and care plan in a secure message; the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment"
               ],
               "referenceRefs": [
                 "ServiceRequest/request-flu-pcr-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ]
             }
           ],
@@ -4542,7 +4333,7 @@
           "currentStage": "The sample has been collected and sent to the laboratory; you are waiting for the report.",
           "nextActions": [
             {
-              "text": "You can wait at home for the report. The physician plans to call between 12:00 and 14:00 today. If no call arrives by 14:00, request a health-centre nurse callback through this care record.",
+              "text": "You can wait at home for the report. The physician will review the report and send the result and care plan in a secure message.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment"
               ]
@@ -4553,7 +4344,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -4564,7 +4355,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -4579,7 +4369,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -4597,14 +4387,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -4652,7 +4440,7 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Sample sent; waiting for the test result",
               "status": "planned",
-              "text": "Your sample has been sent to the laboratory. The report has not yet been received, so influenza A remains suspected. The doctor will review the report and contact you. A physician call is planned between 12:00 and 14:00; request a nurse callback if no call arrives by 14:00.",
+              "text": "Your sample has been sent to the laboratory. The report has not yet been received, so influenza A remains suspected. The doctor will review the report and send the result and care plan in a secure message. The physician will review the report and send the result and care plan in a secure message.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment",
                 "doc-flu-003-specimen-collection"
@@ -4660,8 +4448,7 @@
               "referenceRefs": [
                 "ServiceRequest/request-flu-pcr-001",
                 "Specimen/specimen-flu-nasopharyngeal-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ]
             }
           ],
@@ -4702,10 +4489,10 @@
           }
         ],
         "patientView": {
-          "currentStage": "The final virus-test report is available; the doctor's review and contact are still pending.",
+          "currentStage": "The final virus-test report is available; the doctor will review it and send the result and care plan in a secure message.",
           "nextActions": [
             {
-              "text": "The report is now available. The physician plans to call between 12:00 and 14:00 today. If no call arrives by 14:00, request a health-centre nurse callback through this care record.",
+              "text": "The report is now available. The physician will review the report and send the result and care plan in a secure message.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment"
               ]
@@ -4716,7 +4503,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -4727,7 +4514,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -4742,7 +4528,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -4760,14 +4546,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -4815,7 +4599,7 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Test report available; doctor's review pending",
               "status": "completed",
-              "text": "The final laboratory report detected influenza A. Influenza B and SARS-CoV-2 were not detected. The report is available here, but a doctor's review and diagnosis confirmation have not yet been received. The doctor is responsible for reviewing the result and contacting you; the planned physician-call window is 12:00-14:00.",
+              "text": "The final laboratory report detected influenza A. Influenza B and SARS-CoV-2 were not detected. The report is available here, but a doctor's review and diagnosis confirmation have not yet been received. The doctor is responsible for reviewing the result and sending the result and care plan in a secure message.",
               "sourceReferences": [
                 "doc-flu-002-physician-assessment",
                 "doc-flu-004-pcr-report"
@@ -4826,8 +4610,7 @@
                 "Observation/obs-flu-pcr-b-001",
                 "Observation/obs-flu-pcr-sars-001",
                 "Condition/condition-syn-flu-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T11:58:00+02:00"
@@ -4911,7 +4694,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -4922,7 +4705,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -4937,7 +4719,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -4955,14 +4737,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -5010,7 +4790,7 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Influenza A confirmed after doctor's review",
               "status": "completed",
-              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. At the 12:25 telephone review on 4 February, the doctor reviewed the result and confirmed influenza A for this illness. The full report is linked here.",
+              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. The doctor reviewed the result on 4 February and confirmed influenza A for this illness. The result and care plan will be sent in a secure message. The full report is linked here.",
               "sourceReferences": [
                 "doc-flu-004-pcr-report",
                 "doc-flu-005-physician-result-note",
@@ -5022,8 +4802,7 @@
                 "Observation/obs-flu-pcr-b-001",
                 "Observation/obs-flu-pcr-sars-001",
                 "Condition/condition-syn-flu-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T11:58:00+02:00"
@@ -5033,14 +4812,13 @@
               "nodeId": "pathnode-flu-management-001",
               "title": "Home-care plan recorded by the doctor",
               "status": "completed",
-              "text": "During the telephone review you reported easing fever, normal drinking and no new breathing difficulty or chest pain. After reviewing your situation, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
+              "text": "After reviewing the recorded assessment and laboratory result, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
               "sourceReferences": [
                 "doc-flu-005-physician-result-note"
               ],
               "referenceRefs": [
                 "CarePlan/careplan-flu-home-001",
                 "Condition/condition-syn-flu-001",
-                "Observation/obs-flu-result-call-status-001",
                 "Communication/communication-flu-005-logistics-01",
                 "Communication/communication-flu-005-logistics-02"
               ],
@@ -5154,7 +4932,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -5165,7 +4943,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -5180,7 +4957,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -5198,14 +4975,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -5253,7 +5028,7 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Influenza A confirmed after doctor's review",
               "status": "completed",
-              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. At the 12:25 telephone review on 4 February, the doctor reviewed the result and confirmed influenza A for this illness. The full report is linked here.",
+              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. The doctor reviewed the result on 4 February and confirmed influenza A for this illness. The result and care plan were sent in a secure message. The full report is linked here.",
               "sourceReferences": [
                 "doc-flu-004-pcr-report",
                 "doc-flu-005-physician-result-note",
@@ -5265,8 +5040,7 @@
                 "Observation/obs-flu-pcr-b-001",
                 "Observation/obs-flu-pcr-sars-001",
                 "Condition/condition-syn-flu-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T11:58:00+02:00"
@@ -5276,14 +5050,13 @@
               "nodeId": "pathnode-flu-management-001",
               "title": "Home-care plan recorded by the doctor",
               "status": "completed",
-              "text": "During the telephone review you reported easing fever, normal drinking and no new breathing difficulty or chest pain. After reviewing your situation, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
+              "text": "After reviewing the recorded assessment and laboratory result, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
               "sourceReferences": [
                 "doc-flu-005-physician-result-note"
               ],
               "referenceRefs": [
                 "CarePlan/careplan-flu-home-001",
                 "Condition/condition-syn-flu-001",
-                "Observation/obs-flu-result-call-status-001",
                 "Communication/communication-flu-005-logistics-01",
                 "Communication/communication-flu-005-logistics-02"
               ],
@@ -5390,7 +5163,7 @@
               "nodeId": "pathnode-flu-triage-001",
               "title": "Telephone assessment completed",
               "status": "completed",
-              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+              "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
               "sourceReferences": [
                 "doc-flu-001-triage"
               ],
@@ -5401,7 +5174,6 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "Observation/obs-flu-home-temperature-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
@@ -5416,7 +5188,7 @@
               "nodeId": "pathnode-flu-assessment-001",
               "title": "Doctor's assessment completed",
               "status": "completed",
-              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+              "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
               "sourceReferences": [
                 "doc-flu-001-triage",
                 "doc-flu-002-physician-assessment"
@@ -5434,14 +5206,12 @@
                 "Observation/obs-flu-health-history-001",
                 "Observation/obs-flu-medication-history-001",
                 "Observation/obs-flu-allergy-history-001",
-                "Observation/obs-flu-living-situation-001",
                 "CarePlan/careplan-flu-await-results-001",
                 "Observation/obs-flu-triage-symptom-screen-001",
                 "Communication/communication-flu-001-logistics-01",
                 "Communication/communication-flu-001-logistics-02",
                 "Communication/communication-flu-001-logistics-03",
-                "Communication/communication-flu-002-logistics-01",
-                "Communication/communication-flu-002-logistics-02"
+                "Communication/communication-flu-002-logistics-01"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T09:20:00+02:00"
@@ -5489,7 +5259,7 @@
               "nodeId": "pathnode-flu-result-001",
               "title": "Influenza A confirmed after doctor's review",
               "status": "completed",
-              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. At the 12:25 telephone review on 4 February, the doctor reviewed the result and confirmed influenza A for this illness. The full report is linked here.",
+              "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. The doctor reviewed the result on 4 February and confirmed influenza A for this illness. The result and care plan were sent in a secure message. The full report is linked here.",
               "sourceReferences": [
                 "doc-flu-004-pcr-report",
                 "doc-flu-005-physician-result-note",
@@ -5501,8 +5271,7 @@
                 "Observation/obs-flu-pcr-b-001",
                 "Observation/obs-flu-pcr-sars-001",
                 "Condition/condition-syn-flu-001",
-                "CarePlan/careplan-flu-await-results-001",
-                "Communication/communication-flu-002-logistics-02"
+                "CarePlan/careplan-flu-await-results-001"
               ],
               "actualPeriod": {
                 "start": "2026-02-04T11:58:00+02:00"
@@ -5512,14 +5281,13 @@
               "nodeId": "pathnode-flu-management-001",
               "title": "Home-care plan recorded by the doctor",
               "status": "completed",
-              "text": "During the telephone review you reported easing fever, normal drinking and no new breathing difficulty or chest pain. After reviewing your situation, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
+              "text": "After reviewing the recorded assessment and laboratory result, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
               "sourceReferences": [
                 "doc-flu-005-physician-result-note"
               ],
               "referenceRefs": [
                 "CarePlan/careplan-flu-home-001",
                 "Condition/condition-syn-flu-001",
-                "Observation/obs-flu-result-call-status-001",
                 "Communication/communication-flu-005-logistics-01",
                 "Communication/communication-flu-005-logistics-02"
               ],
@@ -5580,7 +5348,7 @@
     "patientFacingTexts": [
       {
         "nodeId": "pathnode-flu-triage-001",
-        "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine, allergy and living-situation information is linked here.",
+        "text": "You contacted the health centre with fever, chills, muscle aches, headache and a dry cough that began on 1 February. You reported a highest home temperature of 39.1 C and that the fever was easing; the time of that home measurement was not recorded. You reported no breathing difficulty, chest pain, confusion or difficulty drinking. The nurse arranged an in-person assessment at the health centre that day. Your reported health, medicine and allergy information is linked here.",
         "language": "en",
         "sourceReferences": [
           "doc-flu-001-triage"
@@ -5588,7 +5356,7 @@
       },
       {
         "nodeId": "pathnode-flu-assessment-001",
-        "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and contact you. The report was expected later that day and a physician call was planned between 12:00 and 14:00; a nurse callback could be requested if no call arrived by 14:00.",
+        "text": "The doctor assessed you on illness day 4. Your temperature was 37.8 C, pulse 92 per minute, breathing rate 18 per minute, blood pressure 138/82 mmHg and oxygen level 97% while breathing room air. The doctor recorded clear lungs and no breathing distress or focal finding suggesting pneumonia. Influenza A was suspected but was not yet confirmed at this visit. The doctor recorded that you could wait at home for the result and that the doctor would review it and send the result and care plan in a secure message. The report was expected later that day and the result and care plan will be sent in a secure message after physician review.",
         "language": "en",
         "sourceReferences": [
           "doc-flu-001-triage",
@@ -5614,7 +5382,7 @@
       },
       {
         "nodeId": "pathnode-flu-result-001",
-        "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. At the 12:25 telephone review on 4 February, the doctor reviewed the result and confirmed influenza A for this illness. The full report is linked here.",
+        "text": "The final laboratory report detected influenza A and did not detect influenza B or SARS-CoV-2. The doctor reviewed the result on 4 February and confirmed influenza A for this illness. The result and care plan were sent in a secure message. The full report is linked here.",
         "language": "en",
         "sourceReferences": [
           "doc-flu-004-pcr-report",
@@ -5624,7 +5392,7 @@
       },
       {
         "nodeId": "pathnode-flu-management-001",
-        "text": "During the telephone review you reported easing fever, normal drinking and no new breathing difficulty or chest pain. After reviewing your situation, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
+        "text": "After reviewing the recorded assessment and laboratory result, the doctor did not prescribe an antiviral: symptoms were improving on illness day 4 and you were stable for home care. No antibiotic was prescribed; the assessment identified no bacterial complication. The plan is rest, fluids and symptom-relief medicine only as discussed with the clinician and according to the product instructions. The record does not give a specific product or dose. Contact the health centre if your general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is booked for 10 February between 10:00 and 11:00.",
         "language": "en",
         "sourceReferences": [
           "doc-flu-005-physician-result-note"
@@ -5669,13 +5437,13 @@
         "sourceId": "source-flu-thl-professional-fi",
         "nodeId": "pathnode-flu-testing-001",
         "url": "https://thl.fi/ohjeita-ammattilaisille/influenssarokote/influenssa",
-        "sourceSection": "How influenza is diagnosed",
+        "sourceSection": "Professional guidance on influenza laboratory testing",
         "audience": "patient",
         "language": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "sourceLanguage": "fi-FI",
         "displayLanguage": "en",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },

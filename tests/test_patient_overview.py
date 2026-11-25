@@ -20,6 +20,57 @@ def view_for(*activities, stage="investigation", track_id="case"):
 
 
 class PatientOverviewTests(unittest.TestCase):
+    def test_assessment_summary_includes_same_visit_reason_and_explicit_test_purpose(self):
+        diagnosis = activity("assessment", "diagnosis", "diagnosis", "suspected", phase="assessment", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a",
+            "patient_text": "Influenza A is suspected but not confirmed.",
+            "text": "Influenza A is suspected but is not yet confirmed.",
+        })
+        reason = activity("visit-reason", "symptom", "diagnosis", "reported", phase="assessment", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a", "source_key": "source-assessment",
+            "patient_text": "You had fever and breathing symptoms on the fourth day of illness.",
+            "text": "Acute fever and respiratory symptoms on illness day 4.",
+        })
+        order = activity("pcr-order", "order", "test", "ordered", phase="investigation", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a", "source_key": "source-order",
+            "activity_name": "Respiratory virus PCR", "patient_text": "A PCR test was ordered to confirm the suspected cause.",
+            "text": "A PCR panel was ordered to confirm the suspected cause.",
+        })
+
+        result = build_overview(view_for(diagnosis, reason, order), {})
+
+        context = result["assessment_context"]
+        self.assertIn("fever and breathing symptoms", context["text"])
+        self.assertIn("A test was ordered to confirm the suspected cause", context["text"])
+        self.assertEqual(set(context["fact_ids"]), {"fact-assessment", "fact-visit-reason", "fact-pcr-order"})
+        self.assertEqual(set(context["source_keys"]), {"source-assessment", "source-order"})
+
+    def test_assessment_context_does_not_borrow_other_visit_or_invent_test_purpose(self):
+        diagnosis = activity("assessment", "diagnosis", "diagnosis", "suspected", phase="assessment", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a",
+            "patient_text": "A respiratory illness is suspected.",
+        })
+        reason = activity("visit-reason", "symptom", "diagnosis", "reported", phase="assessment", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a",
+            "patient_text": "You have a fever.",
+        })
+        unrelated_order = activity("later-order", "order", "test", "ordered", phase="investigation", fact={
+            "encounter_id": "visit-2", "episode_id": "episode-a", "activity_name": "PCR test",
+            "patient_text": "A PCR test was ordered to confirm a suspected cause.",
+            "text": "A PCR panel was ordered to confirm the suspected cause.",
+        })
+        no_purpose_order = activity("same-visit-order", "order", "test", "ordered", phase="investigation", fact={
+            "encounter_id": "visit-1", "episode_id": "episode-a", "activity_name": "PCR test",
+            "patient_text": "A PCR test was ordered.", "text": "A PCR panel was ordered.",
+        })
+
+        result = build_overview(view_for(diagnosis, reason, unrelated_order, no_purpose_order), {})
+
+        context = result["assessment_context"]
+        self.assertIn("You have a fever", context["text"])
+        self.assertNotIn("PCR", context["text"])
+        self.assertNotIn("fact-later-order", context["fact_ids"])
+
     def test_general_clarification_keeps_the_assessment_of_its_unique_recorded_episode(self):
         diagnosis = activity("assessment", "diagnosis", "diagnosis", "confirmed", phase="treatment",
             fact={"episode_id": "episode-a", "text": "The recorded illness is confirmed."})
@@ -204,6 +255,91 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertEqual(result["waiting"]["responsible_party"], "unknown")
         self.assertNotIn("will call", str(result))
 
+    def test_booked_sample_without_a_patient_task_is_the_next_arrangement(self):
+        encounter = "visit-1"
+        episode = "respiratory-episode"
+        order = activity("pcr-order", "order", "test", "ordered", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "A respiratory-virus PCR panel was ordered.",
+        })
+        booking = activity("pcr-booking", "appointment", "test", "booked", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel collection",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "The nasopharyngeal sample-collection slot is booked for 09:45.",
+        }, planned_start="2026-11-01T09:45:00+02:00")
+        booking["patient_display"] = {
+            "scheduled_start": booking["planned_start"],
+            "location": "North Health Centre, sampling reception",
+            "preparation": ["You do not need to fast."],
+            "arrangement_context": {"state": "scheduled", "is_current_arrangement": True},
+        }
+        view = view_for(order, booking)
+        view["as_of"] = "2026-11-01T09:30:00+02:00"
+
+        result = build_overview(view, {})
+
+        self.assertEqual(result["next_arrangement"]["activity_id"], "pcr-booking")
+        self.assertEqual(result["next_arrangement"]["scheduled_start"], booking["planned_start"])
+        self.assertEqual(result["next_arrangement"]["location"], "North Health Centre, sampling reception")
+        self.assertEqual(result["next_arrangement"]["preparation"], ["You do not need to fast."])
+        self.assertIsNone(result["waiting"])
+
+    def test_booking_for_another_test_does_not_hide_an_unarranged_order(self):
+        encounter = "visit-1"
+        episode = "respiratory-episode"
+        pcr_order = activity("pcr-order", "order", "test", "ordered", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "A respiratory-virus PCR panel was ordered.",
+        })
+        xray_order = activity("xray-order", "order", "test", "ordered", title="Chest X-ray", fact={
+            "activity_name": "Chest X-ray",
+            "encounter_id": encounter, "episode_id": episode,
+            "clinical_time": "2026-11-01T11:00:00+02:00",
+            "text": "A chest X-ray was ordered.",
+        })
+        booking = activity("pcr-booking", "appointment", "test", "booked", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel collection",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "The nasopharyngeal sample-collection slot is booked for 09:45.",
+        }, planned_start="2026-11-01T09:45:00+02:00")
+        view = view_for(pcr_order, xray_order, booking)
+        view["as_of"] = "2026-11-01T09:30:00+02:00"
+
+        result = build_overview(view, {})
+
+        self.assertEqual(result["next_arrangement"]["activity_id"], "pcr-booking")
+        self.assertEqual(result["waiting"]["activity_id"], "xray-order")
+        self.assertIn("Chest X-ray has been requested", result["waiting"]["text"])
+
+    def test_one_booking_does_not_choose_between_two_similar_test_orders(self):
+        encounter = "visit-1"
+        episode = "respiratory-episode"
+        first_order = activity("pcr-order-1", "order", "test", "ordered", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "A respiratory-virus PCR panel was ordered.",
+        })
+        second_order = activity("pcr-order-2", "order", "test", "ordered", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel",
+            "encounter_id": encounter, "episode_id": episode,
+            "clinical_time": "2026-11-01T11:00:00+02:00",
+            "text": "A second respiratory-virus PCR panel was ordered.",
+        })
+        booking = activity("pcr-booking", "appointment", "test", "booked", fact={
+            "activity_name": "Nasopharyngeal respiratory virus PCR panel collection",
+            "encounter_id": encounter, "episode_id": episode,
+            "text": "The nasopharyngeal sample-collection slot is booked for 09:45.",
+        }, planned_start="2026-11-01T09:45:00+02:00")
+        view = view_for(first_order, second_order, booking)
+        view["as_of"] = "2026-11-01T09:30:00+02:00"
+
+        result = build_overview(view, {})
+
+        self.assertEqual(result["next_arrangement"]["activity_id"], "pcr-booking")
+        self.assertEqual(result["waiting"]["kind"], "booking")
+
     def test_waiting_sentence_does_not_repeat_an_order_state_from_the_test_title(self):
         for title, subject in (("Hearing test requested", "Hearing test"),
                                ("Chest X-ray ordered", "Chest X-ray"),
@@ -323,6 +459,98 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertIsNone(result["next_arrangement"])
         self.assertIn("No new action", result["action"]["text"])
         self.assertNotIn("will call", str(result))
+
+    def test_result_mentioned_in_a_care_note_is_not_headlined_as_a_test_report(self):
+        screen = activity("red-flag-screen", "result", "test", "reported", fact={
+            "fact_type": "result", "activity_name": "Red-flag symptom screen",
+            "text": "The patient denies shortness of breath, chest pain, confusion, and difficulty drinking.",
+            "is_negated": True,
+        })
+        recap = {"activity_id": "red-flag-screen", "activity_ids": ["red-flag-screen"],
+                 "track_id": "case", "source_keys": ["source-triage"],
+                 "fact_ids": ["fact-red-flag-screen"],
+                 "patient_text": "The patient denies shortness of breath, chest pain, confusion, and difficulty drinking.",
+                 "clinical_time": screen["clinical_time"], "source_kind": "clinical_recap",
+                 "review_status": "not_recorded"}
+
+        result = build_overview(view_for(screen), {"results": [recap]})
+
+        self.assertNotEqual(result["kind"], "result")
+        self.assertNotEqual(result["headline"], "Your test result is available")
+
+    def test_formal_report_remains_eligible_for_the_test_result_headline(self):
+        test = activity("test", "result", status="final", fact={
+            "activity_name": "Influenza A PCR", "text": "Influenza A was detected."})
+        report = {"activity_id": "test", "activity_ids": ["test"], "track_id": "case",
+                  "source_keys": ["source-test"], "fact_ids": ["fact-test"],
+                  "patient_text": "Influenza A was detected.", "clinical_time": test["clinical_time"],
+                  "source_kind": "formal_report", "review_status": "not_recorded"}
+
+        result = build_overview(view_for(test), {"results": [report]})
+
+        self.assertEqual(result["kind"], "result")
+        self.assertEqual(result["headline"], "Your test result is available")
+
+    def test_available_report_keeps_a_unique_planned_secure_message_on_the_homepage(self):
+        test = activity("pcr-report", "result", "test", "final", fact={
+            "fact_id": "fact-pcr-report", "episode_id": "respiratory-episode",
+            "activity_name": "Respiratory PCR", "text": "Influenza A was detected.",
+            "evidence_quotes": ["Influenza A was detected."],
+            "source_identity": ["system", "patient", "pcr-report"], "source_revision": "r1",
+        })
+        report = {"activity_id": "pcr-report", "activity_ids": ["pcr-report"],
+                  "track_id": "case", "fact_ids": ["fact-pcr-report"],
+                  "source_keys": ["source-pcr-report"], "source_kind": "formal_report",
+                  "report_fact_ids": ["fact-pcr-report"], "report_source_keys": ["source-pcr-report"],
+                  "clinical_time": test["clinical_time"], "report_time": test["clinical_time"],
+                  "review_status": "awaiting_contact", "patient_text": "Influenza A was detected.",
+                  "result_contact": {"state": "scheduled", "contact_mode": "message",
+                                      "activity_id": "message-plan", "track_id": "case",
+                                      "fact_ids": ["fact-message-plan"], "source_keys": ["source-message-plan"],
+                                      "patient_text": "Your doctor plans to send a secure message about this result."}}
+        view = view_for(test)
+        view["source_documents"] = {"source-pcr-report": {
+            "key": "source-pcr-report", "source_identity": ["system", "patient", "pcr-report"],
+            "source_revision": "r1", "clinical_time": test["clinical_time"],
+            "content": "Influenza A was detected.",
+        }}
+        summary = {"results": [report]}
+
+        result = build_overview(view, summary)
+
+        self.assertEqual(result["kind"], "result")
+        self.assertEqual(result["waiting"]["kind"], "contact")
+        self.assertIn("secure message", result["waiting"]["text"])
+        self.assertIn("not recorded as sent", result["waiting"]["text"])
+        self.assertFalse(result["waiting"].get("responsibility_text"))
+        self.assertEqual(result["waiting"]["source_keys"], ["source-message-plan"])
+
+    def test_sent_secure_message_does_not_remain_a_homepage_waiting_task(self):
+        test = activity("pcr-report", "result", "test", "final", fact={
+            "fact_id": "fact-pcr-report", "activity_name": "Respiratory PCR",
+            "text": "Influenza A was detected.",
+            "evidence_quotes": ["Influenza A was detected."],
+            "source_identity": ["system", "patient", "pcr-report"], "source_revision": "r1"})
+        report = {"activity_id": "pcr-report", "activity_ids": ["pcr-report"],
+                  "track_id": "case", "fact_ids": ["fact-pcr-report"],
+                  "source_keys": ["source-pcr-report"], "source_kind": "formal_report",
+                  "report_fact_ids": ["fact-pcr-report"], "report_source_keys": ["source-pcr-report"],
+                  "clinical_time": test["clinical_time"], "report_time": test["clinical_time"],
+                  "review_status": "reviewed", "patient_text": "Influenza A was detected.",
+                  "result_contact": {"state": "recorded", "contact_mode": "message",
+                                      "activity_id": "message", "fact_ids": ["fact-message"],
+                                      "source_keys": ["source-message"],
+                                      "patient_text": "A message about these results was sent to you."}}
+        view = view_for(test)
+        view["source_documents"] = {"source-pcr-report": {
+            "key": "source-pcr-report", "source_identity": ["system", "patient", "pcr-report"],
+            "source_revision": "r1", "clinical_time": test["clinical_time"],
+            "content": "Influenza A was detected.",
+        }}
+
+        result = build_overview(view, {"results": [report]})
+
+        self.assertIsNone(result["waiting"])
 
     def test_current_assessment_precedes_a_result_repeated_in_the_same_review(self):
         assessment = activity("assessment", "diagnosis", "diagnosis", "confirmed", phase="assessment", fact={

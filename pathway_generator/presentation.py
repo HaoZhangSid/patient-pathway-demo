@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.16.17"
+PRESENTATION_VERSION = "generic-patient-overview-2.16.21"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -737,13 +737,16 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                 continue
             instruction = fact.get("text", "")
             if fact.get("fact_type") == "instruction" and re.search(r"fasting|fast\b|no solid food|clear water|bring|identification|reception|arriv|travel|prepare|preparation|metal|implant|transfer|walk on|wear|clothing", instruction, re.I):
+                non_action_preparation = bool(re.search(
+                    r"\b(?:no|without|not)\s+fast(?:ing)?\b|\bfasting\s+(?:was|is)\s+not\s+requested\b|"
+                    r"\bno\s+special\s+preparation\b", instruction, re.I))
                 # Conditional contact instructions are a different component,
                 # not preparation for attending the appointment.
                 if not re.search(r"if no call|if .*call.*(?:miss|arriv)|callback", instruction, re.I):
                     derived = temporal_fact_lines(candidate, fact)
                     applicability = candidate.get("instruction_applicability", {}).get(fact.get("fact_id"), {})
                     if (has_booking and applicability.get("state") == "unknown"
-                            and not named_booking_preparation):
+                            and not named_booking_preparation and not non_action_preparation):
                         # 个别准备未能核对时留在其记录旁说明，不能借预约
                         # Booked状态把它升级为当前准备，也不能再由details复活。
                         preparation_scope_checked = True
@@ -763,7 +766,7 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                             future_items = [deepcopy(item) for item in candidate["temporal_instructions"][fact["fact_id"]]["items"] if item["state"] == "upcoming"]
                             future_preparation_items.extend(future_items)
                             preparation.extend(item["display_text"] for item in future_items)
-                    elif applicability.get("state") not in {"ended", "upcoming"}:
+                    elif applicability.get("state") not in {"ended", "upcoming"} or non_action_preparation:
                         preparation.append(_patient_text(instruction))
                     source_facts.append(fact)
     preparation_resolved = preparation_scope_checked or any(candidate.get("temporal_instructions") for candidate in candidates)
@@ -1294,16 +1297,31 @@ def _step_title(activities: list[dict]) -> str:
     return "Reported symptoms and findings" if any(fact.get("fact_type") == "symptom" for activity in activities for fact in activity.get("facts", [])) else "Health background"
 
 
+def _completion_record_is_represented_by_procedure(activity: dict, activities: list[dict]) -> bool:
+    """Hide a completed arrangement when its exact completion source is listed separately."""
+    completion_sources = {
+        str(detail["value"])
+        for fact in activity.get("facts", [])
+        if fact.get("fact_type") == "appointment" and fact.get("status") in _ACTUAL_STATUSES
+        for detail in fact.get("details", [])
+        if _detail_name(detail.get("name", "")) == "completionsourceid" and detail.get("value")
+    }
+    if not completion_sources:
+        return False
+    return any(candidate.get("id") != activity.get("id")
+               and candidate.get("status") in _ACTUAL_STATUSES
+               and candidate.get("activity_type") == "procedure"
+               and completion_sources.intersection(candidate.get("source_keys", []))
+               for candidate in activities)
+
+
 def _step_patient_fields(activities: list[dict], all_activities: list[dict]) -> dict:
     actual = [activity for activity in activities if activity.get("status") in _ACTUAL_STATUSES and activity.get("display_kind") not in {"context", "instructions"} and activity.get("activity_type") not in {"diagnosis", "background", "administrative", "measurement"}]
     primary = []
     for activity in actual:
-        details = _detail_values(activity)
-        completion_source = details.get("completionsourceid")
         # A fulfilled booking and its actual sample record are two pieces of
         # evidence for one event, not two samples taken from the patient.
-        fulfilled_sample = completion_source and re.search(r"laboratory collection|(?:sample|specimen).*collection", activity.get("title", ""), re.I)
-        if fulfilled_sample and any(candidate.get("id") != activity.get("id") and candidate.get("status") in _ACTUAL_STATUSES and candidate.get("activity_type") == "procedure" and completion_source in candidate.get("source_keys", []) for candidate in all_activities):
+        if _completion_record_is_represented_by_procedure(activity, all_activities):
             continue
         primary.append(activity)
     report_headers = [activity for activity in primary if activity.get("activity_type") == "test" and any(fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES for fact in activity.get("facts", []))]
@@ -1581,6 +1599,8 @@ def _recent_completed(activities: list[dict], results: list[dict]) -> list[dict]
     for activity in activities:
         if activity.get("status") not in _ACTUAL_STATUSES or activity.get("id") in result_ids:
             continue
+        if _completion_record_is_represented_by_procedure(activity, activities):
+            continue
         if activity.get("activity_type") not in {"contact", "test", "procedure", "care", "communication"}:
             continue
         if activity.get("display_kind") in {"context", "instructions"}:
@@ -1602,7 +1622,8 @@ def _recent_completed(activities: list[dict], results: list[dict]) -> list[dict]
     unique = []
     seen = set()
     for item in completed:
-        key = (item.get("patient_title"), recorded_date(item.get("clinical_time")))
+        key = (item.get("activity_id"), tuple(sorted(item.get("fact_ids", []))),
+               tuple(sorted(item.get("source_keys", []))))
         if key not in seen:
             unique.append(item)
             seen.add(key)
@@ -1663,9 +1684,11 @@ def _home_status(view: dict, current_track: dict | None, today: list[dict], next
     if current_results:
         report = current_results[0]
         latest_time = max((_event_display_time(activity) for activity in (current_track or {}).get("activities", []) if activity.get("status") not in {"stopped", "cancelled", "refuted"} and activity.get("display_kind") != "context"), default="")
-        if report["review_status"] == "awaiting_discussion" or (
+        if report["review_status"] in {"awaiting_discussion", "awaiting_contact"} or (
                 report.get("review_status") != "discussed" and report.get("clinical_time") == latest_time):
-            description = ("The report is available. Your doctor has not discussed it with you yet."
+            description = ("The report is available. Your doctor plans to send a secure message about the result."
+                           if report["review_status"] == "awaiting_contact"
+                           else "The report is available. Your doctor has not discussed it with you yet."
                            if report["review_status"] == "awaiting_discussion"
                            else "Open the report to see the recorded result.")
             return {**base, **{key: report.get(key) for key in ("activity_id", "track_id", "source_keys", "fact_ids")}, "kind": "result", "headline": "Your test result is available", "description": description}

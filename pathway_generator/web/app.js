@@ -31,7 +31,7 @@ const patientPageFromPath = (() => {
   const queryPage = previewQuery.get("section");
   return patientPageNames.has(queryPage) ? queryPage : "home";
 })();
-const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], notifications: {patient_id:routePatientId,status:"unavailable",items:[],unread_count:null,error:null,publication_ref:null}, activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, lastContactRequestVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackKind: playbackKindFromQuery, playbackManifest: null, playbackCounts: null, playbackStep: 0, playbackMeta: null, playbackPeerConnected: false, playbackPeerSyncing: false, playbackSyncRequested: false, playbackTransitioning: false, playbackHistoryBound: false, playbackVisibleChange: null, playbackRenderSnapshot: null };
+const state = { cases: [], recordTrials: [], recordImports: [], selectedCase: null, patientId: routePatientId, patientPage: patientPageFromPath, view: null, sources: [], notifications: {patient_id:routePatientId,status:"unavailable",items:[],unread_count:null,error:null,publication_ref:null}, activeTrack: null, role, review: null, reviewError: null, busy: false, loadToken: 0, job: null, returnFocus: null, lastPublishedVersion: null, lastKnowledgeVersion: null, lastContactRequestVersion: null, pollTimer: null, pollInProgress: false, importFilename: "", importFileReading: false, playbackMode: playbackRequested, playbackReadOnly: playbackRequested, playbackKind: playbackKindFromQuery, playbackManifest: null, playbackCounts: null, playbackStep: 0, playbackMeta: null, playbackPeerConnected: false, playbackPeerSyncing: false, playbackSyncRequested: false, playbackTransitioning: false, playbackHistoryBound: false, playbackVisibleChange: null, playbackRenderSnapshot: null, changeBranch: null };
 Object.assign(state, { demo: null, demoReady: false, demoError: null, demoChoices: {}, demoChoiceError: null, demoPollInProgress: false, demoSubmitting: false, simulationEntryHint: "" });
 let playbackChannel = null;
 let playbackSyncTimer = null;
@@ -57,7 +57,7 @@ function updatePlaybackSyncStatus() {
 }
 const $ = (id) => document.getElementById(id);
 const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "playback-review-shell", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
-const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help", "workflow-switcher", "open-simulation-button", "simulation-status", "open-replay-button", "replay-status"];
+const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help", "workflow-switcher", "open-simulation-button", "simulation-status", "open-replay-button", "replay-status", "change-branch-controls", "change-branch-select", "change-branch-button", "change-branch-help", "change-branch-status", "change-branch-patient-link"];
 const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
 
@@ -416,6 +416,24 @@ function renderScenarioOptions() {
   const defaultSequence = caseScenarios().find((scenario) => scenario.id?.endsWith("-sequential"));
   if (usesDemoState()) syncDemoChoice();
   else if (defaultSequence) elements["scenario-select"].value = defaultSequence.id;
+  renderChangeBranchOptions();
+}
+
+function renderChangeBranchOptions() {
+  const select = elements["change-branch-select"];
+  if (!select) return;
+  const options = list(confirmedScenarioCatalog()?.options).filter((item) => item.kind === "care_arrangement_change");
+  const selected = select.value;
+  select.replaceChildren(node("option", "", options.length ? "Choose a reschedule example…" : "No reschedule example available"));
+  select.firstElementChild.value = "";
+  options.forEach((item) => {
+    const option = node("option", "", human(item.title || item.id));
+    option.value = item.id;
+    select.append(option);
+  });
+  if (options.some((item) => item.id === selected)) select.value = selected;
+  else if (options.length === 1) select.value = options[0].id;
+  if (!state.changeBranch) elements["change-branch-status"].textContent = "";
 }
 
 function hasNextDelivery() {
@@ -523,13 +541,15 @@ function updateControls() {
 
 function updateClinicianControls() {
   const hasCase = Boolean(state.selectedCase);
+  const changeBranch = Boolean(state.changeBranch);
   const available = hasCase && !state.busy;
   const pendingReview = Boolean(reviewProposal() || state.view?.review_pending);
   elements["case-select"].disabled = state.busy || !careStories().length;
   elements["advance-button"].disabled = !available || !hasNextDelivery() || pendingReview;
   if (state.role === "clinician") elements["advance-button"].textContent = isImportedStory() ? "Prepare another patient update →" : "Generate next patient update →";
   elements["import-button"].disabled = !available || pendingReview || isImportedStory();
-  elements["import-button"].hidden = isImportedStory();
+  elements["import-button"].hidden = isImportedStory() || changeBranch;
+  document.getElementById("record-import-controls").hidden = changeBranch;
   elements["scenario-select"].disabled = !available || pendingReview || !caseScenarios().length;
   elements["scenario-button"].disabled = !available || pendingReview || !elements["scenario-select"].value;
   const extraRecord = isImportedStory() || isRecordTrial();
@@ -538,12 +558,25 @@ function updateClinicianControls() {
   elements["scenario-select"].previousElementSibling.hidden = extraRecord;
   elements["scenario-help"].hidden = extraRecord;
   const scenarioControls = elements["scenario-select"].closest("details");
-  scenarioControls.hidden = isImportedStory();
-  scenarioControls.querySelector("summary").textContent = isRecordTrial() ? "Import all source records" : "Change scenario or import history";
+  scenarioControls.hidden = isImportedStory() || changeBranch;
+  elements["change-branch-controls"].hidden = changeBranch || isImportedStory() || isRecordTrial();
+  const branchReady = available && state.demoReady && !state.demo?.requires_restart
+    && !["generating", "unknown"].includes(state.demo?.status) && !state.demo?.active_job;
+  elements["change-branch-select"].disabled = !branchReady
+    || !list(confirmedScenarioCatalog()?.options).some((item) => item.kind === "care_arrangement_change");
+  elements["change-branch-button"].disabled = !branchReady || !elements["change-branch-select"].value;
+  elements["change-branch-patient-link"].hidden = !changeBranch;
+  if (changeBranch) {
+    elements["change-branch-patient-link"].href = `/patient/${encodeURIComponent(state.patientId)}`;
+    elements["change-branch-patient-link"].textContent = "Open branch patient page";
+    elements["change-branch-status"].textContent = "Separate preview. Publishing here does not change the original patient pathway.";
+  }
+  scenarioControls.querySelector("summary").textContent = isRecordTrial() ? "Import all source records" : "Replay a prepared scenario or import full history";
   elements["history-import-help"].textContent = isRecordTrial() ? "Import all source records in this example for review."
     : "Or import the complete baseline history in one go. This does not use the selected change demo.";
   elements["import-button"].textContent = isRecordTrial() ? "Import all source records" : "Import baseline history";
   elements["reset-button"].disabled = !available || !state.patientId;
+  elements["reset-button"].hidden = changeBranch;
   elements["refresh-button"].disabled = !available;
   elements["sources-button"].disabled = !state.patientId || state.busy;
   elements["source-count"].textContent = String(state.sources.length);
@@ -555,7 +588,10 @@ function updateClinicianControls() {
     const generating = demo?.status === "generating";
     const reviewLocked = pendingReview || Boolean(state.reviewError);
     elements["advance-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.advance;
-    elements["advance-button"].textContent = demo?.requires_restart ? "Restart step-by-step simulation"
+    elements["advance-button"].textContent = changeBranch ? demo?.status === "empty" ? "Receive reschedule record →"
+      : ["failed", "interrupted"].includes(demo?.status) ? "Retry reschedule record →"
+        : demo?.status === "complete" ? "Change record received" : "Receive reschedule record →"
+      : demo?.requires_restart ? "Restart step-by-step simulation"
       : ["failed", "interrupted"].includes(demo?.status) ? "Retry generating this update →"
         : demo?.status === "empty" ? "Start the care journey →" : demo?.status === "complete" ? "This simulation is complete"
           : "Generate next patient update →";
@@ -572,8 +608,11 @@ function updateClinicianControls() {
   }
   updateMeter();
   updateRecordImportControls();
-  if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.selectedCase?.name || "No patient selected";
-  if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = state.busy ? "Update in progress" : state.reviewError ? "Review unavailable" : pendingReview ? "Update waiting for review" : "No update waiting";
+  if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.changeBranch
+    ? `${state.selectedCase?.name || "Patient"} · Change preview` : state.selectedCase?.name || "No patient selected";
+  if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = state.changeBranch
+    ? state.busy ? "Separate preview update in progress" : pendingReview ? "Change waiting for review" : "Original pathway is unchanged"
+    : state.busy ? "Update in progress" : state.reviewError ? "Review unavailable" : pendingReview ? "Update waiting for review" : "No update waiting";
   document.querySelectorAll(".review-actions button, .review-edit-save").forEach((control) => { control.disabled = state.busy || Boolean(state.reviewOperationError?.conflict); });
   document.querySelectorAll(".review-scope-option button").forEach((control) => { control.disabled = state.busy || Boolean(state.refreshingPatient); });
   document.querySelectorAll(".review-edit-save").forEach((control) => { control.disabled = control.disabled || control.closest("form")?.querySelector(".review-draft-state")?.dataset.dirty !== "true"; });
@@ -652,6 +691,21 @@ function renderDemoMeter() {
   const unconfirmed = !state.demoReady;
   const processing = state.demoSubmitting || demo?.status === "generating";
   elements["demo-run-name"].textContent = demoName();
+  if (state.changeBranch) {
+    elements["demo-run-name"].textContent = state.changeBranch.scenario_title || "Reschedule an appointment";
+    elements["demo-run-summary"].classList.toggle("demo-state-warning", !state.demoReady || ["failed", "interrupted", "unknown"].includes(demo?.status));
+    elements["delivery-label"].textContent = "Change records received";
+    elements["delivery-count"].textContent = demo?.status === "unknown" ? "Not confirmed" : `${received} / ${total || 1}`;
+    elements["delivery-fill"].style.width = received ? "100%" : "0%";
+    elements["demo-run-status"].textContent = !state.demoReady ? "Checking this change branch…"
+      : (reviewProposal() || state.view?.review_pending) ? "The changed appointment is ready for review. The branch patient page still shows its starting version."
+        : processing ? "Reading the reschedule record. The original patient pathway is unchanged."
+          : demo?.status === "complete" ? "The reschedule record has been processed. Review or open the branch patient page."
+            : ["failed", "interrupted"].includes(demo?.status) ? "The original patient pathway is unchanged. Retry this reschedule record."
+              : "This preview starts from the current published page. The original stays unchanged.";
+    elements["sequence-progress"].textContent = "One prepared reschedule record will be received, reviewed and published in this separate patient preview.";
+    return;
+  }
   elements["demo-run-summary"].classList.toggle("demo-state-warning", unconfirmed || demo?.requires_restart || ["failed", "interrupted", "unknown"].includes(demo?.status));
   elements["delivery-label"].textContent = historyImport ? "Baseline records in this import" : records ? "Source records received" : "Earlier update batches received";
   elements["delivery-count"].textContent = demo?.status === "unknown" ? "Not confirmed"
@@ -1332,20 +1386,18 @@ function reviewGroup(title, kind, activities, options = {}) {
 function reviewEventCandidate(candidate) {
   if (!candidate?.patient_content) return null;
   const content = candidate.patient_content;
-  const copies = content.copy_by_event_id || {};
   const section = node("section", "review-event-candidate");
   const sectionHeading = node("div", "section-heading");
   sectionHeading.append(node("h2", "review-section-title", "Event-based patient draft"),
     node("span", "review-candidate-status", "Draft only"));
   section.append(sectionHeading);
   section.append(node("p", "quiet-copy", "This draft groups one recorded contact or care event before it is turned into patient-facing steps. It has not been published. Review the source evidence and missing details below."));
-  const events = Object.values(content.events_by_id || {});
-  if (!events.length) {
+  const rows = reviewCandidateEventRows(content);
+  if (!rows.length) {
     section.append(node("p", "review-extra", "No event candidate was created from the accepted facts."));
     return section;
   }
-  events.forEach((event) => {
-    const copy = copies[event.event_id] || {};
+  rows.forEach(({event, copy}) => {
     const article = node("article", "review-event-item");
     const heading = node("div", "review-change-heading");
     heading.append(node("h3", "", copy.title || `${human(event.kind || "care")} event`),
@@ -1364,7 +1416,8 @@ function reviewEventCandidate(candidate) {
     if (copy.summary?.text) addSentences("Patient-facing summary", [copy.summary]);
     else if (copy.wording_edited) article.append(node("p", "review-extra", "No separate patient explanation was added."));
     else addSentences("What was recorded", copy.claims);
-    addSentences("What the patient may need to do", copy.actions);
+    const hasEnded = ["ended", "cancelled"].includes(event.clinical_status);
+    addSentences(hasEnded ? "Earlier plan (not a current patient action)" : "What the patient may need to do", copy.actions);
     addSentences("Waiting or next step", copy.waiting);
     addSentences("Details", copy.detail_sections);
     list(copy.missing_fields).forEach((missing) => article.append(
@@ -1374,6 +1427,76 @@ function reviewEventCandidate(candidate) {
     section.append(article);
   });
   return section;
+}
+
+function reviewCandidateEventRows(content) {
+  const events = Object.values(content.events_by_id || {});
+  const copies = content.copy_by_event_id || {};
+  const byId = new Map(events.map((event) => [event.event_id, event]));
+  const parent = new Map(events.map((event) => [event.event_id, event.event_id]));
+  const find = (id) => {
+    let current = id;
+    while (parent.get(current) !== current) {
+      parent.set(current, parent.get(parent.get(current)));
+      current = parent.get(current);
+    }
+    return current;
+  };
+  const union = (left, right) => {
+    const a = find(left), b = find(right);
+    if (a !== b) parent.set(b, a);
+  };
+  events.forEach((event) => list(event.relations).forEach((relation) => {
+    if (relation.kind === "corroborates-same-arrangement" && byId.has(relation.target_event_id)) {
+      union(event.event_id, relation.target_event_id);
+    }
+  }));
+  const groups = new Map();
+  events.forEach((event) => {
+    const key = find(event.event_id);
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(event);
+  });
+  const statusRank = {completed: 5, ended: 4, in_progress: 3, planned: 2, waiting: 2, active: 1, recorded: 1, unknown: 0, cancelled: 0};
+  const mergeItems = (rows) => {
+    const seen = new Set();
+    return rows.filter((item) => {
+      const label = item?.text || item?.reason || item?.field;
+      if (!label) return false;
+      const key = `${label}|${list(item.fact_ids).sort().join(",")}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+  };
+  return [...groups.values()].map((group) => {
+    const primary = [...group].sort((left, right) => {
+      const leftCopy = copies[left.event_id] || {}, rightCopy = copies[right.event_id] || {};
+      const leftScore = (statusRank[left.clinical_status] || 0) * 1000
+        + list(leftCopy.claims).length + list(leftCopy.actions).length + list(leftCopy.detail_sections).length;
+      const rightScore = (statusRank[right.clinical_status] || 0) * 1000
+        + list(rightCopy.claims).length + list(rightCopy.actions).length + list(rightCopy.detail_sections).length;
+      return rightScore - leftScore || String(left.event_id).localeCompare(String(right.event_id));
+    })[0];
+    const copiesInGroup = group.map((event) => copies[event.event_id] || {});
+    const primaryCopy = copies[primary.event_id] || {};
+    return {
+      event: {
+        ...primary,
+        fact_ids: [...new Set(group.flatMap((event) => list(event.fact_ids)))],
+        source_refs: [...new Map(group.flatMap((event) => list(event.source_refs)).map((ref) => [JSON.stringify(ref), ref])).values()],
+      },
+      copy: {
+        ...primaryCopy,
+        claims: mergeItems(copiesInGroup.flatMap((copy) => list(copy.claims))),
+        actions: mergeItems(copiesInGroup.flatMap((copy) => list(copy.actions))),
+        waiting: mergeItems(copiesInGroup.flatMap((copy) => list(copy.waiting))),
+        detail_sections: mergeItems(copiesInGroup.flatMap((copy) => list(copy.detail_sections))),
+        missing_fields: mergeItems(copiesInGroup.flatMap((copy) => list(copy.missing_fields))),
+        validation_issues: [...new Set(copiesInGroup.flatMap((copy) => list(copy.validation_issues)))],
+      },
+    };
+  });
 }
 
 function instructionScopeReviewChanges(review) {
@@ -2438,6 +2561,11 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
 
 function selectCase(id) {
   if (state.role === "patient") return;
+  state.changeBranch = null;
+  const nextUrl = new URL(window.location.href);
+  nextUrl.searchParams.delete("branch");
+  nextUrl.searchParams.delete("case");
+  window.history.replaceState({}, "", `${nextUrl.pathname}${nextUrl.search}${nextUrl.hash}`);
   state.reviewOperationError = null;
   state.selectedCase = careStories().find((item) => item.id === id) || null;
   if (!state.selectedCase) return;
@@ -2455,6 +2583,57 @@ function selectCase(id) {
   renderLoading();
   notice("");
   refreshPatient({ quiet: true });
+}
+
+async function openChangeBranch(branch) {
+  const original = state.cases.find((item) => item.id === branch.case_id);
+  if (!original || branch.source_patient_id !== original.patient_id) throw new Error("This change branch does not match the selected patient.");
+  state.changeBranch = branch;
+  state.selectedCase = {...original, patient_id: branch.patient_id, _change_branch: true};
+  state.patientId = branch.patient_id;
+  state.activeTrack = null;
+  state.view = null;
+  state.sources = [];
+  state.review = null;
+  state.reviewError = null;
+  state.lastPublishedVersion = null;
+  clearDemoState();
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.searchParams.set("case", branch.case_id);
+  url.searchParams.set("branch", branch.patient_id);
+  window.history.replaceState({}, "", `${url.pathname}${url.search}${url.hash}`);
+  renderCaseControls();
+  applyRoleChrome();
+  renderLoading();
+  await refreshPatient({quiet:true});
+}
+
+async function startChangeBranch() {
+  if (state.busy || state.changeBranch || !state.selectedCase || !state.demoReady) return;
+  if (state.demo?.requires_restart || ["generating", "unknown"].includes(state.demo?.status) || state.demo?.active_job) return;
+  const scenarioId = elements["change-branch-select"].value;
+  if (!scenarioId) return;
+  const caseId = state.selectedCase.id;
+  const patientId = state.patientId;
+  const runId = state.demo.run_id;
+  const catalogSignature = confirmedScenarioCatalog()?.signature;
+  if (!catalogSignature) { notice("Refresh to confirm the current patient page before starting a change preview.", true); return; }
+  elements["change-branch-button"].disabled = true;
+  elements["change-branch-status"].textContent = "Creating a separate patient preview…";
+  try {
+    const branch = await api(`/api/cases/${encodeURIComponent(caseId)}/change-branches`, {
+      method:"POST", body:JSON.stringify({patient_id:patientId,scenario_id:scenarioId,run_id:runId,catalog_signature:catalogSignature}),
+    });
+    if (caseId !== state.selectedCase?.id || patientId !== state.patientId || state.changeBranch) return;
+    await openChangeBranch(branch);
+    if (state.demoReady && state.demo?.actions?.advance) await startJob("advance");
+  } catch (error) {
+    if (patientId !== state.patientId) return;
+    elements["change-branch-status"].textContent = error.message || "The change preview could not be started. The original patient page is unchanged.";
+    elements["change-branch-status"].setAttribute("role", "alert");
+    elements["change-branch-button"].disabled = false;
+  }
 }
 
 function rememberStorySelection() {
@@ -2808,6 +2987,21 @@ async function initializeClinician() {
   }
   let remembered;
   try { remembered = sessionStorage.getItem(`pathway-${state.role}-story`); } catch { /* Optional browser preference. */ }
+  const branchId = previewQuery.get("branch");
+  const branchCaseId = previewQuery.get("case");
+  if (branchId && branchCaseId) {
+    const branchCase = state.cases.find((item) => item.id === branchCaseId);
+    if (branchCase) {
+      try {
+        const branch = await api(`/api/cases/${encodeURIComponent(branchCaseId)}/change-branches/${encodeURIComponent(branchId)}`);
+        await openChangeBranch(branch);
+        startPatientPolling();
+        return;
+      } catch (error) {
+        notice(`The saved change preview could not be opened. ${error.message}`, true);
+      }
+    }
+  }
   const previous = careStories().find((item) => item.id === remembered);
   selectCase((previous || careStories()[0]).id);
   startPatientPolling();
@@ -2905,6 +3099,8 @@ function bindClinicianEvents() {
     }
     updateControls();
   });
+  elements["change-branch-select"].addEventListener("change", updateControls);
+  elements["change-branch-button"].addEventListener("click", startChangeBranch);
   $("record-trial-select").addEventListener("change", renderRecordTrialChoice);
   $("record-trial-button").addEventListener("click", () => {
     if (!state.busy) selectCase($("record-trial-select").value);

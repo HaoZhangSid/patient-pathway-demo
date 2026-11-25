@@ -80,6 +80,56 @@ def context(view, summary, index=0):
 
 
 class ReportCareContextTests(unittest.TestCase):
+    def test_report_detail_shows_a_pending_secure_message_plan(self):
+        plan_fact = fact("message-plan", kind="work_plan", status="planned",
+                         text="The physician will send the result and care plan in a secure message.")
+        plan = activity("message-plan", kind="care", status="planned", text=plan_fact["text"],
+                        facts=[plan_fact])
+        contact = {"event_id": "message-plan-event", "action": "contact", "status": "planned",
+                   "recipient": "unspecified", "contact_mode": "message", "scope": "report",
+                   "association_basis": "unique_report_in_same_episode", "report_id": "report-1",
+                   "report_revision": "r1", "activity_id": "message-plan",
+                   "fact_ids": [plan_fact["fact_id"]], "evidence_fact_ids": [plan_fact["fact_id"]],
+                   "source_keys": [plan_fact["source_key"]], "episode_ids": [EPISODE],
+                   "patient_text": "Your doctor plans to send a secure message about this result."}
+        current_report = report(review_status="awaiting_contact", report_id="report-1", revision="r1",
+                                result_contact={"state": "scheduled", **contact}, report_events=[contact])
+        care = activity("home-care")
+        summary = {"results": [current_report], "today": [item(care)]}
+
+        found = context(view_for(report_activity(), plan, care), summary)
+
+        follow_up = summary["results"][0]["report_follow_up"]
+        self.assertEqual(follow_up["state"], "arranged")
+        self.assertIn("secure message", follow_up["text"])
+        self.assertIn("not recorded as sent yet", follow_up["text"])
+        self.assertEqual(follow_up["source_keys"], [plan_fact["source_key"]])
+        self.assertEqual(found["kind"], "continuing")
+        self.assertNotIn("do not confirm a separate plan", found["text"])
+
+    def test_sent_secure_message_replaces_the_pending_contact_status(self):
+        message_fact = fact("sent-message", kind="communication", status="completed",
+                            text="A secure message was sent to the patient.", when="2026-02-04T12:42:00+02:00")
+        message = activity("sent-message", kind="communication", status="completed",
+                           text=message_fact["text"], facts=[message_fact])
+        contact = {"event_id": "sent-message-event", "action": "contact", "status": "completed",
+                   "recipient": "patient", "contact_mode": "message", "scope": "report",
+                   "association_basis": "explicit_report_reference", "report_id": "report-1",
+                   "report_revision": "r1", "activity_id": "sent-message",
+                   "fact_ids": [message_fact["fact_id"]], "evidence_fact_ids": [message_fact["fact_id"]],
+                   "source_keys": [message_fact["source_key"]], "episode_ids": [EPISODE],
+                   "patient_text": "A message about these results was sent to you."}
+        current_report = report(review_status="reviewed", report_id="report-1", revision="r1",
+                                result_contact={"state": "recorded", **contact}, report_events=[contact])
+        summary = {"results": [current_report]}
+
+        context(view_for(report_activity(), message, as_of="2026-02-04T12:45:00+02:00"), summary)
+
+        follow_up = summary["results"][0]["report_follow_up"]
+        self.assertEqual(follow_up["state"], "completed")
+        self.assertIn("message about these results was sent", follow_up["text"])
+        self.assertIn("read or discussed it is not recorded", follow_up["text"])
+
     def test_unconfirmed_call_is_context_not_a_second_waiting_task(self):
         notice = "A telephone assessment is recorded. Completion of the earlier results call is not confirmed."
         call = activity("results-call", kind="contact", status="planned",

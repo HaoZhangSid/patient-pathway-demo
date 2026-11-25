@@ -157,7 +157,7 @@
             "attachment": {
               "contentType": "text/plain",
               "language": "en",
-              "data": "UmVhc29uIGZvciBjb250YWN0OiBGZXZlciwgY2hpbGxzLCBtdXNjbGUgYWNoZXMsIGhlYWRhY2hlLCBhbmQgZHJ5IGNvdWdoLgpTeW1wdG9tcyBiZWdhbiBvbiAxIEZlYnJ1YXJ5IDIwMjYuIFRoZSBwYXRpZW50IHJlcG9ydHMgYSBtYXhpbXVtIGhvbWUgdGVtcGVyYXR1cmUgb2YgMzkuMSBDIGFuZCBzYXlzIHRoZSBmZXZlciBpcyBiZWdpbm5pbmcgdG8gZWFzZS4KRXhwb3N1cmU6IEhlciBwYXJ0bmVyIGhhZCBhIGxhYm9yYXRvcnktY29uZmlybWVkIGluZmx1ZW56YSBBIHJlc3VsdCBvbiAxIEZlYnJ1YXJ5IDIwMjYsIGFjY29yZGluZyB0byB0aGUgcGF0aWVudC4KUmVkLWZsYWcgc2NyZWVuOiBTaGUgZGVuaWVzIHNob3J0bmVzcyBvZiBicmVhdGgsIGNoZXN0IHBhaW4sIGNvbmZ1c2lvbiwgYW5kIGRpZmZpY3VsdHkgZHJpbmtpbmcuCkhlYWx0aCBoaXN0b3J5OiBTaGUgcmVwb3J0cyBubyBjaHJvbmljIGx1bmcgb3IgaGVhcnQgZGlzZWFzZSBhbmQgbm8gaW1tdW5vc3VwcHJlc3NpdmUgdHJlYXRtZW50LiBTaGUgcmVwb3J0cyBubyByZWd1bGFyIHByZXNjcmlwdGlvbiBtZWRpY2luZXMgYW5kIG5vIGtub3duIGRydWcgYWxsZXJnaWVzLgpMaXZpbmcgc2l0dWF0aW9uOiBTaGUgbGl2ZXMgd2l0aCBoZXIgcGFydG5lciBhbmQgbWFuYWdlcyBkYWlseSBhY3Rpdml0aWVzIGluZGVwZW5kZW50bHkuCkRpc3Bvc2l0aW9uOiBCZWNhdXNlIG9mIHJlcG9ydGVkIGZldmVyIGFuZCBzeXN0ZW1pYyBzeW1wdG9tcyBhbmQgdGhlIG5lZWQgZm9yIGFuIGluLXBlcnNvbiBleGFtaW5hdGlvbiwgdGhlIG51cnNlIGFycmFuZ2VzIGEgc2FtZS1kYXkgZmFjZS10by1mYWNlIGhlYWx0aCBjZW50cmUgYXNzZXNzbWVudC4KQm9va2luZyBhbmQgYXJyaXZhbDogVGhlIG51cnNlIGJvb2tlZCB0aGUgcGh5c2ljaWFuIGFzc2Vzc21lbnQgZm9yIDQgRmVicnVhcnkgYXQgMDk6MjAgYW5kIHRvbGQgdGhlIHBhdGllbnQgdG8gYXJyaXZlIGF0IDA5OjEwIGF0IE5vcnRoIEhlYWx0aCBDZW50cmUsIG1haW4gZW50cmFuY2UgQSwgZ3JvdW5kLWZsb29yIHJlY2VwdGlvbiwgcmVzcGlyYXRvcnkgZGVzayBSLgpQcmVwYXJhdGlvbjogVGhlIG51cnNlIGFza2VkIHRoZSBwYXRpZW50IHRvIGJyaW5nIGlkZW50aWZpY2F0aW9uIGFuZCBhIGxpc3Qgb2YgbWVkaWNpbmVzLCB1c2UgdGhlIHJlc3BpcmF0b3J5IGVudHJhbmNlIHNpZ25zIGFuZCB0ZWxsIHJlY2VwdGlvbiBhYm91dCBmZXZlciBhbmQgY291Z2ggb24gYXJyaXZhbDsgbm8gZmFzdGluZyB3YXMgcmVxdWVzdGVkLgpDb250YWN0IHJvdXRlOiBGb3IgYm9va2luZyBjaGFuZ2VzIG9yIG5vbi11cmdlbnQgcXVlc3Rpb25zLCB0aGUgcGF0aWVudCBjYW4gdXNlIHRoZSBoZWFsdGggY2VudHJlIG51cnNlLWNhbGxiYWNrIGFjdGlvbiBpbiB0aGlzIGNhcmUgcmVjb3JkIG9uIHdlZWtkYXlzIDA4OjAwLTE1OjAwLiBGb3IgdXJnZW50IGFkdmljZSBvdXRzaWRlIHRob3NlIGhvdXJzIHVzZSAxMTYxMTc7IGZvciBhIGxpZmUtdGhyZWF0ZW5pbmcgZW1lcmdlbmN5IGNhbGwgMTEyLg==",
+              "data": "UmVhc29uIGZvciBjb250YWN0OiBGZXZlciwgY2hpbGxzLCBtdXNjbGUgYWNoZXMsIGhlYWRhY2hlLCBhbmQgZHJ5IGNvdWdoLgpTeW1wdG9tcyBiZWdhbiBvbiAxIEZlYnJ1YXJ5IDIwMjYuIFRoZSBwYXRpZW50IHJlcG9ydHMgYSBtYXhpbXVtIGhvbWUgdGVtcGVyYXR1cmUgb2YgMzkuMSBDIGFuZCBzYXlzIHRoZSBmZXZlciBpcyBiZWdpbm5pbmcgdG8gZWFzZS4KRXhwb3N1cmU6IEhlciBwYXJ0bmVyIGhhZCBhIGxhYm9yYXRvcnktY29uZmlybWVkIGluZmx1ZW56YSBBIHJlc3VsdCBvbiAxIEZlYnJ1YXJ5IDIwMjYsIGFjY29yZGluZyB0byB0aGUgcGF0aWVudC4KUmVkLWZsYWcgc2NyZWVuOiBTaGUgZGVuaWVzIHNob3J0bmVzcyBvZiBicmVhdGgsIGNoZXN0IHBhaW4sIGNvbmZ1c2lvbiwgYW5kIGRpZmZpY3VsdHkgZHJpbmtpbmcuCkhlYWx0aCBoaXN0b3J5OiBTaGUgcmVwb3J0cyBubyBjaHJvbmljIGx1bmcgb3IgaGVhcnQgZGlzZWFzZSBhbmQgbm8gaW1tdW5vc3VwcHJlc3NpdmUgdHJlYXRtZW50LiBTaGUgcmVwb3J0cyBubyByZWd1bGFyIHByZXNjcmlwdGlvbiBtZWRpY2luZXMgYW5kIG5vIGtub3duIGRydWcgYWxsZXJnaWVzLgpEaXNwb3NpdGlvbjogQmVjYXVzZSBvZiByZXBvcnRlZCBmZXZlciBhbmQgc3lzdGVtaWMgc3ltcHRvbXMgYW5kIHRoZSBuZWVkIGZvciBhbiBpbi1wZXJzb24gZXhhbWluYXRpb24sIHRoZSBudXJzZSBhcnJhbmdlcyBhIHNhbWUtZGF5IGZhY2UtdG8tZmFjZSBoZWFsdGggY2VudHJlIGFzc2Vzc21lbnQuCkJvb2tpbmcgYW5kIGFycml2YWw6IFRoZSBudXJzZSBib29rZWQgdGhlIHBoeXNpY2lhbiBhc3Nlc3NtZW50IGZvciA0IEZlYnJ1YXJ5IGF0IDA5OjIwIGFuZCB0b2xkIHRoZSBwYXRpZW50IHRvIGFycml2ZSBhdCAwOToxMCBhdCBOb3J0aCBIZWFsdGggQ2VudHJlLCBtYWluIGVudHJhbmNlIEEsIGdyb3VuZC1mbG9vciByZWNlcHRpb24sIHJlc3BpcmF0b3J5IGRlc2sgUi4KUHJlcGFyYXRpb246IFRoZSBudXJzZSBhc2tlZCB0aGUgcGF0aWVudCB0byBicmluZyBpZGVudGlmaWNhdGlvbiBhbmQgYSBsaXN0IG9mIG1lZGljaW5lcywgdXNlIHRoZSByZXNwaXJhdG9yeSBlbnRyYW5jZSBzaWducyBhbmQgdGVsbCByZWNlcHRpb24gYWJvdXQgZmV2ZXIgYW5kIGNvdWdoIG9uIGFycml2YWw7IG5vIGZhc3Rpbmcgd2FzIHJlcXVlc3RlZC4KQ29udGFjdCByb3V0ZTogRm9yIGJvb2tpbmcgY2hhbmdlcyBvciBub24tdXJnZW50IHF1ZXN0aW9ucywgdGhlIHBhdGllbnQgY2FuIHVzZSB0aGUgaGVhbHRoIGNlbnRyZSBudXJzZS1jYWxsYmFjayBhY3Rpb24gaW4gdGhpcyBjYXJlIHJlY29yZCBvbiB3ZWVrZGF5cyAwODowMC0xNTowMC4gRm9yIHVyZ2VudCBhZHZpY2Ugb3V0c2lkZSB0aG9zZSBob3VycyB1c2UgMTE2MTE3OyBmb3IgYSBsaWZlLXRocmVhdGVuaW5nIGVtZXJnZW5jeSBjYWxsIDExMi4=",
               "title": "Telephone triage note",
               "creation": "2026-02-04T08:19:00+02:00"
             }
@@ -634,74 +634,6 @@
         "target": [
           {
             "reference": "Observation/obs-flu-allergy-history-001"
-          }
-        ],
-        "recorded": "2026-02-04T08:22:00+02:00",
-        "agent": [
-          {
-            "who": {
-              "display": "Hospital information system"
-            },
-            "type": {
-              "coding": [
-                {
-                  "system": "http://terminology.hl7.org/CodeSystem/provenance-participant-type",
-                  "code": "assembler"
-                }
-              ]
-            }
-          }
-        ],
-        "entity": [
-          {
-            "role": "source",
-            "what": {
-              "reference": "DocumentReference/doc-flu-001-triage"
-            }
-          }
-        ]
-      }
-    },
-    {
-      "resource": {
-        "resourceType": "Observation",
-        "id": "obs-flu-living-situation-001",
-        "meta": {
-          "tag": [
-            {
-              "system": "https://visual-pathway.example.org/codes/data-origin",
-              "code": "synthetic",
-              "display": "Synthetic test data"
-            }
-          ]
-        },
-        "status": "final",
-        "effectiveDateTime": "2026-02-04T08:15:00+02:00",
-        "valueString": "Lives with her partner and manages daily activities independently.",
-        "code": {
-          "text": "Patient-reported living situation"
-        },
-        "subject": {
-          "reference": "Patient/syn-patient-flu-001"
-        }
-      }
-    },
-    {
-      "resource": {
-        "resourceType": "Provenance",
-        "id": "provenance-1b06263ecf2faf5ff4a92edc4ddd03cc1d31428cbb61894a",
-        "meta": {
-          "tag": [
-            {
-              "system": "https://visual-pathway.example.org/codes/data-origin",
-              "code": "synthetic",
-              "display": "Synthetic test data"
-            }
-          ]
-        },
-        "target": [
-          {
-            "reference": "Observation/obs-flu-living-situation-001"
           }
         ],
         "recorded": "2026-02-04T08:22:00+02:00",

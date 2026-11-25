@@ -30,7 +30,7 @@ from .demo_state import build_demo_state, deliveries_for_run, new_run, resolve_r
 from .wording_review import approved_overrides, retain_overrides
 from .source_coverage import recover_published_coverage, resolve_published_sources, manifest_digest
 from .publication_display import PublishedDisplayCache, display_input_key
-from .patient_content import detached_patient_history_projection
+from .patient_content import detached_patient_history_projection, refresh_published_fulfillment_relations
 from .patient_visibility import (remove_source_only_projection_references,
                                  remove_source_only_track_facts, source_only_ids_in_view)
 from .playback import build_source_playback_view, source_playback_id, source_playback_steps
@@ -493,11 +493,11 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def require_baseline_context(patient_id):
         run = service.store.demo_run(patient_id)
         if run:
-            if run["mode"] == "scenario":
+            if run["mode"] in {"scenario", "change_branch"}:
                 raise ValueError("This change scenario is a separate care story. Reset this patient before continuing or importing the baseline story.")
             return
         saved = service.store.last_view(patient_id) or {}
-        if saved.get("demo_context", {}).get("kind") == "scenario":
+        if saved.get("demo_context", {}).get("kind") in {"scenario", "change_branch"}:
             raise ValueError("This change scenario is a separate care story. Reset this patient before continuing or importing the baseline story.")
 
     def start_job(patient_id, operation, *, run_id=None):
@@ -557,6 +557,117 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def case_demo_state(case_id: str, patient_id: str | None = None):
         case = case_or_404(case_id)
         return build_demo_state(service.store, case, patient_id or case.patient_id, jobs)
+
+    @app.post("/api/cases/{case_id}/change-branches")
+    def create_change_branch(case_id: str, body: DemoRequest):
+        case = case_or_404(case_id)
+        if body.patient_id != case.patient_id:
+            raise HTTPException(409, "Start a change branch from the original patient pathway, not another branch.")
+        require_demo_idle(case.patient_id)
+        run = checked_demo_run(case, case.patient_id, body)
+        if not run or run.get("_unknown") or run.get("_requires_restart"):
+            raise HTTPException(409, "Refresh the current simulation before creating a change branch.")
+        if body.scenario_id not in case.scenarios:
+            raise HTTPException(404, "Unknown change scenario")
+        definition = case.scenarios[body.scenario_id]
+        if definition.get("kind") != "care_arrangement_change":
+            raise HTTPException(400, "The first change simulation supports appointment rescheduling only.")
+        deliveries = definition.get("deliveries", [])
+        if (len(deliveries) != 1 or len(deliveries[0].get("recordKeys", [])) != 1
+                or len(case.source_deliveries(deliveries)) != 1):
+            raise HTTPException(409, "This rescheduling example is not a single-record change.")
+        source = case.records.get(deliveries[0]["recordKeys"][0])
+        if not source or source.operation != "reschedule" or not source.predecessorRevisionId:
+            raise HTTPException(409, "This record does not identify an earlier appointment version to reschedule.")
+        snapshot = service.store.published_snapshot(case.patient_id)
+        view = snapshot.get("view")
+        if not view or not snapshot.get("publication_ref"):
+            raise HTTPException(409, "Publish the patient pathway before starting a change simulation.")
+        manifest = ((view.get("source_state") or {}).get("manifest") or {})
+        published_tokens = set()
+        try:
+            for entry in manifest.get("entries", []):
+                ref = entry["source_ref"]
+                identity = tuple(ref["source_identity"])
+                token = (ref["source_key"], identity, ref["source_revision"])
+                published_tokens.add(token)
+        except (KeyError, TypeError):
+            raise HTTPException(409, "The published source history is incomplete. Refresh before creating a branch.") from None
+        source_history = service.store.source_history(case.patient_id)
+        matching = [row for row in source_history
+                    if row["identity"]["systemId"] == source.identity.systemId
+                    and row["identity"]["sourcePatientId"] == source.identity.sourcePatientId
+                    and row["identity"]["recordId"] == source.identity.recordId]
+        predecessor = next((row for row in matching if row["revisionId"] == source.predecessorRevisionId), None)
+        if not predecessor or predecessor.get("operation") == "retract":
+            raise HTTPException(409, "The appointment version this change refers to is not in the published pathway.")
+        published_facts = _activity_facts(view)
+        predecessor_ref = {"source_key": predecessor["key"],
+            "source_identity": [predecessor["identity"]["systemId"], predecessor["identity"]["sourcePatientId"], predecessor["identity"]["recordId"]],
+            "source_revision": predecessor["revisionId"]}
+        predecessor_token = (predecessor_ref["source_key"], tuple(predecessor_ref["source_identity"]),
+                            predecessor_ref["source_revision"])
+        if predecessor_token not in published_tokens:
+            raise HTTPException(409, "The appointment version this change refers to is not in the published source history.")
+        if not any(fact.get("source_key") == predecessor_ref["source_key"]
+                and fact.get("source_identity") == predecessor_ref["source_identity"]
+                and fact.get("source_revision") == predecessor_ref["source_revision"] for fact in published_facts):
+            raise HTTPException(409, "The appointment this change refers to is not part of the current patient page.")
+        events_by_id = (view.get("patient_content") or {}).get("events_by_id") or {}
+        appointment_events = []
+        for event in events_by_id.values():
+            exact_source = any(ref.get("source_key") == predecessor_ref["source_key"]
+                and ref.get("source_revision") == predecessor_ref["source_revision"]
+                for ref in event.get("source_refs", []))
+            if exact_source and event.get("kind") == "appointment":
+                appointment_events.append(event)
+            if exact_source:
+                appointment_events.extend(events_by_id[relation["target_event_id"]]
+                    for relation in event.get("relations", [])
+                    if relation.get("kind") in {"arranges", "corroborates-same-arrangement"}
+                    and relation.get("target_event_id") in events_by_id
+                    and events_by_id[relation["target_event_id"]].get("kind") == "appointment")
+        if any(event.get("clinical_status") in {"completed", "ended", "cancelled"} for event in appointment_events):
+            raise HTTPException(409, "This appointment has ended and cannot be rescheduled in the current preview.")
+        replaced = {row.get("predecessorRevisionId") for row in matching if row.get("predecessorRevisionId")}
+        current_revisions = {row["revisionId"] for row in matching if row["revisionId"] not in replaced}
+        if current_revisions != {source.predecessorRevisionId}:
+            raise HTTPException(409, "This appointment has already changed. Choose a current published version before rescheduling it.")
+        old_arrangement = (predecessor.get("sourcePayload") or {}).get("arrangementId")
+        new_arrangement = (source.sourcePayload or {}).get("arrangementId")
+        if old_arrangement and new_arrangement and old_arrangement != new_arrangement:
+            raise HTTPException(409, "The new record refers to a different appointment and cannot be used for this reschedule.")
+
+        lineage = {row["revisionId"]: row for row in matching}
+        required_refs, cursor = [], source.predecessorRevisionId
+        while cursor:
+            row = lineage.get(cursor)
+            if not row:
+                raise HTTPException(409, "The appointment revision history is incomplete. The branch was not created.")
+            required_refs.append({"source_key": row["key"],
+                "source_identity": [row["identity"]["systemId"], row["identity"]["sourcePatientId"], row["identity"]["recordId"]],
+                "source_revision": row["revisionId"]})
+            cursor = row.get("predecessorRevisionId")
+
+        branch_patient_id = f"{case.patient_id}-branch-{uuid4().hex[:8]}"
+        branch_run = new_run(case, branch_patient_id, "change_branch", body.scenario_id)
+        try:
+            branch = service.store.create_change_branch(case.patient_id, branch_patient_id,
+                case.id, body.scenario_id, snapshot["publication_ref"], required_refs,
+                initial_demo_run=branch_run)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return {**branch, "branch_patient_id": branch["patient_id"], "scenario_title": next((row["title"] for row in case.metadata()["scenarios"]
+                    if row["id"] == body.scenario_id), "Reschedule an appointment")}
+
+    @app.get("/api/cases/{case_id}/change-branches/{branch_patient_id}")
+    def get_change_branch(case_id: str, branch_patient_id: str):
+        case = case_or_404(case_id)
+        branch = service.store.demo_branch(branch_patient_id)
+        if not branch or branch["case_id"] != case.id or branch["source_patient_id"] != case.patient_id:
+            raise HTTPException(404, "This change branch is not available.")
+        return {**branch, "patient_id": branch_patient_id, "scenario_title": next((row["title"] for row in case.metadata()["scenarios"]
+                    if row["id"] == branch["scenario_id"]), "Reschedule an appointment")}
 
     @app.get("/api/record-trials")
     def record_trial_list():
@@ -694,12 +805,14 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         approved_edits = service.store.approved_proposal_edits(patient_id)
         from .result_availability import VERSION as RESULT_AVAILABILITY_VERSION
         from .source_coverage import RELATION_EVIDENCE_VERSION, manifest_digest
+        from .patient_events import EVENT_BUILDER_VERSION
         relation_facts = service.store.approved_relation_facts(patient_id, view)
         relation_digest = manifest_digest({"facts": [fact.model_dump(mode="json") for fact in relation_facts]})
         display_key = display_input_key(patient_id, view, published_snapshot["publication_ref"],
             source_history, knowledge_snapshot, approved_edits,
             projection_version=PROJECTION_VERSION, presentation_version=PRESENTATION_VERSION,
-            rule_versions=(RESULT_AVAILABILITY_VERSION, RELATION_EVIDENCE_VERSION, relation_digest))
+            rule_versions=(RESULT_AVAILABILITY_VERSION, RELATION_EVIDENCE_VERSION,
+                           EVENT_BUILDER_VERSION, relation_digest))
 
         def rebuild_display():
             view = published_snapshot["view"]
@@ -718,6 +831,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 if rebuilt is not None:
                     view = rebuilt
                     projection_rebuilt = True
+            if coverage.complete:
+                refreshed_content = refresh_published_fulfillment_relations(view, coverage.current_sources)
+                if refreshed_content is not None:
+                    view = refreshed_content
             # Knowledge changes update derived explanations on read. The saved
             # clinical projection and its review/version history remain untouched.
             knowledge_changed = (view.get("summary", {}).get("knowledge_snapshot_id")
@@ -1281,7 +1398,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         require_demo_idle(patient_id)
         require_review_finished(patient_id)
         current = checked_demo_run(case, patient_id, body)
-        if current and (current.get("_unknown") or current.get("_requires_restart") or current.get("mode") in {"scenario", "historical_import"}) and not body.reset:
+        if current and (current.get("_unknown") or current.get("_requires_restart") or current.get("mode") in {"scenario", "change_branch", "historical_import"}) and not body.reset:
             raise HTTPException(409, "Importing the baseline history replaces this demo. Confirm Start over before importing it.")
         run = replace_demo_run(case, patient_id, "historical_import", clear_patient=body.reset)
         return receive_demo_step(case, patient_id, run, 0)

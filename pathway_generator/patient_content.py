@@ -8,9 +8,12 @@ from __future__ import annotations
 
 from collections import defaultdict
 from copy import deepcopy
+import re
 from typing import Any
 
+from .models import BoundFact, SourceEnvelope
 from .patient_content_models import PatientContent, PatientCopy, PatientEvent
+from .patient_events import EVENT_BUILDER_VERSION, build_patient_content_draft
 from .patient_visibility import source_only_fact_ids
 
 
@@ -154,6 +157,19 @@ def _visible_copy_items(items: list[Any], hidden_ids: set[str]) -> list[dict[str
             if item.visibility != "source_only" and not (set(item.fact_ids) & hidden_ids)]
 
 
+def _patient_missing_fields(items: list[Any], hidden_ids: set[str]) -> list[dict[str, Any]]:
+    """Keep reviewed explanations, not internal slot-state identifiers."""
+    visible = []
+    for item in items:
+        reason = item.reason.strip()
+        if (item.visibility == "source_only"
+                or set(item.fact_ids) & hidden_ids
+                or re.fullmatch(r"[a-z][a-z0-9]*(?:_[a-z0-9]+)*", reason)):
+            continue
+        visible.append(item.model_dump(mode="json"))
+    return visible
+
+
 def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict[str, dict[str, Any]],
                    fallback: str) -> str:
     for fact_id in visible_ids:
@@ -177,6 +193,87 @@ def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict
         "message": "Message from your care team",
     }
     return labels.get(event.kind, fallback or "Care record")
+
+
+def _merge_copy_items(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    merged: list[dict[str, Any]] = []
+    seen: set[tuple[str, tuple[str, ...]]] = set()
+    for row in rows:
+        label = row.get("text") or row.get("reason") or row.get("field") or ""
+        key = (str(label), tuple(sorted(row.get("fact_ids") or [])))
+        if not key[0] or key in seen:
+            continue
+        seen.add(key)
+        merged.append(row)
+    return merged
+
+
+def _collapse_same_arrangement_events(events: list[dict[str, Any]],
+                                      fact_index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
+    """Show one patient card for linked versions of a booking and its fulfillment."""
+    by_id = {event["event_id"]: event for event in events}
+    parent = {event_id: event_id for event_id in by_id}
+
+    def find(event_id: str) -> str:
+        while parent[event_id] != event_id:
+            parent[event_id] = parent[parent[event_id]]
+            event_id = parent[event_id]
+        return event_id
+
+    def union(left: str, right: str) -> None:
+        left, right = find(left), find(right)
+        if left != right:
+            parent[right] = left
+
+    for event in events:
+        for relation in event.get("relations", []):
+            target_id = relation.get("target_event_id")
+            target = by_id.get(target_id)
+            if relation.get("kind") == "corroborates-same-arrangement" and target:
+                union(event["event_id"], relation["target_event_id"])
+            elif relation.get("kind") == "fulfills" and target:
+                evidence_ids = set(relation.get("evidence_fact_ids", []))
+                evidence = [fact_index.get(fact_id) for fact_id in evidence_ids]
+                if (event.get("kind") != "appointment" and target.get("kind") == "appointment"
+                        and event.get("status") == "completed"
+                        and target.get("status") in {"ended", "completed"}
+                        and evidence_ids and all(
+                            fact and fact.get("status") in _CLOSURE_EVIDENCE_STATUSES
+                            and not fact.get("is_negated") and not fact.get("is_historical")
+                            for fact in evidence
+                        )):
+                    union(event["event_id"], target_id)
+
+    components: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for event in events:
+        components[find(event["event_id"])].append(event)
+    if all(len(rows) == 1 for rows in components.values()):
+        return events
+
+    status_rank = {"completed": 5, "ended": 4, "in_progress": 3, "planned": 2,
+                   "waiting": 2, "active": 1, "recorded": 1, "unknown": 0, "cancelled": 0}
+    result: list[dict[str, Any]] = []
+    for rows in components.values():
+        if len(rows) == 1:
+            result.append(rows[0])
+            continue
+        primary = max(rows, key=lambda row: (
+            status_rank.get(row.get("status"), 0),
+            1 if re.search(r"completed|collected|performed", row.get("title", ""), re.I) else 0,
+            len(row.get("claims", [])) + len(row.get("actions", [])) + len(row.get("detail_sections", [])),
+            row.get("event_id", ""),
+        ))
+        merged = deepcopy(primary)
+        merged["fact_ids"] = list(dict.fromkeys(fact_id for row in rows for fact_id in row.get("fact_ids", [])))
+        merged["source_keys"] = list(dict.fromkeys(source for row in rows for source in row.get("source_keys", [])))
+        for field in ("claims", "actions", "historical_plan_details", "waiting", "changes", "detail_sections", "missing_fields"):
+            merged[field] = _merge_copy_items([item for row in rows for item in row.get(field, [])])
+        relation_rows = [relation for row in rows for relation in row.get("relations", [])]
+        merged["relations"] = [relation for relation in relation_rows
+                               if relation.get("kind") != "corroborates-same-arrangement"
+                               and relation.get("target_event_id") not in {row["event_id"] for row in rows}]
+        result.append(merged)
+    return result
 
 
 def _event_sort_key(event: PatientEvent) -> tuple[int, str, str]:
@@ -224,7 +321,9 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             continue
         hidden_in_event = bool(set(event.fact_ids) & hidden_ids)
         closure_status = closed_targets.get((event.event_id, event.event_revision))
-        closed = closure_status is not None
+        completed_appointment = (event.kind == "appointment"
+                                 and event.clinical_status in {"completed", "ended", "cancelled"})
+        closed = closure_status is not None or completed_appointment
         status = closure_status or event.clinical_status
         actions = [] if closed else _visible_copy_items(copy.actions, hidden_ids)
         waiting = [] if closed else _visible_copy_items(copy.waiting, hidden_ids)
@@ -237,8 +336,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
                                    if closed else [])
         changes = _visible_copy_items(copy.changes, hidden_ids)
         details = _visible_copy_items(copy.detail_sections, hidden_ids)
-        missing_fields = [item.model_dump(mode="json") for item in copy.missing_fields
-                          if not (set(item.fact_ids) & hidden_ids)]
+        missing_fields = _patient_missing_fields(copy.missing_fields, hidden_ids)
         if not any((claims, summary, actions, waiting, historical_plan_details, changes, details, missing_fields)):
             continue
         safe_relations = []
@@ -280,6 +378,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             "fact_ids": visible_ids,
             "legacy_detail_route": _activity_route(view, safe_event),
         })
+    events = _collapse_same_arrangement_events(events, fact_index)
     return {
         "schema_version": PATIENT_HISTORY_SCHEMA_VERSION,
         "patient_id": content.patient_id,
@@ -292,3 +391,68 @@ def detached_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] 
     """Return a detached projection so rendering cannot mutate a snapshot."""
     projection = build_patient_history_projection(deepcopy(view))
     return deepcopy(projection) if projection is not None else None
+
+
+def refresh_published_fulfillment_relations(view: dict[str, Any], sources) -> dict[str, Any] | None:
+    """Rebuild only explicit fulfillment links for an older approved event graph."""
+    raw = view.get("patient_content") if isinstance(view, dict) else None
+    if not isinstance(raw, dict):
+        return None
+    try:
+        content = PatientContent.model_validate(raw)
+        old_version = content.generation_versions.get("event_builder", "")
+        prefix = "patient-events-"
+        old_numbers = tuple(int(value) for value in old_version.removeprefix(prefix).split("."))
+        current_numbers = tuple(int(value) for value in EVENT_BUILDER_VERSION.removeprefix(prefix).split("."))
+        if old_version == EVENT_BUILDER_VERSION or not old_version.startswith(prefix) or old_numbers >= current_numbers:
+            return None
+
+        facts = [BoundFact.model_validate(fact)
+                 for track in view.get("tracks", [])
+                 for activity in track.get("activities", [])
+                 for fact in activity.get("facts", [])]
+        source_envelopes = [source if isinstance(source, SourceEnvelope) else SourceEnvelope.model_validate(
+            {key: source[key] for key in SourceEnvelope.model_fields if key in source})
+            for source in sources]
+        source_by_key = {source.key: source for source in source_envelopes}
+        if len(source_by_key) != len(source_envelopes):
+            return None
+        for fact in facts:
+            source = source_by_key.get(fact.source_key)
+            if (not source or source.revisionId != fact.source_revision
+                    or source.identity.token() != fact.source_identity):
+                return None
+        rebuilt = build_patient_content_draft(view.get("patient_id", content.patient_id), facts,
+                                              source_envelopes, cutoff=content.cutoff)
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    if set(rebuilt.events_by_id) != set(content.events_by_id):
+        return None
+    known_relation_keys = {
+        (event.event_id, relation.kind, relation.target_event_id, relation.target_event_revision)
+        for event in content.events_by_id.values() for relation in event.relations
+    }
+    for event_id, refreshed_event in rebuilt.events_by_id.items():
+        existing_event = content.events_by_id[event_id]
+        if (existing_event.kind != refreshed_event.kind
+                or existing_event.fact_ids != refreshed_event.fact_ids
+                or existing_event.source_refs != refreshed_event.source_refs
+                or existing_event.event_revision != refreshed_event.event_revision):
+            return None
+        for relation in refreshed_event.relations:
+            relation_key = (event_id, relation.kind, relation.target_event_id, relation.target_event_revision)
+            if relation.kind != "fulfills" or relation_key in known_relation_keys:
+                continue
+            if (relation.target_event_id not in content.events_by_id
+                    or relation.target_event_revision != content.events_by_id[relation.target_event_id].event_revision
+                    or not relation.evidence_fact_ids
+                    or not set(relation.evidence_fact_ids).issubset(existing_event.fact_ids)):
+                continue
+            existing_event.relations.append(relation.model_copy(deep=True))
+            known_relation_keys.add(relation_key)
+
+    content.generation_versions["event_builder"] = EVENT_BUILDER_VERSION
+    refreshed_view = deepcopy(view)
+    refreshed_view["patient_content"] = content.model_dump(mode="json")
+    return refreshed_view

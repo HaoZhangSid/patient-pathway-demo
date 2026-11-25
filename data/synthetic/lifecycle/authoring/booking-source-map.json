@@ -3,7 +3,7 @@
   "reviewDate": "2026-11-09",
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
-    "case-a-influenza-v0.1.json": "f56adb97aca75e2b55fe98c716fd9427094db6cd80038589241913e6afc5bfd7",
+    "case-a-influenza-v0.1.json": "046af783ce0195786f922e247f0a10754f869ad7eb8c7f3dbc6e7fdb6f53086c",
     "case-b-type1-diabetes-foot-debridement-v0.1.json": "dba132cdd35c830c0aee2c12161ed3ceb1cb2cf6e58a953343fd48f2422dcbaf"
   },
   "limitations": [
@@ -66,33 +66,6 @@
         "clinicalTime": "2026-02-04T09:47:00+02:00"
       },
       "notes": null
-    },
-    {
-      "arrangementId": "flu-result-call",
-      "patientId": "syn-patient-flu-001",
-      "sourceRecordId": "doc-flu-002-physician-assessment",
-      "quote": "Result contact plan: The physician told the patient that the report was expected later that day and that the physician would call between 12:00 and 14:00. This was an expected window, not a guaranteed report time; if no call arrived by 14:00, the patient was to request a nurse callback through this care record.",
-      "sourceClinicalTime": "2026-02-04T09:20:00+02:00",
-      "providerGroup": "org-demo-north-health-centre",
-      "normalized": {
-        "kind": "expected_contact_window",
-        "status": "planned",
-        "start": "2026-02-04T12:00:00+02:00",
-        "end": "2026-02-04T14:00:00+02:00",
-        "arrival": null,
-        "location": "Telephone",
-        "preparation": null,
-        "nodeIds": [
-          "pathnode-flu-result-001"
-        ],
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
-      },
-      "completionEvidence": {
-        "sourceRecordId": "doc-flu-005-physician-result-note",
-        "quote": "Telephone review: The patient reports that the fever is easing and that she can drink normally. She denies new shortness of breath or chest pain.",
-        "clinicalTime": "2026-02-04T12:25:00+02:00"
-      },
-      "notes": "Expected call window, not guaranteed report completion."
     },
     {
       "arrangementId": "flu-follow-up",

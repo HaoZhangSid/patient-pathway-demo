@@ -148,6 +148,44 @@ test("医护演示默认折叠，刷新和状态轮询保留使用者的开合�
   assert.equal(r.$("advance-button").disabled, false, "the receive action remains available inside the panel");
 });
 
+test("预约改期从当前发布页创建独立分支，分支状态清楚且保留患者入口", (t) => {
+  const current = demo();
+  current.scenario_catalog.options.push({ id:"demo-reschedule", title:"Reschedule an appointment",
+    kind:"care_arrangement_change", baseline_prefix:6, change_step:7, total:7,
+    queue_version:"source-records-v1", queue_unit:"source_record", can_continue:false, requires_reset:true });
+  const r = runtime({currentDemo:current}); t.after(r.close);
+  assert.equal(r.$("change-branch-controls").hidden, false);
+  assert.equal(r.$("change-branch-select").value, "demo-reschedule");
+  assert.equal(r.$("change-branch-button").disabled, false);
+  assert.match(r.$("change-branch-help").textContent, /appointment is still current.*original page stays unchanged/i);
+
+  const branch = {...r.run("state.cases[0]"), patient_id:"demo-patient-branch", _change_branch:true};
+  r.patch({changeBranch:{patient_id:"demo-patient-branch",source_patient_id:"demo-patient",case_id:"demo-case",
+      scenario_id:"demo-reschedule",scenario_title:"Reschedule an appointment"},
+    selectedCase:branch,patientId:"demo-patient-branch",demo:demo({patient_id:"demo-patient-branch",mode:"change_branch",
+      scenario_id:"demo-reschedule",status:"awaiting_review",progress:{received:1,total:1}}),
+    demoReady:true,view:view(),review:{status:"pending",proposal:{proposal_id:"branch-review"}}});
+  assert.equal(r.$("change-branch-controls").hidden, true);
+  assert.equal(r.$("scenario-select").closest("details").hidden, true);
+  assert.equal(r.$("change-branch-patient-link").hidden, false);
+  assert.equal(r.$("change-branch-patient-link").getAttribute("href"), "/patient/demo-patient-branch");
+  assert.match(r.$("demo-run-status").textContent, /branch patient page still shows its starting version/i);
+  assert.equal(r.writes().length, 0);
+});
+
+test("原病例有待审核更新时仍可从已发布页面另开改期分支", (t) => {
+  const current = demo({status:"awaiting_review", actions:{advance:false,start:false,reset:false,import:false}});
+  current.scenario_catalog.options.push({ id:"demo-reschedule", title:"Reschedule an appointment",
+    kind:"care_arrangement_change", baseline_prefix:6, change_step:7, total:7,
+    queue_version:"source-records-v1", queue_unit:"source_record", can_continue:false, requires_reset:true });
+  const review = {status:"pending", proposal:{proposal_id:"unpublished-update"}, current:view(), proposed:view()};
+  const r = runtime({currentDemo:current,review}); t.after(r.close);
+  assert.equal(r.$("change-branch-select").disabled, false);
+  assert.equal(r.$("change-branch-button").disabled, false);
+  assert.equal(r.$("advance-button").disabled, true, "the original pending update still blocks receiving another source");
+  assert.equal(r.$("scenario-button").disabled, true, "replacing the original scenario remains blocked");
+});
+
 test("根入口使用医护角色，不再启动实际医患同页切换", (t) => {
   const r = runtime({route:"/"}); t.after(r.close);
   assert.equal(r.window.document.body.dataset.role, "clinician");

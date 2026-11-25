@@ -3,7 +3,10 @@ import asyncio
 import copy
 import unittest
 
-from pathway_generator.patient_content import build_patient_history_projection
+from pathway_generator.patient_content import (
+    build_patient_history_projection,
+    refresh_published_fulfillment_relations,
+)
 from pathway_generator.patient_content_integration import (
     approve_patient_content_candidate,
     build_patient_content_candidate,
@@ -111,6 +114,40 @@ class PatientHistoryProjectionTests(unittest.TestCase):
 
         self.assertEqual(projection["events"], [])
 
+    def test_patient_history_omits_internal_missing_slot_codes_but_keeps_plain_explanations(self):
+        src = source("appointment")
+        row = fact(src, "appointment", fact_type="appointment", activity_type="contact",
+                   activity_name="Urgent assessment", status="booked",
+                   scheduled_start="2025-10-06T10:05:00+03:00",
+                   text="An urgent assessment was booked.", patient_action=True,
+                   responsible_party="patient")
+        content = approved_content(rows=[row], sources=[src])
+        event_id = next(iter(content["events_by_id"]))
+        content["copy_by_event_id"][event_id]["missing_fields"] = [
+            {"field": "preparation", "reason": "not_recorded", "fact_ids": [], "visibility": "detail"},
+            {"field": "responsibility", "reason": "scope_not_recorded", "fact_ids": [], "visibility": "detail"},
+            {"field": "next_contact", "reason": "The record does not say who will contact you.",
+             "fact_ids": ["appointment"], "visibility": "detail"},
+            {"field": "private_note", "reason": "This note is for the care team.",
+             "fact_ids": ["appointment"], "visibility": "source_only"},
+        ]
+        original_reasons = [item["reason"] for item in content["copy_by_event_id"][event_id]["missing_fields"]]
+        view = {"tracks": [{"id": "foot", "activities": [{
+            "id": "activity-appointment", "facts": [row.model_dump(mode="json")]
+        }]}], "patient_content": content}
+
+        projection = build_patient_history_projection(view)
+        event = projection["events"][0]
+
+        self.assertEqual(event["missing_fields"], [{
+            "field": "next_contact", "reason": "The record does not say who will contact you.",
+            "fact_ids": ["appointment"], "visibility": "detail",
+        }])
+        self.assertNotIn("not_recorded", str(projection))
+        self.assertNotIn("scope_not_recorded", str(projection))
+        self.assertEqual([item["reason"] for item in content["copy_by_event_id"][event_id]["missing_fields"]],
+                         original_reasons)
+
     def test_projection_keeps_event_order_precision_sources_and_unique_route(self):
         src = source("phone")
         rows = [
@@ -171,6 +208,163 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertTrue(any("Type 1 diabetes care continues" in item["text"]
                             for item in closure_event["claims"]))
 
+    def test_fulfilled_sample_arrangement_closes_its_exact_original_booking(self):
+        original = source(
+            "sample-original", record_id="ARR-sample", clinical="2026-02-04T09:28:00+02:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "flu-sample",
+                            "kind": "appointment", "status": "booked"})
+        fulfilled = source(
+            "sample-fulfilled", record_id="ARR-sample", clinical="2026-02-04T09:28:00+02:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "flu-sample",
+                            "kind": "appointment", "status": "fulfilled",
+                            "completionSourceId": "specimen", "completionRevisionId": "original",
+                            "completionQuote": "Nasopharyngeal secretion was collected at 09:47 on 4 February 2026.",
+                            "completionEvidenceClinicalTime": "2026-02-04T09:47:00+02:00"},
+            revision="fulfilled")
+        specimen = source("specimen", record_id="DOC-specimen", clinical="2026-02-04T09:47:00+02:00",
+                          content="Nasopharyngeal secretion was collected at 09:47 on 4 February 2026.")
+        booked = fact(original, "sample-booking", fact_type="appointment", activity_type="test",
+                      activity_name="Nasopharyngeal sample collection", status="booked",
+                      explicit_id="flu-sample", scheduled_start="2026-02-04T09:45:00+02:00",
+                      patient_action=True, responsible_party="patient", text="Go to sample collection.")
+        completed = fact(fulfilled, "sample-booking-fulfilled", fact_type="appointment", activity_type="test",
+                         activity_name="Nasopharyngeal sample collection", status="completed",
+                         explicit_id="flu-sample", scheduled_start="2026-02-04T09:45:00+02:00",
+                         patient_action=False, text="The sample collection appointment was fulfilled.",
+                         evidence_quotes=["Nasopharyngeal secretion was collected at 09:47 on 4 February 2026."])
+        collected = fact(specimen, "sample-collected", fact_type="procedure", activity_type="test",
+                         activity_name="Nasopharyngeal specimen collection", status="completed",
+                         text="Nasopharyngeal secretion was collected at 09:47 on 4 February 2026.",
+                         occurred_at="2026-02-04T09:47:00+02:00")
+        content = approved_content(rows=[booked, completed, collected], sources=[original, fulfilled, specimen])
+        tracks = [{"activities": [{"facts": [booked.model_dump(mode="json"),
+                                                  completed.model_dump(mode="json"),
+                                                  collected.model_dump(mode="json")]}]}]
+
+        projection = build_patient_history_projection({"patient_content": content, "tracks": tracks})
+
+        booking_event = next(event for event in projection["events"] if "sample-booking" in event["fact_ids"])
+        self.assertEqual(booking_event["status"], "ended")
+        self.assertEqual(booking_event["actions"], [])
+        self.assertEqual([item["text"] for item in booking_event["historical_plan_details"]],
+                         ["Go to sample collection."])
+
+    def test_completion_source_merges_the_booked_and_performed_sample_into_one_history_item(self):
+        appointment_source = source(
+            "physician-assessment", record_id="DOC-physician",
+            content="The sample collection slot was booked for 09:45 on 4 February 2026.",
+        )
+        fulfilled_source = source(
+            "sample-fulfilled", record_id="ARR-sample", clinical="2026-02-04T09:48:00+02:00",
+            links=[{"relation": "corroborates-same-arrangement", "recordKey": "physician-assessment"}],
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "flu-sample",
+                            "kind": "appointment", "status": "fulfilled",
+                            "completionSourceId": "specimen",
+                            "completionQuote": "Nasopharyngeal secretion was collected at 09:47 on 4 February 2026."},
+            revision="fulfilled",
+        )
+        specimen_source = source(
+            "specimen", record_id="DOC-specimen", clinical="2026-02-04T09:47:00+02:00",
+            content="Nasopharyngeal secretion was collected at 09:47 on 4 February 2026.",
+        )
+        appointment = fact(
+            appointment_source, "sample-booking", fact_type="appointment", activity_type="test",
+            activity_name="Nasopharyngeal sample collection", status="booked", explicit_id="flu-sample",
+            scheduled_start="2026-02-04T09:45:00+02:00", patient_action=True,
+            responsible_party="patient", text="Go to sample collection.",
+        )
+        fulfilled = fact(
+            fulfilled_source, "sample-booking-fulfilled", fact_type="appointment", activity_type="test",
+            activity_name="Nasopharyngeal sample collection", status="completed", explicit_id="flu-sample",
+            scheduled_start="2026-02-04T09:45:00+02:00", patient_action=False,
+            text="The sample collection appointment was fulfilled.",
+        )
+        collected = fact(
+            specimen_source, "sample-collected", fact_type="procedure", activity_type="test",
+            activity_name="Nasopharyngeal specimen collection", status="performed",
+            text="Nasopharyngeal secretion was collected at 09:47 on 4 February 2026.",
+            occurred_at="2026-02-04T09:47:00+02:00",
+        )
+        content = approved_content(
+            rows=[appointment, fulfilled, collected],
+            sources=[appointment_source, fulfilled_source, specimen_source],
+        )
+        tracks = [{"activities": [{"facts": [
+            appointment.model_dump(mode="json"), fulfilled.model_dump(mode="json"),
+            collected.model_dump(mode="json"),
+        ]}]}]
+
+        fulfilled_event = next(event for event in content["events_by_id"].values()
+                               if "sample-booking-fulfilled" in event["fact_ids"])
+        collection_event = next(event for event in content["events_by_id"].values()
+                                if "sample-collected" in event["fact_ids"])
+        fulfillment = next(relation for relation in collection_event["relations"]
+                           if relation["kind"] == "fulfills")
+        self.assertEqual(fulfillment["target_event_id"], fulfilled_event["event_id"])
+        self.assertEqual(fulfillment["evidence_fact_ids"], ["sample-collected"])
+
+        old_content = copy.deepcopy(content)
+        old_content["generation_versions"]["event_builder"] = "patient-events-0.7"
+        for event in old_content["events_by_id"].values():
+            event["relations"] = [relation for relation in event["relations"]
+                                  if relation["kind"] != "fulfills"]
+        view = {"patient_id": "patient-1", "as_of": "2026-02-04T10:00:00+02:00",
+                "tracks": tracks, "patient_content": old_content}
+        refreshed_view = refresh_published_fulfillment_relations(
+            view, [appointment_source, fulfilled_source, specimen_source])
+        self.assertIsNotNone(refreshed_view)
+        self.assertEqual(view["patient_content"]["generation_versions"]["event_builder"], "patient-events-0.7")
+        self.assertEqual(refreshed_view["patient_content"]["generation_versions"]["event_builder"],
+                         "patient-events-0.8")
+
+        projection = build_patient_history_projection(refreshed_view)
+        sample_items = [event for event in projection["events"]
+                        if {"sample-booking", "sample-booking-fulfilled", "sample-collected"}
+                        .intersection(event["fact_ids"])]
+
+        self.assertEqual(len(sample_items), 1)
+        sample_item = sample_items[0]
+        self.assertEqual(sample_item["status"], "completed")
+        self.assertEqual(sample_item["occurred_time"]["value"], "2026-02-04T09:47:00+02:00")
+        self.assertTrue({"sample-booking", "sample-booking-fulfilled", "sample-collected"}
+                        .issubset(set(sample_item["fact_ids"])))
+        self.assertEqual([item["text"] for item in sample_item["historical_plan_details"]],
+                         ["Go to sample collection."])
+
+    def test_completion_pointer_without_matching_source_quote_does_not_merge_events(self):
+        booking = source(
+            "sample-booking", record_id="ARR-sample",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "sample-1",
+                            "kind": "appointment", "status": "fulfilled",
+                            "completionSourceId": "specimen",
+                            "completionQuote": "A specimen was collected at 10:00."},
+        )
+        specimen = source("specimen", record_id="DOC-specimen", clinical="2026-02-04T10:00:00+02:00",
+                          content="A blood sample was collected at 10:00.")
+        appointment = fact(booking, "sample-booking", fact_type="appointment", activity_type="test",
+                           activity_name="Sample collection", status="completed", explicit_id="sample-1",
+                           scheduled_start="2026-02-04T09:45:00+02:00", text="Sample collection was booked.")
+        collected = fact(specimen, "sample-collected", fact_type="procedure", activity_type="test",
+                         activity_name="Blood sample collection", status="performed",
+                         text="A blood sample was collected at 10:00.", occurred_at="2026-02-04T10:00:00+02:00")
+        content = approved_content(rows=[appointment, collected], sources=[booking, specimen])
+        tracks = [{"activities": [{"facts": [appointment.model_dump(mode="json"),
+                                                  collected.model_dump(mode="json")]}]}]
+        content["generation_versions"]["event_builder"] = "patient-events-0.7"
+        view = {"patient_id": "patient-1", "as_of": "2026-02-04T10:30:00+02:00",
+                "tracks": tracks, "patient_content": content}
+        refreshed_view = refresh_published_fulfillment_relations(view, [booking, specimen])
+        self.assertIsNotNone(refreshed_view)
+
+        projection = build_patient_history_projection(refreshed_view)
+        matching_events = [event for event in projection["events"]
+                           if {"sample-booking", "sample-collected"}.intersection(event["fact_ids"])]
+
+        self.assertEqual(len(matching_events), 2)
+        self.assertFalse(any(relation["kind"] == "fulfills"
+                             for event in content["events_by_id"].values()
+                             for relation in event["relations"]))
+
     def test_projection_marks_explicitly_cancelled_arrangement_as_cancelled(self):
         plan = source(
             "booking", record_id="ARR-cancel", clinical="2025-03-04T09:00:00+02:00",
@@ -203,6 +397,34 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertEqual(plan_event["status"], "cancelled")
         self.assertEqual(plan_event["actions"], [])
         self.assertEqual(cancellation_event["relations"][0]["kind"], "cancels")
+
+    def test_completed_appointment_does_not_publish_its_previsit_action_as_current(self):
+        src = source("sample-booking", record_id="ARR-sample",
+                     source_payload={"recordType": "HospitalArrangement", "arrangementId": "sample-1",
+                                     "kind": "appointment", "status": "fulfilled"})
+        appointment = fact(src, "sample-appointment", fact_type="appointment", activity_type="test",
+                           activity_name="Nasopharyngeal sample collection", status="completed",
+                           explicit_id="sample-1", scheduled_start="2026-02-04T09:45:00+02:00",
+                           patient_action=True, responsible_party="patient",
+                           text="Go to the sampling reception for your booked sample collection.")
+        content = approved_content(rows=[appointment], sources=[src])
+        event_id = next(iter(content["events_by_id"]))
+        event = content["events_by_id"][event_id]
+        content["copy_by_event_id"][event_id]["actions"] = [{
+            "text": "Go to the sampling reception for your booked sample collection.",
+            "fact_ids": [appointment.fact_id], "source_revision_refs": event["source_refs"],
+            "visibility": "detail",
+        }]
+
+        event = build_patient_history_projection({
+            "patient_content": content,
+            "tracks": [{"activities": [{"facts": [appointment.model_dump(mode="json")]}]}],
+        })["events"][0]
+
+        self.assertEqual(event["status"], "completed")
+        self.assertEqual(event["actions"], [])
+        self.assertEqual([item["text"] for item in event["historical_plan_details"]],
+                         ["Go to the sampling reception for your booked sample collection."])
 
     def test_projection_marks_rescheduled_arrangement_as_cancelled(self):
         original = source(
@@ -298,7 +520,7 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertEqual(event["claims"], [])
         self.assertEqual(event["summary"]["fact_ids"], [row.fact_id])
 
-    def test_cleared_reviewed_summary_suppresses_the_old_generated_narrative(self):
+    def test_cleared_reviewed_summary_does_not_create_an_empty_history_item(self):
         src = source("edited-empty-summary")
         row = fact(src, "summary-fact", fact_type="result", activity_type="test", status="final",
                    text="MRI performed. No bone infection seen.")
@@ -308,11 +530,9 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         patient_copy["title"] = "Foot scan"
         patient_copy["wording_edited"] = True
 
-        event = build_patient_history_projection({"patient_content":content})["events"][0]
+        events = build_patient_history_projection({"patient_content":content})["events"]
 
-        self.assertIsNone(event["summary"])
-        self.assertTrue(event["wording_edited"])
-        self.assertEqual(event["claims"], [])
+        self.assertEqual(events, [])
 
     def test_publish_conversion_requires_binding_and_marks_copies_approved(self):
         src = source("bound")

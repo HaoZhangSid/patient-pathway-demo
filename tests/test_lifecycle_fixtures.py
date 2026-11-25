@@ -694,6 +694,13 @@ class FluMedicationClarificationSourceTests(unittest.TestCase):
         self.assertEqual(deliveries[index - 1]["recordKeys"], [message.key])
         self.assertIn("doc-flu-007-follow-up", deliveries[index + 1]["recordKeys"])
 
+    def test_written_result_records_do_not_claim_a_patient_encounter(self):
+        records = [self.case.records[key] for key in (
+            "doc-flu-005-physician-result-note", "doc-flu-006-patient-message", "flu-medication-clarification")]
+        for record in records:
+            with self.subTest(record=record.key):
+                self.assertNotIn("encounterId", record.sourcePayload)
+
     def test_replacement_links_are_limited_to_the_two_exact_old_medicine_instructions(self):
         current = self.case.records[self.record["key"]]
         self.assertEqual(len(current.links), 2)
@@ -763,7 +770,7 @@ class FluMedicationClarificationSourceTests(unittest.TestCase):
                 prefix = self.case.baseline[:scenario["baselinePrefix"]]
                 self.assertEqual(prefix[-1]["recordKeys"], ["doc-flu-006-patient-message"])
                 self.assertNotIn(self.record["key"], [key for row in prefix for key in row["recordKeys"]])
-                self.assertEqual(self.case.source_baseline_prefix(scenario_id), 13)
+                self.assertEqual(self.case.source_baseline_prefix(scenario_id), 11)
                 self.assertEqual(scenario["deliveries"][0]["recordKeys"], [{
                     "influenza-booking-correction": "influenza-booking-corrected",
                     "influenza-booking-reschedule": "influenza-booking-moved",

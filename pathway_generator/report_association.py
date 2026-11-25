@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from copy import deepcopy
-from datetime import datetime
+from datetime import date, datetime
 from hashlib import sha256
 import json
 import re
@@ -20,7 +20,7 @@ from .temporal_instructions import local_day
 from .source_coverage import fact_digest
 
 
-REPORT_ASSOCIATION_VERSION = "report-association-2.5"
+REPORT_ASSOCIATION_VERSION = "report-association-2.8"
 
 
 _RESULT = {"performed", "final", "completed", "reported", "confirmed"}
@@ -716,6 +716,12 @@ _NAME_FILLER = {"the", "this", "these", "those", "your", "its", "of", "for", "fr
                 "detected", "not", "determine", "assessment", "patient", "with", "to", "rna", "pcr",
                 "call", "calls", "telephone", "phone", "booked", "arranged", "planned", "scheduled", "expected",
                 "window", "about", "reviewing", "explained", "discussed", "mentioned", "separate"}
+_MONTH_NUMBERS = {name: number for number, name in enumerate((
+    "january", "february", "march", "april", "may", "june", "july", "august",
+    "september", "october", "november", "december"), 1)}
+_MONTH_NUMBERS.update({"jan": 1, "feb": 2, "mar": 3, "apr": 4, "jun": 6, "jul": 7,
+                       "aug": 8, "sep": 9, "sept": 9, "oct": 10, "nov": 11, "dec": 12})
+_MONTH_NAME_TOKENS = set(_MONTH_NUMBERS)
 
 
 def _name_tokens(value):
@@ -765,6 +771,44 @@ def _named_scope(name, report):
     return {"fact_ids": all_ids if report_named else findings, "whole": report_named or findings == all_ids}
 
 
+def _dated_report_title(name, report):
+    """Match an explicitly referenced report title with its recorded date."""
+    wanted = _name_tokens(name)
+    if not wanted:
+        return False
+    text = str(name)
+    month_pattern = "|".join(sorted(_MONTH_NAME_TOKENS, key=len, reverse=True))
+    date_patterns = (
+        rf"\b(?P<day>\d{{1,2}})\s+(?P<month>{month_pattern})\s+(?P<year>\d{{4}})\b",
+        r"\b(?P<year>\d{4})-(?P<month>\d{1,2})-(?P<day>\d{1,2})\b",
+        rf"\b(?P<month>{month_pattern})\s+(?P<day>\d{{1,2}}),?\s+(?P<year>\d{{4}})\b",
+    )
+    parsed_dates = []
+    for pattern in date_patterns:
+        for match in re.finditer(pattern, text, re.I):
+            month = match.group("month").casefold()
+            if not month.isdigit():
+                month = str(_MONTH_NUMBERS[month])
+            try:
+                parsed_dates.append(date(int(match.group("year")), int(month), int(match.group("day"))).isoformat())
+            except ValueError:
+                return False
+    if len(set(parsed_dates)) != 1:
+        return False
+    report_dates = {day for value in [report.get("time"), *(f.get("occurred_at") or f.get("clinical_time")
+                                                                  for f in report.get("result_facts", []))]
+                    if (day := local_day(value))}
+    if parsed_dates[0] not in report_dates:
+        return False
+    for title in _report_names(report):
+        title_tokens = _name_tokens(title)
+        qualifiers = wanted - title_tokens
+        if (title_tokens and title_tokens <= wanted and qualifiers
+                and all(token in _MONTH_NAME_TOKENS or token.isdigit() for token in qualifiers)):
+            return True
+    return False
+
+
 def _event_time(event):
     if event.get("event_time_qualified"):
         return event.get("occurred_at")
@@ -805,6 +849,41 @@ def _event_compatible(event, report):
     if not episodes:
         episodes = {v for v in [event["source"]["meta"].get("conditionEpisodeId"), event["source"]["meta"].get("episodeId")] if v}
     return not (episodes and _episodes(report) and not episodes.intersection(_episodes(report)))
+
+
+def _planned_report_action(event):
+    if event.get("status") != "planned" or event.get("action") not in {"review", "contact"}:
+        return False
+    quote = " ".join((event.get("object_text", ""), event.get("evidence_quote", "")))
+    if not re.search(r"\b(?:report|results?|test result)\b", quote, re.I):
+        return False
+    if event["action"] == "review":
+        return bool(re.search(
+            r"\b(?:will|would|plans? to|is going to|shall)\b.{0,70}\b(?:review|recheck|check|read|interpret)\b",
+            quote, re.I))
+    return bool(re.search(r"\bsecure\s+(?:patient\s+)?message\b", quote, re.I)
+                and re.search(r"\b(?:will|would|plans? to|is going to|shall)\b.{0,90}\b(?:send|share|message)\b",
+                              quote, re.I))
+
+
+def _planned_report_scope(event, report):
+    """Bind an explicitly future report action only to its episode's sole report."""
+    if not _planned_report_action(event) or event.get("result_names"):
+        return None
+    object_tokens = _name_tokens(event.get("object_text", "")) - {
+        "secure", "message", "contact", "care", "plan"}
+    if object_tokens:
+        return None
+    event_episodes = {fact.get("episode_id") for _, fact in event["rows"] if fact.get("episode_id")}
+    event_episodes.update(value for value in (event["source"]["meta"].get("conditionEpisodeId"),
+                                               event["source"]["meta"].get("episodeId")) if value)
+    report_episodes = _episodes(report)
+    if len(event_episodes) != 1 or event_episodes != report_episodes or len(report_episodes) != 1:
+        return None
+    fact_ids = {fact["fact_id"] for fact in report["result_facts"] if fact.get("fact_id")}
+    if not fact_ids:
+        return None
+    return {"fact_ids": fact_ids, "whole": True, "basis": "unique_report_in_same_episode"}
 
 
 def _reference_scope(event, report):
@@ -887,13 +966,44 @@ def _content_scope(event, report, *, local=False):
     return {"fact_ids": matched, "whole": matched == {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")}}
 
 
+def _source_result_scope(event, report):
+    """Use complete, matching findings in the same note to identify a generic report review."""
+    source_facts = event["source"]["result_facts"]
+    quotes = list(dict.fromkeys(quote for fact in source_facts for quote in fact.get("evidence_quotes", [])
+                                if quote))
+    if not quotes:
+        return None
+    evidence_event = {**event, "evidence_quote": "\n".join(quotes)}
+    source_rows = _local_result_rows(evidence_event)
+    report_ids = {fact["fact_id"] for fact in report["result_facts"] if fact.get("fact_id")}
+    matched = set()
+    for fact in source_rows:
+        variants = _local_fact_matches(fact, evidence_event, report)
+        own = [result for result in report["result_facts"]
+               if _subject(fact) and _subject(fact) == _subject(result)]
+        if any(_result_comparison(variant, result) == "conflict" for variant in variants for result in own):
+            return None
+        matched_for_fact = {result["fact_id"] for result in report["result_facts"] if result.get("fact_id")
+                            and any(_same_result(variant, result) for variant in variants)}
+        if not matched_for_fact:
+            return None
+        matched.update(matched_for_fact)
+    if matched != report_ids:
+        return None
+    return {"fact_ids": matched, "whole": True}
+
+
 def _event_scope(event, report):
     if not _event_compatible(event, report):
         return None
+    planned_scope = _planned_report_scope(event, report)
     when = _event_time(event)
     if event["status"] == "planned":
-        when = next((f.get("scheduled_start") for _, f in event["rows"] if f.get("scheduled_start")), None) or when
-    if not _event_after_report(event, report, when):
+        scheduled = next((f.get("scheduled_start") for _, f in event["rows"] if f.get("scheduled_start")), None)
+        when = scheduled or when
+        if planned_scope and scheduled and not _event_after_report(event, report, scheduled):
+            return None
+    if not planned_scope and not _event_after_report(event, report, when):
         return None
     test_date = event.get("test_date")
     if test_date:
@@ -918,18 +1028,33 @@ def _event_scope(event, report):
     if names and not scopes:
         # 明确点名的另一检查不能向同段借结果或来源级引用。
         # 只有旧缓存把整句当对象且未点名别的报告时，才解析该句本身的结果。
-        if event.get("result_names") or not event.get("legacy") or not _statement_subject_matches(event["evidence_quote"], report):
-            return None
-        content_scope = _content_scope(event, report, local=True)
-        if content_scope is None:
-            return None
-        scope = content_scope
+        if explicit and not event.get("result_names") and _dated_report_title(event.get("object_text"), report):
+            scope = explicit
+        elif planned_scope:
+            scope = planned_scope
+        else:
+            if event.get("result_names") or not event.get("legacy") or not _statement_subject_matches(event["evidence_quote"], report):
+                return None
+            content_scope = _content_scope(event, report, local=True)
+            if content_scope is None:
+                return None
+            scope = content_scope
     elif scopes:
         ids = set().union(*(scope["fact_ids"] for scope in scopes))
         scope = {"fact_ids": ids, "whole": any(scope["whole"] for scope in scopes)
                  or ids == {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")}}
     elif explicit:
         scope = explicit
+    elif planned_scope:
+        scope = planned_scope
+    elif event["action"] == "review":
+        scope = _source_result_scope(event, report)
+        if scope is None:
+            scope = _content_scope(event, report, local=True)
+            if scope is None:
+                return None
+        else:
+            scope = {**scope, "basis": "same_source_report_results"}
     else:
         scope = _content_scope(event, report, local=True)
         if scope is None:
@@ -939,7 +1064,9 @@ def _event_scope(event, report):
         current_content = _content_scope(event, report, local=True)
         if current_content is None or not current_content["whole"]:
             return None
-    return {**scope, "basis": "explicit_report_reference" if explicit else "named_report_subject" if scopes else "same_paragraph_result_content"}
+    basis = scope.get("basis") or ("explicit_report_reference" if explicit else
+                                    "named_report_subject" if scopes else "same_paragraph_result_content")
+    return {**scope, "basis": basis}
 
 
 def _patient_event_object(event, report=None, scope=None):
@@ -990,13 +1117,18 @@ def _event_evidence(event, report=None, scope=None):
     if event["action"] == "reference":
         evidence["patient_text"] = "This report is mentioned in your care record."
     elif event["action"] == "review":
-        evidence["patient_text"] = role + " reviewed " + object_label + "."
+        evidence["patient_text"] = (role + " plans to review " + object_label + "."
+                                     if event["status"] == "planned"
+                                     else role + " reviewed " + object_label + ".")
     elif event["action"] == "discussion":
         target = "your caregiver" if event.get("recipient") == "caregiver" else "you" if event.get("recipient") == "patient" else "a clinician"
         evidence["patient_text"] = role + " discussed " + object_label + (" and your care plan" if re.search(r"\b(?:prior|care) plan\b", event["evidence_quote"], re.I) else "") + " with " + target + "."
     else:
         target = "your caregiver" if event.get("recipient") == "caregiver" else "you"
-        if event["status"] == "completed" and evidence["contact_mode"] == "message":
+        if event["status"] == "planned" and evidence["contact_mode"] == "message" \
+                and _planned_report_action(event):
+            evidence["patient_text"] = role + " plans to send a secure message about this result."
+        elif event["status"] == "completed" and evidence["contact_mode"] == "message":
             evidence["patient_text"] = "A message about these results was sent to " + target + "."
         elif event["status"] == "completed" and evidence["contact_mode"] == "phone":
             evidence["patient_text"] = ("Your caregiver was contacted by phone about these results." if target == "your caregiver"
@@ -1025,6 +1157,7 @@ def _contact_summary(contacts):
 def _review_summary(report):
     """分别说明查看、联系和解释，缺少解释证据不等于确定没有发生。"""
     review, discussion = report["clinical_review"], report["patient_discussion"]
+    planned_contact = report["result_contact"].get("state") == "scheduled"
     lines = []
     if review["state"] == "recorded":
         lines.append(f"{_role_label(review.get('responsible_role'))} reviewed this test result.")
@@ -1044,7 +1177,7 @@ def _review_summary(report):
     for event in partial:
         target = "your caregiver" if event.get("recipient") == "caregiver" else "you"
         lines.append(f"{_role_label(event.get('responsible_role'))} discussed part of this report with {target}.")
-    if discussion["state"] != "recorded":
+    if discussion["state"] != "recorded" and not planned_contact:
         lines.append("Discussion of the full report is not recorded here." if partial
                      else "Whether this result was discussed with you is not recorded here.")
     return " ".join(dict.fromkeys(lines))
@@ -1120,6 +1253,10 @@ def _resolve_report_events(activities, source_documents, retained_versions):
         targets = [(report, scope) for report in candidates if (scope := _event_scope(event, report))]
         # 同一事件可以明确提多份报告；同名重复检查或旧新版竞争则不能猜。
         named = event.get("result_names") or ([event["object_text"]] if _name_tokens(event.get("object_text")) else [])
+        if (_planned_report_action(event) and not event.get("result_names")
+                and _name_tokens(event.get("object_text", "")) <= {
+                    "secure", "message", "contact", "result", "results", "report", "test", "care", "plan"}):
+            named = []
         if len(targets) > 1:
             signatures = []
             for report, scope in targets:
@@ -1227,12 +1364,21 @@ def _resolve_report_events(activities, source_documents, retained_versions):
                 if event["status"] == "completed" and patient_contact:
                     report["result_contact"] = {"state": "recorded", **evidence}
                     report["result_contacts"].append({"state": "recorded", **evidence})
+                elif (event["status"] == "planned" and scope["whole"]
+                      and event.get("recipient") in {"patient", "caregiver", "unspecified"}
+                      and evidence.get("contact_mode") == "message"
+                      and _planned_report_action(event)
+                      and report["result_contact"]["state"] == "not_recorded"):
+                    report["result_contact"] = {"state": "scheduled", **evidence}
                 elif event["status"] == "planned" and patient_contact and report["patient_discussion"]["state"] == "not_recorded":
                     report["patient_discussion"] = {"state": "scheduled", **evidence,
                         "scheduled_start": next((f.get("scheduled_start") for _, f in event["rows"] if f.get("scheduled_start")), None)}
         review, discussion = report["clinical_review"], report["patient_discussion"]
         report["review_summary_text"] = _review_summary(report)
-        report["review_status"] = "discussed" if discussion["state"] == "recorded" else "reviewed" if review["state"] == "recorded" else "awaiting_discussion" if discussion["state"] == "scheduled" else "not_recorded"
+        report["review_status"] = ("discussed" if discussion["state"] == "recorded" else
+                                   "awaiting_contact" if report["result_contact"]["state"] == "scheduled" else
+                                   "reviewed" if review["state"] == "recorded" else
+                                   "awaiting_discussion" if discussion["state"] == "scheduled" else "not_recorded")
     # 同句在多个已提取事实上重复出现时，不让患者看到重复沟通卡。
     unique = {item["event_id"]: item for item in unresolved}
     discussions = {(tuple(item["source_keys"]), item["recipient"], tuple(item["evidence_quotes"]),

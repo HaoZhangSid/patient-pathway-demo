@@ -212,10 +212,14 @@ def _report_events(report):
               report.get("result_contact"), *(report.get("result_contacts") or []),
               *(report.get("partial_discussions") or [])]
     for event in values:
+        planned_patient_message = (event and event.get("status") == "planned"
+                                   and event.get("action") == "contact"
+                                   and event.get("contact_mode") == "message"
+                                   and event.get("association_basis") == "unique_report_in_same_episode")
         if (not event or event.get("report_id") != report["report_id"]
                 or event.get("report_revision") != revision
                 or event.get("action") not in {"contact", "discussion"}
-                or event.get("recipient") not in {"patient", "caregiver"}
+                or (event.get("recipient") not in {"patient", "caregiver"} and not planned_patient_message)
                 or event.get("scope") not in {"report", "findings"}):
             continue
         subject_ids = set(event.get("subject_fact_ids") or event.get("matched_subject_fact_ids") or [])
@@ -403,6 +407,22 @@ def _report_follow_up(view, report, actions, activities):
         result.update(state="arranged" if whole else "partial", text=(
             "Your care team has arranged contact about this report. The recorded arrangements are below." if whole
             else "Contact is arranged about part of this report. A plan for explaining the remaining results is not recorded here."))
+    elif (report.get("result_contact", {}).get("state") == "scheduled"
+          and report["result_contact"].get("contact_mode") == "message"):
+        contact = report["result_contact"]
+        result.update(state="arranged", text=(
+            (contact.get("patient_text") or "Your doctor plans to send a secure message about this result.")
+            + " The message is not recorded as sent yet."),
+            fact_ids=contact.get("fact_ids", []), source_keys=contact.get("source_keys", []))
+        evidence.append(contact)
+    elif (report.get("result_contact", {}).get("state") == "recorded"
+          and report["result_contact"].get("contact_mode") == "message"):
+        contact = report["result_contact"]
+        result.update(state="completed", text=(
+            (contact.get("patient_text") or "A message about this result was sent to you.")
+            + " Whether you have read or discussed it is not recorded here."),
+            fact_ids=contact.get("fact_ids", []), source_keys=contact.get("source_keys", []))
+        evidence.append(contact)
     elif completed:
         evidence.extend(completed)
         whole_discussions = [e for e in completed if e.get("action") == "discussion" and e.get("scope") == "report"]
@@ -474,7 +494,11 @@ def add_report_care_context(view, summary):
             context.update(kind="complete", text=text,
                            **_references([closure]))
         elif active_actions:
-            context.update(kind="continuing", text="These are general arrangements for this part of your care. They do not confirm a separate plan for explaining this report.",
+            follow_up_recorded = report["report_follow_up"]["state"] in {"arranged", "partial", "completed"}
+            context_text = ("These are other arrangements for this part of your care."
+                            if follow_up_recorded else
+                            "These are general arrangements for this part of your care. They do not confirm a separate plan for explaining this report.")
+            context.update(kind="continuing", text=context_text,
                            **_references([f for a, f in scoped if f.get("fact_id") in {i for action in active_actions for i in action["fact_ids"]}]))
         elif notes:
             context.update(kind="unconfirmed", text=(

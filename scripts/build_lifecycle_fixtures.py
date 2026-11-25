@@ -376,10 +376,9 @@ def build_case(path, name, audit, directory):
                 "replacementQuote": medication_quote,
                 "replacementObject": "Paracetamol",
             })
-        key = record("flu-medication-clarification", "org-demo-north-health-centre", "2026-02-04T12:57:00+02:00", payload={
+        clarification_payload = {
             "recordType": "ClinicalDocument", "documentType": "Physician written symptom-relief medication clarification",
             "patientId": pid, "conditionEpisodeId": sources["doc-flu-005-physician-result-note"]["conditionEpisodeId"],
-            "encounterId": sources["doc-flu-005-physician-result-note"]["encounterId"],
             "language": "en", "organizationContext": "Finnish public health centre", "dataOrigin": "synthetic",
             "content": "\n".join([
                 "Written physician clarification at 12:55 on 4 February 2026 following the result review and secure patient message; this is a written instruction, not a new telephone contact.",
@@ -390,7 +389,12 @@ def build_case(path, name, audit, directory):
                 "Other care: The existing rest, fluids, worsening-symptom contact advice and 10 February 10:00-11:00 nurse follow-up arrangements are unchanged. The physician's recorded decisions not to prescribe an antiviral or antibiotic are unchanged; this clarification adds neither medicine.",
                 "Supply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient.",
             ]),
-        }, logical="SYN-FLU-MED-CLARIFICATION-001", links=replacement_links, targets=["pathnode-flu-management-001"], author="Physician")
+        }
+        result_note_encounter = sources["doc-flu-005-physician-result-note"].get("encounterId")
+        if result_note_encounter:
+            clarification_payload["encounterId"] = result_note_encounter
+        key = record("flu-medication-clarification", "org-demo-north-health-centre", "2026-02-04T12:57:00+02:00", payload=clarification_payload,
+                     logical="SYN-FLU-MED-CLARIFICATION-001", links=replacement_links, targets=["pathnode-flu-management-001"], author="Physician")
         authored = records[-1]
         authored["clinicalTime"] = "2026-02-04T12:55:00+02:00"
         authored["clinicalTimeMeaning"] = "time_of_written_medication_clarification_not_a_new_patient_contact"

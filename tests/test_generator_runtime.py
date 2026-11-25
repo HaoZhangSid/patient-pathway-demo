@@ -8,7 +8,8 @@ from unittest.mock import AsyncMock, patch
 from pathway_generator.cases import load_cases, _check_boundary
 from pathway_generator.config import Settings
 from pathway_generator.extraction import (Extractor, ExtractionError, validate_extraction, source_material,
-    structured_extraction, prepare_extraction, apply_preparation_segmentation)
+    structured_extraction, prepare_extraction, apply_preparation_segmentation,
+    validate_unstructured_patient_roles)
 from pathway_generator.models import (Extraction, Fact, IngestRequest, InstructionScope,
     SourceEnvelope, PreparationSegment, PreparationSegmentation)
 from pathway_generator.report_event_extraction import ReportEventBatch, ReportEventItem
@@ -156,6 +157,27 @@ class ExtractionTests(unittest.TestCase):
         src=source(content="The anaesthetist is responsible during anaesthesia; the patient does not operate the pump.")
         value=result(src);value.facts[0].patient_action=True
         self.assertFalse(prepare_extraction(value,src).facts[0].patient_action)
+
+    def test_unstructured_action_role_must_match_the_person_doing_it(self):
+        team_action = Fact(fact_type="appointment", activity_type="contact", activity_name="Assessment",
+            care_track="general", phase="assessment", status="booked", text="The nurse booked an assessment.",
+            evidence_quotes=["The nurse booked an assessment."], patient_action=True,
+            responsible_party="care_team", responsibility_text="The nurse booked an assessment.")
+        self.assertRaisesRegex(ValueError, "patient_action requires responsible_party='patient'",
+            validate_unstructured_patient_roles,
+            Extraction(document_kind="Note", title="Assessment", facts=[team_action]))
+
+        unreviewed_patient_use = team_action.model_copy(update={
+            "patient_action": False, "patient_use": "action"})
+        self.assertRaisesRegex(ValueError, "patient_use is reserved for reviewed structured preparation",
+            validate_unstructured_patient_roles,
+            Extraction(document_kind="Note", title="Assessment", facts=[unreviewed_patient_use]))
+
+        misplaced_arrival_time = team_action.model_copy(update={
+            "patient_action": False, "arrival_time": "2026-05-21T09:50:00+03:00"})
+        self.assertRaisesRegex(ValueError, "arrival_time belongs to the patient's arrival instruction",
+            validate_unstructured_patient_roles,
+            Extraction(document_kind="Note", title="Assessment", facts=[misplaced_arrival_time]))
 
     def test_prohibitive_instruction_is_not_a_negated_fact_or_episode_wide_plan(self):
         text="Do not soak the wound."
@@ -498,6 +520,225 @@ class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls),2);self.assertEqual(len(event_calls),1)
         self.assertEqual([r['status'] for r in self.store.get_calls() if r['mode']=='model'],['failed','completed'])
         self.assertNotIn('Unsupported',str(self.store.get_cached(self.extractor.cache_key(source()))))
+
+    async def test_role_contract_retries_mixed_booking_and_arrival_and_refreshes_old_cache(self):
+        text = ("The nurse booked the assessment for 21 May 2026 at 10:00 and told the patient to arrive at 09:50 at the health centre.\n"
+                "For urgent advice outside those hours use 116117.")
+        src = source(content=text)
+        src.sourcePayload["encounterId"] = "enc-assessment-1"
+        mixed = Fact(fact_type="appointment", activity_type="contact", activity_name="Health centre assessment",
+            care_track="general", phase="assessment", status="booked", text=text, evidence_quotes=[text],
+            patient_action=True, responsible_party="care_team",
+            responsibility_text="The nurse booked the assessment", arrival_time="2026-05-21T09:50:00+03:00")
+        booking = Fact(fact_type="appointment", activity_type="contact", activity_name="Health centre assessment",
+            care_track="general", phase="assessment", status="booked",
+            text="The nurse booked the assessment for 21 May 2026 at 10:00.", evidence_quotes=[text],
+            patient_action=False, responsible_party="care_team",
+            responsibility_text="The nurse booked the assessment", scheduled_start="2026-05-21T10:00:00+03:00")
+        arrival = Fact(fact_type="instruction", activity_type="contact", activity_name="Health centre assessment",
+            care_track="general", phase="assessment", status="booked",
+            text="Arrive at 09:50 at the health centre.",
+            evidence_quotes=["told the patient to arrive at 09:50 at the health centre"],
+            patient_action=True, responsible_party="patient",
+            responsibility_text="told the patient to arrive at 09:50 at the health centre",
+            arrival_time="2026-05-21T09:50:00+03:00")
+        urgent_route = Fact(fact_type="instruction", activity_type="contact", activity_name="Urgent advice route",
+            care_track="general", phase="assessment", status="conditional",
+            text="For urgent advice outside those hours use 116117.",
+            evidence_quotes=["For urgent advice outside those hours use 116117."],
+            patient_action=True, responsible_party="patient",
+            responsibility_text="For urgent advice outside those hours use 116117.")
+        corrected = Extraction(document_kind="Phone triage", title="Health centre assessment",
+                               facts=[booking, arrival, urgent_route])
+        old_key = self.extractor.cache_key(src, prompt_version="source-facts-2.7", schema_version="facts-2.3")
+        old_payload = Extraction(document_kind="Phone triage", title="Old role output", facts=[mixed]).model_dump()
+        self.store.put_cached(old_key, old_payload, {"status": "completed"})
+        calls = []
+
+        async def parse(**kwargs):
+            calls.append(kwargs)
+            return self.response(mixed if len(calls) == 1 else corrected)
+
+        self.fake_client(parse)
+        extraction, metrics = await self.extractor.extract(src, "patient-1")
+
+        self.assertEqual(len(calls), 2)
+        self.assertIn("Split any sentence where the care team and patient have separate actions",
+                      calls[1]["messages"][-1]["content"])
+        self.assertFalse(metrics.get("cache_hit", False))
+        self.assertNotIn("legacy_cache_hit", metrics)
+        self.assertEqual(self.store.get_cached(old_key)["extraction"], old_payload)
+        self.assertTrue(all(fact.patient_use is None for fact in extraction.facts))
+        self.assertEqual([fact.responsible_party for fact in extraction.facts],
+                         ["care_team", "patient", "patient"])
+
+        from pathway_generator.fact_identity import bind_source_facts
+        from pathway_generator.patient_events import build_patient_content_draft
+        bound = bind_source_facts(extraction, src, src.authoredAt)
+        content = build_patient_content_draft("patient-1", bound, [src], cutoff=src.authoredAt)
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        use_by_fact = {row.fact_id: set(row.uses) for row in content.fact_uses}
+        booking_fact = next(fact for fact in bound if fact.fact_type == "appointment")
+        patient_actions = [fact for fact in bound if fact.fact_type == "instruction"]
+        self.assertEqual(len(patient_actions), 2)
+        self.assertIn("detail", use_by_fact[booking_fact.fact_id])
+        self.assertNotIn("waiting", use_by_fact[booking_fact.fact_id])
+        self.assertTrue(all("action" in use_by_fact[fact.fact_id] for fact in patient_actions))
+        self.assertEqual(event.planned_time.value, "2026-05-21T10:00:00+03:00")
+        arrival_fact = next(fact for fact in patient_actions if fact.arrival_time)
+        self.assertEqual(arrival_fact.arrival_time, "2026-05-21T09:50:00+03:00")
+        from pathway_generator.event_wording import build_patient_copy_draft
+        copy = build_patient_copy_draft(event, bound, content.fact_uses)
+        self.assertTrue(any(arrival_fact.fact_id in action.fact_ids for action in copy.actions))
+        self.assertIn(arrival_fact.fact_id, copy.required_slots["arrival_time"].fact_ids)
+        self.assertEqual(set(event.fact_ids), {fact.fact_id for fact in bound})
+
+    async def test_role_conflict_in_older_generic_cache_is_reextracted(self):
+        text = "The nurse booked the assessment and told the patient to arrive at 09:50."
+        src = source(content=text)
+        mixed = Fact(fact_type="appointment", activity_type="contact", activity_name="Assessment",
+            care_track="general", phase="assessment", status="booked", text=text,
+            evidence_quotes=[text], patient_action=True, responsible_party="care_team",
+            responsibility_text="The nurse booked the assessment", arrival_time="2026-05-21T09:50:00+03:00")
+        corrected = Extraction(document_kind="Phone triage", title="Assessment", facts=[
+            Fact(fact_type="appointment", activity_type="contact", activity_name="Assessment",
+                 care_track="general", phase="assessment", status="booked",
+                 text="The nurse booked the assessment.", evidence_quotes=[text],
+                 patient_action=False, responsible_party="care_team",
+                 responsibility_text="The nurse booked the assessment"),
+            Fact(fact_type="instruction", activity_type="contact", activity_name="Assessment",
+                 care_track="general", phase="assessment", status="booked",
+                 text="Arrive at 09:50.", evidence_quotes=["told the patient to arrive at 09:50"],
+                 patient_action=True, responsible_party="patient",
+                 responsibility_text="told the patient to arrive at 09:50",
+                 arrival_time="2026-05-21T09:50:00+03:00"),
+        ])
+        old_key = self.extractor.cache_key(src, prompt_version="source-facts-2.6", schema_version="facts-2.2")
+        old_payload = Extraction(document_kind="Phone triage", title="Old role output", facts=[mixed]).model_dump()
+        self.store.put_cached(old_key, old_payload, {"status": "completed"})
+        calls = []
+
+        async def parse(**kwargs):
+            calls.append(kwargs)
+            return self.response(mixed if len(calls) == 1 else corrected)
+
+        self.fake_client(parse)
+        extraction, metrics = await self.extractor.extract(src, "patient-1")
+
+        self.assertEqual(len(calls), 2)
+        self.assertFalse(metrics.get("scope_only", False))
+        self.assertFalse(metrics.get("cache_hit", False))
+        self.assertEqual(self.store.get_cached(old_key)["extraction"], old_payload)
+        self.assertEqual([fact.responsible_party for fact in extraction.facts], ["care_team", "patient"])
+
+    async def test_old_result_classification_cache_is_reextracted_under_the_new_fact_contract(self):
+        quote = "The patient denies shortness of breath, chest pain, confusion, and difficulty drinking."
+        src = source(content="Telephone triage: " + quote)
+        old_result = Fact(fact_type="result", activity_type="test", activity_name="Red-flag symptom screen",
+            care_track="respiratory", phase="assessment", status="reported", text=quote,
+            evidence_quotes=[quote], is_negated=True)
+        old_extraction = Extraction(document_kind="Telephone triage note", title="Triage", facts=[old_result])
+        old_key = self.extractor.cache_key(
+            src, prompt_version="source-facts-2.9", schema_version="facts-2.3")
+        self.store.put_cached(old_key, old_extraction.model_dump(), {"status": "completed"})
+        corrected_fact = Fact(fact_type="symptom", activity_type="contact", activity_name="Symptoms denied",
+            care_track="respiratory", phase="assessment", status="reported", text=quote,
+            evidence_quotes=[quote], is_negated=True)
+        fact_calls = []
+        event_calls = []
+
+        async def parse(**kwargs):
+            if kwargs["response_format"] is ReportEventBatch:
+                event_calls.append(kwargs)
+                return self.response(ReportEventBatch(items=[]))
+            fact_calls.append(kwargs)
+            return self.response(Extraction(document_kind="Telephone triage note", title="Triage",
+                                            facts=[corrected_fact]))
+
+        self.fake_client(parse)
+        extracted, metrics = await self.extractor.extract(src, "patient-1")
+
+        self.assertEqual(len(fact_calls), 1)
+        self.assertEqual(len(event_calls), 0)
+        self.assertIn("Use fact_type=symptom for symptoms the patient reports or denies",
+                      fact_calls[0]["messages"][0]["content"])
+        self.assertFalse(metrics.get("cache_hit", False))
+        self.assertEqual(extracted.facts[0].fact_type, "symptom")
+        self.assertEqual(extracted.facts[0].activity_type, "contact")
+        self.assertEqual(self.store.get_cached(old_key)["extraction"], old_extraction.model_dump())
+
+    async def test_old_appointment_split_cache_is_reextracted_as_one_booked_assessment(self):
+        disposition = (
+            "Disposition: Because of fever and systemic symptoms, the nurse arranges a same-day "
+            "face-to-face assessment at a health centre."
+        )
+        booking = (
+            "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 "
+            "and told the patient to arrive at 09:10 at North Health Centre."
+        )
+        src = source(content=disposition + "\n" + booking)
+        src.sourcePayload["encounterId"] = "enc-flu-triage-001"
+        old_facts = [
+            Fact(fact_type="appointment", activity_type="contact",
+                 activity_name="Same-day health centre assessment", care_track="respiratory",
+                 phase="assessment", status="booked", text="A same-day assessment was arranged.",
+                 evidence_quotes=[disposition], scheduled_start="2026-02-04"),
+            Fact(fact_type="appointment", activity_type="contact",
+                 activity_name="Physician assessment booking", care_track="respiratory",
+                 phase="assessment", status="booked", text="The physician assessment was booked for 09:20.",
+                 evidence_quotes=[booking], scheduled_start="2026-02-04T09:20:00+02:00"),
+        ]
+        old_extraction = Extraction(document_kind="Telephone triage note", title="Triage", facts=old_facts)
+        old_key = self.extractor.cache_key(
+            src, prompt_version="source-facts-3.0", schema_version="facts-2.3")
+        self.store.put_cached(old_key, old_extraction.model_dump(), {"status": "completed"})
+
+        appointment = Fact(
+            fact_type="appointment", activity_type="contact", activity_name="Physician assessment",
+            care_track="respiratory", phase="assessment", status="booked",
+            text=("The nurse arranged a same-day face-to-face assessment because an examination was needed, "
+                  "then booked the physician assessment for 4 February at 09:20."),
+            evidence_quotes=[disposition, booking], scheduled_start="2026-02-04T09:20:00+02:00",
+            responsible_party="care_team",
+        )
+        arrival = Fact(
+            fact_type="instruction", activity_type="contact", activity_name="Arrival for physician assessment",
+            care_track="respiratory", phase="assessment", status="booked",
+            text="Arrive at 09:10 at North Health Centre.", evidence_quotes=[booking],
+            scheduled_start="2026-02-04", arrival_time="2026-02-04T09:10:00+02:00",
+            patient_action=True, responsible_party="patient",
+            responsibility_text="told the patient to arrive at 09:10 at North Health Centre",
+        )
+        corrected = Extraction(document_kind="Telephone triage note", title="Triage",
+                               facts=[appointment, arrival])
+        calls = []
+
+        async def parse(**kwargs):
+            calls.append(kwargs)
+            return self.response(corrected)
+
+        self.fake_client(parse)
+        extracted, metrics = await self.extractor.extract(src, "patient-1")
+
+        self.assertEqual(len(calls), 1)
+        self.assertIn("create one appointment fact",
+                      calls[0]["messages"][0]["content"])
+        self.assertFalse(metrics.get("cache_hit", False))
+        self.assertEqual(self.store.get_cached(old_key)["extraction"], old_extraction.model_dump())
+        from pathway_generator.fact_identity import bind_source_facts
+        from pathway_generator.patient_events import build_patient_content_draft
+        bound = bind_source_facts(extracted, src, src.authoredAt)
+        content = build_patient_content_draft("patient-1", bound, [src], cutoff=src.authoredAt)
+
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        self.assertEqual(event.kind, "appointment")
+        self.assertEqual(event.planned_time.value, "2026-02-04T09:20:00+02:00")
+        self.assertEqual(len([fact for fact in bound if fact.fact_type == "appointment"]), 1)
+        self.assertFalse(any(fact.fact_type == "work_plan" for fact in bound))
+        arrival_fact = next(fact for fact in bound if fact.activity_name == "Arrival for physician assessment")
+        self.assertEqual(arrival_fact.arrival_time, "2026-02-04T09:10:00+02:00")
 
     async def test_shutdown_cancels_inflight_work_before_closing_store(self):
         entered=asyncio.Event();never=asyncio.Event()

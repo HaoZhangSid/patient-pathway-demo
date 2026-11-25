@@ -129,6 +129,21 @@ test("首页以已整理的当前情况为准，保留本人行动、等待及�
   assert.equal(buttons(current, route.label).length, 0, "当前情况不再内嵌第二个回拨入口");
 });
 
+test("首页在当前情况旁解释同次评估原因和检测目的", async (t) => {
+  const view = makeView();
+  view.patient_summary.overview.assessment_context = {
+    text: "Why you were assessed: You had fever and breathing symptoms. Why the test was ordered: A PCR test checks the suspected cause.",
+    fact_ids: ["assessment", "symptoms", "test-order"],
+    source_keys: ["assessment-record"],
+  };
+  const r = await runtime(view); t.after(r.close);
+
+  assert.match(r.current().textContent, /Why you were assessed: You had fever and breathing symptoms/);
+  assert.match(r.current().textContent, /Why the test was ordered: A PCR test checks the suspected cause/);
+  assert.match(r.next().textContent, /Doctor's results call.*12:00–14:00/s,
+    "显示原因不应取代原有的下一步安排");
+});
+
 test("首页总能找到完整就医路径，并能直接进入历史页", async (t) => {
   const r = await runtime(); t.after(r.close);
   const section = r.document.querySelector(".patient-home-history-link");
@@ -154,6 +169,38 @@ test("所有当前状态共用当前情况和下一安排骨架，顺序不随�
       assert.equal(r.document.querySelectorAll("#patient-next-arrangement").length, 1);
     });
   }
+});
+
+test("预约身份不一致时，当前情况仍不会重复下一安排的完整段落", async (t) => {
+  const view = makeView();
+  const next = view.patient_summary.overview.next_arrangement;
+  const appointmentText = next.patient_text;
+  Object.assign(view.patient_summary.overview, {
+    kind: "arranged", headline: "Your appointment is arranged", description: appointmentText,
+    activity_id: "legacy-appointment-identity", fact_ids: ["legacy-appointment-fact"], source_keys: ["legacy-appointment-source"],
+    arrangements: [clone(next)], next_arrangement: clone(next),
+  });
+  view.patient_summary.arrangements = [clone(next)];
+  view.patient_summary.next_arrangement = clone(next);
+  const r = await runtime(view); t.after(r.close);
+  assert.doesNotMatch(r.current().textContent, new RegExp(appointmentText.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+  assert.match(r.next().textContent, /Doctor's results call|12:00–14:00/, "下一安排卡仍保留预约身份和时间");
+});
+
+test("同一护士电话被整理成不同活动时，不会同时出现在下一安排和Later arrangements", async (t) => {
+  const view = makeView();
+  const next = view.patient_summary.overview.next_arrangement;
+  const duplicate = clone(next);
+  duplicate.activity_id = "duplicate-nurse-call";
+  duplicate.fact_ids = ["duplicate-nurse-call-fact"];
+  duplicate.source_keys = ["call-source"];
+  duplicate.patient_title = next.patient_title;
+  const summary = view.patient_summary;
+  summary.overview.arrangements = [clone(next), duplicate];
+  summary.arrangements = [clone(next), duplicate];
+  const r = await runtime(view); t.after(r.close);
+  assert.equal(r.document.querySelector(".patient-later-arrangements"), null);
+  assert.equal(r.document.querySelectorAll("#patient-next-arrangement").length, 1);
 });
 
 test("当前情况明确没有下一安排时，不从旧字段复活预约", async (t) => {

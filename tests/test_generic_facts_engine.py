@@ -402,10 +402,17 @@ class TimePrecisionTests(unittest.TestCase):
 class TimeRetryTests(unittest.IsolatedAsyncioTestCase):
     async def test_retry_receives_the_specific_bad_field_value_and_preserves_local_time(self):
         src = source(content="Review on 12 November 2026 from 10:00 to 10:30. Arrive at 09:50.")
-        bad = Extraction(document_kind="Booking", title="Review", facts=[fact(src, bound=False, scheduled_start="2026-11-12", arrival_time="09:50")])
+        booking = fact(src, bound=False, scheduled_start="2026-11-12", patient_action=False,
+                       responsible_party="care_team",
+                       responsibility_text="Review on 12 November 2026 from 10:00 to 10:30.")
+        arrival = Fact(fact_type="instruction", activity_type="contact", activity_name="Audiologist call",
+            care_track="hearing", phase="assessment", status="booked", text="Arrive at 09:50.",
+            evidence_quotes=["Arrive at 09:50."], patient_action=True, responsible_party="patient",
+            responsibility_text="Arrive at 09:50.", arrival_time="09:50")
+        bad = Extraction(document_kind="Booking", title="Review", facts=[booking, arrival])
         good = bad.model_copy(deep=True)
-        good.facts[0].arrival_time = "2026-11-12"
-        good.facts[0].details = [Detail(name="Arrival local time", value="09:50", evidence_quote="Arrive at 09:50.")]
+        good.facts[1].arrival_time = "2026-11-12"
+        good.facts[1].details = [Detail(name="Arrival local time", value="09:50", evidence_quote="Arrive at 09:50.")]
         responses = [SimpleNamespace(model="gpt-6.1-sol", usage=None,
             choices=[SimpleNamespace(message=SimpleNamespace(parsed=value))]) for value in (bad, good)]
         store = Store(":memory:")
@@ -416,10 +423,10 @@ class TimeRetryTests(unittest.IsolatedAsyncioTestCase):
             row, metrics = await extractor.extract(src)
             self.assertEqual(parse.await_count, 2)
             feedback = parse.await_args_list[1].kwargs["messages"][-1]["content"]
-            self.assertIn("facts[0].arrival_time='09:50'", feedback)
+            self.assertIn("facts[1].arrival_time='09:50'", feedback)
             self.assertIn("clock alone", feedback)
-            self.assertEqual(row.facts[0].arrival_time, "2026-11-12T09:50:00+02:00")
-            self.assertEqual(row.facts[0].details[0].value, "09:50")
+            self.assertEqual(row.facts[1].arrival_time, "2026-11-12T09:50:00+02:00")
+            self.assertEqual(row.facts[1].details[0].value, "09:50")
             self.assertEqual(metrics["attempt"], 2)
             self.assertEqual([item["status"] for item in store.get_calls()], ["failed", "completed"])
         finally:

@@ -1,7 +1,7 @@
 /* 中英使用说明的唯一内容来源。流程或按钮变化时，两种语言同次更新。 */
 (() => {
   "use strict";
-  const updated = "2026-11-21";
+  const updated = "2026-11-25";
   const routes = {
     clinician: "/clinician",
     knowledge: "/knowledge",
@@ -38,7 +38,7 @@
             { title: "第一次开始，或想重新演示？", body: "<p>先看 <code>Simulation status</code>。已有进度可以继续；页面要求重开时，点 <code>Start step-by-step simulation</code> 并确认清空。空病例可能显示 <code>Start the care journey</code>。</p><p>启动后若已有待审核内容，直接核对，不必再点生成。</p>" },
             { title: "想改文字，或不发布这次内容？", body: "<p>展开 <code>Edit patient wording</code>，改好文字、填写修改原因，再点 <code>Save wording</code>。保存文案不等于发布。</p><p>不想发布就选 <code>Do not publish</code>，患者页保留原来的内容。</p>" },
             { title: "旧护理说明的适用时间不清楚？", body: "<p>没有待审核内容时，点 <code>Review instruction context</code> 核对原记录。顶部三个入口可直达背景对照、<code>My care</code> 预览和发布决定。需要时展开完整原文；没核查成功的记录会单独列出，保留原内容。</p><p>这不是重新制定治疗。核对后再发布；失败、没有变化或选 <code>Do not publish</code> 都保留原患者页。</p>" },
-            { title: "想演示改期、更正或取消？", body: "<p>打开 <code>Change scenario or import history</code>，在 <code>Prepare another demo</code> 选择场景，再点开始。仅选择不会切换。</p><p>若要求重播前面的记录，逐条生成、核对、发布，直到变化出现。不同病例可选场景不同。</p>" },
+            { title: "想演示预约改期？", body: "<p>预约仍是当前有效安排时，在 <code>Simulate one change</code> 选择 <code>Reschedule an appointment</code>，再点 <code>Start a separate preview</code>。系统只复制当前已发布版本，不包括正在审核的草稿；原患者页面和草稿都保持不变。已经结束的预约不能改期。</p><p>点 <code>Receive reschedule record</code>，核对来源和患者页面的新旧内容，再点 <code>Publish update</code>。用 <code>Open branch patient page</code> 查看分支结果。刷新后可用医护页面地址中的分支链接继续。当前这里只支持预约改期；更正和取消仍在旧场景菜单中，可能需要重播。</p>" },
             { title: "想一次导入全部历史？", body: "<p>用 <code>Import baseline history</code>，之后仍须审核、发布。它导入整段基础历史，不使用所选的改期或更正场景。</p>" },
           ],
         },
@@ -142,7 +142,7 @@
             { title: "Starting for the first time, or starting again?", body: "<p>Check <code>Simulation status</code>. Continue existing progress, or follow the prompt to <code>Start step-by-step simulation</code> and confirm clearing it. An empty case may show <code>Start the care journey</code>.</p><p>If starting already creates a proposal, check it before generating another.</p>" },
             { title: "Need to edit the text, or leave it unpublished?", body: "<p>Expand <code>Edit patient wording</code>, edit the text, enter a reason, then select <code>Save wording</code>. Saving is not publishing.</p><p>Select <code>Do not publish</code> to keep the patient's existing page.</p>" },
             { title: "Unclear when earlier instructions apply?", body: "<p>With no review waiting, select <code>Review instruction context</code>. The three links at the top go to the context comparison, the <code>My care</code> preview and the publication decision. Expand the complete original paragraphs when needed. Unchecked records are listed separately; their existing content is kept.</p><p>This does not create a new treatment plan. Check before publishing; failure, no proposed change, or <code>Do not publish</code> keeps the patient's existing page.</p>" },
-            { title: "Want to try a reschedule, correction or cancellation?", body: "<p>Open <code>Change scenario or import history</code>, choose an option under <code>Prepare another demo</code>, then select start. Choosing alone does not switch the demo.</p><p>If earlier records must be replayed, generate, check and publish them until the change arrives. Options differ by patient.</p>" },
+            { title: "Want to demonstrate an appointment reschedule?", body: "<p>While the appointment is still current, choose <code>Reschedule an appointment</code> under <code>Simulate one change</code>, then select <code>Start a separate preview</code>. The system copies only the currently published version, not a draft waiting for review. The original patient page and draft stay unchanged. An appointment that has already ended cannot be rescheduled.</p><p>Select <code>Receive reschedule record</code>, check the source and the before-and-after patient wording, then select <code>Publish update</code>. Use <code>Open branch patient page</code> to inspect the branch. After a refresh, reopen it from the branch link in the clinician page URL. Only rescheduling is supported here for now. Corrections and cancellations remain in the older scenario menu and may require replaying earlier records.</p>" },
             { title: "Want to import the whole history at once?", body: "<p>Use <code>Import baseline history</code>, then review and publish. It imports the baseline history, not the selected reschedule or correction scenario.</p>" },
           ],
         },

@@ -33,7 +33,7 @@ def fact(src: SourceEnvelope, identifier: str, *, fact_type: str = "context",
          status: str = "reported", text: str = "The patient has a recorded fact.",
          patient_action: bool = False, responsible_party: str = "unknown",
          explicit_id: str | None = None, encounter_id: str | None = None,
-         scheduled_start: str | None = None, source_links=None,
+         scheduled_start: str | None = None, arrival_time: str | None = None, source_links=None,
          phase: str = "assessment", occurred_at: str | None = None,
          evidence_quotes: list[str] | None = None,
          patient_use: str | None = None) -> BoundFact:
@@ -48,7 +48,7 @@ def fact(src: SourceEnvelope, identifier: str, *, fact_type: str = "context",
         patient_action=patient_action, responsible_party=responsible_party,
         patient_use=patient_use,
         explicit_id=explicit_id, encounter_id=encounter_id,
-        scheduled_start=scheduled_start, occurred_at=occurred_at,
+        scheduled_start=scheduled_start, arrival_time=arrival_time, occurred_at=occurred_at,
         source_links=source_links or src.links,
     )
 
@@ -292,7 +292,8 @@ class PatientEventTests(unittest.TestCase):
         self.assertIn("source_only", uses["diabetes"])
         self.assertIn("event_reason", uses["reason"])
         self.assertIn("action", uses["preparation"])
-        self.assertIn("waiting", uses["booking"])
+        self.assertIn("detail", uses["booking"])
+        self.assertNotIn("waiting", uses["booking"])
         self.assertEqual(event.responsibilities, ["care_team", "patient"])
 
     def test_linked_booking_and_visit_stay_distinct_but_have_relation(self):
@@ -376,6 +377,22 @@ class PatientEventTests(unittest.TestCase):
         event = next(iter(content.events_by_id.values()))
         self.assertEqual(event.clinical_status, "cancelled")
 
+    def test_date_only_appointment_remains_available_when_no_clock_was_recorded(self):
+        quote = "The assessment was arranged for 5 October."
+        src = source("date-only-arrangement", content=quote)
+        appointment = fact(
+            src, "appointment", fact_type="appointment", activity_type="contact",
+            activity_name="Health centre assessment", status="planned",
+            scheduled_start="2025-10-05", text=quote, evidence_quotes=[quote],
+        )
+
+        content = build_patient_content_draft("patient-1", [appointment], [src])
+
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        self.assertEqual(event.planned_time.value, "2025-10-05")
+        self.assertEqual(event.planned_time.precision, "date")
+
     def test_missing_time_keeps_unknown_precision(self):
         src = source("unknown-time")
         row = fact(src, "unknown-fact", text="The date is not recorded.")
@@ -415,6 +432,85 @@ class PatientEventTests(unittest.TestCase):
         self.assertEqual(len(content.events_by_id), 1)
         self.assertEqual(set(next(iter(content.events_by_id.values())).fact_ids),
                          {"booking", "reason", "preparation"})
+
+    def test_appointment_date_and_arrival_instruction_keep_the_exact_booking_time(self):
+        paragraph = (
+            "Booking and arrival: The assessment is booked for 5 October at 10:05. "
+            "Arrive at 10:00."
+        )
+        src = source("booking-and-arrival", content=paragraph)
+        booking = fact(
+            src, "booking", fact_type="appointment", activity_type="contact",
+            activity_name="Health centre assessment", status="booked",
+            encounter_id="enc-1", scheduled_start="2025-10-05T10:05:00+03:00",
+            text=paragraph, evidence_quotes=[paragraph],
+        )
+        arrival = fact(
+            src, "arrival", fact_type="instruction", activity_type="contact",
+            activity_name="Arrival for assessment", status="booked",
+            encounter_id="enc-1", scheduled_start="2025-10-05",
+            arrival_time="2025-10-05T10:00:00+03:00",
+            patient_action=True, responsible_party="patient",
+            text="Arrive at 10:00.", evidence_quotes=[paragraph],
+        )
+
+        content = build_patient_content_draft("patient-1", [booking, arrival], [src])
+
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        self.assertEqual(event.planned_time.value, "2025-10-05T10:05:00+03:00")
+        self.assertEqual(event.planned_time.precision, "instant")
+        self.assertEqual(event.planned_time.evidence_fact_ids, ["booking"])
+        self.assertFalse(any("More than one planned time" in issue
+                             for issue in event.validation_issues))
+
+    def test_arrival_clock_is_not_counted_as_a_second_appointment_time(self):
+        paragraph = (
+            "The physician assessment is booked for 5 October at 10:05. "
+            "The patient was told to arrive at 10:00."
+        )
+        src = source("booking-with-arrival-clock", content=paragraph)
+        booking = fact(
+            src, "booking", fact_type="appointment", activity_type="contact",
+            activity_name="Physician assessment", status="booked", encounter_id="enc-1",
+            scheduled_start="2025-10-05T10:05:00+03:00",
+            text="The physician assessment is booked for 5 October at 10:05.",
+            evidence_quotes=[paragraph],
+        )
+        arrival = fact(
+            src, "arrival", fact_type="instruction", activity_type="contact",
+            activity_name="Arrival for physician assessment", status="booked",
+            encounter_id="enc-1", scheduled_start="2025-10-05T10:00:00+03:00",
+            arrival_time="2025-10-05T10:00:00+03:00",
+            patient_action=True, responsible_party="patient",
+            text="Arrive at 10:00.", evidence_quotes=[paragraph],
+        )
+
+        content = build_patient_content_draft("patient-1", [booking, arrival], [src])
+
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        self.assertEqual(event.planned_time.value, "2025-10-05T10:05:00+03:00")
+        self.assertEqual(event.planned_time.evidence_fact_ids, ["booking"])
+        self.assertFalse(any("More than one planned time" in issue
+                             for issue in event.validation_issues))
+
+    def test_distinct_unidentified_planned_times_remain_a_review_issue(self):
+        src = source("conflicting-instructions")
+        facts = [
+            fact(src, "first", fact_type="instruction", scheduled_start="2025-10-05T09:00:00+03:00",
+                 text="First planned instruction."),
+            fact(src, "second", fact_type="instruction", scheduled_start="2025-10-05T09:30:00+03:00",
+                 text="Second planned instruction."),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        event = next(iter(content.events_by_id.values()))
+        self.assertIsNone(event.planned_time.value)
+        self.assertEqual(set(event.planned_time.evidence_fact_ids), {"first", "second"})
+        self.assertTrue(any("More than one planned time" in issue
+                            for issue in event.validation_issues))
 
     def test_encounter_only_facts_join_one_matching_explicit_event(self):
         src = source("triage")
@@ -742,6 +838,44 @@ class PatientEventTests(unittest.TestCase):
         event = next(iter(content.events_by_id.values()))
         self.assertEqual(set(event.fact_ids), {row.fact_id for row in parts})
         self.assertEqual(len(content.fact_uses), len(parts))
+        use_by_fact = {row.fact_id: set(row.uses) for row in content.fact_uses}
+        self.assertIn("waiting", use_by_fact["flu-nurse-window"])
+
+    def test_booked_nurse_call_is_waiting_but_staff_booked_visit_is_not(self):
+        call_source = source("nurse-call", source_payload={
+            "recordType": "HospitalArrangement", "arrangementId": "nurse-call-1",
+            "kind": "appointment", "status": "booked", "location": "Telephone",
+            "content": "The nurse follow-up call was booked for 10 February between 10:00 and 11:00.",
+        })
+        call = fact(call_source, "nurse-call-fact", fact_type="appointment",
+                    activity_type="contact", activity_name="Nurse follow-up call",
+                    status="booked", responsible_party="care_team",
+                    text="The nurse follow-up call was booked for 10 February between 10:00 and 11:00.",
+                    scheduled_start="2026-02-10T10:00:00+02:00")
+        call_content = build_patient_content_draft("patient-1", [call], [call_source])
+        call_uses = {row.fact_id: set(row.uses) for row in call_content.fact_uses}
+        self.assertIn("waiting", call_uses["nurse-call-fact"])
+
+        visit_source = source("clinic-visit", source_payload={
+            "recordType": "HospitalArrangement", "arrangementId": "clinic-visit-1",
+            "kind": "appointment", "status": "booked", "location": "North Health Centre",
+            "content": "The nurse booked the health centre assessment for 10:00.",
+        })
+        visit = fact(visit_source, "clinic-visit-fact", fact_type="appointment",
+                     activity_type="contact", activity_name="Health centre assessment",
+                     status="booked", responsible_party="care_team",
+                     text="The nurse booked the health centre assessment for 10:00.",
+                     scheduled_start="2026-02-10T10:00:00+02:00")
+        arrival = fact(visit_source, "arrival-fact", fact_type="instruction",
+                       activity_type="contact", activity_name="Health centre assessment",
+                       status="booked", responsible_party="patient", patient_action=True,
+                       text="Arrive at 09:50 for the assessment.",
+                       evidence_quotes=["Arrive at 09:50 for the assessment."],
+                       scheduled_start="2026-02-10T09:50:00+02:00")
+        visit_content = build_patient_content_draft("patient-1", [visit, arrival], [visit_source])
+        visit_uses = {row.fact_id: set(row.uses) for row in visit_content.fact_uses}
+        self.assertNotIn("waiting", visit_uses["clinic-visit-fact"])
+        self.assertIn("action", visit_uses["arrival-fact"])
 
     def test_different_patients_do_not_share_event_identity(self):
         src = source("triage")
