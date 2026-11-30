@@ -9,7 +9,7 @@ from __future__ import annotations
 from collections import defaultdict
 from copy import deepcopy
 import re
-from typing import Any
+from typing import Any, Iterable
 
 from .models import BoundFact, SourceEnvelope
 from .patient_content_models import PatientContent, PatientCopy, PatientEvent
@@ -171,8 +171,27 @@ def _patient_missing_fields(items: list[Any], hidden_ids: set[str]) -> list[dict
 
 
 def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict[str, dict[str, Any]],
-                   fallback: str) -> str:
-    for fact_id in visible_ids:
+                   fallback: str, lead_fact_ids: Iterable[str] = ()) -> str:
+    """Choose a card title when part of the event is hidden from the patient.
+
+    The reviewed title stays when it names a visible fact, so a hidden fact is
+    never exposed. Otherwise the title follows the facts behind the summary
+    the card shows first, so title and summary describe the same thing. Only
+    then does the first visible fact name the card.
+    """
+    visible = set(visible_ids)
+    names = {
+        str(name).strip().casefold()
+        for fact_id in visible_ids
+        for name in (fact_index.get(fact_id, {}).get("patient_title"),
+                     fact_index.get(fact_id, {}).get("activity_name"))
+        if name
+    }
+    if fallback and fallback.strip().casefold() in names:
+        return fallback.strip()
+    ordered = [fact_id for fact_id in dict.fromkeys(lead_fact_ids) if fact_id in visible]
+    ordered += [fact_id for fact_id in visible_ids if fact_id not in ordered]
+    for fact_id in ordered:
         fact = fact_index.get(fact_id, {})
         title = fact.get("patient_title") or fact.get("activity_name") or fact.get("patient_text")
         if title:
@@ -356,7 +375,9 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             "kind": event.kind,
             "status": status,
             "status_label": _STATUS_LABELS.get(status, "Status not recorded"),
-            "title": (_visible_title(event, visible_ids, fact_index, copy.title)
+            "title": (_visible_title(event, visible_ids, fact_index, copy.title,
+                                     [fact_id for item in ([summary] if summary else claims)
+                                      for fact_id in item.get("fact_ids", [])])
                       if hidden_in_event else copy.title or "Care record"),
             "occurred_time": event.occurred_time.model_dump(mode="json"),
             "planned_time": event.planned_time.model_dump(mode="json"),

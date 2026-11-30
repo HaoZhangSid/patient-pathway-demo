@@ -3,7 +3,7 @@
 .product-brand img { width: 2.5rem; height: 2.5rem; flex: none; }
 .product-brand span span { display: block; color: var(--color-brand-ink); font-size: .875rem; font-weight: 600; letter-spacing: .01em; margin-top: .125rem; }
 .professional-shell { display: grid; grid-template-columns: var(--sidebar-width) minmax(0, 1fr); min-height: 100dvh; }
-.professional-sidebar { position: sticky; top: 0; height: 100dvh; padding: 2rem 1rem 1.5rem; background: var(--color-ink); color: var(--color-on-dark); display: flex; flex-direction: column; gap: 2rem; overflow-y: auto; }
+.professional-sidebar { position: sticky; top: 0; height: 100dvh; padding: var(--space-8) var(--space-4) var(--space-6); background: var(--color-ink); color: var(--color-on-dark); display: flex; flex-direction: column; gap: var(--space-6); overflow-y: auto; }
 .professional-sidebar .product-brand { color: var(--color-on-dark); margin: 0 .5rem; }
 .professional-sidebar .product-brand span span { color: var(--color-on-dark-muted); }
 .professional-brand-row { display: flex; align-items: center; flex-wrap: wrap; gap: .75rem; min-width: 0; }
@@ -12,8 +12,8 @@
 .professional-menu-toggle { display: inline-flex; align-items: center; justify-content: center; flex: none; min-height: 3rem; max-width: 100%; margin-inline-start: auto; padding: .5rem .875rem; border: 1px solid var(--color-on-dark-muted); border-radius: var(--radius-control); color: var(--color-on-dark); background: transparent; font-size: 1rem; font-weight: 650; line-height: 1.5; overflow-wrap: anywhere; }
 .professional-menu-toggle:hover, .professional-menu-toggle[aria-expanded="true"] { background: #ffffff17; }
 .professional-menu-toggle:focus-visible { outline-color: var(--color-on-dark); }
-.professional-nav { display: grid; gap: .5rem; }
-.professional-nav a { display: flex; align-items: center; min-width: 0; min-height: 3rem; padding: .75rem; border-radius: var(--radius-control); color: var(--color-on-dark-muted); font-size: 1rem; text-decoration: none; line-height: 1.4; overflow-wrap: anywhere; }
+.professional-nav { display: grid; gap: var(--space-2); }
+.professional-nav a { display: flex; align-items: center; min-width: 0; min-height: 3rem; padding: var(--space-3); border-radius: var(--radius-control); color: var(--color-on-dark-muted); font-size: var(--font-size-body); text-decoration: none; line-height: var(--line-height-body); overflow-wrap: anywhere; }
 .professional-nav a:hover { background: #ffffff0f; color: var(--color-on-dark); }
 .professional-nav a[aria-current="page"] { background: #ffffff17; color: var(--color-on-dark); font-weight: 650; box-shadow: inset 3px 0 var(--color-brand); }
 .professional-nav a:focus-visible, .professional-sidebar summary:focus-visible { outline-color: var(--color-on-dark); }
@@ -21,7 +21,8 @@
 .main-content { width: 100%; padding: 2rem clamp(1.5rem, 3vw, 3rem); }
 .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 1.5rem; margin-bottom: 2rem; }
 .page-header h1 { margin: 0 0 .5rem; }
-.eyebrow { font-size: .875rem; font-weight: 650; letter-spacing: .06em; color: var(--color-brand-ink); margin: 0 0 .5rem; }
+.professional-shell .page-header h1 { font: var(--font-weight-semibold) var(--font-size-heading-1)/var(--line-height-heading-1) var(--font-heading); overflow-wrap: anywhere; }
+.eyebrow { font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); letter-spacing: 0; color: var(--color-brand-ink); margin: 0 0 .5rem; }
 .page-meta { color: var(--color-muted); font-size: .875rem; line-height: 1.5; margin: 0; overflow-wrap: anywhere; }
 .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; }
 .page-footer { padding: 2rem 0 0; color: var(--color-muted); font-size: .875rem; }
@@ -41,20 +42,21 @@
 .patient-shell .product-brand { gap: .625rem; font-size: 1.125rem; min-width: 0; max-width: 100%; }
 .patient-shell .product-brand > span { overflow-wrap: anywhere; }
 .patient-shell .product-brand span span { display: inline-block; font-size: inherit; font-weight: inherit; letter-spacing: inherit; margin: 0; }
+/* 患者端标题统一用 Noto Sans（Figma 首页画板），字号由各用途令牌决定。 */
+.patient-shell :is(h1, h2, h3, h4, h5, h6) { font-family: var(--font-body); }
 .patient-shell .main-content { max-width: 80.5rem; margin: auto; padding: 2rem 1.5rem 3rem; }
 .patient-shell .page-header { align-items: center; margin-bottom: 1.5rem; }
-.patient-shell .page-header h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.04em; margin-bottom: .375rem; }
-.patient-shell .page-meta { font-size: .875rem; }
+.patient-shell .page-header h1 { font: var(--font-weight-semibold) var(--font-size-heading-2)/var(--line-height-heading-2) var(--font-body); color: var(--color-ink); letter-spacing: 0; margin-bottom: .375rem; overflow-wrap: anywhere; }
+.patient-shell .page-meta { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 #patient-navigation { margin-left: auto; }
-.patient-page-nav { display: flex; gap: .75rem; }
-.patient-page-nav a { display: flex; align-items: center; min-height: 4.75rem; padding: .5rem .375rem; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: 1rem; font-weight: 600; text-decoration: none; overflow-wrap: anywhere; }
-.patient-page-nav a[aria-current="page"] { color: var(--color-action); border-color: var(--color-action); background: var(--color-info-surface); }
+.patient-page-nav { display: flex; align-items: stretch; gap: .5rem; }
+.patient-page-nav a { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 5.5rem; min-height: 4.75rem; padding: .5rem .625rem; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: .875rem; font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
+.patient-page-nav a svg { flex: none; }
+.patient-nav-label { display: block; }
+.patient-page-nav a[aria-current] { color: var(--color-action); border-color: var(--color-action); background: var(--color-info-surface); }
 .patient-page-nav a:hover { color: var(--color-action); background: var(--color-info-surface); }
-.patient-menu-toggle { display: none; align-items: center; justify-content: center; gap: .5rem; min-height: 3rem; padding: .5rem .875rem; border: 1px solid var(--color-action); border-radius: var(--radius-control); color: var(--color-action); background: var(--color-surface); font-size: 1rem; font-weight: 650; line-height: 1.5; }
-.patient-menu-toggle:hover, .patient-menu-toggle[aria-expanded="true"] { background: var(--color-info-surface); }
-.patient-menu-toggle svg { flex: none; }
-.patient-page-nav a[data-patient-page="updates"] { gap: .5rem; }
-.patient-nav-badge { display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 999px; background: var(--color-info-surface); color: var(--color-brand-ink); font-size: .875rem; line-height: 1; font-weight: 700; flex: none; }
+.patient-page-nav a[data-patient-page="updates"] { position: relative; }
+.patient-nav-badge { position: absolute; inset-block-start: .25rem; inset-inline-start: calc(50% + .5rem); display: inline-grid; place-items: center; min-width: 1.125rem; height: 1.125rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-info-surface); color: var(--color-brand-ink); font-size: .75rem; line-height: 1; font-weight: 700; }
 .patient-nav-badge.has-unread { background: var(--color-action); color: var(--color-on-dark); }
 .patient-identity { display: flex; align-items: center; gap: .625rem; color: var(--color-ink); font-size: .875rem; font-weight: 600; }
 .patient-avatar { display: inline-grid; place-items: center; width: 2.5rem; height: 2.5rem; flex: none; border-radius: 50%; color: var(--color-brand-ink); background: var(--color-brand-surface); font-size: .875rem; }
@@ -81,27 +83,29 @@
   .main-content { padding: 1.5rem 1rem; }
   .page-header { margin-bottom: 1.5rem; gap: 1rem; }
   .header-actions { width: 100%; }
-  .patient-shell .main-content { padding: 1rem 1rem 2rem; }
-  .patient-shell .page-header { flex-wrap: nowrap; gap: .75rem; margin-bottom: 1rem; }
+  /* 手机患者页统一采用 Figma 428px 画板的页面框架：24px边距、28/36标题。 */
+  .patient-shell .main-content { padding: 2rem clamp(1rem, 5.61vw, 1.5rem) 2rem; }
+  .patient-shell .page-header { flex-wrap: nowrap; gap: .5rem; margin-bottom: 1rem; }
   .patient-shell .header-actions { width: auto; flex: none; }
-  .patient-shell .page-header h1 { font-size: 1.5rem; }
-}
-@media (min-width: 80rem) and (max-width: 89.999rem) {
-  .patient-identity #patient-name { display: none; }
-}
-@media (max-width: 79.999rem) {
-  .patient-brand-inner { min-height: 0; flex-wrap: wrap; padding: .75rem 1.5rem; gap: .75rem 1rem; }
-  .patient-menu-toggle { display: inline-flex; margin-left: auto; }
-  .patient-identity { display: none; }
-  #patient-navigation { order: 3; width: 100%; margin: 0; padding-top: .75rem; border-top: 1px solid var(--color-line); }
-  .patient-page-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .375rem .75rem; }
-  .patient-page-nav a { min-height: 3rem; padding: .75rem 1rem; border: 1px solid transparent; border-radius: var(--radius-control); }
-  .patient-page-nav a[aria-current="page"] { border-color: var(--color-action); }
-  .patient-page-nav a[data-patient-page="contact"] { color: var(--color-action); border-color: var(--color-line); }
 }
 @media (max-width: 39.999rem) {
   .patient-brand-inner { padding: .75rem 1rem; }
   .patient-shell .product-brand { font-size: 1rem; gap: .5rem; }
   .patient-shell .product-brand img { width: 2rem; height: 2rem; }
-  .patient-page-nav { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 48rem) {
+  body[data-role="patient"] { --patient-nav-height: calc(4.5rem + 1px + env(safe-area-inset-bottom)); }
+  /* 手机端按画板不显示顶部品牌栏；回首页由底部 Home 提供。 */
+  .patient-brand-bar { border: 0; }
+  .patient-brand-inner { min-height: 0; padding: 0; }
+  .patient-brand-inner > .product-brand { display: none; }
+  .patient-identity { display: none; }
+  .patient-shell:has(#patient-navigation nav) .main-content { padding-bottom: calc(var(--patient-nav-height) + 1rem); }
+  .patient-shell .main-content :focus-visible { scroll-margin-bottom: calc(var(--patient-nav-height) + var(--playback-review-height, 0px) + 1rem); }
+  #patient-navigation:has(nav) { position: fixed; z-index: 30; inset: auto 0 0; margin: 0; padding: .5rem max(.5rem, env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); border-top: 1px solid var(--color-line); background: var(--color-surface); }
+  .patient-page-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; width: 100%; }
+  .patient-page-nav a { position: relative; isolation: isolate; min-width: 0; min-height: 3.5rem; padding: .375rem .25rem; border: 0; border-radius: var(--radius-control); }
+  /* 选中底色按画板只包住图标和文字，不铺满整格。 */
+  .patient-page-nav a[aria-current], .patient-page-nav a:hover { background: transparent; }
+  .patient-page-nav a:is([aria-current], :hover)::before { content: ""; position: absolute; z-index: -1; inset-block: 0; width: min(100%, 5rem); border-radius: var(--radius-control); background: var(--color-info-surface); }
 }

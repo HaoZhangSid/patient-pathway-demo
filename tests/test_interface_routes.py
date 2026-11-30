@@ -39,7 +39,7 @@ class InterfaceRouteTests(unittest.TestCase):
         self.service = GeneratorService(settings, Store(settings.database), self.extractor)
         self.knowledge = DraftStore(":memory:")
         self.client = TestClient(create_app(settings, self.service, case_catalog=self.cases,
-                                          record_trial_catalog={}, knowledge_store=self.knowledge))
+                                          knowledge_store=self.knowledge))
         self.client.__enter__()
 
     def tearDown(self):
@@ -51,6 +51,14 @@ class InterfaceRouteTests(unittest.TestCase):
                 owner._keeper = None
         self.environment.stop()
         self.temporary.cleanup()
+
+    def test_only_two_demo_cases_and_no_record_import_or_trial_routes(self):
+        # 项目只有流感和糖尿病两个病例；记录试用和自有记录导入已按用户要求删除。
+        self.assertEqual(set(load_cases()), {"influenza", "type1-diabetes"})
+        for method, path in (("get", "/api/record-trials"), ("get", "/api/record-imports"),
+                             ("post", "/api/record-import"), ("post", "/api/record-imports/import-x/reset")):
+            with self.subTest(path=path):
+                self.assertIn(getattr(self.client, method)(path).status_code, {404, 405})
 
     def test_role_routes_return_separate_templates(self):
         clinician = self.client.get("/clinician")
@@ -69,13 +77,13 @@ class InterfaceRouteTests(unittest.TestCase):
 
     def test_patient_sections_are_direct_routes(self):
         patient_id = "syn-patient-flu-001"
-        for section in ("care", "history", "contact", "reports", "appointments", "profile"):
+        for section in ("care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"):
             with self.subTest(section=section):
                 response = self.client.get(f"/patient/{patient_id}/{section}")
                 self.assertEqual(response.status_code, 200)
                 self.assertIn('data-role="patient"', response.text)
         self.assertEqual(self.client.get(f"/patient/{patient_id}/unknown").status_code, 404)
-        for section in ("care", "history", "contact", "reports", "appointments", "profile"):
+        for section in ("care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"):
             with self.subTest(playback_section=section):
                 response = self.client.get(f"/patient/{patient_id}/playback/{section}")
                 self.assertEqual(response.status_code, 200)
@@ -83,10 +91,14 @@ class InterfaceRouteTests(unittest.TestCase):
 
     def test_ui_assets_have_explicit_types_and_block_path_escape(self):
         for route, media_type, signature in (
-            ("/ui/fonts/manrope.woff2", "font/woff2", b"wOF2"),
-            ("/ui/fonts/dmsans.woff2", "font/woff2", b"wOF2"),
+            ("/ui/fonts/notosans-latin.woff2", "font/woff2", b"wOF2"),
+            ("/ui/fonts/notosans-latin-ext.woff2", "font/woff2", b"wOF2"),
+            ("/ui/fonts/notosansdisplay-latin.woff2", "font/woff2", b"wOF2"),
+            ("/ui/fonts/notosansdisplay-latin-ext.woff2", "font/woff2", b"wOF2"),
             ("/ui/brand.svg", "image/svg+xml", b"<svg"),
             ("/ui/tokens.css", "text/css", b"--"),
+            ("/ui/patient-assessment.css", "text/css", b"patient-assessment-section"),
+            ("/ui/patient-step.css", "text/css", b"patient-step-page"),
             ("/ui/format.js", ("application/javascript", "text/javascript"), b"PathwayFormat"),
         ):
             with self.subTest(route=route):
@@ -103,6 +115,100 @@ class InterfaceRouteTests(unittest.TestCase):
                 response = self.client.get(route)
                 self.assertEqual(response.status_code, 404, response.text)
                 self.assertNotIn('data-role="clinician"', response.text)
+
+    def test_shared_design_tokens_match_the_current_figma_library(self):
+        response = self.client.get("/ui/tokens.css")
+        self.assertEqual(response.status_code, 200)
+        stylesheet = response.text
+        for value in (
+            'font-family: "Noto Sans"',
+            'font-family: "Noto Sans Display"',
+            "--font-size-body: 1rem",
+            "--font-size-patient-body: 1.125rem",
+            "--color-ink: #1b2430",
+            "--color-canvas: #f5f9fc",
+            "--color-action: #1d4e89",
+            "--color-brand: #0b7a75",
+            "--color-info-surface: #e3eef8",
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, stylesheet)
+        self.assertNotIn('"Manrope"', stylesheet)
+        self.assertNotIn('"DM Sans"', stylesheet)
+
+    def test_patient_home_typography_and_timeline_match_figma(self):
+        tokens = self.client.get("/ui/tokens.css").text
+        home_styles = self.client.get("/ui/patient-home.css").text
+        patient_script = self.client.get("/patient-ui.js").text
+        self.assertIn("--color-grayscale-400: #a0a0a0", tokens)
+        self.assertIn("--color-grayscale-800: #292929", tokens)
+        self.assertIn("--color-teal-200: #9dcac8", tokens)
+        # 用途令牌：条目标题18/28、600、Noto Sans，与 Figma 首页时间线一致。
+        self.assertIn("--type-patient-item: var(--font-weight-semibold) var(--font-size-heading-4)/var(--line-height-heading-4) var(--font-body);", tokens)
+        for value in (
+            "border: 1px solid var(--color-grayscale-400)",
+            "box-shadow: 0 0 0 2px var(--color-brand)",
+            "gap: 8px; min-width: 0; padding: 8px 2.5rem 8px 8px",
+            ".patient-home-timeline-details { display: grid; gap: 4px",
+            "14px/16px var(--font-body); text-transform: uppercase",
+            "color: var(--color-teal-200)",
+            "font: 300 14px/20px var(--font-body)",
+            ".patient-home-timeline-title { font: var(--type-patient-item);",
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, home_styles)
+        # 本地 Noto 子集没有小型大写字形且禁止合成，不能再依赖 small-caps。
+        self.assertNotIn("small-caps", home_styles)
+        self.assertIn('icon("arrow", 24)', patient_script)
+
+    def test_patient_styles_use_shared_type_and_card_tokens(self):
+        import re
+        tokens = self.client.get("/ui/tokens.css").text
+        self.assertIn("--radius-card: .5rem;", tokens)
+        for role in ("section", "item", "feature", "body", "support", "caption"):
+            with self.subTest(role=role):
+                self.assertIn(f"--type-patient-{role}:", tokens)
+        root = Path(__file__).resolve().parents[1] / "pathway_generator" / "web" / "ui"
+        for path in sorted(root.glob("patient-*.css")):
+            with self.subTest(path=path.name):
+                styles = path.read_text(encoding="utf-8")
+                # 字号必须来自令牌；患者端标题不再使用 Noto Sans Display；卡片不加阴影。
+                self.assertIsNone(re.search(r"font-size:\s*[0-9.]+(rem|px|em)\b", styles))
+                self.assertNotIn("var(--font-heading)", styles)
+                self.assertNotIn("var(--shadow-card)", styles)
+                self.assertIsNone(re.search(r"border-radius:\s*(\.75rem|1rem|8px)\b", styles))
+
+    def test_patient_status_pill_has_one_shared_shape(self):
+        content = self.client.get("/ui/patient-content.css").text
+        self.assertIn(".patient-status, .patient-story-status { display: inline-flex;", content)
+        self.assertIn("justify-self: start; align-self: flex-start; width: fit-content;", content)
+        self.assertIn("border-radius: 2rem;", content)
+        # 其它患者样式只能调整间距或状态颜色，不能另定义胶囊外形。
+        for path in ("/ui/patient-journey.css", "/ui/patient-reader.css", "/ui/patient-report.css",
+                     "/ui/patient-appointments.css", "/ui/patient-records.css"):
+            with self.subTest(path=path):
+                styles = self.client.get(path).text
+                for rule in styles.split("}"):
+                    if "patient-status" in rule or "story-status" in rule or "event-status" in rule:
+                        self.assertNotIn("border-radius", rule)
+                        self.assertNotIn("padding", rule)
+                        self.assertNotIn("font-size", rule)
+
+    def test_patient_mobile_frame_is_shared_by_every_patient_page(self):
+        shell_styles = self.client.get("/ui/shell.css").text
+        for value in (
+            ".patient-shell .page-header h1 { font: var(--font-weight-semibold) var(--font-size-heading-2)/var(--line-height-heading-2) var(--font-body)",
+            ".patient-shell .main-content { padding: 2rem clamp(1rem, 5.61vw, 1.5rem) 2rem; }",
+            ".patient-brand-inner > .product-brand { display: none; }",
+            "width: min(100%, 5rem)",
+        ):
+            with self.subTest(value=value):
+                self.assertIn(value, shell_styles)
+        for path in ("/ui/patient-home.css", "/ui/patient-step.css", "/ui/patient-assessment.css"):
+            with self.subTest(path=path):
+                styles = self.client.get(path).text
+                self.assertNotIn(".patient-brand-bar", styles)
+                self.assertNotIn("patient-page-nav a[aria-current]", styles)
 
     def publish_one_source(self, patient_id):
         record = source(key=f"interface-{patient_id}")

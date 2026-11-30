@@ -94,7 +94,7 @@ class PatientUpdateSummaryTests(unittest.TestCase):
         self.assertEqual(result[0]["changed_fields"], [])
 
     def test_booking_correction_keeps_its_reason_and_unique_before_after_time_and_arrival(self):
-        reason = "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged."
+        reason = "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
         visit = activity("wound-review", fact_type="appointment", activity_type="contact", fact={"status": "booked"},
                          planned_start="2025-10-10T10:30:00+03:00", arrival_time="2025-10-10T10:20:00+03:00")
         repeated = activity("medicine-quantity", text="The prescription specifies 32 tablets.")

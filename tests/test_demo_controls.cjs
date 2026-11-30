@@ -63,13 +63,13 @@ function activity(id, title, sourceKey, text = title) {
     patient_explanation: text };
 }
 
-function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], contacts = {requests:[]}, job = null, onPost = null } = {}) {
+function runtime({ route = "/clinician", currentDemo = demo(), currentView = view(), review = null, sources = [], contacts = {requests:[]}, job = null, onPost = null, hospitalChanges = {available:false, appointments:[], corrections:[]} } = {}) {
   const dom = new JSDOM(html, { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom;
   const context = dom.getInternalVMContext();
   const requests = [];
   const errors = [];
-  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources), contacts:clone(contacts), job:clone(job) };
+  const server = { demo: clone(currentDemo), view: clone(currentView), review: clone(review), sources: clone(sources), contacts:clone(contacts), job:clone(job), hospitalChanges:clone(hospitalChanges) };
   const originalTimeout = window.setTimeout.bind(window);
   window.setTimeout = (callback, milliseconds, ...args) => originalTimeout(callback, milliseconds === 850 ? 0 : milliseconds, ...args);
   window.scrollTo = () => {};
@@ -92,8 +92,7 @@ function runtime({ route = "/clinician", currentDemo = demo(), currentView = vie
     else if (endpoint.endsWith("/sources")) payload = { sources: server.sources };
     else if (endpoint.endsWith("/review")) payload = server.review;
     else if (endpoint.endsWith("/contacts")) payload = server.contacts;
-    else if (endpoint === "/api/record-trials") payload = { trials: [] };
-    else if (endpoint === "/api/record-imports") payload = { imports: [] };
+    else if (endpoint.includes("/hospital-changes?")) payload = server.hospitalChanges;
     else if (endpoint === "/api/patients") payload = { patients: [] };
     else if (endpoint === "/api/jobs/job-1") payload = server.job || { job_id: "job-1", status: "completed", result: { patient_id: "demo-patient" } };
     else throw new Error(`Unexpected mocked request: ${endpoint}`);
@@ -148,42 +147,59 @@ test("医护演示默认折叠，刷新和状态轮询保留使用者的开合�
   assert.equal(r.$("advance-button").disabled, false, "the receive action remains available inside the panel");
 });
 
-test("预约改期从当前发布页创建独立分支，分支状态清楚且保留患者入口", (t) => {
-  const current = demo();
-  current.scenario_catalog.options.push({ id:"demo-reschedule", title:"Reschedule an appointment",
-    kind:"care_arrangement_change", baseline_prefix:6, change_step:7, total:7,
-    queue_version:"source-records-v1", queue_unit:"source_record", can_continue:false, requires_reset:true });
-  const r = runtime({currentDemo:current}); t.after(r.close);
-  assert.equal(r.$("change-branch-controls").hidden, false);
-  assert.equal(r.$("change-branch-select").value, "demo-reschedule");
-  assert.equal(r.$("change-branch-button").disabled, false);
-  assert.match(r.$("change-branch-help").textContent, /appointment is still current.*original page stays unchanged/i);
+const followUp = { record_key:"arr-follow-up", revision:"original", title:"Nurse follow-up call",
+  scheduled_start:"2026-02-10T10:00:00+02:00", scheduled_end:"2026-02-10T11:00:00+02:00", arrival_time:null,
+  location:"Telephone", when_text:"10 February 2026 at 10:00" };
 
-  const branch = {...r.run("state.cases[0]"), patient_id:"demo-patient-branch", _change_branch:true};
-  r.patch({changeBranch:{patient_id:"demo-patient-branch",source_patient_id:"demo-patient",case_id:"demo-case",
-      scenario_id:"demo-reschedule",scenario_title:"Reschedule an appointment"},
-    selectedCase:branch,patientId:"demo-patient-branch",demo:demo({patient_id:"demo-patient-branch",mode:"change_branch",
-      scenario_id:"demo-reschedule",status:"awaiting_review",progress:{received:1,total:1}}),
-    demoReady:true,view:view(),review:{status:"pending",proposal:{proposal_id:"branch-review"}}});
-  assert.equal(r.$("change-branch-controls").hidden, true);
-  assert.equal(r.$("scenario-select").closest("details").hidden, true);
-  assert.equal(r.$("change-branch-patient-link").hidden, false);
-  assert.equal(r.$("change-branch-patient-link").getAttribute("href"), "/patient/demo-patient-branch");
-  assert.match(r.$("demo-run-status").textContent, /branch patient page still shows its starting version/i);
-  assert.equal(r.writes().length, 0);
+test("医院系统变化面板列出当前预约，预填原时间地点，按勾选决定是否自动发布", async (t) => {
+  let posted;
+  const r = runtime({ hospitalChanges:{available:true, appointments:[followUp], corrections:[], story_diverged:false},
+    onPost: async (request, server) => { posted = request; server.job = {job_id:"job-1", status:"completed",
+      result:{patient_id:"demo-patient", message:"Appointment changed: a pathway update is ready for review. The patient page has not changed."}};
+      return {job_id:"job-1", patient_id:"demo-patient", status:"queued"}; } });
+  t.after(r.close);
+  await r.run("loadHospitalChanges()");
+  assert.equal(r.$("hospital-change-type").value, "reschedule");
+  assert.equal(r.$("hospital-change-appointment").value, "arr-follow-up");
+  assert.equal(r.$("hospital-change-start").value, "2026-02-10T10:00");
+  assert.equal(r.$("hospital-change-location").value, "Telephone");
+  assert.equal(r.$("hospital-change-auto").checked, false, "默认需要医护确认");
+  assert.equal(r.$("hospital-change-button").disabled, false);
+  r.$("hospital-change-start").value = "2026-02-11T09:30";
+  r.$("hospital-change-auto").checked = true;
+  r.$("hospital-change-button").click();
+  await r.idle();
+  assert.equal(posted.endpoint, "/api/cases/demo-case/hospital-changes");
+  assert.equal(posted.body.type, "reschedule");
+  assert.equal(posted.body.record_key, "arr-follow-up");
+  assert.equal(posted.body.scheduled_start, "2026-02-11T09:30");
+  assert.equal(posted.body.auto_publish, true);
+  assert.equal(posted.body.run_id, "run-1");
+  assert.match(r.$("hospital-change-status").textContent, /ready for review/);
 });
 
-test("原病例有待审核更新时仍可从已发布页面另开改期分支", (t) => {
-  const current = demo({status:"awaiting_review", actions:{advance:false,start:false,reset:false,import:false}});
-  current.scenario_catalog.options.push({ id:"demo-reschedule", title:"Reschedule an appointment",
-    kind:"care_arrangement_change", baseline_prefix:6, change_step:7, total:7,
-    queue_version:"source-records-v1", queue_unit:"source_record", can_continue:false, requires_reset:true });
-  const review = {status:"pending", proposal:{proposal_id:"unpublished-update"}, current:view(), proposed:view()};
-  const r = runtime({currentDemo:current,review}); t.after(r.close);
-  assert.equal(r.$("change-branch-select").disabled, false);
-  assert.equal(r.$("change-branch-button").disabled, false);
-  assert.equal(r.$("advance-button").disabled, true, "the original pending update still blocks receiving another source");
-  assert.equal(r.$("scenario-button").disabled, true, "replacing the original scenario remains blocked");
+test("待审核或剧本已因医院变化停止时，面板与生成按钮说明原因", async (t) => {
+  const review = {status:"pending", proposal:{proposal_id:"waiting-update"}, current:view(), proposed:view()};
+  const waiting = runtime({ currentDemo:demo({status:"awaiting_review", actions:{advance:false,start:false,reset:true,import:false}}),
+    review, hospitalChanges:{available:true, appointments:[followUp], corrections:[]} });
+  t.after(waiting.close);
+  await waiting.run("loadHospitalChanges()");
+  assert.equal(waiting.$("hospital-change-button").disabled, true);
+  assert.match(waiting.$("hospital-change-help").textContent, /Publish or reject the waiting update/);
+
+  const stopped = runtime({ currentDemo:demo({story_diverged:true, actions:{advance:false,start:true,reset:true,import:true}}),
+    hospitalChanges:{available:true, appointments:[], corrections:[], story_diverged:true} });
+  t.after(stopped.close);
+  await stopped.run("loadHospitalChanges()");
+  assert.equal(stopped.$("advance-button").disabled, true);
+  assert.match(stopped.$("advance-button").textContent, /stopped after a hospital change/);
+  assert.match(stopped.$("demo-run-status").textContent, /remaining story records are no longer sent/);
+  {
+    stopped.$("hospital-change-type").value = "create";
+    stopped.$("hospital-change-type").dispatchEvent(new stopped.window.Event("change"));
+    assert.equal(stopped.$("hospital-change-what-field").hidden, false);
+    assert.equal(stopped.$("hospital-change-button").disabled, true, "新增预约需填写用途、时间和地点");
+  }
 });
 
 test("根入口使用医护角色，不再启动实际医患同页切换", (t) => {
@@ -313,29 +329,24 @@ test("教程和模拟入口只打开说明及现有控件，刷新轮询保留�
   assert.equal(r.writes().length, 0);
 });
 
-test("明确重置从提交起撤掉旧回看，目录刷新等待期间也无旧入口", async (t) => {
-  let releasePost, releaseCatalog;
+test("明确重置从提交起撤掉旧回看，重置完成前也无旧入口", async (t) => {
+  let releasePost;
   const postGate = new Promise((resolve) => { releasePost = resolve; });
-  const catalogGate = new Promise((resolve) => { releaseCatalog = resolve; });
   const r = runtime({onPost:async (_request, server) => {
     await postGate;
     server.view = {...view(), version:null, status:"empty", tracks:[]};
     server.demo = demo({status:"empty", progress:{received:0,total:28}});
     return {status:"empty"};
   }}); t.after(r.close);
-  const fetch = r.window.fetch;
-  r.window.fetch = async (url, options) => {
-    if (String(url) === "/api/record-trials") await catalogGate;
-    return fetch(url, options);
-  };
   r.$("reset-button").click(); await r.tick();
   assert.equal(r.$("open-replay-button").hasAttribute("href"), true, "尚未确认不会撤销旧版");
   r.$("confirmation-confirm").click(); await r.tick();
   assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
   releasePost(); await r.tick();
-  assert.equal(r.run("state.view"), null);
+  // 重置后立即读回空路径；不能保留旧版本，也不能重新开放旧回看。
+  assert.equal(r.run("state.view?.version ?? null"), null);
   assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
-  releaseCatalog(); await r.idle();
+  await r.idle();
   assert.match(r.$("replay-status").textContent, /Publish an update/);
 });
 
@@ -394,36 +405,6 @@ test("切患者立即清旧入口和模拟教学提示，保留新患者已选�
   assert.doesNotMatch(r.$("scenario-help").textContent, /previous patient/);
   await r.tick();
   assert.equal(r.writes().length, 0);
-});
-
-test("重置前发出的导入患者旧读取，晚到也不能重新开放即将清空的过程", async (t) => {
-  let releaseRead, releaseReset;
-  const readGate = new Promise((resolve) => { releaseRead = resolve; });
-  const resetGate = new Promise((resolve) => { releaseReset = resolve; });
-  const r = runtime({onPost:async (_request, server) => {
-    await resetGate;
-    server.view = {...view(),version:null,status:"empty",tracks:[]};
-    return {status:"empty"};
-  }}); t.after(r.close);
-  r.patch({cases:[], selectedCase:{id:"demo-patient",patient_id:"demo-patient",name:"Imported patient",_record_kind:"import"}});
-  const fetch = r.window.fetch;
-  let held = false;
-  r.window.fetch = async (url, options) => {
-    const response = await fetch(url, options);
-    if (String(url).endsWith("/pathway") && !held) { held = true; await readGate; }
-    return response;
-  };
-  const oldRead = r.run("refreshPatient({quiet:true})");
-  await r.tick();
-  r.$("reset-button").click(); await r.tick();
-  r.$("confirmation-confirm").click(); await r.tick();
-  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
-  releaseRead(); await oldRead;
-  assert.equal(r.run("state.busy"), true);
-  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
-  assert.equal(r.run("state.journeyResetContext.patientId"), "demo-patient");
-  releaseReset(); await r.idle();
-  assert.equal(r.$("open-replay-button").hasAttribute("href"), false);
 });
 
 test("source-record progress and the receive action use the saved run without silently resetting", async (t) => {
@@ -746,31 +727,6 @@ test("the post-submit status path also rejects an unconfirmed demo catalog", asy
   assert.equal(r.$("scenario-button").disabled, true);
   assert.equal(r.$("advance-button").disabled, true);
   assert.match(r.$("scenario-help").textContent, /must be confirmed.*Refresh/);
-});
-
-test("rejecting the final record-trial proposal does not claim every received record was published", async (t) => {
-  const published = activity("published-call", "Earlier published call", "source-one");
-  const withheld = activity("withheld-note", "New care note", "source-two");
-  const confirmed = view([published]);
-  const proposed = view([published, withheld]);
-  const pending = { proposal: { proposal_id: "final-trial-proposal", view: proposed }, current: confirmed };
-  const r = runtime({ currentView: confirmed, review: pending,
-    onPost: async (request, server) => {
-      assert.equal(request.endpoint, "/api/patients/demo-patient/review/reject");
-      assert.equal(request.body.proposal_id, "final-trial-proposal");
-      server.review = { status: "none", proposal: null };
-      return { status: "rejected", pathway: confirmed };
-    } }); t.after(r.close);
-  const trial = { id: "hearing-example", patient_id: "demo-patient", name: "Hearing records",
-    _record_kind: "trial", progress: { completed: 2, total: 2 }, delivery_count: 2 };
-  r.patch({ cases: [], recordTrials: [trial], selectedCase: trial });
-  assert.match(r.content(), /New care note/);
-  r.window.document.querySelector(".button-reject").click(); await r.idle();
-  assert.match(r.content(), /All records in this story have arrived/);
-  assert.match(r.content(), /patient page shows only what you published/i);
-  assert.doesNotMatch(r.content(), /All records in this story are published|complete care story/);
-  assert.equal(r.run("state.view.version"), confirmed.version);
-  assert.equal(r.$("advance-button").disabled, true);
 });
 
 function wordingReviewRuntime(before, after) {

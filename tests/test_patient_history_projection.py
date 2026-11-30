@@ -27,6 +27,25 @@ def approved_content(patient_id="patient-1", rows=None, sources=None, **kwargs):
 
 
 class PatientHistoryProjectionTests(unittest.TestCase):
+    def test_partially_hidden_event_title_matches_the_reviewed_title_or_its_summary(self):
+        from types import SimpleNamespace
+        from pathway_generator.patient_content import _visible_title
+        event = SimpleNamespace(kind="result")
+        facts = {
+            "order": {"patient_title": "HbA1c test", "activity_name": "HbA1c monitoring"},
+            "foot": {"activity_name": "Foot protective sensation screen"},
+            "spouse": {"patient_title": "Living arrangements"},
+        }
+        visible = ["order", "foot"]
+        # 审核标题对应可见事实：保留，不被排序在前的检查医嘱替换。
+        self.assertEqual(_visible_title(event, visible, facts, "Foot protective sensation screen", ["foot"]),
+                         "Foot protective sensation screen")
+        # 审核标题不对应可见事实时，跟随卡片摘要所依据的事实，而不是第一条事实。
+        self.assertEqual(_visible_title(event, visible, facts, "Diabetes visit", ["foot"]),
+                         "Foot protective sensation screen")
+        # 审核标题只对应隐藏事实时不能泄露。
+        self.assertEqual(_visible_title(event, visible, facts, "Living arrangements", []), "HbA1c test")
+
     def test_projection_hides_source_only_background_but_keeps_the_visit_facts(self):
         src = source("triage")
         transport_src = source("transfer", clinical="2025-10-05T10:30:00+03:00")

@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17324a">
+    <meta name="theme-color" content="#1b2430">
     <meta name="description" content="Understand your care, what happens next, and what you need to do.">
     <title>Pathway Generator · Your care</title>
     <link rel="stylesheet" href="/ui/tokens.css">
@@ -15,6 +15,8 @@
     <link rel="stylesheet" href="/ui/patient-home.css">
     <link rel="stylesheet" href="/ui/patient-journey.css">
     <link rel="stylesheet" href="/ui/patient-reader.css">
+    <link rel="stylesheet" href="/ui/patient-assessment.css">
+    <link rel="stylesheet" href="/ui/patient-step.css">
     <link rel="stylesheet" href="/ui/patient-report.css">
     <link rel="stylesheet" href="/ui/patient-appointments.css">
     <link rel="stylesheet" href="/ui/patient-profile.css">
@@ -30,7 +32,6 @@
     <div class="app-shell patient-mode patient-shell">
       <div class="patient-brand-bar"><div class="patient-brand-inner">
         <a class="brand product-brand" href="/patient" data-patient-page="home" aria-label="Your care home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span>Pathway<span>Generator</span></span></a>
-        <button id="patient-menu-toggle" class="patient-menu-toggle" type="button" aria-controls="patient-navigation" aria-expanded="false" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>Menu</span><span class="patient-nav-badge has-unread" data-menu-unread aria-hidden="true" hidden></span></button>
         <div id="patient-navigation"></div>
         <div class="patient-identity"><span class="patient-avatar" id="patient-initials" aria-hidden="true"></span><span id="patient-name">Your care</span></div>
       </div></div>
@@ -43,7 +44,6 @@
         <div class="notice" id="notice" role="status" aria-live="polite" hidden><p id="notice-text"></p><button class="text-button" id="dismiss-notice" type="button" aria-label="Dismiss message">Dismiss</button></div>
         <p class="sr-only" id="live-status" role="status" aria-live="polite"></p>
         <div id="pathway-content" aria-busy="true"><div class="empty-state loading-state"><span class="loading-line" aria-hidden="true"></span><p>Opening your care information…</p></div></div>
-        <footer class="page-footer"><span id="record-version">All times are local to Finland.</span></footer>
       </main>
     </div>
     <aside id="playback-review-shell" class="playback-review-shell" aria-label="Patient view review tools" hidden></aside>
@@ -52,7 +52,7 @@
         <button class="patient-reader-back" id="drawer-back" type="button" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m14 6-6 6 6 6M8 12h13"/></svg><span>Back</span></button>
         <button class="patient-reader-close" id="close-drawer" type="button" aria-label="Close details"><span>Close</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="m6 6 12 12M6 18 18 6"/></svg></button>
       </div>
-      <div class="drawer-body" id="drawer-body"><div class="drawer-heading" id="drawer-heading"><p class="eyebrow" id="drawer-eyebrow">Care details</p><h2 id="drawer-title" tabindex="-1">Your care information</h2></div></div>
+      <div class="drawer-body patient-detail-content" id="drawer-body"><div class="drawer-heading" id="drawer-heading"><p class="eyebrow" id="drawer-eyebrow">Care details</p><h2 id="drawer-title" tabindex="-1">Your care information</h2></div></div>
     </dialog>
   </body>
 </html>

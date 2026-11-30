@@ -288,13 +288,20 @@ def patient_text(value: str) -> str:
     scope = _TEXT_SCOPE.get()
     if scope is not None and value in scope["values"]:
         return scope["values"][value]
-    result = _patient_text(value)
+    result = _tidy_clause_end(_patient_text(value))
     if scope is not None and isinstance(value, str) and isinstance(result, str):
         size = len(value.encode("utf-8")) + len(result.encode("utf-8"))
         if size <= 16 * 1024 and len(scope["values"]) < 4096 and scope["bytes"] + size <= 2 * 1024 * 1024:
             scope["values"][value] = result
             scope["bytes"] += size
     return result
+
+
+def _tidy_clause_end(value):
+    """来源句拆成条款后常留下末尾逗号或分号；患者文字不显示这种断句残留。"""
+    if not isinstance(value, str):
+        return value
+    return re.sub(r"[\s,;:]+$", "", value)
 
 
 def _patient_text(value: str) -> str:

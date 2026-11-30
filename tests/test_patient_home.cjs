@@ -138,8 +138,13 @@ test("首页在当前情况旁解释同次评估原因和检测目的", async (t
   };
   const r = await runtime(view); t.after(r.close);
 
-  assert.match(r.current().textContent, /Why you were assessed: You had fever and breathing symptoms/);
-  assert.match(r.current().textContent, /Why the test was ordered: A PCR test checks the suspected cause/);
+  const context = r.current().querySelector("details.patient-now-context");
+  assert.equal(context.open, false);
+  assert.equal(context.querySelector("summary").textContent, "Why you were assessed");
+  context.querySelector("summary").click();
+  assert.equal(context.open, true);
+  assert.match(context.textContent, /Why you were assessed: You had fever and breathing symptoms/);
+  assert.match(context.textContent, /Why the test was ordered: A PCR test checks the suspected cause/);
   assert.match(r.next().textContent, /Doctor's results call.*12:00–14:00/s,
     "显示原因不应取代原有的下一步安排");
 });
@@ -154,6 +159,114 @@ test("首页总能找到完整就医路径，并能直接进入历史页", async
   link.click(); await r.settle();
   assert.equal(r.document.getElementById("page-title").textContent, "Care history");
   assert.ok(r.document.querySelector(".patient-page-history .patient-journey"));
+});
+
+test("首页把当前行动和安排放在同一张卡，下面直接显示近期记录", async (t) => {
+  const view = makeView();
+  const events = Array.from({length:8}, (_, index) => ({event_id:`event-${index}`, event_revision:"v1",
+    title:`Patient record ${index}`, status:"completed", status_label:"Completed",
+    occurred_time:{value:`2026-02-0${index+1}T10:00:00+02:00`,precision:"instant"},
+    summary:{text:`Approved summary ${index}.`}}));
+  view.patient_content = {schema_version:"patient-history-test", events,
+    events_by_id:Object.fromEntries(events.map(event => [event.event_id,event]))};
+  const r = await runtime(view); t.after(r.close);
+  const focus = r.home().querySelector(".patient-home-next");
+  assert.ok(focus.contains(r.priorities()));
+  assert.ok(focus.contains(r.next()));
+  const timeline = focus.nextElementSibling;
+  assert.equal(timeline.querySelector("h2").textContent,"Your current care pathway");
+  const cards = [...timeline.querySelectorAll("a.patient-home-timeline-card")];
+  assert.deepEqual(cards.map(card => card.querySelector("strong").textContent),
+    [7,6,5,4,3,2].map(index => `Patient record ${index}`));
+  cards[0].click();
+  assert.equal(r.window.location.pathname,"/patient/home-patient/step");
+  assert.equal(new URL(r.window.location.href).searchParams.get("event_id"),"event-7");
+  assert.equal(r.document.getElementById("detail-dialog").open,false);
+  assert.equal(r.document.querySelector(".patient-step-page h1").textContent,"Patient record 7");
+  assert.match(r.document.querySelector(".patient-step-content").textContent,/Approved summary 7/);
+});
+
+test("取消预约的变化说明写明是哪项安排和原来的时间，并标明已不再有效", async (t) => {
+  const view = makeView();
+  const cancelled = {activity_id:"doctor-call", kind:"cancelled", patient_title:"Arrangement cancelled",
+    patient_text:"This arrangement has been cancelled.", previous_start:"2026-02-11T10:00:00+02:00", previous_end:null,
+    scheduled_start:null, scheduled_end:null, source_keys:["call-source"], fact_ids:["call-fact"]};
+  view.patient_summary.updates = [clone(cancelled)];
+  view.patient_summary.overview.updates = [clone(cancelled)];
+  const r = await runtime(view); t.after(r.close);
+  const section = r.document.querySelector(".patient-updates");
+  assert.ok(section, "首页显示变化说明");
+  assert.match(section.textContent, /Cancelled — no longer booked: .*Wednesday 11 February 2026 at 10:00/);
+});
+
+test("“Who is arranging this”只回答由谁安排，不把给患者的指示原文当作负责人", async (t) => {
+  for (const [label, text, expected] of [
+    ["You", "You were told to check in at 09:40,", null],
+    ["Your care team", "The clinic will send the confirmed appointment;", "The clinic will send the confirmed appointment"],
+  ]) {
+    const view = makeView();
+    for (const holder of [view.patient_summary.overview, view.patient_summary]) {
+      Object.assign(holder.next_arrangement, {responsibility_label: label, responsibility_text: text,
+        contact: {mode: "in_person", period_label: "Appointment time", who_contacts_whom: null}});
+      holder.arrangements = [clone(holder.next_arrangement)];
+    }
+    const r = await runtime(view); t.after(r.close);
+    const row = [...r.next().querySelectorAll(".patient-info-row")]
+      .find((item) => item.querySelector(".patient-info-label")?.textContent === "Who is arranging this");
+    if (expected === null) {
+      assert.equal(row, undefined, "责任在患者本人时不显示负责人行");
+      assert.doesNotMatch(r.next().textContent, /told to check in at 09:40,/);
+    } else {
+      assert.equal(row.querySelector(".patient-info-value").textContent, expected, "其他负责方照常显示，去掉断句残留标点");
+    }
+  }
+});
+
+test("时间线卡片摘要与标题说同一件事，审核改写的摘要仍优先", async (t) => {
+  const view = makeView();
+  view.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"booking", event_revision:"v1", title:"Nurse follow-up call booked", status:"cancelled", status_label:"Cancelled",
+      occurred_time:{value:"2026-02-04T11:00:00+02:00",precision:"instant"},
+      claims:[{text:"The laboratory PCR detected influenza A RNA."}],
+      detail_sections:[{text:"Your nurse follow-up appointment was cancelled. No new time has been recorded."}],
+      historical_plan_details:[{text:"A nurse follow-up call is arranged for 10 February."}]},
+    {event_id:"plan-only", event_revision:"v1", title:"Physician assessment booked", status:"ended", status_label:"Ended",
+      occurred_time:{value:"2026-02-04T10:00:00+02:00",precision:"instant"},
+      detail_sections:[{text:"You denied shortness of breath."}, {text:"A physician assessment was booked for 4 February."}]},
+    {event_id:"reviewed", event_revision:"v1", title:"Nose sample collected", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T09:00:00+02:00",precision:"instant"},
+      summary:{text:"Reviewed wording chosen by the care team."}},
+    {event_id:"unrelated-detail", event_revision:"v1", title:"Blood and urine test booking", status:"planned", status_label:"Planned",
+      occurred_time:{value:"2026-02-04T08:00:00+02:00",precision:"instant"},
+      detail_sections:[{text:"No fasting was requested for these ordered tests."}], actions:[{text:"Check in at 09:40."}]},
+  ]};
+  const r = await runtime(view); t.after(r.close);
+  const cards = [...r.home().querySelectorAll(".patient-home-timeline-card")];
+  assert.match(cards[0].textContent, /nurse follow-up appointment was cancelled/);
+  assert.doesNotMatch(cards[0].textContent, /PCR detected/);
+  assert.match(cards[1].textContent, /physician assessment was booked/);
+  assert.doesNotMatch(cards[1].textContent, /shortness of breath/);
+  assert.match(cards[2].textContent, /Reviewed wording chosen by the care team/);
+  assert.doesNotMatch(cards[3].textContent, /No fasting/);
+});
+
+test("首页按当前事实高亮对应时间线卡", async (t) => {
+  const view = makeView();
+  view.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"latest-care", event_revision:"v1", title:"Latest care event", status:"completed", activity_ids:["home-care"],
+      occurred_time:{value:"2026-02-04T09:47:00+02:00",precision:"instant"}, fact_ids:["rest-fact"],
+      summary:{text:"This is the current care event."}},
+    {event_id:"earlier-care", event_revision:"v1", title:"Earlier care event", status:"recorded",
+      occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"}, fact_ids:["earlier-fact"],
+      summary:{text:"This is an earlier event."}},
+  ]};
+  const r = await runtime(view); t.after(r.close);
+  const cards = [...r.home().querySelectorAll(".patient-home-timeline-card")];
+  assert.equal(cards[0].querySelector("strong").textContent, "Latest care event");
+  assert.equal(cards[0].classList.contains("is-current"), true);
+  assert.equal(cards[0].getAttribute("aria-current"), "step");
+  assert.equal(cards[1].classList.contains("is-current"), false);
+  assert.equal(cards[0].querySelector("svg").getAttribute("width"), "24");
 });
 
 test("所有当前状态共用当前情况和下一安排骨架，顺序不随状态改变", async (t) => {
@@ -196,10 +309,15 @@ test("同一护士电话被整理成不同活动时，不会同时出现在下�
   duplicate.source_keys = ["call-source"];
   duplicate.patient_title = next.patient_title;
   const summary = view.patient_summary;
-  summary.overview.arrangements = [clone(next), duplicate];
-  summary.arrangements = [clone(next), duplicate];
+  const later = {...clone(next), activity_id:"nurse-follow-up", fact_ids:["follow-up"], source_keys:["follow-up-source"],
+    patient_title:"Nurse follow-up call", scheduled_start:"2026-02-06T10:00:00+02:00", scheduled_end:null};
+  summary.overview.arrangements = [clone(next), duplicate, later];
   const r = await runtime(view); t.after(r.close);
-  assert.equal(r.document.querySelector(".patient-later-arrangements"), null);
+  const other = r.document.querySelector(".patient-home-arrangements details");
+  assert.equal(other.open, false);
+  assert.equal(other.querySelectorAll(".patient-arrangement").length, 1);
+  assert.match(other.textContent, /Nurse follow-up call/);
+  assert.doesNotMatch(other.textContent, /Doctor's results call/);
   assert.equal(r.document.querySelectorAll("#patient-next-arrangement").length, 1);
 });
 
@@ -215,6 +333,27 @@ test("当前情况明确没有下一安排时，不从旧字段复活预约", as
   assert.equal(r.home().querySelector(".patient-arrangement"), null);
   assert.doesNotMatch(r.home().textContent, /12:00|14:00|The doctor will call you/);
   assert.ok(r.home().querySelector('a[href$="/contact"]'), "结束后仍能找到联系入口");
+});
+
+test("预约目录使用明确的预约身份，采样标题无需包含 appointment 一词", async (t) => {
+  const view = makeView();
+  const next = view.patient_summary.overview.next_arrangement;
+  const context = {state:"scheduled", status_label:"Booked", is_current_arrangement:true, historical:false};
+  const activity = view.tracks[0].activities[0];
+  Object.assign(activity, {title:"Blood and urine collection", activity_type:"test", arrangement_context:context});
+  Object.assign(activity.patient_display, {patient_title:"Blood and urine collection", patient_text:"Bring identification and your glucose meter.",
+    contact:{}, arrangement_context:context});
+  Object.assign(next, {patient_title:"Blood and urine collection", patient_text:"Bring identification and your glucose meter.",
+    activity_type:"test", arrangement_context:context, contact:{}});
+  view.patient_summary.overview.arrangements = [clone(next), {...clone(next), activity_id:"mentioned-in-note",
+    patient_title:"Date mentioned in a care note", schedule_role:"care_note_date"}];
+  const r = await runtime(view); t.after(r.close);
+  r.home().querySelector('.patient-home-arrangements a[data-patient-page="appointments"]').click();
+  await r.settle();
+  const directory = r.document.querySelector(".patient-appointments-page");
+  assert.match(directory.textContent, /Blood and urine collection/);
+  assert.doesNotMatch(directory.textContent, /Date mentioned in a care note/);
+  assert.equal(directory.querySelectorAll(".patient-arrangement").length, 1);
 });
 
 test("当前安排的明确空值单独出现时也阻止另一旧字段复活预约", async (t) => {

@@ -1,11 +1,12 @@
 * { box-sizing: border-box; }
 html { font-family: var(--font-body); color: var(--color-ink); background: var(--color-canvas); font-size: 100%; font-synthesis: none; }
-body { margin: 0; font-size: 1rem; line-height: 1.5; }
-body[data-presentation="patient"] { font-size: 1.125rem; line-height: 1.55; }
-h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); font-weight: 650; line-height: 1.3; letter-spacing: -.02em; color: var(--color-ink); margin: 0 0 .75rem; overflow-wrap: anywhere; }
-h1 { font-size: 1.75rem; }
-h2 { font-size: 1.5rem; }
-h3 { font-size: 1.125rem; }
+body { margin: 0; font-size: var(--font-size-body); line-height: var(--line-height-body); }
+body[data-presentation="patient"] { font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
+h1, h2, h3, h4, h5, h6 { font-family: var(--font-heading); font-weight: var(--font-weight-semibold); line-height: 1.3; letter-spacing: 0; color: var(--color-ink); margin: 0 0 .75rem; overflow-wrap: anywhere; }
+h1 { font-size: var(--font-size-heading-1); line-height: var(--line-height-heading-1); }
+h2 { font-size: var(--font-size-heading-2); line-height: var(--line-height-heading-2); }
+h3 { font-size: var(--font-size-heading-3); line-height: var(--line-height-heading-3); }
+h4 { font-size: var(--font-size-heading-4); line-height: var(--line-height-heading-4); }
 p { margin: 0 0 1rem; }
 a { color: var(--color-action); text-underline-offset: .2em; }
 a:hover { text-decoration-thickness: 2px; }
@@ -68,7 +69,7 @@ progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--colo
 .loading-line { display: block; width: 9rem; height: .5rem; margin-bottom: 1rem; background: var(--color-line); border-radius: .5rem; animation: ui-pulse 1.2s ease-in-out infinite alternate; }
 .detail-drawer, .confirmation-dialog { color: var(--color-ink); background: var(--color-surface); border: 1px solid var(--color-line); box-shadow: var(--shadow-dialog); }
 .detail-drawer { position: fixed; inset: 0 0 0 auto; width: min(48rem, 100%); height: 100dvh; max-height: 100dvh; max-width: 100%; margin: 0; padding: 0; border-radius: 1rem 0 0 1rem; }
-.detail-drawer::backdrop, .confirmation-dialog::backdrop { background: #17324a66; }
+.detail-drawer::backdrop, .confirmation-dialog::backdrop { background: #1b243066; }
 .drawer-header { position: sticky; top: 0; z-index: 2; display: flex; align-items: flex-start; justify-content: space-between; gap: 1rem; padding: 1.5rem; background: var(--color-surface); border-bottom: 1px solid var(--color-line); }
 .drawer-header h2 { margin: 0; font-size: 1.5rem; }
 .drawer-header .eyebrow { margin-bottom: .5rem; }
@@ -103,16 +104,16 @@ body.has-playback-review { padding-bottom: var(--playback-review-height, 14rem);
 body.has-playback-review :focus-visible { scroll-margin-bottom: var(--playback-review-height, 14rem); }
 body.has-flow-playback-review { padding-bottom: 0; }
 body.has-flow-playback-review :focus-visible { scroll-margin-bottom: 1rem; }
-.playback-review-shell { position: fixed; z-index: 20; bottom: max(.5rem, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); width: min(64rem, calc(100% - 2rem)); display: grid; container: review-tool / inline-size; gap: .375rem; padding: .625rem 1rem .75rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-dialog); font-size: 1rem; }
+.playback-review-shell { position: fixed; z-index: 20; bottom: calc(.5rem + var(--patient-nav-height, env(safe-area-inset-bottom))); left: 50%; transform: translateX(-50%); width: min(64rem, calc(100% - 2rem)); display: grid; container: review-tool / inline-size; gap: .375rem; padding: .625rem 1rem .75rem; border: 1px solid var(--color-action); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-dialog); font-size: 1rem; }
 .has-flow-playback-review .playback-review-shell { position: static; transform: none; margin: .5rem auto; }
 .playback-review-summary { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: .5rem; min-width: 0; }
 .playback-review-label { font-size: .875rem; color: var(--color-ink); }
 .playback-review-links { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .875rem; max-width: 100%; }
 .playback-review-links .text-button, .playback-review-links .patient-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .25rem 0; font-size: .875rem; overflow-wrap: anywhere; }
-.playback-review-change { margin: 0; color: var(--color-muted); font-size: .8125rem; line-height: 1.4; }
+.playback-review-change { margin: 0; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 .patient-playback-controls { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: .5rem; }
 .patient-playback-controls .button { min-width: 5rem; min-height: 3rem; padding: .5rem .75rem; }
-.patient-playback-step-description { margin: 0; color: var(--color-ink); font-size: .875rem; line-height: 1.4; overflow-wrap: anywhere; }
+.patient-playback-step-description { margin: 0; color: var(--color-ink); font-size: var(--font-size-caption); line-height: var(--line-height-caption); overflow-wrap: anywhere; }
 .patient-playback-select { width: 100%; min-width: 0; min-height: 3rem; padding: .5rem 1.75rem .5rem .625rem; font-size: .875rem; font-weight: 600; text-overflow: ellipsis; }
 .playback-review-help { border-top: 1px solid var(--color-line); padding-top: .625rem; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .playback-review-help p { margin: 0 0 .5rem; }

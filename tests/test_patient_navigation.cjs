@@ -1,6 +1,6 @@
 /* 患者导航的实际 DOM 行为检查；不启动服务、浏览器或数据库。
- * 通过 NODE_PATH 使用系统临时目录中的 jsdom。
- * jsdom 没有布局；此文件检查显隐状态、焦点和地址，不证明断点视觉通过。
+ * 通过 NODE_PATH 使用 E 盘测试目录中的 jsdom。
+ * 手机导航的位置与尺寸通过实际页面复核。
  */
 "use strict";
 
@@ -17,7 +17,15 @@ const originalApp = read("app.js");
 assert.match(originalApp, /\binitialize\(\);\s*$/);
 const appSource = originalApp.replace(/\binitialize\(\);\s*$/, "");
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const pages = ["home", "care", "appointments", "reports", "history", "profile", "updates", "contact"];
+const primaryPages = ["home", "updates", "my-profile"];
+const profilePages = new Map([
+  ["care", "My care"],
+  ["appointments", "Appointments"],
+  ["reports", "Test reports"],
+  ["history", "Care history"],
+  ["profile", "Health profile"],
+  ["contact", "Contact your care team"],
+]);
 
 function view(version = 1) {
   const text = "Follow the instructions shared by your care team.";
@@ -41,6 +49,7 @@ function view(version = 1) {
 
 function notifications(count = 3) {
   return {
+    patient_id: "navigation-patient", status: "ready",
     unread_count: count,
     items: Array.from({ length: Math.min(count, 3) }, (_, index) => ({
       notification_id: `notice-${index}`, title: `Care information ${index + 1}`, body: "Your care team shared this information.",
@@ -50,20 +59,103 @@ function notifications(count = 3) {
   };
 }
 
-async function runtime({ compact = true, page = "home", unread = 3, playback = null, readFailure = false, preview = null } = {}) {
+function assessmentView() {
+  const result = view();
+  const facts = [
+    { fact_id:"diagnosis-influenza", fact_type:"diagnosis", status:"suspected", concept_keys:["influenza_a"], text:"Influenza A is suspected but is not yet confirmed.", patient_text:"Influenza A is suspected but is not yet confirmed.", details:[{name:"Diagnostic status",value:"Suspected, not yet confirmed"}] },
+    { fact_id:"no-pneumonia", fact_type:"diagnosis", is_negated:true, concept_keys:["pneumonia"], text:"No focal finding suggesting pneumonia was recorded.", patient_text:"No focal finding suggesting pneumonia was recorded." },
+    { fact_id:"symptoms", fact_type:"symptom", text:"The patient reported acute fever and respiratory symptoms on illness day 4.", patient_text:"You reported acute fever and respiratory symptoms on illness day 4." },
+    { fact_id:"temp", fact_type:"measurement", concept_keys:["temperature"], details:[{name:"Temperature",value:"37.8 C"}] },
+    { fact_id:"pulse", fact_type:"measurement", concept_keys:["pulse"], details:[{name:"Pulse",value:"92/min"}] },
+    { fact_id:"resp-rate", fact_type:"measurement", concept_keys:["respiratory_rate"], details:[{name:"Respiratory rate",value:"18/min"}] },
+    { fact_id:"bp", fact_type:"measurement", concept_keys:["blood_pressure"], details:[{name:"Blood pressure",value:"138/82 mmHg"}] },
+    { fact_id:"oxygen", fact_type:"measurement", concept_keys:["oxygen_saturation"], details:[{name:"Oxygen saturation",value:"97% on room air"}] },
+    { fact_id:"exam", fact_type:"outcome", text:"You were alert, speaking in full sentences, had moist oral mucosa, clear lungs, and no observed respiratory distress.", patient_text:"You were alert, speaking in full sentences, had moist oral mucosa, clear lungs, and no observed respiratory distress." },
+    { fact_id:"pcr-order", fact_type:"order", concept_keys:["pcr","influenza_a","influenza_b","sars_cov_2"], text:"A nasopharyngeal PCR panel was ordered for influenza A, influenza B, and SARS-CoV-2.", patient_text:"A nose sample test was ordered to check for influenza A, influenza B, and COVID-19.", details:[{name:"Specimen and targets",value:"Nasopharyngeal PCR panel for influenza A, influenza B, and SARS-CoV-2"}] },
+    { fact_id:"secure-message", fact_type:"work_plan", text:"The physician will review the report and send the result and care plan in a secure message." },
+    { fact_id:"stable-home", fact_type:"context", text:"The doctor considered you stable enough to wait at home while results were pending." },
+    { fact_id:"raw-only", fact_type:"outcome", text:"RAW SOURCE TEXT MUST NOT APPEAR WITHOUT PATIENT COPY." },
+  ];
+  const activities = [
+    {id:"assessment-diagnosis",track_id:"respiratory",activity_type:"diagnosis",title:"Influenza A",status:"suspected",facts:[facts[0],facts[1]]},
+    {id:"assessment-symptoms",track_id:"respiratory",activity_type:"symptom",title:"Reported symptoms",status:"recorded",facts:[facts[2]]},
+    {id:"assessment-measurements",track_id:"respiratory",activity_type:"measurement",title:"Recorded measurements",status:"final",facts:facts.slice(3,8)},
+    {id:"assessment-exam",track_id:"respiratory",activity_type:"outcome",title:"Clinical examination",status:"final",facts:[facts[8]]},
+    {id:"assessment-pcr",track_id:"respiratory",activity_type:"test",title:"PCR test",status:"ordered",facts:[facts[9]]},
+    {id:"assessment-plan",track_id:"respiratory",activity_type:"communication",title:"Result message",status:"planned",facts:[facts[10]]},
+    {id:"assessment-context",track_id:"respiratory",activity_type:"context",title:"Home care status",status:"active",facts:[facts[11],facts[12]]},
+  ];
+  const event = {
+    id:"doctor-assessment-event", title:"Doctor's assessment", kind:"recorded_visit", clinical_time:"2026-02-04T09:20:00+02:00",
+    status_label:"Care recorded", activity_ids:activities.map((item) => item.id),
+    fact_ids:facts.map((fact) => fact.fact_id),
+    source_keys:["doc-flu-002-physician-assessment"],
+    explanation_ids:["library-flu-general"],
+    highlights:[
+      {title:"Influenza A",kind:"diagnosis",text:"Influenza A is suspected but is not yet confirmed."},
+      {title:"Clinical examination",kind:"outcome",text:facts[7].patient_text},
+      {title:"Respiratory virus test",kind:"order",text:facts[8].patient_text},
+      {title:"Home care status",kind:"context",fact_ids:["stable-home"],text:"The doctor considered you stable enough to wait at home while results were pending."},
+    ],
+  };
+  result.tracks = [{id:"respiratory",title:"Acute influenza-like respiratory illness",status:"active",activities,journey:[event]}];
+  const contentEventId = "assessment-copy-event";
+  const contentFactIds = facts.slice(0, 12).map((fact) => fact.fact_id);
+  const sourceRef = {source_key:"doc-flu-002-physician-assessment",source_revision:"original"};
+  result.patient_content = {
+    schema_version:"patient-content-1",
+    events:[{
+      event_id:contentEventId,title:"Doctor assessment",status:"recorded",source_keys:[sourceRef.source_key],fact_ids:contentFactIds,
+      claims:[
+        {fact_ids:["symptoms","diagnosis-influenza"],text:"You reported acute fever and respiratory symptoms on illness day 4. Influenza A was suspected but not yet confirmed."},
+        {fact_ids:["no-pneumonia"],text:"No focal finding suggesting pneumonia was recorded."},
+      ],
+      actions:[],changes:[],
+      waiting:[{fact_ids:["secure-message"],text:"You are waiting for the physician to review the report and send you the result and care plan in a secure message."}],
+      detail_sections:[
+        {fact_ids:["temp","pulse","resp-rate","bp","oxygen"],text:"Five measurements were recorded."},
+        {fact_ids:["exam"],text:"The examination recorded that you were alert, speaking in full sentences, had moist oral mucosa and clear lungs, and showed no respiratory distress."},
+        {fact_ids:["pcr-order"],text:"A nose sample test was ordered to check for influenza A, influenza B and COVID-19."},
+      ],
+    }],
+  };
+  result.patient_summary = {
+    overview:{kind:"waiting",headline:"Waiting for your test result",actions:[],arrangements:[],next_arrangement:null},
+    recent_completed:[{activity_id:"sample-collected",patient_title:"Sample collected",patient_text:"A sample from the back of your nose was collected at 09:47 on 4 February 2026."}],
+    primary_next_action:{status:"waiting",text:"The sample was collected and sent to the laboratory. The result has not arrived yet."},
+    sections:{},results:[],today:[],arrangements:[],
+  };
+  return result;
+}
+
+function assessmentPatientContentView() {
+  const result = assessmentView();
+  result.patient_content = {
+    ...result.patient_content,
+    schema_version:"patient-content-1",
+    events:[
+      {event_id:"content-assessment",event_revision:1,title:"Assessment for acute respiratory illness",status:"recorded",status_label:"Recorded by your care team",occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"},source_keys:["doc-flu-002-physician-assessment"],fact_ids:["diagnosis-influenza"]},
+      {event_id:"content-measurements",event_revision:1,title:"Respiratory rate 18/min",status:"recorded",status_label:"Recorded by your care team",occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"},source_keys:["doc-flu-002-physician-assessment"],fact_ids:["temp","pulse","resp-rate","bp","oxygen"]},
+      {event_id:"content-sample",event_revision:1,title:"Nose sample collected",status:"completed",status_label:"Completed",occurred_time:{value:"2026-02-04T09:47:00+02:00",precision:"instant"},source_keys:["doc-flu-002-physician-assessment","doc-flu-003-specimen-collection"],fact_ids:["pcr-order","sample-collected"],claims:[{text:"A sample from the back of your nose was collected at 09:47 on 4 February 2026.",fact_ids:["sample-collected"]}],detail_sections:[{text:"The sample was sent to the laboratory for analysis.",fact_ids:["sample-collected"]}]},
+    ],
+  };
+  return result;
+}
+
+async function runtime({ page = "home", unread = 3, playback = null, readFailure = false, preview = null, sourceView = null, patientLibrary = [], assessmentEventId = "doctor-assessment-event", patientEventId = "content-sample" } = {}) {
   const route = playback
-    ? `/patient/navigation-patient/playback?step=${playback.step}&mode=${playback.mode}&playback_id=${encodeURIComponent(playback.id)}&review_session=review-session`
+    ? `/patient/navigation-patient/playback?step=${playback.step}&mode=${playback.mode}&playback_id=${encodeURIComponent(playback.id)}&review_session=review-session${page === "home" ? "" : `&section=${page}`}`
+    : page === "assessment"
+      ? `/patient/navigation-patient/assessment?event_id=${encodeURIComponent(assessmentEventId)}&return_to=home`
+      : page === "step"
+        ? `/patient/navigation-patient/step?event_id=${encodeURIComponent(patientEventId)}&return_to=home`
     : `/patient/navigation-patient${page === "home" ? "" : `/${page}`}${preview ? `?preview_proposal=${encodeURIComponent(preview.id)}&preview_edits=${encodeURIComponent(preview.edits)}` : ""}`;
   const dom = new JSDOM(read("patient.html"), { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom, context = dom.getInternalVMContext();
-  let serverView = view(), serverNotifications = notifications(unread);
-  const errors = [], requests = [], listeners = new Set();
-  const media = {
-    matches: compact, media: "(max-width: 79.999rem)",
-    addEventListener(type, listener) { if (type === "change") listeners.add(listener); },
-    removeEventListener(type, listener) { if (type === "change") listeners.delete(listener); },
-  };
-  window.matchMedia = () => media;
+  let serverView = sourceView || view(), serverNotifications = notifications(unread);
+  const serverPatientLibrary = clone(patientLibrary);
+  let notificationsUnavailable = false;
+  const errors = [], requests = [];
   window.setInterval = () => 1;
   window.clearInterval = () => {};
   window.scrollTo = () => {};
@@ -92,9 +184,11 @@ async function runtime({ compact = true, page = "home", unread = 3, playback = n
         payload = { notification: item, unread_count: serverNotifications.unread_count };
       }
     } else if (method !== "GET") throw new Error(`未约定的模拟写入：${endpoint}`);
-    else if (endpoint.endsWith("/notifications")) payload = serverNotifications;
-    else if (endpoint.endsWith("/contacts")) payload = { routes: [], requests: [], urgent_contacts: [] };
-    else if (endpoint.includes("patient-explanations")) payload = { entries: [], sources: [], snapshotId: "empty" };
+    else if (endpoint.endsWith("/notifications")) {
+      if (notificationsUnavailable) return { ok: false, status: 503, json: async () => ({ detail: "Care updates are unavailable." }) };
+      payload = serverNotifications;
+    } else if (endpoint.endsWith("/contacts")) payload = { routes: [], requests: [], urgent_contacts: [] };
+    else if (endpoint.includes("patient-explanations")) payload = { entries: serverPatientLibrary, sources: [], snapshotId: "empty" };
     else if (endpoint.endsWith("/published-sources")) payload = { sources: [] };
     else if (endpoint.endsWith("/pathway")) payload = serverView;
     else throw new Error(`未约定的模拟读取：${endpoint}`);
@@ -106,11 +200,13 @@ async function runtime({ compact = true, page = "home", unread = 3, playback = n
   const run = (source) => vm.runInContext(source, context);
   window.__navigationView = clone(serverView);
   window.__navigationNotifications = clone(serverNotifications);
-  window.__navigationInitial = { page, playback };
+  window.__navigationInitial = { page, playback, assessmentEventId, patientEventId };
   run(`state.patientId="navigation-patient";
     state.selectedCase={id:"navigation-case",patient_id:"navigation-patient",name:"Navigation Patient"};
     state.view=__navigationView; state.sources=[]; state.notifications=__navigationNotifications;
     state.patientPage=__navigationInitial.page;
+    state.patientAssessmentEventId=__navigationInitial.assessmentEventId;
+    state.patientContentEventId=__navigationInitial.patientEventId;
     if (__navigationInitial.playback) {
       state.playbackReadOnly=true; state.playbackMode=true;
       state.playbackStep=__navigationInitial.playback.step;
@@ -126,16 +222,12 @@ async function runtime({ compact = true, page = "home", unread = 3, playback = n
   await settle();
   return {
     window, document: window.document, run, requests, settle,
-    toggle: () => window.document.getElementById("patient-menu-toggle"),
     navigation: () => window.document.getElementById("patient-navigation"),
     link: (name) => window.document.querySelector(`.patient-page-nav a[data-patient-page="${name}"]`),
-    resize(nextCompact) {
-      if (media.matches === nextCompact) return;
-      media.matches = nextCompact;
-      for (const listener of listeners) listener({ matches: nextCompact, media: media.media });
-    },
-    refresh: async ({ count = serverNotifications.unread_count } = {}) => {
+    profileLink: (name) => window.document.querySelector(`.patient-profile-hub a[data-patient-page="${name}"]`),
+    refresh: async ({ count = serverNotifications.unread_count, unavailable = false } = {}) => {
       serverView = view(serverView.version + 1); serverNotifications = notifications(count);
+      notificationsUnavailable = unavailable;
       assert.equal(await run("refreshPatient({quiet:true,automatic:true})"), true, "正式页面读取应成功");
       await settle();
     },
@@ -143,138 +235,137 @@ async function runtime({ compact = true, page = "home", unread = 3, playback = n
   };
 }
 
-function assertBadges(runtime, count) {
-  const menu = runtime.toggle(), updates = runtime.link("updates");
-  for (const badge of [menu.querySelector("[data-menu-unread]"), updates.querySelector(".patient-nav-badge")]) {
-    assert.equal(badge.hidden, count === 0);
-    assert.equal(badge.textContent, count > 99 ? "99+" : String(count));
-    assert.equal(badge.getAttribute("aria-hidden"), "true");
-  }
-  assert.equal(menu.getAttribute("aria-label"), count ? `Menu, ${count} unread care updates` : "Menu");
-  assert.equal(updates.getAttribute("aria-label"), count ? `New information, ${count} unread` : "New information");
+function allPageLinks(runtime) {
+  return [
+    ...primaryPages.map((page) => [page, runtime.link(page)]),
+    ...[...profilePages.keys()].map((page) => [page, runtime.profileLink(page)]),
+    ["home", runtime.document.querySelector(".patient-brand-inner .brand")],
+  ];
 }
 
-test("紧凑导航初始收起，原生按钮控制完整八入口及其可访问状态", async (t) => {
+function assertBadge(runtime, count) {
+  const updates = runtime.link("updates");
+  const badge = updates.querySelector(".patient-nav-badge");
+  assert.equal(badge.hidden, count === 0);
+  assert.equal(badge.textContent, count > 99 ? "99+" : String(count));
+  assert.equal(badge.getAttribute("aria-hidden"), "true");
+  assert.equal(updates.getAttribute("aria-label"), count ? `Updates, ${count} unread` : "Updates");
+}
+
+test("三个主入口始终可用，图标由可读文字标识", async (t) => {
   const r = await runtime(); t.after(r.close);
-  const menu = r.toggle(), navigation = r.navigation();
-  assert.equal(menu.tagName, "BUTTON", "Enter和Space使用原生按钮行为，不模拟不存在的jsdom默认按键动作");
-  assert.equal(menu.type, "button");
-  assert.equal(menu.getAttribute("aria-controls"), navigation.id);
-  assert.equal(menu.getAttribute("aria-expanded"), "false");
-  assert.equal(navigation.hidden, true);
-  assert.equal(navigation.querySelectorAll("a").length, 8);
-  assert.equal(navigation.querySelector('[role="menu"], [role="menuitem"]'), null);
-  menu.focus(); menu.click();
-  assert.equal(menu.getAttribute("aria-expanded"), "true");
-  assert.equal(navigation.hidden, false);
-  assert.equal(r.document.activeElement, menu, "展开时不抢走用户焦点");
-  menu.click();
-  assert.equal(navigation.hidden, true);
-  assert.equal(menu.getAttribute("aria-expanded"), "false");
+  const nav = r.navigation().querySelector("nav");
+  const links = [...nav.querySelectorAll("a")];
+  assert.equal(r.navigation().hidden, false);
+  assert.deepEqual(links.map((link) => link.dataset.patientPage), primaryPages);
+  assert.deepEqual(links.map((link) => link.querySelector(".patient-nav-label").textContent), ["Home", "Updates", "Profile"]);
+  assert.ok(links.every((link) => link.querySelector('svg[aria-hidden="true"]')));
 });
 
-test("菜单内Escape收起并回到Menu，正文Escape不影响菜单", async (t) => {
+test("档案目录连到六个独立页面并将焦点移到目的页的标题", async (t) => {
   const r = await runtime(); t.after(r.close);
-  r.toggle().click(); r.link("reports").focus();
-  const escape = new r.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true });
-  r.link("reports").dispatchEvent(escape);
-  assert.equal(escape.defaultPrevented, true);
-  assert.equal(r.navigation().hidden, true);
-  assert.equal(r.document.activeElement, r.toggle());
-  r.toggle().click();
-  const title = r.document.getElementById("page-title"); title.focus();
-  title.dispatchEvent(new r.window.KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
-  assert.equal(r.navigation().hidden, false, "正文和详情关闭键不能被导航全局拦截");
-  assert.equal(r.document.activeElement, title);
+  const title = r.document.getElementById("page-title");
+  r.requests.length = 0;
+  for (const [page, heading] of profilePages) {
+    r.link("my-profile").click();
+    assert.equal(r.window.location.pathname, "/patient/navigation-patient/my-profile");
+    assert.equal(title.textContent, "Profile");
+    assert.equal(r.document.activeElement, title);
+    assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profilePages.size);
+    assert.equal(r.link("my-profile").getAttribute("aria-current"), "page");
+    const entry = r.profileLink(page);
+    assert.equal(new URL(entry.href).pathname, `/patient/navigation-patient/${page}`);
+    entry.click();
+    assert.equal(r.window.location.pathname, `/patient/navigation-patient/${page}`);
+    assert.equal(title.textContent, heading);
+    assert.equal(r.document.activeElement, title);
+    assert.equal(r.link("my-profile").getAttribute("aria-current"), "location");
+  }
+  await r.settle();
+  assert.deepEqual(r.requests, [], "目录与专页切换复用当前患者资料");
 });
 
-test("宽导航缩窄时保留正在访问的入口，焦点在正文时默认收起", async (t) => {
-  const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
-  assert.equal(r.navigation().hidden, false);
-  const reports = r.link("reports"); reports.focus(); r.resize(true);
-  assert.equal(r.navigation().hidden, false);
-  assert.equal(r.toggle().getAttribute("aria-expanded"), "true");
-  assert.equal(r.document.activeElement, reports);
-  r.resize(false);
-  r.document.getElementById("page-title").focus(); r.resize(true);
-  assert.equal(r.navigation().hidden, true);
-  assert.equal(r.toggle().getAttribute("aria-expanded"), "false");
+test("无已发布路径时仍可打开档案目录和联系页", async (t) => {
+  const r = await runtime({ page: "my-profile" }); t.after(r.close);
+  r.run('state.view = { ...state.view, tracks: [] }; PatientUI.render();');
+  assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profilePages.size);
+  r.profileLink("contact").click(); await r.settle();
+  assert.equal(r.document.getElementById("page-title").textContent, "Contact your care team");
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/contact");
 });
 
-test("Menu持焦点时切到宽导航，焦点交给当前页而非隐藏按钮", async (t) => {
-  const r = await runtime({ page: "reports" }); t.after(r.close);
-  r.toggle().focus(); r.resize(false);
-  assert.equal(r.navigation().hidden, false);
-  assert.equal(r.document.activeElement, r.link("reports"));
-  assert.equal(r.link("reports").getAttribute("aria-current"), "page");
-  assert.equal(r.navigation().querySelectorAll('[aria-current="page"]').length, 1);
-});
-
-test("背景刷新保持原导航节点、菜单展开与正在访问的对象焦点", async (t) => {
-  const r = await runtime(); t.after(r.close);
-  const navigation = r.navigation(), nav = navigation.querySelector("nav"), menu = r.toggle();
-  const links = pages.map((page) => r.link(page));
-  menu.click(); const contact = r.link("contact"); contact.focus();
+test("背景刷新保持原导航节点、档案入口焦点以及可见未读数", async (t) => {
+  const r = await runtime({ page: "my-profile" }); t.after(r.close);
+  const nav = r.navigation().querySelector("nav");
+  const links = primaryPages.map((page) => r.link(page));
+  r.profileLink("contact").focus();
   await r.refresh({ count: 2 });
-  assert.equal(r.navigation(), navigation);
-  assert.equal(navigation.querySelector("nav"), nav);
-  pages.forEach((page, index) => assert.equal(r.link(page), links[index]));
-  assert.equal(r.toggle(), menu);
-  assert.equal(navigation.hidden, false);
-  assert.equal(menu.getAttribute("aria-expanded"), "true");
-  assert.equal(r.document.activeElement, contact);
-  assertBadges(r, 2);
-  menu.click(); menu.click();
-  assert.equal(navigation.hidden, false, "刷新后不能重复绑定click导致一次点击翻转两次");
+  assert.equal(r.navigation().querySelector("nav"), nav);
+  primaryPages.forEach((page, index) => assert.equal(r.link(page), links[index]));
+  assert.equal(r.navigation().hidden, false);
+  assert.equal(r.document.activeElement, r.profileLink("contact"));
+  assertBadge(r, 2);
 });
 
-test("未读数更新同步两个入口，超过99仍读出真实数量", async (t) => {
+test("未读数随刷新更新，超过99仍读出真实数量", async (t) => {
   const r = await runtime({ unread: 123 }); t.after(r.close);
-  assertBadges(r, 123);
-  await r.refresh({ count: 1 }); assertBadges(r, 1);
-  await r.refresh({ count: 0 }); assertBadges(r, 0);
-  await r.refresh({ count: 4 }); assertBadges(r, 4);
+  assertBadge(r, 123);
+  await r.refresh({ count: 1 }); assertBadge(r, 1);
+  await r.refresh({ count: 0 }); assertBadge(r, 0);
+  await r.refresh({ count: 4 }); assertBadge(r, 4);
 });
 
-test("实际打开一条消息标记已读后，菜单和通知入口立即同步且不换节点", async (t) => {
+test("更新加载失败时保留已知未读数，恢复后显示最新状态", async (t) => {
+  const r = await runtime({ unread: 3 }); t.after(r.close);
+  const updates = r.link("updates");
+  await r.refresh({ count: 0, unavailable: true });
+  assert.equal(updates.querySelector(".patient-nav-badge").textContent, "3");
+  assert.equal(updates.querySelector(".patient-nav-badge").hidden, false);
+  assert.match(updates.getAttribute("aria-label"), /^Updates, .*could not be checked, 3 previously unread$/);
+  await r.refresh({ count: 0 });
+  assert.equal(r.link("updates"), updates);
+  assertBadge(r, 0);
+});
+
+test("打开一条更新标记已读后，导航的徽标立即同步并进入整页通知", async (t) => {
   const r = await runtime({ page: "updates" }); t.after(r.close);
-  const updates = r.link("updates"), menu = r.toggle();
+  const updates = r.link("updates");
   r.document.querySelector('.patient-notification-card[data-notification-id="notice-0"] .patient-notification-action').click();
   await r.settle();
   assert.ok(r.requests.some((request) => request.method === "POST" && request.endpoint.endsWith("/notice-0/read")));
-  assertBadges(r, 2);
+  assertBadge(r, 2);
   assert.equal(r.link("updates"), updates);
-  assert.equal(r.toggle(), menu);
-  assert.equal(r.document.getElementById("detail-dialog").open, true, "已读操作仍打开原消息关联的护理内容");
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "通知详情使用整页内容");
+  assert.equal(r.run("state.patientPage"),"update-detail");
+  assert.ok(r.document.querySelector(".patient-update-detail-page"));
 });
 
-test("全部标记已读后两个徽标同时消失，菜单展开状态保留", async (t) => {
+test("全部标记已读后 Updates 徽标消失，主导航仍可用", async (t) => {
   const r = await runtime({ page: "updates" }); t.after(r.close);
-  r.toggle().click();
   r.document.querySelector(".patient-notifications-mark-all").click();
   await r.settle();
   assert.ok(r.requests.some((request) => request.method === "POST" && request.endpoint.endsWith("/notifications/read-all")));
-  assertBadges(r, 0);
+  assertBadge(r, 0);
   assert.equal(r.navigation().hidden, false);
-  assert.equal(r.toggle().getAttribute("aria-expanded"), "true");
+  assert.equal(r.link("updates").getAttribute("aria-current"), "page");
 });
 
-test("标记已读失败时保留两个未读提示，不假装消息已处理", async (t) => {
+test("标记已读失败时保留导航未读提示，仍可在整页阅读更新", async (t) => {
   const r = await runtime({ page: "updates", readFailure: true }); t.after(r.close);
   r.document.querySelector(".patient-notification-action").click(); await r.settle();
-  assertBadges(r, 3);
-  assert.equal(r.document.getElementById("detail-dialog").open, true, "保存已读失败不能阻止患者阅读原来关联的信息");
+  assertBadge(r, 3);
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "保存已读失败不能阻止患者阅读原来关联的信息");
+  assert.equal(r.run("state.patientPage"),"update-detail");
   assert.match(r.document.querySelector(".patient-notification-read-error").textContent, /still unread/);
-  assert.match(r.document.getElementById("live-status").textContent, /Update opened\./, "打开结果由全局播报，未读错误与对应消息关联显示");
+  assert.match(r.document.getElementById("live-status").textContent, /still unread/, "已读失败时页面明确保留未读状态");
 });
 
-test("八个正常页面和品牌始终使用当前患者地址，选中态随实际页面更新", async (t) => {
+test("三个主入口与品牌使用当前患者地址，选中态随实际页面更新", async (t) => {
   const r = await runtime(); t.after(r.close);
-  for (const page of pages) {
+  for (const page of primaryPages) {
     const expected = `/patient/navigation-patient${page === "home" ? "" : `/${page}`}`;
     assert.equal(new URL(r.link(page).href).pathname, expected);
-    r.window.__navigationPage = page;
-    r.run("state.patientPage=__navigationPage; PatientUI.render();");
+    r.link(page).click();
     assert.equal(r.link(page).getAttribute("aria-current"), "page");
     assert.equal(r.navigation().querySelectorAll('[aria-current="page"]').length, 1);
   }
@@ -282,7 +373,7 @@ test("八个正常页面和品牌始终使用当前患者地址，选中态随�
 });
 
 test("正常患者页点品牌回首页时页内切换并保留当前患者", async (t) => {
-  const r = await runtime({ compact: false, page: "contact" }); t.after(r.close);
+  const r = await runtime({ page: "contact" }); t.after(r.close);
   r.requests.length = 0;
   const brand = r.document.querySelector(".patient-brand-inner .brand");
   brand.click(); await r.settle();
@@ -292,19 +383,19 @@ test("正常患者页点品牌回首页时页内切换并保留当前患者", as
 });
 
 test("患者切换页面不重新读取大份路径、来源或通知数据", async (t) => {
-  const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
+  const r = await runtime({ page: "my-profile" }); t.after(r.close);
   r.requests.length = 0;
-  r.link("history").click();
+  r.profileLink("history").click();
   await r.settle();
   assert.equal(r.window.location.pathname, "/patient/navigation-patient/history");
   assert.equal(r.document.getElementById("page-title").textContent, "Care history");
-  assert.equal(r.link("history").getAttribute("aria-current"), "page");
+  assert.equal(r.link("my-profile").getAttribute("aria-current"), "location");
   assert.equal(r.document.activeElement, r.document.getElementById("page-title"));
   assert.deepEqual(r.requests, [], "同一患者已有资料时，切页只重画当前内容，不请求5MB路径等数据");
 });
 
 test("同一份路径绘制复用活动索引，换步骤或新路径后正确重建", async (t) => {
-  const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
+  const r = await runtime({ page: "care" }); t.after(r.close);
   const first = r.run("activeActivities()");
   assert.equal(first.length, 1);
   assert.equal(r.run("findActivity('care-record')"), first[0], "编号查找使用同一索引中的活动对象");
@@ -319,15 +410,15 @@ test("同一份路径绘制复用活动索引，换步骤或新路径后正确�
 });
 
 test("浏览器前进和后退按原地址切页，不重新读取患者路径", async (t) => {
-  const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
+  const r = await runtime({ page: "my-profile" }); t.after(r.close);
   await new Promise((resolve) => setTimeout(resolve, 40));
   r.requests.length = 0;
-  r.link("reports").click(); await r.settle();
+  r.profileLink("reports").click(); await r.settle();
   assert.equal(r.document.getElementById("page-title").textContent, "Test reports");
   const back = new Promise((resolve) => r.window.addEventListener("popstate", resolve, { once: true }));
   r.window.history.back(); await back; await r.settle();
-  assert.equal(r.window.location.pathname, "/patient/navigation-patient/care");
-  assert.equal(r.document.getElementById("page-title").textContent, "My care");
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/my-profile");
+  assert.equal(r.document.getElementById("page-title").textContent, "Profile");
   const forward = new Promise((resolve) => r.window.addEventListener("popstate", resolve, { once: true }));
   r.window.history.forward(); await forward; await r.settle();
   assert.equal(r.document.getElementById("page-title").textContent, "Test reports");
@@ -336,9 +427,9 @@ test("浏览器前进和后退按原地址切页，不重新读取患者路径",
 
 test("只读回看切换患者页面时保留当前步骤和回看身份且不读取新资料", async (t) => {
   const playback = { step: 4, mode: "source", id: "navigation-patient:source-history:123" };
-  const r = await runtime({ compact: false, page: "care", playback }); t.after(r.close);
+  const r = await runtime({ page: "my-profile", playback }); t.after(r.close);
   r.requests.length = 0;
-  r.link("history").click(); await r.settle();
+  r.profileLink("history").click(); await r.settle();
   const url = new URL(r.window.location.href);
   assert.equal(url.pathname, "/patient/navigation-patient/playback");
   assert.equal(url.searchParams.get("step"), "4");
@@ -352,14 +443,14 @@ test("只读回看切换患者页面时保留当前步骤和回看身份且不�
 
 test("回看中的浏览器前进和后退可以切换页面且不丢失回看步骤", async (t) => {
   const playback = { step: 4, mode: "source", id: "navigation-patient:source-history:123" };
-  const r = await runtime({ compact: false, page: "care", playback }); t.after(r.close);
+  const r = await runtime({ page: "my-profile", playback }); t.after(r.close);
   r.requests.length = 0;
-  r.link("history").click(); await r.settle();
+  r.profileLink("history").click(); await r.settle();
   assert.equal(new URL(r.window.location.href).searchParams.get("section"), "history");
   const back = new Promise((resolve) => r.window.addEventListener("popstate", resolve, { once: true }));
   r.window.history.back(); await back; await r.settle();
-  assert.equal(new URL(r.window.location.href).searchParams.get("section"), null);
-  assert.equal(r.document.getElementById("page-title").textContent, "Hello, Navigation Patient");
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"), "my-profile");
+  assert.equal(r.document.getElementById("page-title").textContent, "Profile");
   const forward = new Promise((resolve) => r.window.addEventListener("popstate", resolve, { once: true }));
   r.window.history.forward(); await forward; await r.settle();
   const url = new URL(r.window.location.href);
@@ -372,19 +463,20 @@ test("回看中的浏览器前进和后退可以切换页面且不丢失回看�
 });
 
 test("打开专页时不构建首页和完整历史内容", async (t) => {
-  const r = await runtime({ compact: false, page: "reports" }); t.after(r.close);
+  const r = await runtime({ page: "reports" }); t.after(r.close);
   assert.ok(r.document.querySelector("#patient-navigation .patient-page-nav"), "提前渲染专页时导航仍保留");
-  assert.ok(r.link("reports"), "专页导航在切换后仍可继续使用");
+  assert.equal(r.link("my-profile").getAttribute("aria-current"), "location");
   assert.ok(r.document.querySelector(".patient-page-reports"));
+  assert.equal(r.document.querySelector(".patient-profile-hub"), null);
   assert.equal(r.document.querySelector(".patient-overview"), null);
   assert.equal(r.document.querySelector(".patient-page-history"), null);
   assert.equal(r.document.querySelector(".patient-records"), null);
 });
 
 test("正文里的页面入口也使用同页导航", async (t) => {
-  const r = await runtime({ compact: false, page: "care" }); t.after(r.close);
+  const r = await runtime(); t.after(r.close);
   r.requests.length = 0;
-  const link = r.document.querySelector('a[data-patient-page="contact"]');
+  const link = r.document.querySelector('main a[data-patient-page="contact"]');
   assert.ok(link, "页面入口保留可复制的真实地址");
   link.click(); await r.settle();
   assert.equal(r.window.location.pathname, "/patient/navigation-patient/contact");
@@ -392,12 +484,214 @@ test("正文里的页面入口也使用同页导航", async (t) => {
   assert.deepEqual(r.requests, []);
 });
 
+test("医生评估详情使用已审核患者文案和知识库内容，不复制Figma示例", async (t) => {
+  const patientLibrary = [{
+    explanationId:"library-flu-general", title:"Flu information from the Library", version:"1.0.0",
+    audiences:["patient"], sourceIds:[],
+    contentBlocks:[{blockId:"library-flu-text",type:"text",text:"Only this Library text appears as general health information.",displayOrder:1,audiences:["patient"]}],
+  }];
+  const r = await runtime({sourceView:assessmentView(),patientLibrary}); t.after(r.close);
+  const card = r.document.querySelector(".patient-home-timeline-card");
+  assert.ok(card, "首页时间线显示医生评估入口");
+  assert.match(card.textContent, /Doctor(?:'s)? assessment/i);
+  card.click(); await r.settle();
+
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
+  assert.equal(new URL(r.window.location.href).searchParams.get("event_id"), "doctor-assessment-event");
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "评估详情作为普通页面显示，不打开模态层");
+  assert.equal(r.navigation().querySelectorAll("nav a").length, 3, "底部导航继续保留");
+  assert.equal(r.link("home").getAttribute("aria-current"), "location", "医生评估仍位于首页护理路径中");
+  assert.equal(r.link("my-profile").hasAttribute("aria-current"), false);
+  const page = r.document.querySelector(".patient-assessment-page");
+  assert.ok(page);
+  assert.ok(page.classList.contains("patient-page-content"), "评估详情复用患者页的共同布局基础");
+  assert.match(page.textContent, /Doctor's assessment/);
+  assert.match(page.textContent, /4 February 2026 · 9:20/);
+  assert.match(page.textContent, /Care recorded/);
+  assert.deepEqual([...page.querySelectorAll(".patient-assessment-measurement .patient-info-value")].map((item) => item.textContent),
+    ["37.8 °C", "92/min", "18/min", "138/82 mmHg", "97% on room air"]);
+  assert.match(page.textContent, /Influenza A was suspected but not yet confirmed/);
+  assert.match(page.textContent, /No focal finding suggesting pneumonia was recorded/);
+  assert.match(page.textContent, /A nose sample test was ordered to check for influenza A, influenza B and COVID-19/);
+  assert.match(page.textContent, /stable enough to wait at home/);
+  assert.match(page.textContent, /The sample was collected and sent to the laboratory/);
+  assert.match(page.textContent, /secure message/);
+  assert.match(page.querySelector(".patient-knowledge").textContent, /Only this Library text appears as general health information/);
+  assert.doesNotMatch(page.textContent, /RAW SOURCE TEXT MUST NOT APPEAR/);
+  assert.doesNotMatch(page.textContent, /The doctor ordered a PCR test using a sample from your nose|The test checks for:/i);
+  assert.doesNotMatch(page.textContent, /Illustration showing six steps|nasopharyngeal-swab-steps/);
+  assert.equal([...page.querySelectorAll(".patient-assessment-section")].filter((section) => /No focal finding suggesting pneumonia/.test(section.textContent)).length, 1);
+  assert.equal([...page.querySelectorAll(".patient-assessment-section")].filter((section) => /sample test was ordered/.test(section.textContent)).length, 1);
+  assert.equal(page.querySelector("img"), null, "评估页不复用Figma示例医疗图片");
+
+  page.querySelector(".patient-step-back").click(); await r.settle();
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient");
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.ok(r.document.querySelector(".patient-home-timeline-card"));
+});
+
+test("评估页没有知识库匹配时不补写通用医学说明", async (t) => {
+  const r = await runtime({page:"assessment",sourceView:assessmentView()}); t.after(r.close);
+  const page = r.document.querySelector(".patient-assessment-page");
+  assert.ok(page);
+  assert.equal(page.querySelector(".patient-knowledge"), null);
+  assert.doesNotMatch(page.textContent, /The test checks for:|The doctor recorded this assessment|The result has not arrived yet\.$/);
+});
+
+test("评估页标题和正文沿用共享设计令牌", async (t) => {
+  const r = await runtime({page:"assessment",sourceView:assessmentView()}); t.after(r.close);
+  const css = read("ui/patient-assessment.css");
+  // 页头标题由所有整页详情共用的 patient-step.css 提供，评估页只定义自己的分区。
+  assert.match(read("ui/patient-step.css"), /\.patient-step-heading h1 \{[^}]*var\(--font-size-heading-2\)/);
+  assert.match(css, /font: var\(--type-patient-item\)/);
+  assert.equal(r.document.querySelector(".patient-assessment-page > header.patient-step-heading h1") !== null, true);
+  assert.doesNotMatch(css, /font:\s*\d+\s+\d+(?:\.\d+)?px\//);
+  assert.equal(r.document.querySelector(".patient-assessment-page")?.classList.contains("patient-page-content"), true);
+});
+
+test("历史中的医生评估从独立页面返回同一历史页", async (t) => {
+  const r = await runtime({page:"history",sourceView:assessmentView()}); t.after(r.close);
+  const disclosure = r.document.querySelector(".patient-story-disclosure");
+  assert.ok(disclosure);
+  disclosure.querySelector("summary").click(); await r.settle();
+  const detail = [...r.document.querySelectorAll(".patient-story-content a[data-patient-page='assessment']")][0];
+  assert.ok(detail, "评估事项在历史页有独立详情入口");
+  detail.click(); await r.settle();
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
+  assert.equal(new URL(r.window.location.href).searchParams.get("return_to"), "history");
+  // 从 Profile 下的 Care history 打开的详情仍属于 Profile 栏目，不能标成 Home。
+  assert.equal(r.link("my-profile").getAttribute("aria-current"), "location");
+  assert.equal(r.link("home").hasAttribute("aria-current"), false);
+  r.document.querySelector(".patient-step-back").click(); await r.settle();
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/history");
+  assert.equal(r.document.querySelector(".patient-page-history" ) !== null, true);
+});
+
+test("按已发布记录查看时，两张医生评估记录卡都能打开完整评估", async (t) => {
+  const r = await runtime({sourceView:assessmentPatientContentView()}); t.after(r.close);
+  const cards = [...r.document.querySelectorAll(".patient-home-timeline-card[data-patient-page='assessment']")];
+  assert.equal(cards.length, 2, "诊断卡与测量卡都跳到同一次医生评估页面");
+  cards[1].click(); await r.settle();
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
+  assert.equal(r.document.querySelectorAll(".patient-assessment-measurement").length, 5);
+});
+
+test("首页的已完成步骤和结束安排与记录评估一样打开全屏详情", async (t) => {
+  const sourceView = assessmentPatientContentView();
+  sourceView.patient_content.events.push({
+    event_id:"content-ended-arrival",event_revision:1,title:"Arrival time and location",status:"ended",
+    status_label:"Ended",occurred_time:{value:"2026-02-04T08:15:00+02:00",precision:"instant"},
+    source_keys:["doc-old-arrival"],fact_ids:["old-arrival-fact"],
+    historical_plan_details:[{text:"The earlier arrival arrangement is kept for your history."}],
+  });
+  const r = await runtime({sourceView}); t.after(r.close);
+  const nav = r.navigation().querySelector("nav");
+  const cards = [...r.document.querySelectorAll(".patient-home-timeline-card")];
+  const completed = cards.find((card) => /Nose sample collected/.test(card.textContent));
+  const ended = cards.find((card) => /Arrival time and location/.test(card.textContent));
+  assert.ok(completed);
+  assert.ok(ended);
+  for (const [card, eventId, title, status, detail] of [
+    [completed,"content-sample","Nose sample collected","Completed","A sample from the back of your nose was collected"],
+    [ended,"content-ended-arrival","Arrival time and location","Ended","earlier arrival arrangement is kept for your history"],
+  ]) {
+    assert.equal(card.dataset.patientPage,"step");
+    assert.equal(new URL(card.href).searchParams.get("event_id"),eventId);
+    assert.equal(r.run("state.patientPage"),"home");
+    card.click(); await r.settle();
+    assert.equal(r.run("state.patientPage"),"step","路径入口点击应切换到对应的全屏详情页");
+    assert.equal(r.window.location.pathname,"/patient/navigation-patient/step");
+    assert.equal(r.document.getElementById("detail-dialog").open,false,"路径事项不再从首页打开模态框");
+    assert.equal(r.navigation().querySelector("nav"),nav,"全屏详情保留同一个底部导航");
+    const page = r.document.querySelector(".patient-step-page");
+    assert.ok(page);
+    assert.match(page.querySelector("h1").textContent,new RegExp(title));
+    assert.match(page.querySelector(".patient-step-meta").textContent,new RegExp(status));
+    assert.match(page.textContent,new RegExp(detail,"i"));
+    page.querySelector(".patient-step-back").click(); await r.settle();
+    assert.equal(r.window.location.pathname,"/patient/navigation-patient");
+    assert.ok(r.document.querySelector(".patient-home-timeline-card"));
+  }
+});
+
+test("首页当前情况的View details按唯一已发布事项打开全屏详情", async (t) => {
+  const sourceView = assessmentPatientContentView();
+  sourceView.patient_summary.overview = {
+    kind:"waiting",headline:"Waiting for your test result",description:"The result has not been recorded yet.",
+    activity_id:"assessment-pcr",track_id:"respiratory",fact_ids:["sample-collected"],
+    source_keys:["doc-flu-003-specimen-collection"],
+    selection:{fact_ids:["sample-collected"],source_keys:["doc-flu-003-specimen-collection"]},
+  };
+  const r = await runtime({sourceView}); t.after(r.close);
+  const nav = r.navigation().querySelector("nav");
+  const detailsLink = [...r.document.querySelectorAll("main .patient-next-details")]
+    .find((link) => link.textContent.includes("View details"));
+  assert.ok(detailsLink, "首页当前情况应提供详情入口");
+  assert.equal(detailsLink.dataset.patientPage,"step");
+  assert.equal(new URL(detailsLink.href).pathname,"/patient/navigation-patient/step");
+  assert.equal(new URL(detailsLink.href).searchParams.get("event_id"),"content-sample");
+  assert.equal(new URL(detailsLink.href).searchParams.get("return_to"),"home");
+  detailsLink.click(); await r.settle();
+  assert.equal(r.window.location.pathname,"/patient/navigation-patient/step");
+  assert.equal(r.document.getElementById("detail-dialog").open,false,"View details不应再打开模态框");
+  assert.equal(r.navigation().querySelector("nav"),nav,"打开详情后保留底部导航");
+  assert.equal(r.document.querySelector(".patient-step-page h1").textContent,"Nose sample collected");
+  r.document.querySelector(".patient-step-back").click(); await r.settle();
+  assert.equal(r.window.location.pathname,"/patient/navigation-patient");
+  assert.ok(r.document.querySelector("a.patient-next-details"),"返回后仍在首页当前情况");
+});
+
+test("首页没有唯一已发布事项时View details保留原目标并整页打开", async (t) => {
+  const sourceView = assessmentPatientContentView();
+  sourceView.patient_summary.overview = {
+    kind:"waiting",headline:"Waiting for your test result",description:"The result has not been recorded yet.",
+    activity_id:"assessment-pcr",track_id:"respiratory",fact_ids:["not-published-fact"],
+    source_keys:["doc-flu-002-physician-assessment"],
+  };
+  const r = await runtime({sourceView}); t.after(r.close);
+  const detailsLink = [...r.document.querySelectorAll("main .patient-next-details")]
+    .find((link) => link.textContent.includes("View details"));
+  assert.ok(detailsLink);
+  assert.equal(detailsLink.dataset.patientPage,"detail","找不到对应已发布事项时不猜测患者事件目标");
+  assert.equal(JSON.parse(new URL(detailsLink.href).searchParams.get("detail_route")).type,"activity");
+  detailsLink.click(); await r.settle();
+  assert.equal(r.document.getElementById("detail-dialog").open,false,"兼容旧活动目标也使用整页详情");
+  assert.equal(r.run("state.patientPage"),"detail");
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent,/nasopharyngeal PCR panel was ordered/);
+});
+
+test("普通路径详情可以通过独立地址直接打开", async (t) => {
+  const r = await runtime({page:"step",sourceView:assessmentPatientContentView(),patientEventId:"content-sample"}); t.after(r.close);
+  assert.equal(r.document.getElementById("detail-dialog").open,false);
+  assert.equal(r.document.querySelector(".patient-step-page h1").textContent,"Nose sample collected");
+  assert.equal(r.link("home").getAttribute("aria-current"),"location");
+  assert.equal(new URL(r.window.location.href).searchParams.get("event_id"),"content-sample");
+});
+
+test("FHIR历史中的分开的评估摘要和测量记录都链接到同一评估详情", async (t) => {
+  const r = await runtime({page:"history",sourceView:assessmentPatientContentView()}); t.after(r.close);
+  const details = [...r.document.querySelectorAll(".patient-content-event")];
+  assert.equal(details.length, 3);
+  for (const detail of details.slice(0, 2)) {
+    const disclosure = detail.querySelector("details");
+    disclosure.open = true;
+    disclosure.dispatchEvent(new r.window.Event("toggle"));
+    const link = detail.querySelector("a[data-patient-page='assessment']");
+    assert.ok(link, `已发布历史事件应链接到整次评估：${detail.textContent}`);
+    assert.equal(new URL(link.href).searchParams.get("event_id"), "doctor-assessment-event");
+  }
+  const sample = details[2];
+  sample.querySelector("details").open = true;
+  sample.querySelector("details").dispatchEvent(new r.window.Event("toggle"));
+  assert.equal(sample.querySelector("a[data-patient-page='assessment']"), null, "仅共享同一来源的鼻拭子事项不应误连到医生评估");
+});
+
 test("回看各入口和品牌保持步号、模式、历史身份、会话；换步后使用新上下文", async (t) => {
   const playback = { step: 4, mode: "source", id: "navigation-patient:source-history:123" };
-  const r = await runtime({ page: "reports", playback }); t.after(r.close);
+  const r = await runtime({ page: "my-profile", playback }); t.after(r.close);
   const nav = r.navigation().querySelector("nav");
   function checkContext(expected) {
-    for (const [page, link] of [...pages.map((page) => [page, r.link(page)]), ["home", r.document.querySelector(".patient-brand-inner .brand")]]) {
+    for (const [page, link] of allPageLinks(r)) {
       const url = new URL(link.href);
       assert.equal(url.pathname, "/patient/navigation-patient/playback");
       assert.equal(url.searchParams.get("step"), String(expected.step));
@@ -408,22 +702,22 @@ test("回看各入口和品牌保持步号、模式、历史身份、会话；�
     }
   }
   checkContext(playback);
-  r.toggle().click(); const reports = r.link("reports"); reports.focus();
+  const updates = r.link("updates"); updates.focus();
   const next = { step: 2, mode: "published", id: "navigation-patient:publication-history:456" };
   r.window.__nextNavigationContext = next;
   r.run("state.playbackStep=__nextNavigationContext.step; state.playbackKind=__nextNavigationContext.mode; state.playbackManifest={playback_id:__nextNavigationContext.id}; PatientUI.render();");
   checkContext(next);
   assert.equal(r.navigation().querySelector("nav"), nav);
-  assert.equal(r.document.activeElement, reports);
+  assert.equal(r.document.activeElement, updates);
   assert.equal(r.navigation().hidden, false);
   assert.equal(r.requests.some((request) => request.method !== "GET"), false, "查看回看导航不得写入患者状态");
 });
 
 test("从联系页点品牌首页时按页内导航处理，不重载并保留配对回看步号", async (t) => {
   const playback = { step: 12, mode: "source", id: "navigation-patient:source-history:123" };
-  const r = await runtime({ compact: false, playback }); t.after(r.close);
+  const r = await runtime({ page: "my-profile", playback }); t.after(r.close);
   r.requests.length = 0;
-  r.link("contact").click(); await r.settle();
+  r.profileLink("contact").click(); await r.settle();
   let url = new URL(r.window.location.href);
   assert.equal(url.searchParams.get("step"), "12");
   assert.equal(url.searchParams.get("section"), "contact");
@@ -443,8 +737,8 @@ test("从联系页点品牌首页时按页内导航处理，不重载并保留�
 });
 
 test("未发布预览的所有患者页入口保留同一提案及编辑版，不跳到正式患者页面", async(t)=>{
-  const r=await runtime({page:"care",unread:0,preview:{id:"scope-proposal / original",edits:0}});t.after(r.close);
-  for(const [page,link] of [...pages.map(page=>[page,r.link(page)]),["home",r.document.querySelector(".patient-brand-inner .brand")]]) {
+  const r=await runtime({page:"my-profile",unread:0,preview:{id:"scope-proposal / original",edits:0}});t.after(r.close);
+  for(const [page,link] of allPageLinks(r)) {
     const url=new URL(link.href);
     assert.equal(url.pathname,`/patient/navigation-patient${page==="home"?"":`/${page}`}`);
     assert.equal(url.searchParams.get("preview_proposal"),"scope-proposal / original");

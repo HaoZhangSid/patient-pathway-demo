@@ -225,6 +225,9 @@ def build_demo_state(store, case, patient_id, jobs):
     else:
         status = "ready"
     blocked = bool(active or pending or status == "unknown")
+    # 收到不属于当前剧本的医院变化后，原剧本剩下的记录不再发送。
+    from .hospital_changes import external_source_keys
+    diverged = bool(external_source_keys(case, run, store.source_history(patient_id)))
     change_step = None
     change_steps = []
     if run and run.get("mode") in {"scenario", "change_branch"}:
@@ -266,7 +269,8 @@ def build_demo_state(store, case, patient_id, jobs):
                      "next_index": received, "inflight_step": inflight + 1 if inflight is not None else None},
         "review": review,
         "active_job": {key: active[key] for key in ("job_id", "patient_id", "status", "progress", "run_id") if key in active} if active else None,
-        "actions": {"advance": not blocked and not requires_restart and status != "complete" and
+        "story_diverged": diverged,
+        "actions": {"advance": not blocked and not requires_restart and status != "complete" and not diverged and
                     ((run or {}).get("mode") != "historical_import" or status in {"failed", "interrupted"}),
                     "start": not blocked, "reset": not bool(active), "import": not blocked},
         "scenario_catalog": {**catalog, "options": options},

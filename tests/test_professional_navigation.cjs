@@ -125,7 +125,7 @@ test("background content updates preserve an expanded menu, exact nodes and navi
     assert.equal(r.$("#workspace-review-state").getAttribute("role"), "status");
     assert.equal(r.$("#demo-controls").tagName, "DETAILS");
     assert.equal(r.$("#demo-controls").open, false);
-    for (const id of ["case-select", "advance-button", "reset-button", "scenario-select", "scenario-button", "import-button", "record-import-form"]) assert.ok(r.$("#" + id), id);
+    for (const id of ["case-select", "advance-button", "reset-button", "scenario-select", "scenario-button", "import-button"]) assert.ok(r.$("#" + id), id);
   } finally { r.close(); }
 });
 

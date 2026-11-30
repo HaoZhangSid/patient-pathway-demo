@@ -473,20 +473,23 @@
 | 地址 | 标题／导航英文 | 所属主导航 | 入口 |
 | --- | --- | --- | --- |
 | `P` | Home | Home | 品牌链接、主导航；兼容已有患者链接 |
-| `P/care` | My care | My care | 主导航；首页具体护理链接 |
-| `P/history` | Care history，主导航短写History | History | 主导航；首页重要更新 |
-| `P/contact` | Contact your care team，主导航短写Contact | Contact | 主导航；具体事项的询问入口 |
-| `P/profile` | Health profile | Home | 顶部明确文字链接Health profile；My care也提供同名链接 |
-| `P/reports` | Test reports | History | History标题下的可见入口；My care的常用入口；首页新结果直达具体报告 |
-| `P/appointments` | Appointments | Home | 首页下一安排后的View all appointments；History标题下同名入口 |
-| `P/knowledge` | Health information | My care | My care标题下明确入口；护理详情中的相关文章 |
+| `P/updates` | New information，主导航短写Updates | Updates | 主导航；Home中的新信息入口 |
+| `P/my-profile` | Profile | Profile | 主导航；健康档案等患者功能目录 |
+| `P/care` | My care | Profile | Profile目录；Home当前护理直达 |
+| `P/appointments` | Appointments | Profile | Profile目录；Home下一安排和History均可直达 |
+| `P/reports` | Test reports | Profile | Profile目录；History入口及Home新结果直达 |
+| `P/history` | Care history | Profile | Profile目录；Home完整经历入口 |
+| `P/profile` | Health profile | Profile | Profile目录；继续使用原健康档案路由 |
+| `P/contact` | Contact your care team | Profile | Profile目录；具体事项的询问入口 |
+
+主导航与功能目录分开：手机固定显示Home、Updates、Profile，桌面显示同样三个入口。Figma的`Messages`画板是直接消息，但项目`New information`含消息、报告、预约和护理更新，因此导航写`Updates`，不把现有通知伪称聊天。Figma Profile中账号、语言、无障碍、条款和隐私设置不属于本产品现有能力，不添加占位入口。原`P/profile`健康档案地址及内容身份保持不变，目录使用新的`P/my-profile`地址。
 
 实现要求：
 
 1. `app.py`增加明确的上述子路径，返回同一个`patient.html`外壳。未知子路径返回404；不能无条件把任意后缀当首页。`/patient`无患者身份时继续提示需要个人链接，不选择默认病例。
 2. 保留`app.js`现有患者ID解析，新增白名单页面解析。普通站内点击通过`history.pushState`切换当前页面，浏览器返回用`popstate`恢复。链接必须有真实`href`，复制地址、直接打开、刷新均可用。
 3. 一次只挂载当前页面的主要内容。不可把旧长页全部渲染后用CSS藏起来；页面切换不新建轮询，不重复下载／重新整理全部事实。复用同一已发布快照，按需加载知识或原始来源。
-4. 主导航用`aria-current="page"`，由实际路由决定。子页面对应父导航如上表，不用滚动位置或标题猜。页面`h1`是表中页面标题，患者身份在外壳，不能每页都只有Hello。
+4. 三个主导航用`aria-current="page"`。在`care`、`appointments`、`reports`、`history`、`profile`和`contact`子页时由Profile承载当前栏目；在`updates`页由Updates承载。不能用滚动位置或标题猜。页面`h1`是表中页面标题，患者身份在外壳，不能每页都只有Hello。
 5. 兼容旧锚点：`#patient-overview`→`P`，`#patient-journey`和`#patient-records`→`P/history`，`#patient-contact`→`P/contact`。仅首次解析已知旧锚点时用replaceState转换，不额外增加一次返回记录。其它旧预约／护理定位链接逐一登记对应新页面及事项，不能改路由后留下失效链接。
 6. 品牌回到当前患者的P，不能跳到无身份的`/patient`。页面状态按患者及页面隔离；另一患者不能复用前一患者的展开、表单或旧请求结果。
 

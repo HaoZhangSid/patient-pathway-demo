@@ -1702,7 +1702,7 @@
         },
         {
           "pointer": "/changeReason",
-          "value": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged.",
+          "value": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
@@ -1726,9 +1726,9 @@
         "originQuote": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "changeReason": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged."
+        "changeReason": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
       },
-      "payloadHash": "dbb315b943efe4f973fb9b774e997b4abb1135c1efb8a384b3cd1bc1b872337f",
+      "payloadHash": "bf557b62603d299af22ec9aa0fb289ad279bc086016e0d0e43926f8b605893a4",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },

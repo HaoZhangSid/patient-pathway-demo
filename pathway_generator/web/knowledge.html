@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17324a">
+    <meta name="theme-color" content="#1b2430">
     <meta name="description" content="Manage general health information shown alongside patient care pathways.">
     <title>Knowledge library · Pathway Generator</title>
     <link rel="stylesheet" href="/ui/tokens.css">
@@ -33,13 +33,13 @@
       </aside>
       <div class="professional-content">
       <main id="knowledge-main">
-        <section class="page-intro" aria-labelledby="page-title">
+        <section class="page-header page-intro" aria-labelledby="page-title">
           <div>
             <p class="eyebrow">Content management</p>
             <h1 id="page-title">Knowledge library</h1>
             <p class="intro-copy">Manage health information and source links for patients. Draft changes do not affect patient pages.</p>
           </div>
-          <div class="intro-actions">
+          <div class="header-actions intro-actions">
             <button class="button button-secondary" id="new-link-entry" type="button">Add source link</button>
             <button class="button button-primary" id="new-entry" type="button">New article</button>
           </div>
@@ -49,10 +49,10 @@
           <aside class="library-panel" aria-labelledby="library-title">
             <div class="library-heading">
               <div><h2 id="library-title">All content</h2><span id="entry-count" class="count-label">Loading…</span></div>
-              <span class="library-mark" aria-hidden="true">K</span>
             </div>
             <label class="search-box" for="entry-search">
               <span aria-hidden="true" class="search-glyph"></span>
+              <span class="sr-only">Search titles or topics</span>
               <input id="entry-search" type="search" placeholder="Search titles or topics" autocomplete="off">
             </label>
             <div class="filter-row">

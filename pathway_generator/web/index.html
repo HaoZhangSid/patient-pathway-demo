@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#17324a">
+    <meta name="theme-color" content="#1b2430">
     <meta name="description" content="Understand your care, what happens next, and what you need to do.">
     <title>Pathway Generator · Pathway review</title>
     <link rel="stylesheet" href="/ui/tokens.css">
@@ -14,7 +14,7 @@
     <script src="/ui/professional-navigation.js" defer></script>
     <script src="/ui/clinician-review.js" defer></script>
     <script src="/patient-ui.js" defer></script>
-    <script src="/app.js?v=20261125-change-branch-2" defer></script>
+    <script src="/app.js?v=20261130-hospital-change-1" defer></script>
   </head>
   <body data-role="clinician" data-presentation="clinician">
     <a class="skip-link" href="#main-content">Skip to pathway review</a>
@@ -42,14 +42,46 @@
           <div class="demo-reset-actions">
             <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
           </div>
-          <section class="change-branch-controls" id="change-branch-controls" aria-labelledby="change-branch-title">
-            <h2 id="change-branch-title">Simulate one change</h2>
-            <p class="control-note" id="change-branch-help">Available while the appointment is still current. The original page stays unchanged.</p>
-            <label class="field-label" for="change-branch-select">Change to simulate</label>
-            <select id="change-branch-select" disabled><option value="">Checking available examples…</option></select>
-            <button class="button button-secondary" id="change-branch-button" type="button" disabled>Start a separate preview</button>
-            <p class="control-note" id="change-branch-status" role="status"></p>
-            <a class="workspace-link" id="change-branch-patient-link" hidden target="_blank" rel="noopener">Open branch patient page</a>
+          <section class="hospital-change-controls" id="hospital-change-controls" aria-labelledby="hospital-change-title">
+            <h2 id="hospital-change-title">Hospital system sends a change</h2>
+            <p class="control-note" id="hospital-change-help">Checking which appointments can be changed…</p>
+            <label class="field-label" for="hospital-change-type">Change</label>
+            <select id="hospital-change-type" disabled>
+              <option value="reschedule">Change an appointment time or place</option>
+              <option value="cancel">Cancel an appointment</option>
+              <option value="create">Book a new appointment</option>
+              <option value="correction">Correct an error in a record</option>
+            </select>
+            <div id="hospital-change-appointment-field">
+              <label class="field-label" for="hospital-change-appointment">Appointment</label>
+              <select id="hospital-change-appointment" disabled></select>
+            </div>
+            <div id="hospital-change-correction-field" hidden>
+              <label class="field-label" for="hospital-change-correction">Prepared correction</label>
+              <select id="hospital-change-correction" disabled></select>
+              <p class="control-note" id="hospital-change-correction-summary"></p>
+            </div>
+            <div id="hospital-change-what-field" hidden>
+              <label class="field-label" for="hospital-change-what">What the appointment is for</label>
+              <input id="hospital-change-what" type="text" maxlength="200" autocomplete="off" placeholder="For example, Blood test" disabled>
+            </div>
+            <div id="hospital-change-time-fields">
+              <label class="field-label" for="hospital-change-start">Date and time</label>
+              <input id="hospital-change-start" type="datetime-local" disabled>
+              <label class="field-label" for="hospital-change-arrival">Arrival time <span>(optional)</span></label>
+              <input id="hospital-change-arrival" type="datetime-local" disabled>
+            </div>
+            <div id="hospital-change-location-field">
+              <label class="field-label" for="hospital-change-location">Place</label>
+              <input id="hospital-change-location" type="text" maxlength="300" autocomplete="off" disabled>
+            </div>
+            <div id="hospital-change-preparation-field" hidden>
+              <label class="field-label" for="hospital-change-preparation">Preparation <span>(optional)</span></label>
+              <textarea id="hospital-change-preparation" rows="2" maxlength="1000" disabled></textarea>
+            </div>
+            <label class="hospital-change-auto"><input id="hospital-change-auto" type="checkbox" disabled> Publish automatically after processing</label>
+            <button class="button button-secondary" id="hospital-change-button" type="button" disabled>Send time or place change</button>
+            <p class="control-note" id="hospital-change-status" role="status"></p>
           </section>
           <details class="scenario-controls">
             <summary>Replay a prepared scenario or import full history</summary>
@@ -61,35 +93,6 @@
               <p class="control-note" id="history-import-help">Or import the complete baseline history in one go. This does not use the selected change demo.</p>
               <button class="button button-secondary" id="import-button" type="button" aria-describedby="history-import-help" disabled>Import baseline history</button>
             </div>
-          </details>
-          <details class="record-import-controls" id="record-import-controls">
-            <summary>Import source records</summary>
-            <div class="record-trial-options">
-              <label class="field-label" for="record-trial-select">Example source records</label>
-              <select id="record-trial-select"><option value="">Loading examples…</option></select>
-              <p class="record-import-help" id="record-trial-description">Read original records, then review the pathway they create.</p>
-              <button class="button button-secondary" id="record-trial-button" type="button" disabled>Use these records</button>
-              <a class="record-source-download" id="record-source-download" href="/api/record-trials/hearing/source-file" download>Download original records</a>
-            </div>
-            <form id="record-import-form" class="record-import-form">
-              <h2>Use your own source records</h2>
-              <p class="record-import-help" id="record-import-help">Choose a .txt or .json file, or paste the original record. Up to 1 MB. PDF is not supported.</p>
-              <label class="field-label" for="record-import-target">Add records to</label>
-              <select id="record-import-target"><option value="new">A new patient pathway</option></select>
-              <label class="field-label" for="record-import-name">Patient name or label <span>(optional)</span></label>
-              <input id="record-import-name" name="patient_name" type="text" maxlength="120" autocomplete="off" placeholder="For example, Hearing record trial">
-              <label class="field-label" for="record-import-file">Source file <span>(optional)</span></label>
-              <input id="record-import-file" name="source_file" type="file" accept=".txt,.json,text/plain,application/json" aria-describedby="record-import-help record-import-file-status">
-              <p class="record-import-help record-import-file-status" id="record-import-file-status" role="status"></p>
-              <label class="field-label" for="record-import-content">Original record text or JSON</label>
-              <textarea id="record-import-content" name="content" rows="6" maxlength="1000000" aria-describedby="record-import-help" placeholder="Paste the original clinical note or source-record JSON here."></textarea>
-              <label class="field-label" for="record-import-date">Record date <span>(if missing from the record)</span></label>
-              <input id="record-import-date" name="record_date" type="date" aria-describedby="record-import-date-help">
-              <p class="record-import-help" id="record-import-date-help">Use the date this note was recorded, not a future appointment date.</p>
-              <p class="record-import-error" id="record-import-error" role="alert" hidden></p>
-              <button class="button button-secondary" id="record-import-submit" type="submit">Prepare for review</button>
-              <p class="record-import-help">The proposed pathway will open here for review before you publish it.</p>
-            </form>
           </details>
         </div>
           </div>

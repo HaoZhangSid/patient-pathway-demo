@@ -285,7 +285,7 @@ class KnowledgeAdminTests(unittest.TestCase):
             block["sourceIds"] = [new_source["sourceId"]]
         settings = Settings("https://example.invalid/v1", "", "gpt-6.1-sol", Path(":memory:"))
         service = GeneratorService(settings, Store(":memory:"), OfflineExtractor())
-        app = create_app(settings, service, case_catalog={}, record_trial_catalog={}, knowledge_store=self.store)
+        app = create_app(settings, service, case_catalog={}, knowledge_store=self.store)
         with TestClient(app) as client:
             created = client.post("/api/knowledge/admin/entries", json={"kind": "explanation", "entry": entry, "sources": [new_source]}).json()
             preview = client.post("/api/knowledge/admin/preview", json={"kind": "explanation", "entry": created["entry"], "sources": [new_source]}).json()
@@ -447,7 +447,7 @@ class KnowledgeAdminTests(unittest.TestCase):
         settings = __import__("pathway_generator.config", fromlist=["Settings"]).Settings(
             "https://example.invalid/v1", "", "gpt-6.1-sol", Path(":memory:"))
         service = GeneratorService(settings, service_store, OfflineExtractor())
-        app = create_app(settings, service, case_catalog={}, record_trial_catalog={}, knowledge_store=self.store)
+        app = create_app(settings, service, case_catalog={}, knowledge_store=self.store)
         with TestClient(app) as client:
             baseline = client.get("/api/patient-explanations").json()
             self.assertEqual(baseline["snapshotId"], snapshot["snapshot_id"])

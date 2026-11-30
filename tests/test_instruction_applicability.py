@@ -1211,7 +1211,7 @@ class InstructionPublicationTests(unittest.TestCase):
             store.ingest("technical-patient", "pending", "2026-05-20T14:00:00+03:00", [end], preserve_view=True)
             proposed = project([order_row, end_row], [order, end], as_of="2026-05-20T14:00:00+03:00", version=2, previous=published)
             proposal_id = store.save_proposal("technical-patient", 2, proposed)
-            app = app_module.create_app(settings, service, case_catalog={}, record_trial_catalog={}, knowledge_store=drafts)
+            app = app_module.create_app(settings, service, case_catalog={}, knowledge_store=drafts)
             with TestClient(app) as client:
                 before = client.get("/api/patients/technical-patient/pathway?audience=patient")
                 self.assertEqual(before.status_code, 200, before.text)

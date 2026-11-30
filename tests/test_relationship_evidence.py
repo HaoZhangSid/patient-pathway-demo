@@ -151,7 +151,7 @@ class RelationshipEvidenceTests(unittest.TestCase):
             preserve_view=True)
         settings = Settings("https://example.invalid/v1", "", "offline", Path(":memory:"))
         service = GeneratorService(settings, self.store, FakeExtractor())
-        app = create_app(settings, service, knowledge_store=DraftStore(":memory:"), case_catalog={}, record_trial_catalog={})
+        app = create_app(settings, service, knowledge_store=DraftStore(":memory:"), case_catalog={})
         with TestClient(app) as client:
             contacts = client.get("/api/patients/patient/contacts").json()
             response = client.get("/api/patients/patient/published-sources")

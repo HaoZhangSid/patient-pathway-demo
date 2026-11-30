@@ -1,37 +1,45 @@
-/* 首页按当前事实、行动/等待、安排、近期记录连续阅读；替换拆页前的固定双栏。 */
+/* 首页按 Figma 的重点卡、近期时间线和补充入口阅读。 */
 .patient-page-content { display: grid; gap: 1.5rem; min-width: 0; }
-.patient-shell .main-content.patient-home-main { max-width: 63rem; }
-.patient-page-home { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; }
+.patient-shell .main-content.patient-home-main { max-width: 50rem; }
+.patient-page-home { grid-template-columns: minmax(0, 1fr); gap: 2rem; }
 .patient-page-home > * { min-width: 0; }
 .patient-page-care { gap: 1.25rem; }
-.patient-page-heading { margin: 0 0 .25rem; font-size: 1.5rem; line-height: 1.4; }
 .patient-page-links { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin: 0 0 .25rem; }
 .patient-page-history { gap: 1.5rem; }
 .patient-page-history .patient-journey, .patient-page-history .patient-records { margin-top: 0; }
-.patient-overview, .patient-recent-care { min-width: 0; }
+.patient-overview { min-width: 0; }
 .patient-overview, .patient-journey, .patient-contact, .patient-records, #patient-next-arrangement { scroll-margin-top: 6rem; }
-.patient-now { padding: .25rem 0; }
-.patient-now-heading { display: flex; align-items: flex-start; gap: 1rem; }
-.patient-now-heading > div { flex: 1; min-width: 0; }
-.patient-icon-tile { display: inline-grid; place-items: center; width: 3rem; height: 3rem; flex: none; color: var(--color-action); background: var(--color-info-surface); border-radius: .875rem; }
-.patient-card-eyebrow, .patient-now-label > span:first-child { font-size: .875rem; font-weight: 650; line-height: 1.5; letter-spacing: .075em; text-transform: uppercase; color: var(--color-brand-ink); }
-.patient-now-label { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; margin-bottom: .375rem; }
-.patient-stage-tag { display: inline-block; border-radius: 2rem; background: var(--color-brand-surface); color: var(--color-brand-ink); padding: .25rem .625rem; font-size: .875rem; font-weight: 550; line-height: 1.4; }
-.patient-now h2 { font-size: 1.5rem; font-weight: 600; line-height: 1.35; letter-spacing: -.025em; margin: 0; overflow-wrap: anywhere; }
-.patient-now-content { margin: .75rem 0 0 4rem; max-width: 72ch; }
+.patient-page-home > .patient-pending { margin: 0; }
+.patient-home-next { display: grid; gap: 1rem; padding: 1rem; border-radius: var(--radius-card); background: var(--color-action-deep); color: var(--color-on-dark); }
+.patient-card-eyebrow, .patient-now-label { font-size: var(--font-size-caption); font-weight: var(--font-weight-semibold); line-height: var(--line-height-caption); letter-spacing: .055em; text-transform: uppercase; color: var(--color-brand-ink); }
+.patient-now-label, .patient-home-next .patient-card-eyebrow { margin: 0 0 .5rem; color: var(--color-teal-200); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-now h2 { font: var(--type-patient-feature); color: inherit; margin: 0; }
+.patient-now-content { margin-top: .75rem; }
 .patient-now-content:empty { display: none; }
-.patient-now-description { margin: 0; font-size: 1.125rem; line-height: 1.55; overflow-wrap: anywhere; }
-.patient-now-result { font-size: 1.25rem; font-weight: 600; line-height: 1.5; margin: 0 0 .5rem; }
-.patient-now-review { font-size: 1.125rem; line-height: 1.55; color: var(--color-muted); margin: .75rem 0; }
-.patient-waiting-owner { margin: .5rem 0 0; font-size: 1.125rem; line-height: 1.55; color: var(--color-muted); max-width: 72ch; overflow-wrap: anywhere; }
-.patient-home-result-link { margin-top: .5rem; display: inline-flex; align-items: center; gap: .5rem; }
-.patient-home-priorities, .patient-home-arrangements { display: grid; gap: 1.5rem; min-width: 0; }
-.patient-home-history-link { border-block: 1px solid var(--color-line); padding: .875rem 0; }
-.patient-home-history-link > :first-child { margin: 0 0 .25rem; }
-.patient-home-history-link > .patient-section-intro { margin: 0; }
-.patient-home-history-link > .patient-link { display: inline-flex; align-items: center; gap: .5rem; margin-top: .25rem; min-height: 3rem; font-size: 1.125rem; }
+.patient-now-description { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
+.patient-now-result { font: var(--type-patient-feature); font-weight: var(--font-weight-semibold); margin: 0 0 .5rem; }
+.patient-now-review { font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); color: var(--color-on-dark-muted); margin: .75rem 0; }
+.patient-now-context > summary { padding-block: .5rem; min-height: 2.75rem; cursor: pointer; }
+.patient-now-context > p { margin-bottom: .5rem; }
+.patient-now .patient-correction, .patient-now .patient-detail-note { color: var(--color-ink); }
+.patient-waiting-owner { margin: .5rem 0 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); color: var(--color-muted); max-width: 72ch; overflow-wrap: anywhere; }
+.patient-home-next :is(.patient-home-result-link, .patient-next-details) { display: flex; justify-content: center; align-items: center; gap: .5rem; width: 100%; min-height: 2.75rem; padding: .5rem 1rem; border: 0; border-radius: .5rem; background: var(--color-info-surface); color: var(--color-action-deep); text-decoration: none; }
+.patient-home-next :is(.patient-home-result-link, .patient-next-details):hover { background: var(--color-surface); }
+.patient-home-next :focus-visible { outline-color: var(--color-on-dark); }
+.patient-home-next :is(.patient-correction,.patient-detail-note) :focus-visible { outline-color: var(--color-action); }
+.patient-home-priorities, .patient-home-arrangements { display: grid; gap: 1rem; min-width: 0; }
+.patient-home-next :is(.patient-section,.patient-next-card) { margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+.patient-home-next :is(h3,h4,.patient-info-value,.patient-info-row svg,.patient-body,.patient-bullets) { color: inherit; }
+.patient-home-next :is(.patient-section-intro,.patient-waiting-owner,.patient-responsibility,.patient-task-time,.patient-recorded-date,.patient-info-label,.patient-medicine-schedule dt) { color: var(--color-on-dark-muted); }
+.patient-home-next :is(.patient-task,.patient-medicine-schedule > div,.patient-inline-contact) { border-color: var(--color-on-dark-muted); }
+.patient-home-next :is(.patient-link:not(.patient-home-result-link),.patient-instruction-nav a) { color: var(--color-on-dark); }
+.patient-home-next :is(.patient-change-note,.patient-more) { color: var(--color-ink); }
+.patient-home-next .patient-more { background: var(--color-surface); }
+.patient-home-next .patient-more :is(.patient-body,.patient-section-intro,.patient-bullets) { color: var(--color-ink); }
+.patient-home-next .patient-more :focus-visible { outline-color: var(--color-action); }
+.patient-home-next .patient-preparation { color: var(--color-ink); }
+.patient-home-history-link > .patient-link { display: inline-flex; align-items: center; gap: .5rem; min-height: 3rem; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
 .patient-home-priorities > * { margin: 0; }
-.patient-home-tasks { border-left: .25rem solid var(--color-brand); }
 .patient-home-tasks > .patient-task:first-of-type { border-top: 0; padding-top: 0; }
 .patient-home-tasks .patient-task > :last-child { margin-bottom: 0; }
 .patient-home-tasks .patient-bullets { max-width: 72ch; }
@@ -39,8 +47,8 @@
 .patient-shell .main-content.patient-care-main { max-width: 63rem; }
 .patient-care-content { display: grid; gap: 1.5rem; min-width: 0; }
 .patient-care-content > *, .patient-care-content .patient-task { min-width: 0; margin: 0; }
-.patient-care-content h2 { font-size: 1.25rem; line-height: 1.4; margin: 0 0 1rem; }
-.patient-care-content .patient-task > h3, .patient-care-condition h3 { font-size: 1.125rem; line-height: 1.5; margin: 0 0 .5rem; overflow-wrap: anywhere; }
+.patient-care-content h2 { font: var(--type-patient-section); margin: 0 0 1rem; }
+.patient-care-content .patient-task > h3, .patient-care-condition h3 { font: var(--type-patient-item); margin: 0 0 .5rem; overflow-wrap: anywhere; }
 .patient-care-content .patient-task > h3 { color: var(--color-ink); }
 .patient-care-content .patient-task:first-of-type { border-top: 0; padding-top: 0; }
 .patient-care-intro { max-width: 65ch; }
@@ -52,66 +60,55 @@
 .patient-care-conditions > .patient-section-intro { margin-bottom: 1rem; }
 .patient-care-condition { margin: 0; box-shadow: none; }
 .patient-care-condition + .patient-care-condition { margin-top: .75rem; }
-.patient-care-condition > summary { display: grid; grid-template-columns: 1rem minmax(0, 1fr); column-gap: .625rem; padding: 1.25rem; list-style: none; }
+.patient-care-condition > summary { display: grid; grid-template-columns: 1rem minmax(0, 1fr); column-gap: .625rem; padding: 1rem; list-style: none; }
 .patient-care-condition > summary::-webkit-details-marker { display: none; }
 .patient-care-condition > summary::before { content: ""; grid-column: 1; grid-row: 1; width: .5rem; height: .5rem; margin-top: .5rem; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); }
 .patient-care-condition[open] > summary::before { transform: rotate(45deg); }
 .patient-care-condition > summary > * { grid-column: 2; }
-.patient-condition-summary { display: block; font-size: 1.0625rem; font-weight: 400; line-height: 1.6; color: var(--color-ink); max-width: 72ch; margin-top: .5rem; overflow-wrap: anywhere; }
-.patient-condition-open { display: block; font-size: 1rem; margin-top: .75rem; text-decoration: underline; }
-.patient-conditional-details { font-size: 1.125rem; line-height: 1.65; }
+.patient-condition-summary { display: block; font-size: var(--font-size-body); font-weight: 400; line-height: var(--line-height-body); color: var(--color-ink); max-width: 72ch; margin-top: .5rem; overflow-wrap: anywhere; }
+.patient-condition-open { display: block; font-size: var(--font-size-body); margin-top: .75rem; text-decoration: underline; line-height: var(--line-height-body); }
+.patient-conditional-details { font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
 .patient-conditional-details > :last-child { margin-bottom: 0; }
 .patient-instruction-safety { margin: 1rem 0; padding: 1rem; border-left: 3px solid var(--color-brand); background: var(--color-info-surface); }
-.patient-instruction-safety h4 { font-size: 1.0625rem; margin: 0 0 .5rem; }
+.patient-instruction-safety h4 { font: var(--type-patient-item); margin: 0 0 .5rem; }
 .patient-care-earlier, .patient-care-related { border-top: 1px solid var(--color-line); padding-top: 1.25rem; }
 .patient-next-card { border-top: .25rem solid var(--color-brand); }
 .patient-next-card .patient-card-eyebrow { display: flex; align-items: center; gap: .625rem; margin: 0 0 .75rem; }
 .patient-next-card .patient-card-eyebrow svg { flex: none; }
-.patient-next-card .patient-action-title { font-size: 1.5rem; font-weight: 600; line-height: 1.4; letter-spacing: -.025em; margin: 0 0 1.25rem; }
+.patient-next-card .patient-action-title { font: var(--type-patient-feature); margin: 0 0 1.25rem; }
 .patient-home-arrangement .patient-arrangement-facts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem 2rem; margin-bottom: 1rem; }
 .patient-home-arrangement .patient-info-row { margin: 0; }
 .patient-home-arrangement .patient-action-title { max-width: 60ch; }
-.patient-next-context { margin: 0 0 1rem; max-width: 72ch; font-size: 1.125rem; line-height: 1.55; overflow-wrap: anywhere; }
+.patient-next-context { margin: 0 0 1rem; max-width: 72ch; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
 .patient-home-arrangement .patient-preparation { margin: 1rem 0; }
-.patient-home-arrangement .patient-preparation > strong { font-size: 1rem; }
+.patient-home-arrangement .patient-preparation > strong { font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .patient-home-arrangement .patient-bullets { margin: .5rem 0 0; max-width: 72ch; }
 .patient-home-arrangement .patient-inline-contact { border-top: 1px solid var(--color-line); margin-top: 1rem; padding-top: 1rem; }
 .patient-home-arrangement .patient-inline-contact:empty { display: none; }
-.patient-home-arrangement .patient-inline-contact p { margin-bottom: .5rem; font-size: 1rem; line-height: 1.55; max-width: 72ch; }
-.patient-home-arrangement .patient-contact-button { width: fit-content; max-width: 100%; margin: .5rem 0 0; font-size: 1rem; }
+.patient-home-arrangement .patient-inline-contact p { margin-bottom: .5rem; font-size: var(--font-size-body); line-height: var(--line-height-body); max-width: 72ch; }
+.patient-home-arrangement .patient-contact-button { width: fit-content; max-width: 100%; margin: .5rem 0 0; font-size: var(--font-size-body); line-height: var(--line-height-body); }
+.patient-home-additional-appointments { display: grid; gap: 1rem; }
 .patient-next-details { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; gap: .75rem; min-height: 3rem; margin-top: .5rem; padding: .625rem 1rem; border: 1px solid var(--color-action); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-action); font: 600 1rem/1.5 var(--font-body); cursor: pointer; }
 .patient-next-details:hover { background: var(--color-info-surface); }
-.patient-home-arrangements .patient-later-arrangements { margin: .25rem 0 0; gap: 1rem; }
-.patient-home-arrangements .patient-later-arrangements > h3 { font-size: 1.125rem; }
-.patient-home-arrangements .patient-later-arrangements .patient-action-title { font-size: 1.25rem; }
-.patient-recent-care { display: grid; gap: 1.5rem; }
-.patient-recent-care .patient-updates, .patient-recent-care .patient-completed { margin: 0; }
-.patient-recent-care .patient-completed { padding: 1.25rem 1.5rem; }
-.patient-recent-care .patient-completed h3 { font-size: 1.125rem; font-weight: 600; margin: 0 0 .5rem; }
-.patient-recent-care .patient-completed ul { grid-template-columns: minmax(0, 1fr); gap: 0; }
-.patient-recent-care .patient-completed li { align-items: center; padding: .5rem 0; }
-.patient-recent-care .patient-completed li + li { border-top: 1px solid var(--color-line); }
-.patient-recent-care .patient-completed li > svg { margin: 0; }
-.patient-recent-care .patient-completed-copy { flex: 1; min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: .25rem 1.5rem; }
-.patient-recent-care .patient-completed .patient-link { min-height: 2.75rem; justify-self: start; }
-.patient-recent-care .patient-completed-date { margin: 0; }
+.patient-home-timeline > h2 { font: var(--type-patient-section); margin: 0 0 1rem; }
+.patient-home-timeline-card { position: relative; display: grid; gap: 8px; min-width: 0; padding: 8px 2.5rem 8px 8px; border: 1px solid var(--color-grayscale-400); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-ink); text-align: start; text-decoration: none; }
+.patient-home-timeline-card.is-current { padding: 8px 2.5rem 8px 8px; border: 0; box-shadow: 0 0 0 2px var(--color-brand); }
+.patient-home-timeline-card:hover:not(.is-current) { border-color: var(--color-action); background: var(--color-info-surface); }
+.patient-home-timeline-card > svg { position: absolute; inset-inline-end: .75rem; top: 50%; transform: translateY(-50%); color: var(--color-action); }
+.patient-home-timeline-status { font: 600 14px/16px var(--font-body); text-transform: uppercase; color: var(--color-grayscale-400); letter-spacing: .6px; }
+.patient-home-timeline-details { display: grid; gap: 4px; min-width: 0; }
+.patient-home-timeline-details > .patient-story-date { display: block; font: 300 14px/20px var(--font-body); color: var(--color-grayscale-800); letter-spacing: 0; }
+.patient-home-timeline-title { font: var(--type-patient-item); color: var(--color-ink); overflow-wrap: anywhere; }
+.patient-home-timeline-copy { font: 300 14px/20px var(--font-body); color: var(--color-grayscale-800); letter-spacing: 0; overflow-wrap: anywhere; }
+.patient-home-timeline-card .patient-home-timeline-copy { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .patient-home-contact { border-top: 1px solid var(--color-line); padding-top: 1rem; }
-.patient-home-contact a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 1rem; }
+.patient-home-contact a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .patient-records { margin-top: 2.5rem; }
 .patient-records > .patient-card-eyebrow { margin: 0 0 .5rem; }
-.patient-records > h2 { font-size: 1.5rem; font-weight: 600; letter-spacing: -.025em; margin: 0 0 1.25rem; }
+.patient-records > h2 { font: var(--type-patient-section); margin: 0 0 1.25rem; }
 @media (max-width: 47.99rem) {
-  .patient-page-home, .patient-home-priorities, .patient-home-arrangements { gap: 1rem; }
-  .patient-home-history-link { padding: .75rem 0; }
-  .patient-home-history-link > .patient-link { max-width: 100%; overflow-wrap: anywhere; font-size: 1.0625rem; }
-  .patient-now-heading { gap: .75rem; }
-  .patient-now h2 { font-size: 1.375rem; line-height: 1.4; }
-  .patient-now-label { gap: .375rem; }
-  .patient-icon-tile { width: 2.5rem; height: 2.5rem; border-radius: .75rem; }
-  .patient-now-content { margin: .75rem 0 0; }
-  .patient-next-card .patient-action-title { font-size: 1.25rem; margin-bottom: 1rem; }
+  .patient-home-history-link > .patient-link { max-width: 100%; overflow-wrap: anywhere; font-size: var(--font-size-body); line-height: var(--line-height-body); }
+  .patient-next-card .patient-action-title { margin-bottom: 1rem; }
   .patient-home-arrangement .patient-arrangement-facts { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
-  .patient-recent-care .patient-completed { padding: 1rem; }
-  .patient-recent-care .patient-completed-copy { grid-template-columns: minmax(0, 1fr); }
   .patient-overview, .patient-journey, .patient-contact, .patient-records, #patient-next-arrangement { scroll-margin-top: 7.25rem; }
 }

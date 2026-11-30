@@ -528,7 +528,7 @@ def build_case(path, name, audit, directory):
         {"scheduledStart": newtime, "scheduledEnd": None,
          "arrivalTime": None if name == "influenza" else "2025-10-10T10:20:00+03:00",
          "periodMeaning": "planned_start_only_end_unknown",
-         "changeReason": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged.",
+         "changeReason": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed.",
          "preparation": "No travel or fasting is needed; use the existing callback route if the agreed call is missed." if name == "influenza" else "Arrive at 10:20 with the off-loading shoe, medicine list and glucose meter. No fasting is requested."},
         content="Booking correction signed by the scheduling nurse: the earlier booking time was transcribed incorrectly. The agreed appointment is " + newtime + ". The patient was informed of the corrected record. Other recorded care remains unchanged.", revision="correction-B")
     bykey()[correction]["authorRole"] = "Scheduling nurse"

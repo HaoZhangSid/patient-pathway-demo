@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "aabfc2187a7435c3b77ff9015c7beb20b7893ac18cbcd9e8cd094656c75207ac",
+  "inputsSha256": "cf40afa8ed49f02da198fad869b1ba73874ec67afc868d47b2693ee996efd1ad",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -1958,7 +1958,7 @@
         {
           "evidence": {
             "pointer": "/changeReason",
-            "value": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged."
+            "value": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [

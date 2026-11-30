@@ -102,9 +102,9 @@ print(json.dumps(store.list_notifications('notification-patient')))
 const stored = storeNotifications();
 const noticeFor = (activityId) => clone(stored.find((item) => item.target_identity === activityId || item.event_id === activityId));
 
-async function runtime({ view=makeView(),items=stored,page="updates",readFailure=false,playback=false,status="ready",holdRead=false,unreadCount=null,wrongReadObject=false,readAllUnread=null,reportResponses={},holdReport=false,reportFailure=false,activityResponses={} } = {}) {
-  const route=playback ? "/patient/notification-patient/playback?step=3&mode=source&playback_id=notice-history&section=updates"
-    : `/patient/notification-patient${page === "home" ? "" : `/${page}`}`;
+async function runtime({ view=makeView(),items=stored,page="updates",path=null,readFailure=false,playback=false,status="ready",holdRead=false,unreadCount=null,wrongReadObject=false,readAllUnread=null,reportResponses={},holdReport=false,reportFailure=false,activityResponses={} } = {}) {
+  const route=path || (playback ? "/patient/notification-patient/playback?step=3&mode=source&playback_id=notice-history&section=updates"
+    : `/patient/notification-patient${page === "home" ? "" : `/${page}`}`);
   const virtualConsole = new VirtualConsole();
   const dom=new JSDOM(read("patient.html"),{url:`http://localhost${route}`,runScripts:"outside-only",pretendToBeVisual:true,virtualConsole});
   const {window}=dom,document=window.document,context=dom.getInternalVMContext(),errors=[],requests=[];
@@ -170,14 +170,42 @@ async function runtime({ view=makeView(),items=stored,page="updates",readFailure
     PatientUI.render();`);
   const settle=async()=>{await new Promise(resolve=>setTimeout(resolve,20));assert.deepEqual(errors,[]);};await settle();
   return {window,document,run,requests,settle,releaseRead,releaseReport,close:()=>window.close(),
-    card:(id)=>[...document.querySelectorAll(".patient-notification-card")].find(entry=>entry.dataset.notificationId === id),
-    body:()=>document.getElementById("drawer-body"),dialog:()=>document.getElementById("detail-dialog"),
+    card:(id)=>{
+      let card=[...document.querySelectorAll(".patient-notification-card")].find(entry=>entry.dataset.notificationId === id);
+      if(!card && run("state.patientPage") === "updates") {
+        const summary=document.querySelector(".patient-notification-group-read > summary");
+        if(summary && !summary.parentElement.open) summary.click();
+        card=[...document.querySelectorAll(".patient-notification-card")].find(entry=>entry.dataset.notificationId === id);
+      }
+      return card;
+    },
+    body:()=>document.getElementById("detail-dialog").open ? document.getElementById("drawer-body")
+      : document.querySelector(".patient-update-detail-content, .patient-generic-detail-content") || document.getElementById("drawer-body"),
+    dialog:()=>document.getElementById("detail-dialog"),
+    detailOpen:()=>document.getElementById("detail-dialog").open || Boolean(document.querySelector(".patient-update-detail-page")),
+    closeDetail:()=>{
+      const dialog=document.getElementById("detail-dialog");
+      if(dialog.open)dialog.close();else document.querySelector(".patient-update-detail-page .patient-step-back")?.click();
+    },
     writes:()=>requests.filter(entry=>entry.method !== "GET"),
     route:(item)=>{window.__item=clone(item);return JSON.parse(run("JSON.stringify(PatientUI.notificationTargetRoute(__item))"));},
     targetPage:(item)=>{window.__item=clone(item);return run("PatientUI.notificationTargetPage(__item)");},
   };
 }
-async function open(r,item) { const card=r.card(item.notification_id);assert.ok(card);const action=card.querySelector(".patient-notification-action");action.focus();action.click();await r.settle();return action; }
+async function open(r,item) {
+  const back=r.document.querySelector(".patient-update-detail-page .patient-step-back");
+  if(back){back.click();await r.settle();}
+  if(r.run("state.patientPage") !== "updates") {
+    r.document.querySelector('.patient-page-nav a[data-patient-page="updates"]')?.click();
+    await r.settle();
+  }
+  let card=r.card(item.notification_id);
+  if(!card) {
+    const readGroup=r.document.querySelector(".patient-notification-group-read > summary");
+    if(readGroup){readGroup.click();await r.settle();card=r.card(item.notification_id);}
+  }
+  assert.ok(card);const action=card.querySelector(".patient-notification-action");action.focus();action.click();await r.settle();return action;
+}
 
 function typedReportNotice(id="exact-report-notice", revision="old-version") {
   return {...noticeFor("test-activity"),notification_id:id,publication_id:`publication-${id}`,
@@ -198,6 +226,21 @@ function sharedReportResponse(item, {relationship="newer",status="available",cur
       publication_ref:{publication_id:"current-publication"}}};
 }
 
+test("Update详情使用独立页面，保留底部导航并可返回列表",async(t)=>{
+  const item=noticeFor("care-activity"),r=await runtime({items:[item]});t.after(r.close);
+  await open(r,item);
+  assert.equal(r.window.location.pathname,"/patient/notification-patient");
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"),"update-detail");
+  assert.equal(new URL(r.window.location.href).searchParams.get("notification_id"),item.notification_id);
+  assert.equal(r.dialog().open,false,"查看通知不再打开弹框");
+  assert.ok(r.document.querySelector(".patient-page-nav"));
+  assert.match(r.body().textContent,/Rest and drink fluids/);
+  assert.doesNotMatch(r.document.body.textContent,/All times are local to Finland/);
+  r.document.querySelector(".patient-update-detail-page .patient-step-back").click();await r.settle();
+  assert.equal(r.window.location.pathname,"/patient/notification-patient/updates");
+  assert.equal(r.run("state.patientPage"),"updates");
+});
+
 test("新报告通知固定当时版本，连续更正也不悄悄换成当前结果或旧任务",async(t)=>{
   const first=typedReportNotice("first-notice","v1"),second=typedReportNotice("second-notice","v2");
   const current=report("report-one");current.report_revision="current-version";
@@ -206,9 +249,10 @@ test("新报告通知固定当时版本，连续更正也不悄悄换成当前�
   assert.equal(r.route(first).type,"notification-report");
   await open(r,first);assert.match(r.body().textContent,/SHARED RESULT v1/);assert.doesNotMatch(r.body().textContent,/RESULT ONLY FOR report-one|NEVER SHOW|SHARED RESULT v2/);
   assert.match(r.body().textContent,/updated after this notice/);
-  r.dialog().close();await open(r,second);assert.match(r.body().textContent,/SHARED RESULT v2/);assert.doesNotMatch(r.body().textContent,/SHARED RESULT v1/);
-  [...r.body().querySelectorAll("button")].find(b=>b.textContent === "View current report").click();await r.settle();
-  assert.match(r.body().textContent,/RESULT ONLY FOR report-one/);assert.doesNotMatch(r.body().textContent,/SHARED RESULT v2/);
+  r.closeDetail();await open(r,second);assert.match(r.body().textContent,/SHARED RESULT v2/);assert.doesNotMatch(r.body().textContent,/SHARED RESULT v1/);
+  [...r.body().querySelectorAll("a")].find(b=>b.textContent === "Open current reports").click();await r.settle();
+  assert.equal(r.run("state.patientPage"),"reports");
+  assert.equal(r.dialog().open,false);
 });
 
 test("通知原文用准确旧Envelope，不借同key当前元数据；返回仍是当时版本",async(t)=>{
@@ -216,20 +260,41 @@ test("通知原文用准确旧Envelope，不借同key当前元数据；返回仍
   r.run("state.sources=[{key:'shared-source',revisionId:'wrong-current',sourcePayload:{content:'WRONG CURRENT ORIGINAL'}}];state.view.source_documents={'shared-source':{source_revision:'wrong-current'}};");
   await open(r,item);const originals=[...r.body().querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent === "Original report from this update");
   assert.ok(originals);originals.open=true;originals.querySelector("button").click();await r.settle();
+  assert.equal(r.dialog().open,false,"通知中的原始报告也使用整页阅读");
   assert.match(r.body().textContent,/ORIGINAL old-version ONLY/);assert.doesNotMatch(r.body().textContent,/WRONG CURRENT ORIGINAL/);
-  assert.match(r.body().textContent,/original report from this update/);r.run("PatientUI.backDetails()");await r.settle();
+  assert.match(r.body().textContent,/original report from this update/);
+  r.document.querySelector(".patient-generic-detail-page .patient-step-back").click();await r.settle();
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"),"update-detail");
   assert.match(r.body().textContent,/SHARED RESULT old-version/);
   assert.equal(r.requests.filter(req=>req.endpoint.endsWith("/report")).length,1);
+});
+
+test("直接刷新通知原文整页时按通知快照恢复旧版本，不借用当前同key来源",async(t)=>{
+  const item=typedReportNotice(),response=sharedReportResponse(item);
+  const first=await runtime({items:[item],reportResponses:{[item.notification_id]:response}});t.after(first.close);
+  await open(first,item);
+  const originals=[...first.body().querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent === "Original report from this update");
+  originals.open=true;originals.querySelector("button").click();await first.settle();
+  const directPath=first.window.location.pathname+first.window.location.search;
+  const refreshed=await runtime({items:[item],page:"detail",path:directPath,reportResponses:{[item.notification_id]:response}});t.after(refreshed.close);
+  refreshed.run("state.sources=[{key:'shared-source',revisionId:'wrong-current',sourcePayload:{content:'WRONG CURRENT ORIGINAL'}}]");
+  await refreshed.settle();
+  assert.equal(refreshed.dialog().open,false);
+  assert.match(refreshed.body().textContent,/ORIGINAL old-version ONLY/);
+  assert.doesNotMatch(refreshed.body().textContent,/WRONG CURRENT ORIGINAL/);
+  assert.ok(refreshed.document.querySelector(".patient-page-nav"));
+  assert.equal(refreshed.requests.filter(req=>req.endpoint.endsWith("/report")).length,1);
 });
 
 test("完全撤回与只是当前不可用分开说明，View test result始终有明确内容",async(t)=>{
   for(const relationship of ["withdrawn","unavailable"]) {
     const item=typedReportNotice(),r=await runtime({view:makeView({reports:[]}),items:[item],reportResponses:{[item.notification_id]:sharedReportResponse(item,{relationship})}});t.after(r.close);
-    await open(r,item);assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/SHARED RESULT old-version/);
+    await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/SHARED RESULT old-version/);
     if(relationship === "withdrawn")assert.match(r.body().textContent,/care team withdrew this report/);
     else {assert.match(r.body().textContent,/not available in your current reports/);assert.doesNotMatch(r.body().textContent,/withdrew|withdrawn/);}
     assert.ok(r.body().querySelector('a[href="/patient/notification-patient/reports"]'));
-    assert.equal([...r.body().querySelectorAll("button")].some(b=>b.textContent === "View current report"),false);
+    assert.ok(r.body().querySelector('a[href="/patient/notification-patient/reports"]'));
+    assert.equal(r.dialog().open,false);
   }
 });
 
@@ -238,17 +303,18 @@ test("撤回原文与旧报告原文分开，缺失旧版时不声称已在下�
   response.change_kind="withdrawn";
   response.control_records=[{key:"withdrawal-source",revisionId:"withdrawn-v3",sourcePayload:{recordType:"LaboratoryReport",content:"EXACT WITHDRAWAL RECORD."}}];
   const r=await runtime({view:makeView({reports:[]}),items:[item],reportResponses:{[item.notification_id]:response}});t.after(r.close);
-  await open(r,item);assert.equal(r.document.getElementById("drawer-title").textContent,"Report withdrawn");
+  await open(r,item);assert.equal(r.document.querySelector(".patient-update-detail-page h1")?.textContent,"Report withdrawn");
   assert.ok([...r.body().querySelectorAll("h3")].some(heading=>heading.textContent === "Earlier result — kept as a record"));
   const group=[...r.body().querySelectorAll("details")].find(d=>d.querySelector("summary")?.textContent === "Withdrawal record");
   assert.ok(group);group.open=true;group.querySelector("button").click();await r.settle();
   assert.match(r.body().textContent,/EXACT WITHDRAWAL RECORD/);assert.match(r.body().textContent,/record withdrawing the report/);
   assert.doesNotMatch(r.body().textContent,/ORIGINAL old-version ONLY/);
-  r.run("PatientUI.backDetails()");await r.settle();assert.match(r.body().textContent,/SHARED RESULT old-version/);
+  r.document.querySelector(".patient-generic-detail-page .patient-step-back").click();await r.settle();
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"),"update-detail");assert.match(r.body().textContent,/SHARED RESULT old-version/);
   const missing=sharedReportResponse(item,{relationship:"withdrawn",status:"unavailable",originals:false});
   missing.change_kind="withdrawn";
   const second=await runtime({items:[item],reportResponses:{[item.notification_id]:missing}});t.after(second.close);
-  await open(second,item);assert.equal(second.document.getElementById("drawer-title").textContent,"Report withdrawn");assert.match(second.body().textContent,/withdrew this report/);
+  await open(second,item);assert.equal(second.document.querySelector(".patient-update-detail-page h1")?.textContent,"Report withdrawn");assert.match(second.body().textContent,/withdrew this report/);
   assert.doesNotMatch(second.body().textContent,/kept below|kept as a record|SHARED RESULT/);
 });
 
@@ -271,11 +337,13 @@ test("报告请求失败可重试同一通知；已读失败仍能读取准确�
   assert.equal(r.run("state.notifications.unread_count"),1);assert.equal(r.writes().length,1);
 });
 
-test("当前报告按钮核对版本和发布身份，不打开未载入或别版当前报告",async(t)=>{
+test("通知详情提供当前报告目录入口，不再弹出当前报告",async(t)=>{
   const item=typedReportNotice(),r=await runtime({items:[item],reportResponses:{[item.notification_id]:sharedReportResponse(item)}});t.after(r.close);
-  await open(r,item);[...r.body().querySelectorAll("button")].find(b=>b.textContent === "View current report").click();await r.settle();
-  assert.match(r.body().textContent,/current reports need to be loaded again/);assert.match(r.body().textContent,/SHARED RESULT old-version/);
-  assert.doesNotMatch(r.body().textContent,/RESULT ONLY FOR report-one/);assert.ok(r.body().querySelector('a[href="/patient/notification-patient/reports"]'));
+  await open(r,item);
+  const link=[...r.body().querySelectorAll("a")].find(b=>b.textContent === "Open current reports");assert.ok(link);
+  link.click();await r.settle();
+  assert.equal(r.run("state.patientPage"),"reports");
+  assert.equal(r.dialog().open,false);
 });
 
 test("同报告差异没有明确版本链时用中性说明，不擅称后来更正或撤回",async(t)=>{
@@ -283,8 +351,8 @@ test("同报告差异没有明确版本链时用中性说明，不擅称后来�
   const r=await runtime({view:makeView({reports:[current]}),items:[item],reportResponses:{[item.notification_id]:sharedReportResponse(item,{relationship:"different"})}});t.after(r.close);
   await open(r,item);assert.match(r.body().textContent,/current reports differs from the one shared here/);
   assert.doesNotMatch(r.body().textContent,/updated after|withdrew|latest result/);
-  const link=[...r.body().querySelectorAll("button")].find(b=>b.textContent === "View current report");assert.ok(link);link.click();await r.settle();
-  assert.match(r.body().textContent,/RESULT ONLY FOR report-one/);
+  const link=[...r.body().querySelectorAll("a")].find(b=>b.textContent === "Open current reports");assert.ok(link);link.click();await r.settle();
+  assert.equal(r.run("state.patientPage"),"reports");assert.equal(r.dialog().open,false);
 });
 
 test("迟到报告回复不能跨患者、页面、发布、回看或关闭详情后抢回旧内容",async(t)=>{
@@ -297,7 +365,7 @@ test("迟到报告回复不能跨患者、页面、发布、回看或关闭详�
 
 test("读通知旧版时转去别层，迟到回复不抢走当前阅读和焦点",async(t)=>{
   const result=typedReportNotice(),care=noticeFor("care-activity"),r=await runtime({items:[result,care],holdReport:true,reportResponses:{[result.notification_id]:sharedReportResponse(result)}});t.after(r.close);
-  await open(r,result);r.dialog().close();await open(r,care);const before=r.body().textContent,focus=r.document.activeElement;
+  await open(r,result);r.closeDetail();await open(r,care);const before=r.body().textContent,focus=r.document.activeElement;
   r.releaseReport();await r.settle();assert.equal(r.body().textContent,before);assert.equal(r.document.activeElement,focus);
 });
 
@@ -336,7 +404,7 @@ test("Store实际输出的已完成旧电话保留发布原文，却不再冒充
   assert.ok(r.card(item.notification_id).querySelector(".patient-notification-meta").compareDocumentPosition(r.card(item.notification_id).querySelector(".patient-notification-body")) & r.window.Node.DOCUMENT_POSITION_FOLLOWING,
     "先说明这是何时分享的旧信息，再让患者阅读原文");
   assert.doesNotMatch(r.document.querySelector(".patient-updates-page").textContent,/Needs your action|Action may be needed/);
-  await open(r,item);assert.equal(r.dialog().open,true);
+  await open(r,item);assert.equal(r.detailOpen(),true);
   assert.match(r.body().textContent,/The results call has taken place/);
   assert.doesNotMatch(r.body().textContent,/WRONG PATIENT EVENT|This information has changed/);
 });
@@ -354,21 +422,25 @@ test("所有优先级都按未读或已读展示，正文、数量和存储优�
   assert.equal(r.writes().length,0);
 });
 
-test("首页摘要沿用历史通知卡，按分享时间排列且提供当前护理入口",async(t)=>{
+test("首页只显示未读更新入口，完整通知按分享时间排在 Updates",async(t)=>{
   const older={...noticeFor("call-activity"),available_at:"2026-02-03T10:00:00Z"};
   const newer={...noticeFor("care-activity"),available_at:"2026-02-04T10:00:00Z"};
   const r=await runtime({items:[older,newer],page:"home"});t.after(r.close);
   const summary=r.document.querySelector(".patient-notification-summary");assert.ok(summary);
-  assert.equal(summary.querySelector("article").dataset.notificationId,newer.notification_id);
-  assert.match(summary.textContent,/shared at the time/);assert.doesNotMatch(summary.textContent,/Action may be needed|Needs your action/);
-  assert.ok(summary.querySelector('a[href="/patient/notification-patient/care"]'));
+  assert.equal(summary.querySelector("article"),null);
+  assert.match(summary.textContent,/2 unread updates/);
+  summary.querySelector('a[href="/patient/notification-patient/updates"]').click();await r.settle();
+  assert.equal(r.document.querySelector(".patient-notification-card").dataset.notificationId,newer.notification_id);
+  assert.ok(r.document.querySelector('.patient-updates-page a[href="/patient/notification-patient/care"]'));
+  assert.equal(r.writes().length,0);
 });
 
-test("首页可清掉未读提醒，通知与医疗路径仍保留，已读列表默认收起且可展开",async(t)=>{
+test("从首页进入 Updates 可清掉未读提醒，已读列表仍保留并可展开",async(t)=>{
   const items=[noticeFor("care-activity"),noticeFor("call-activity"),
     {...noticeFor("test-activity"),read_at:"2026-02-09T10:00:00+02:00"}];
   const r=await runtime({items,page:"home"});t.after(r.close);
-  const clear=r.document.querySelector(".patient-notification-summary .patient-notifications-mark-all");assert.ok(clear);
+  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  const clear=r.document.querySelector(".patient-updates-page .patient-notifications-mark-all");assert.ok(clear);
   clear.click();await r.settle();
   assert.equal(r.document.querySelector(".patient-notification-summary"),null);
   assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').hidden,true);
@@ -377,18 +449,23 @@ test("首页可清掉未读提醒，通知与医疗路径仍保留，已读列�
   assert.ok(r.run("state.notifications.items.every(item=>item.read_at)"));
   assert.equal(r.writes().at(-1).endpoint,"/api/patients/notification-patient/notifications/read-all");
   r.run("state.patientPage='updates';PatientUI.render()");
-  const readGroup=r.document.querySelector(".patient-notification-group-read");assert.ok(readGroup);assert.equal(readGroup.open,false);
+  // 没有未读时已读组默认展开；患者主动收起后，重新渲染仍保持收起。
+  let readGroup=r.document.querySelector(".patient-notification-group-read");assert.ok(readGroup);assert.equal(readGroup.open,true);
   assert.equal(readGroup.querySelectorAll(".patient-notification-card").length,3);
+  readGroup.open=false;readGroup.dispatchEvent(new r.window.Event("toggle"));
+  r.run("PatientUI.render()");
+  readGroup=r.document.querySelector(".patient-notification-group-read");assert.equal(readGroup.open,false);
   readGroup.open=true;readGroup.dispatchEvent(new r.window.Event("toggle"));
   assert.equal(readGroup.open,true);
   assert.equal(r.card(items[0].notification_id).querySelector(".patient-notification-action").textContent,"View care information");
 });
 
-test("首页批量标读失败时提醒和未读数字保留，按钮允许重试",async(t)=>{
+test("Updates 批量标读失败时提醒和未读数字保留，按钮允许重试",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],page:"home",readFailure:true});t.after(r.close);
-  const clear=r.document.querySelector(".patient-notification-summary .patient-notifications-mark-all");assert.ok(clear);
+  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  const clear=r.document.querySelector(".patient-updates-page .patient-notifications-mark-all");assert.ok(clear);
   clear.click();await r.settle();
-  assert.ok(r.document.querySelector(".patient-notification-summary"));
+  assert.ok(r.document.querySelector(".patient-updates-page .patient-notification-card"));
   assert.equal(r.run("state.notifications.unread_count"),1);
   assert.equal(r.run("state.notifications.items[0].read_at"),null);
   assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').textContent,"1");
@@ -399,7 +476,7 @@ test("首页批量标读失败时提醒和未读数字保留，按钮允许重�
 test("旧契约普通报告活动身份仅在唯一关联时直达准确报告",async(t)=>{
   const item=noticeFor("test-activity");assert.equal(item.target_identity,"test-activity");
   const r=await runtime({items:[item]});t.after(r.close);
-  await open(r,item);assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/RESULT ONLY FOR report-one/);
+  await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/RESULT ONLY FOR report-one/);
 });
 
 test("plain target_identity准确report_id与明确target.report_id优先，不按同标题挑报告",async(t)=>{
@@ -415,7 +492,7 @@ test("同活动多报告或准确报告丢失时仍显示通知原文，并给�
   for(const extra of [{},{target:{report_id:"missing-report"}}]) {
     const item={...noticeFor("test-activity"),...extra};const r=await runtime({view:makeView({reports}),items:[item],readFailure:true});t.after(r.close);
     assert.equal(r.route(item),null);assert.equal(r.targetPage(item),"reports");
-    await open(r,item);assert.equal(r.dialog().open,true);
+    await open(r,item);assert.equal(r.detailOpen(),true);
     assert.match(r.body().textContent,/Your test result is available/);
     assert.match(r.body().textContent,/still unread/);
     assert.equal(r.body().querySelector('a[href="/patient/notification-patient/reports"]') !== null,true);
@@ -448,13 +525,14 @@ test("旧通知目标已不存在时，View details仍显示通知原文和当�
   for(const readFailure of [false,true]) {
     const r=await runtime({items:[item],readFailure});t.after(r.close);
     assert.equal(r.route(item),null);await open(r,item);
-    assert.equal(r.dialog().open,true);
-    assert.equal(r.document.querySelector("#drawer-title").textContent,item.title);
+    assert.equal(r.detailOpen(),true);
+    assert.equal(r.document.querySelector(".patient-update-detail-page h1").textContent,item.title);
     assert.match(r.body().textContent,/The nurse discussed the final test report with you/);
     assert.ok(r.body().querySelector('a[href="/patient/notification-patient/history"]'));
     assert.doesNotMatch(r.body().textContent,/This information has changed/);
-    assert.equal(r.card(item.notification_id).classList.contains("is-unread"),readFailure);
     if(readFailure) assert.match(r.body().textContent,/still unread/);
+    r.closeDetail();
+    assert.equal(r.card(item.notification_id).classList.contains("is-unread"),readFailure);
   }
 });
 
@@ -464,10 +542,10 @@ test("通知详情打开后目标被后续发布替换，仍保留患者刚查�
   const r=await runtime({items:[item]});t.after(r.close);
   await open(r,item);
   assert.match(r.body().textContent,/Rest and drink fluids/);
-  r.run("state.view.tracks[0].activities=state.view.tracks[0].activities.filter(activity=>activity.id !== 'care-activity');state.view.version+=1;PatientUI.refreshDetails()");
+  r.run("state.view={...state.view,version:state.view.version+1,tracks:state.view.tracks.map(track=>({...track,activities:track.activities.filter(activity=>activity.id !== 'care-activity')}))};PatientUI.refreshDetails()");
   await r.settle();
-  assert.equal(r.dialog().open,true);
-  assert.equal(r.document.querySelector("#drawer-title").textContent,item.title);
+  assert.equal(r.detailOpen(),true);
+  assert.equal(r.document.querySelector(".patient-update-detail-page h1").textContent,item.title);
   assert.match(r.body().textContent,/The care team shared this advice before your pathway was updated/);
   assert.ok(r.body().querySelector('a[href="/patient/notification-patient/care"]'));
   assert.doesNotMatch(r.body().textContent,/This information has changed|This step has changed/);
@@ -486,19 +564,16 @@ test("同一护理事项后来更新时，旧通知显示当时内容并可进�
       facts:["Current advice: rest and drink fluids."]},current_activity_id:"care-activity"}};
   const r=await runtime({items:[item],activityResponses});t.after(r.close);
   await open(r,item);
-  assert.equal(r.document.querySelector("#drawer-title").textContent,item.title);
+  assert.equal(r.document.querySelector(".patient-update-detail-page h1").textContent,item.title);
   assert.match(r.body().textContent,/Your care team shared an earlier care note/);
   assert.match(r.body().textContent,/This care step was updated after this notice/);
   assert.match(r.body().textContent,/Earlier advice: rest before your review/);
   assert.match(r.body().textContent,/Earlier clinic/);
   assert.match(r.body().textContent,/Bring the old record/);
-  assert.doesNotMatch(r.body().textContent,/Rest and drink fluids/);
-  const current=[...r.body().querySelectorAll("button")].find(button=>button.textContent === "View current care details");
-  assert.ok(current);current.click();await r.settle();
+  assert.match(r.body().textContent,/Current details/);
   assert.match(r.body().textContent,/Rest and drink fluids/);
   assert.match(r.body().textContent,/Current clinic/);
   assert.match(r.body().textContent,/Bring your updated list/);
-  assert.doesNotMatch(r.body().textContent,/Earlier clinic|Bring the old record/);
   assert.equal(r.requests.filter(request=>request.endpoint.endsWith("/activity")).length,1);
 });
 
@@ -511,8 +586,26 @@ test("目标仍存在但历史快照无法核实时，只显示通知原文和�
   await open(r,item);
   assert.match(r.body().textContent,/Care note saved at the time/);
   assert.match(r.body().textContent,/We could not check whether the details have since changed/);
-  assert.ok(r.body().querySelector('a[href="/patient/notification-patient/care"]'));
+  const currentCare = r.body().querySelector('a[href="/patient/notification-patient/care"]');
+  assert.ok(currentCare);
   assert.doesNotMatch(r.body().textContent,/Rest and drink fluids/);
+  currentCare.click();await r.settle();
+  assert.equal(r.dialog().open,false,"切到新目录后旧通知不应挡住页面");
+  assert.equal(r.document.activeElement,r.document.getElementById("page-title"));
+  assert.equal(r.document.activeElement.textContent,"My care");
+  assert.equal(r.window.location.pathname,"/patient/notification-patient/care");
+});
+
+test("通知详情重绘后仍保持当前页面，返回后通知在已读列表中",async(t)=>{
+  const item=noticeFor("care-activity"),r=await runtime({items:[item]});t.after(r.close);
+  await open(r,item);
+  assert.equal(r.detailOpen(),true);assert.equal(r.dialog().open,false);
+  r.run("PatientUI.render()");
+  assert.match(r.body().textContent,/Rest and drink fluids/);
+  r.closeDetail();
+  const card=r.card(item.notification_id);
+  assert.ok(card);assert.equal(card.classList.contains("is-unread"),false);
+  assert.equal(r.document.activeElement,r.document.getElementById("page-title"));
 });
 
 test("普通护理详情失效时仍使用通用说明，不借用通知内容",async(t)=>{
@@ -520,7 +613,7 @@ test("普通护理详情失效时仍使用通用说明，不借用通知内容",
   const r=await runtime({items:[item]});t.after(r.close);
   r.run("PatientUI.openActivity(state.view.tracks[0].activities.find(activity=>activity.id==='care-activity'))");
   assert.match(r.body().textContent,/Rest and drink fluids/);
-  r.run("state.view.tracks[0].activities=state.view.tracks[0].activities.filter(activity=>activity.id !== 'care-activity');state.view.version+=1;PatientUI.refreshDetails()");
+  r.run("state.view={...state.view,version:state.view.version+1,tracks:state.view.tracks.map(track=>({...track,activities:track.activities.filter(activity=>activity.id !== 'care-activity')}))};PatientUI.refreshDetails()");
   await r.settle();
   assert.equal(r.document.querySelector("#drawer-title").textContent,"This information has changed");
   assert.doesNotMatch(r.body().textContent,/Notice title that must stay separate|Notice text that must stay separate/);
@@ -540,7 +633,7 @@ test("患者事件revision0不是通配；错误版本或缺失事件显示通�
     const item={...noticeFor("care-activity"),target:{event_id:eventId,event_revision:0}};
     const r=await runtime({view,items:[item],readFailure:true});t.after(r.close);
     assert.equal(r.route(item),null);assert.equal(r.targetPage(item),"history");await open(r,item);
-    assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/Rest and drink fluids/);
+    assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/Rest and drink fluids/);
     assert.match(r.body().textContent,/still unread/);
     assert.equal(r.body().querySelector('a[href="/patient/notification-patient/history"]') !== null,true);
     assert.doesNotMatch(r.body().textContent,/WRONG PATIENT EVENT|This information has changed/);
@@ -549,32 +642,33 @@ test("患者事件revision0不是通配；错误版本或缺失事件显示通�
 
 test("已读写入失败仍打开准确详情，未读及数字不变，提示在详情重绘后仍可见",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],readFailure:true});t.after(r.close);
-  await open(r,item);assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/Rest and drink fluids/);
+  await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/Rest and drink fluids/);
   assert.match(r.body().querySelector(".patient-notification-read-error").textContent,/still unread/);
   assert.match(r.document.getElementById("live-status").textContent,/still unread/);
-  assert.equal(r.card(item.notification_id).classList.contains("is-unread"),true);
+  assert.equal(Boolean(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(item.notification_id)})?.read_at`)),false);
   assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').textContent,"1");
   r.run("PatientUI.refreshDetails()");assert.match(r.body().textContent,/still unread/);
 });
 
-test("单条已读成功同步卡片、分组、徽标及关闭焦点，再次打开不重复写入或扣数",async(t)=>{
+test("单条已读成功同步徽标，返回更新列表后可再次打开且不重复写入",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item]});t.after(r.close);
-  await open(r,item);const current=r.card(item.notification_id);
-  assert.equal(current.classList.contains("is-unread"),false);assert.equal(current.querySelector(".patient-notification-badge"),null);
-  assert.equal(current.closest(".patient-notification-group").querySelector(".patient-notification-group-title").textContent,"Read updates (1)");
+  await open(r,item);
+  assert.ok(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(item.notification_id)})?.read_at`));
   assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').hidden,true);
-  r.dialog().close();assert.equal(r.document.activeElement,current.querySelector(".patient-notification-action"));
+  r.closeDetail();
+  assert.ok(r.card(item.notification_id));
   await open(r,item);assert.equal(r.writes().length,1);assert.equal(r.run("state.notifications.unread_count"),0);
 });
 
 test("回看通知只读，查看详情和目录地址均保留当前回看定位且不发POST",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],playback:true});t.after(r.close);
   assert.equal(r.document.querySelector(".patient-notifications-mark-all"),null);
-  await open(r,item);assert.equal(r.dialog().open,true);assert.equal(r.writes().length,0);
-  assert.equal(r.card(item.notification_id).classList.contains("is-unread"),true);
+  await open(r,item);assert.equal(r.detailOpen(),true);assert.equal(r.writes().length,0);
+  assert.equal(Boolean(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(item.notification_id)})?.read_at`)),false);
   assert.equal(r.document.querySelector(".patient-notifications-mark-all"),null);
-  const careLink=r.document.querySelector('.patient-updates-page a[href*="section=care"]');assert.ok(careLink);
-  const url=new URL(careLink.href);assert.equal(url.searchParams.get("step"),"3");assert.equal(url.searchParams.get("playback_id"),"notice-history");
+  const back=r.document.querySelector(".patient-update-detail-page .patient-step-back");assert.ok(back);
+  const url=new URL(back.href);assert.equal(url.searchParams.get("section"),"updates");
+  assert.equal(url.searchParams.get("step"),"3");assert.equal(url.searchParams.get("playback_id"),"notice-history");
 });
 
 test("已读回复晚到不污染切换后的患者，也不会打开之前患者详情",async(t)=>{
@@ -607,11 +701,14 @@ test("只有医疗发生时间时明确标Recorded，不冒充Shared",async(t)=>
   assert.equal(r.card(item.notification_id).querySelector("time").dateTime,item.occurred_at);
 });
 
-test("首页和通知列表共用到分钟的分享时间，微秒原值仅保留在time属性",async(t)=>{
+test("经首页或直接打开 Updates 时，分享时间显示到分钟，微秒保留在 time 属性",async(t)=>{
   const raw="2026-02-04T10:04:07.123456+00:00";
   const item={...noticeFor("care-activity"),available_at:raw,occurred_at:"2025-01-01T09:00:00+02:00"};
   for(const page of ["home","updates"]) {
     const r=await runtime({items:[item],page});t.after(r.close);
+    if(page === "home") {
+      r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+    }
     const time=r.card(item.notification_id).querySelector("time");
     assert.equal(time.textContent,"Shared Wednesday 4 February 2026 at 12:04");assert.equal(time.dateTime,raw);
     assert.doesNotMatch(time.textContent,/123456|:07|2025/);
@@ -663,7 +760,7 @@ test("等待已读时后台重绘保留同一通知入口，回复后照常开�
   const old=r.card(item.notification_id).querySelector("button");old.focus();old.click();await r.settle();
   r.run("PatientUI.render()");const replacement=r.card(item.notification_id).querySelector("button");
   assert.notEqual(replacement,old);assert.equal(r.document.activeElement,replacement);
-  r.releaseRead();await r.settle();assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/Rest and drink fluids/);
+  r.releaseRead();await r.settle();assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/Rest and drink fluids/);
 });
 
 test("已读等待时用户移到别处，成功或失败都不抢焦点打开旧详情",async(t)=>{
@@ -679,8 +776,8 @@ test("已读等待时用户移到别处，成功或失败都不抢焦点打开�
 
 test("单条已读的错误对象回复不能标读当前通知",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],wrongReadObject:true});t.after(r.close);
-  await open(r,item);assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/still unread/);
-  assert.equal(r.card(item.notification_id).classList.contains("is-unread"),true);assert.equal(r.run("state.notifications.unread_count"),1);
+  await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/still unread/);
+  assert.equal(Boolean(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(item.notification_id)})?.read_at`)),false);assert.equal(r.run("state.notifications.unread_count"),1);
 });
 
 test("单条读回复跨入回看或切页面后不改新上下文也不开详情",async(t)=>{
@@ -717,7 +814,7 @@ test("read-all晚到回复不标读另一患者、回看或其它页面",async(t
 test("同一通知等待期间重复点击只发一次已读请求",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],holdRead:true});t.after(r.close);
   const action=r.card(item.notification_id).querySelector("button");action.focus();action.click();action.click();await r.settle();
-  assert.equal(r.writes().length,1);r.releaseRead();await r.settle();assert.equal(r.dialog().open,true);
+  assert.equal(r.writes().length,1);r.releaseRead();await r.settle();assert.equal(r.detailOpen(),true);
 });
 
 test("读回复晚于新通知列表，不能用旧全局数量清掉新通知徽标",async(t)=>{
@@ -728,18 +825,20 @@ test("读回复晚于新通知列表，不能用旧全局数量清掉新通知�
       {...state.notifications.items[0],notification_id:'new-notice',read_at:null}]};PatientUI.render();`);
     r.releaseRead();await r.settle();
     assert.equal(r.run("state.notifications.unread_count"),1);
-    assert.equal(r.card("new-notice").classList.contains("is-unread"),true);
+    assert.ok(r.run("state.notifications.items.find(item=>item.notification_id==='new-notice')"));
     assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').hidden,false);
     assert.equal(r.document.querySelector('[data-patient-page="updates"] .patient-nav-badge').textContent,"1");
     if(!keepOriginal)assert.equal(r.dialog().open,false);
   }
 });
 
-test("首页最后一条标读后仍打开所选详情，关闭后返回可用首页位置",async(t)=>{
+test("从首页进入 Updates 后打开最后一条通知，回首页时未读入口消失",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],page:"home"});t.after(r.close);
-  await open(r,item);assert.equal(r.dialog().open,true);assert.match(r.body().textContent,/Rest and drink fluids/);
+  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/Rest and drink fluids/);
+  r.closeDetail();
+  r.document.querySelector('.patient-page-nav a[data-patient-page="home"]').click();await r.settle();
   assert.equal(r.document.querySelector(".patient-notification-summary"),null);
-  r.dialog().close();assert.equal(r.document.activeElement,r.document.getElementById("page-title"));
 });
 
 test("首次未知未读数量不是确认0条，首页和消息页都说明没有查到状态",async(t)=>{
@@ -779,10 +878,10 @@ test("上一条标读失败后成功打开另一条，播报不残留旧错误�
     return fetch(url,options);
   };
   await open(r,call);assert.match(r.document.getElementById("live-status").textContent,/still unread/);
-  assert.match(r.body().textContent,/still unread/);r.dialog().close();
+  assert.match(r.body().textContent,/still unread/);r.closeDetail();
   await open(r,result);assert.match(r.body().textContent,/RESULT ONLY FOR report-one/);
   assert.equal(r.body().querySelector(".patient-notification-read-error"),null);
   assert.equal(r.document.getElementById("live-status").textContent,"Update opened.");
-  assert.equal(r.card(call.notification_id).classList.contains("is-unread"),true);
-  assert.equal(r.card(result.notification_id).classList.contains("is-unread"),false);
+  assert.equal(Boolean(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(call.notification_id)})?.read_at`)),false);
+  assert.ok(r.run(`state.notifications.items.find(item=>item.notification_id===${JSON.stringify(result.notification_id)})?.read_at`));
 });

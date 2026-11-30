@@ -51,11 +51,16 @@
 .workflow-help-content p { max-width: 75ch; margin: 0 0 .75rem; color: var(--color-muted); font-size: .875rem; line-height: 1.6; overflow-wrap: anywhere; }
 .workflow-help-content p:last-child { margin-bottom: 0; }
 .workflow-guide-link { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: .875rem; font-weight: 600; }
+@media (min-width: 22rem) and (max-width: 48rem) {
+  .workflow-shortcuts { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-2); }
+  .workflow-entry .button { display: flex; width: 100%; min-height: 3.25rem; padding: var(--space-2); overflow-wrap: anywhere; }
+  .workflow-entry-status { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+}
 .demo-controls { margin-top: .25rem; border-top: 1px solid #ffffff2b; padding-top: 1rem; color: var(--color-on-dark-muted); font-size: .875rem; }
-.demo-controls>summary, .scenario-controls>summary, .record-import-controls>summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; cursor: pointer; list-style: none; line-height: 1.5; }
-.demo-controls>summary::-webkit-details-marker, .scenario-controls>summary::-webkit-details-marker, .record-import-controls>summary::-webkit-details-marker { display: none; }
-.demo-controls>summary::after, .scenario-controls>summary::after, .record-import-controls>summary::after { content: "+"; font-size: 1.25rem; font-weight: 400; }
-.demo-controls[open]>summary::after, .scenario-controls[open]>summary::after, .record-import-controls[open]>summary::after { content: "−"; }
+.demo-controls>summary, .scenario-controls>summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 2.75rem; cursor: pointer; list-style: none; line-height: 1.5; }
+.demo-controls>summary::-webkit-details-marker, .scenario-controls>summary::-webkit-details-marker { display: none; }
+.demo-controls>summary::after, .scenario-controls>summary::after { content: "+"; font-size: 1.25rem; font-weight: 400; }
+.demo-controls[open]>summary::after, .scenario-controls[open]>summary::after { content: "−"; }
 .demo-controls-content { padding-top: .75rem; }
 .demo-controls .case-controls { display: block; margin: 0; }
 .demo-controls .field-label { margin: 1rem 0 .5rem; text-transform: none; letter-spacing: 0; line-height: 1.5; }
@@ -65,12 +70,15 @@
 .demo-controls .meter-track { height: .25rem; margin: .75rem 0 1rem; background: #ffffff26; }
 .demo-controls .demo-reset-actions { display: grid; gap: .5rem; margin-top: .5rem; }
 .demo-controls .text-button { justify-content: start; }
-.demo-controls .scenario-controls, .record-import-controls { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #ffffff2b; }
-.change-branch-controls { margin-top: 1rem; padding: 1rem .75rem .75rem; border-top: 1px solid #ffffff2b; }
-.change-branch-controls h2 { margin: 0; color: var(--color-on-dark); font: 650 1rem/1.4 var(--font-heading); }
-.change-branch-controls .field-label { margin-top: .75rem; }
-.change-branch-controls select { width: 100%; }
-.change-branch-controls .workspace-link { display: inline-flex; align-items: center; min-height: 2.75rem; margin-top: .5rem; color: var(--color-on-dark); font-size: .875rem; overflow-wrap: anywhere; }
+.demo-controls .scenario-controls { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #ffffff2b; }
+.hospital-change-controls { margin-top: 1rem; padding: 1rem .75rem .75rem; border-top: 1px solid #ffffff2b; }
+.hospital-change-controls h2 { margin: 0; color: var(--color-on-dark); font: 650 1rem/1.4 var(--font-heading); }
+.hospital-change-controls .field-label { margin-top: .75rem; }
+.hospital-change-controls textarea { resize: vertical; }
+.hospital-change-auto { display: flex; align-items: center; gap: .5rem; min-height: 2.75rem; margin-top: .75rem; color: var(--color-on-dark); }
+.hospital-change-auto input { width: 1.125rem; height: 1.125rem; flex: none; }
+.hospital-change-controls .button { margin-top: .5rem; }
+.hospital-change-controls :is(select, input[type=text], input[type=datetime-local], textarea) { display: block; width: 100%; min-width: 0; color: var(--color-ink); background: var(--color-surface); }
 .demo-controls .button { margin-top: .5rem; }
 .demo-controls .button-secondary { background: transparent; border-color: #c9dde870; color: var(--color-on-dark); }
 .demo-controls .button-secondary:hover:not(:disabled) { background: #ffffff12; }
@@ -81,18 +89,6 @@
 .demo-run-summary p { margin: .5rem 0 0; font-size: .875rem; line-height: 1.5; }
 .demo-run-summary.demo-state-warning { border-color: var(--color-warning-surface); }
 .history-import-option { margin-top: 1rem; padding-top: .75rem; border-top: 1px solid #ffffff2b; }
-.record-trial-options { padding-top: .75rem; }
-.record-import-controls { min-width: 0; font-size: .875rem; line-height: 1.5; }
-.record-import-controls input, .record-import-controls textarea, .record-import-controls select { display: block; width: 100%; min-width: 0; background: var(--color-surface); color: var(--color-ink); }
-.record-import-controls input[type=file] { overflow: hidden; }
-.record-import-controls input[type=file]::file-selector-button { max-width: 100%; padding: .5rem; margin-right: .5rem; color: var(--color-action); background: var(--color-info-surface); border: 1px solid var(--color-line); border-radius: var(--radius-control); font: inherit; }
-.record-import-controls textarea { min-height: 8rem; resize: vertical; }
-.record-import-help { font-size: .875rem; line-height: 1.5; margin: .625rem 0; overflow-wrap: anywhere; }
-.record-source-download { display: inline-flex; align-items: center; min-height: 2.75rem; color: inherit; text-underline-offset: .2em; overflow-wrap: anywhere; }
-.record-import-form { border-top: 1px solid #ffffff2b; padding-top: 1rem; margin-top: 1rem; min-width: 0; }
-.record-import-form h2 { color: inherit; font-size: 1rem; margin: 0 0 .5rem; }
-.record-import-error { margin: .75rem 0; padding: .75rem; border-left: 3px solid var(--color-danger); color: var(--color-danger); background: var(--color-danger-surface); overflow-wrap: anywhere; }
-.record-import-file-status:empty { display: none; }
 .review-intro { display: flex; justify-content: space-between; gap: 1.5rem; padding: 1.5rem; margin-bottom: 1.5rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); box-shadow: var(--shadow-card); }
 .review-intro h2 { font-size: 1.5rem; margin: 0 0 .5rem; }
 .review-intro p:not(.eyebrow) { max-width: 65ch; margin: 0; font-size: 1rem; color: var(--color-muted); }

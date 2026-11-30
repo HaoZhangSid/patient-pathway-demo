@@ -166,7 +166,11 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
   };
   return {
     window, dialog, posts, requests, click, settle,
-    body: () => window.document.getElementById("drawer-body"),
+    body: () => dialog.open
+      ? window.document.getElementById("drawer-body")
+      // 整页详情的状态和时间位于页头，页头与正文共同构成同一份详情。
+      : window.document.querySelector(".patient-step-page")
+        || window.document.getElementById("drawer-body"),
     showPatient: async (next) => {
       serverView = clone(next); serverSources = sourcesFor(next);
       window.__nextPatientView = clone(next); window.__nextPatientSources = clone(serverSources);
@@ -235,10 +239,13 @@ async function openStoryDetails(r, title) {
   const action = [...card.querySelectorAll("button")].find((item) => item.textContent === "View details");
   assert.ok(action && isAvailableOutsideClosedDetails(action), "患者展开以后才能使用真实可见的详情入口");
   action.click(); await r.settle();
-  assert.equal(r.dialog.open, true);
+  assert.equal(r.dialog.open, false, "医疗事项详情使用整页阅读，不打开模态层");
+  assert.ok(r.window.document.querySelector(".patient-generic-detail-page, .patient-step-page"));
 }
 
 function backFromDetails(r) {
+  const pageBack = r.window.document.querySelector(".patient-step-page .patient-step-back");
+  if (pageBack && !r.dialog.open) { pageBack.click(); return; }
   const back = r.window.document.getElementById("drawer-back");
   assert.ok(back && !back.hidden, "内部返回使用真实可见的固定工具栏入口");
   back.click();
@@ -247,7 +254,7 @@ function backFromDetails(r) {
 test("患者使用纯患者模板真实启动，只请求本人资料，刷新及详情不依赖医护控件", async (t) => {
   const r = await runtime(makeView(), {boot:true}); t.after(r.close);
   const document = r.window.document;
-  for (const id of ["case-select", "patient-select", "demo-controls", "scenario-select", "record-import-form", "confirmation-dialog", "source-count"]) {
+  for (const id of ["case-select", "patient-select", "demo-controls", "scenario-select", "confirmation-dialog", "source-count"]) {
     assert.equal(document.getElementById(id), null, `${id} must not be present in the patient page`);
   }
   assert.equal(document.body.dataset.role, "patient");
@@ -263,7 +270,7 @@ test("患者使用纯患者模板真实启动，只请求本人资料，刷新�
   assert.equal(r.requests.filter((endpoint) => endpoint.includes("/pathway?")).length, readsBefore + 1);
   r.click("View test result");
   await r.settle();
-  assert.equal(r.dialog.open, true);
+  assert.equal(r.dialog.open, false, "报告详情使用整页阅读，不打开模态层");
   assert.match(r.body().textContent, /The test found influenza A/);
   document.getElementById("close-drawer").click();
   await r.settle();
@@ -2692,11 +2699,13 @@ test("报告的护理引用按需展开，原文往返后保留展开并读取�
   r.click("View test result");
   const notes = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Mentioned in your care notes");
   assert.ok(notes && !notes.open, "来源证据不应默认占据结果阅读区");
-  const sourceLink = [...notes.querySelectorAll("button")].find((item) => item.textContent === "Read this care note");
+  const sourceLink = [...notes.querySelectorAll("a")].find((item) => item.textContent === "Read this care note");
   assert.ok(sourceLink && !isAvailableOutsideClosedDetails(sourceLink));
   r.click("Mentioned in your care notes", r.body());
   assert.ok(isAvailableOutsideClosedDetails(sourceLink));
   sourceLink.click(); await r.settle();
+  assert.equal(r.dialog.open, false, "原始记录应打开为整页详情，不再覆盖患者页面");
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"), "detail");
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
   const next = makeView({version:2,completed:true});
   next.patient_summary.results[0].references = [reference];
@@ -2720,8 +2729,11 @@ test("患者查看原始记录时只看到可读标题，不显示来源键或�
   const r = await runtime(view, {sources}); t.after(r.close);
 
   r.window.PatientUI.openSource("call-source");
-  assert.equal(r.dialog.open, true);
-  assert.equal(r.window.document.getElementById("drawer-title").textContent, "Appointment record");
+  assert.equal(r.dialog.open, false);
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"), "detail");
+  assert.equal(r.window.document.querySelector(".patient-generic-detail-page h1")?.textContent, "Appointment record");
+  assert.equal(r.window.document.querySelector(".patient-source-kind")?.textContent, "Original care record");
+  assert.equal(r.body().querySelector("h2"), null, "来源详情只保留一个主标题");
   assert.doesNotMatch(r.body().textContent, /call-source|INTERNAL-RESULTS-CALL-91|revision-internal-7/);
   assert.match(r.body().textContent, /The team documented a results call/);
 
@@ -2732,9 +2744,44 @@ test("患者查看原始记录时只看到可读标题，不显示来源键或�
   generic.identity = { systemId:"demo-system", sourcePatientId:"demo-patient", recordId:"INTERNAL-MESSAGE-12" };
   const genericRuntime = await runtime(view, {sources}); t.after(genericRuntime.close);
   genericRuntime.window.PatientUI.openSource("message-source");
-  assert.equal(genericRuntime.window.document.getElementById("drawer-title").textContent, "Care record");
+  assert.equal(genericRuntime.dialog.open, false);
+  assert.equal(genericRuntime.window.document.querySelector(".patient-generic-detail-page h1")?.textContent, "Care record");
+  assert.equal(genericRuntime.window.document.querySelector(".patient-source-kind")?.textContent, "Original care record");
+  assert.equal(genericRuntime.body().querySelector("h2"), null);
   assert.doesNotMatch(genericRuntime.body().textContent, /message-source|INTERNAL-MESSAGE-12|message-revision/);
   assert.match(genericRuntime.body().textContent, /A care note without a document type/);
+});
+
+test("原始记录详情刷新后按精确来源版本恢复为整页", async (t) => {
+  const view = makeView();
+  const route = {type:"source",sourceKey:"call-source",sourceRevision:"call-revision",
+    documentKey:JSON.stringify(["demo-patient","call-source","call-revision"])};
+  const patientPath = `/patient/demo-patient?section=detail&detail_route=${encodeURIComponent(JSON.stringify(route))}&return_to=care`;
+  const r = await runtime(view, {patientPath,boot:true}); t.after(r.close);
+
+  assert.equal(new URL(r.window.location.href).searchParams.get("section"), "detail");
+  assert.equal(r.dialog.open, false);
+  assert.match(r.body().textContent, /The team documented a results call/);
+  assert.equal(r.window.document.querySelector(".patient-page-nav") !== null, true);
+  assert.equal(r.requests.some((url) => url.endsWith("/published-sources")), true);
+  r.window.document.querySelector(".patient-generic-detail-page .patient-step-back").click();
+  await r.settle();
+  assert.equal(new URL(r.window.location.href).pathname, "/patient/demo-patient/care");
+});
+
+test("预约详情没有时间记录时不补出日期", async (t) => {
+  const view = makeView();
+  const call = view.tracks[0].activities.find((activity) => activity.id === "results-call");
+  call.facts[0].fact_type = "appointment";
+  call.clinical_time = null;
+  call.planned_start = null;
+  call.planned_end = null;
+  view.patient_summary.arrangements = [];
+  view.patient_summary.next_arrangement = null;
+  const r = await runtime(view); t.after(r.close);
+
+  r.window.PatientUI.openActivity(call);
+  assert.equal(r.body().querySelector(".patient-appointment-date"), null);
 });
 
 test("预约详情不再把已显示的预约摘要重复放进Full appointment record", async (t) => {

@@ -1,7 +1,7 @@
 /* 中英使用说明的唯一内容来源。流程或按钮变化时，两种语言同次更新。 */
 (() => {
   "use strict";
-  const updated = "2026-11-25";
+  const updated = "2026-11-30";
   const routes = {
     clinician: "/clinician",
     knowledge: "/knowledge",
@@ -38,7 +38,7 @@
             { title: "第一次开始，或想重新演示？", body: "<p>先看 <code>Simulation status</code>。已有进度可以继续；页面要求重开时，点 <code>Start step-by-step simulation</code> 并确认清空。空病例可能显示 <code>Start the care journey</code>。</p><p>启动后若已有待审核内容，直接核对，不必再点生成。</p>" },
             { title: "想改文字，或不发布这次内容？", body: "<p>展开 <code>Edit patient wording</code>，改好文字、填写修改原因，再点 <code>Save wording</code>。保存文案不等于发布。</p><p>不想发布就选 <code>Do not publish</code>，患者页保留原来的内容。</p>" },
             { title: "旧护理说明的适用时间不清楚？", body: "<p>没有待审核内容时，点 <code>Review instruction context</code> 核对原记录。顶部三个入口可直达背景对照、<code>My care</code> 预览和发布决定。需要时展开完整原文；没核查成功的记录会单独列出，保留原内容。</p><p>这不是重新制定治疗。核对后再发布；失败、没有变化或选 <code>Do not publish</code> 都保留原患者页。</p>" },
-            { title: "想演示预约改期？", body: "<p>预约仍是当前有效安排时，在 <code>Simulate one change</code> 选择 <code>Reschedule an appointment</code>，再点 <code>Start a separate preview</code>。系统只复制当前已发布版本，不包括正在审核的草稿；原患者页面和草稿都保持不变。已经结束的预约不能改期。</p><p>点 <code>Receive reschedule record</code>，核对来源和患者页面的新旧内容，再点 <code>Publish update</code>。用 <code>Open branch patient page</code> 查看分支结果。刷新后可用医护页面地址中的分支链接继续。当前这里只支持预约改期；更正和取消仍在旧场景菜单中，可能需要重播。</p>" },
+            { title: "想演示医院系统里的改动？", body: "<p>假设病例数据来自医院系统：医院那边改了记录，这里会跟着更新。患者页至少发布过一次后，用侧栏 <code>Hospital system sends a change</code>。在 <code>Change</code> 选择：<code>Change an appointment time or place</code>（改时间或地点）、<code>Cancel an appointment</code>（取消）、<code>Book a new appointment</code>（新增预约）或 <code>Correct an error in a record</code>（用预先准备好的更正修正记录错误）。按提示填写后点发送按钮，系统会像收到医院推送一样自动开始处理，不用再点生成。</p><p>默认生成待审核提案，核对后点 <code>Publish update</code> 才会改变患者页；勾选 <code>Publish automatically after processing</code> 则处理成功后直接发布，并在发布记录中写明是自动发布。只能改当前仍有效、已发布的预约；有待审核内容时要先发布或拒绝。患者页只把新信息当作当前内容，改期和取消会写明原来的安排已不再有效，更正不再显示原来的错误值；医院原始记录全部保留。</p><p>发出医院变化后，原剧本剩下的记录不再发送，避免和新情况矛盾；可以继续发其它医院变化。想重新走完原剧本，点 <code>Reset this case</code>。每次处理都会调用大模型，重置后从头重放会多次调用，演示前请留意额度。</p>" },
             { title: "想一次导入全部历史？", body: "<p>用 <code>Import baseline history</code>，之后仍须审核、发布。它导入整段基础历史，不使用所选的改期或更正场景。</p>" },
           ],
         },
@@ -49,7 +49,7 @@
           steps: [
             "<strong>打开病例。</strong>点上方的流感或糖尿病入口。工具条通常在底部；大字或矮窗口时在页面上方。",
             "<strong>切换步骤。</strong><code>Next</code> 下一步，<code>Previous</code> 上一步，中间下拉框直接跳步。",
-            "<strong>查看页面。</strong>打开 <code>Reports</code>、<code>Appointments</code> 等，查看<strong>同一步</strong>的内容。点顶部品牌标志可回到 Home，仍保留当前步骤；<code>Exit review</code> 返回正式患者页。",
+            "<strong>查看页面。</strong>从 <code>Profile</code> 打开 <code>Test reports</code> 或 <code>Appointments</code>。点 <code>Home</code> 回首页，仍在同一步。<code>Exit review</code> 返回正式患者页。",
           ],
           notes: [
             { text: "<strong>首页没变？</strong>先看步骤编号，再看报告或历史；这份记录可能只更新了那里。" },
@@ -62,17 +62,12 @@
         },
         {
           id: "patient", title: "3. 患者页面去哪里找信息", nav: "患者页面",
-          intro: "普通入口看当前发布内容；回看模式看所选步骤。手机或较窄窗口，点顶部 Menu 展开全部页面；按钮上的数字是未读消息数。",
+          intro: "手机从底部切换 Home、Updates、Profile，电脑的三个入口在顶部。回看时，切换页面会保留当前步骤。回看不包含已读和未读通知，可在 Care history 查看当步记录。",
           links: [["flu", "打开流感患者页"], ["diabetes", "打开糖尿病患者页"]],
           rows: [
-            ["Home", "从上往下看：当前情况 → 现在做什么或等谁 → 后续安排 → 最近完成。"],
-            ["My care", "直接查看当前用药和护理；需确认、特定情况及以后开始的说明分开列出。旧说明去 History。"],
-            ["Appointments", "预约时间、地点、准备，以及改期或取消。"],
-            ["Reports", "按年月查看所有结果。打开一项，读完整结果、解释和原始记录。"],
-            ["History", "就医经过、详细记录和来源。"],
-            ["Health profile", "长期疾病、设备和药物过敏记录。"],
-            ["New information", "医护分享过的更新。数字是未读条数，不代表当前待办。在 Home 或此页点 <code>Mark all as read</code> 可清掉未读提醒；已读通知会收在 <code>Read updates</code> 下，仍可展开查看。医疗记录不会删除；当前任务看 My care。报告通知显示当时分享的版本；若后来更正，点 View current report 看最新版。其他事项若后来有变化，会先显示当时的通知，并提供查看当前详情的入口。"],
-            ["Contact", "联系方式和回电申请。回看时不能提交。"],
+            ["Home", "深蓝卡片说明现在做什么、要等谁或下一次预约。下方按时间列出近期事项，可以点开详情；详情会进入独立页面，底部导航仍可用。点 <code>View your full care pathway</code> 查看完整经历。"],
+            ["Updates", "看新报告、预约变更、护理更新和医护消息。数字是未读条数。点 <code>Mark all as read</code> 后，已读通知仍可在 <code>Read updates</code> 中查看，没有未读时这一组会直接展开；列表只显示每条通知的开头，点通知会进入独立详情页。报告后来有更正时，点 <code>View current report</code> 查看最新版。"],
+            ["Profile", "从这里打开 <code>My care</code> 查看当前用药和护理，或查 <code>Appointments</code>、<code>Test reports</code>、<code>Care history</code>、<code>Health profile</code>。这些页面里的护理、预约和报告详情都会进入独立详情页。用 <code>Contact your care team</code> 找联系方式或申请回电。回看时不能提交申请。"],
           ],
           notes: [{ text: "时间为芬兰本地时间。“待定”表示还没有确切时间。演示中的回电申请不会联系真实医院。" }],
         },
@@ -96,15 +91,7 @@
           ],
         },
         {
-          id: "import", title: "5. 试用另一份原始记录", nav: "导入记录",
-          intro: "可选：医护端 → Step-by-step simulation → Import source records。只用模拟或已去除身份信息的资料。",
-          details: [
-            { title: "使用自带示例", body: "<p>在 <code>Example source records</code> 选例子，点 <code>Use these records</code>。想先读原文，用 <code>Download original records</code>。</p><p>生成后仍需核对、发布。</p>" },
-            { title: "导入自己的记录", body: "<ol><li>在 <code>Add records to</code> 选新路径，上传 .txt / .json 或粘贴文字；上限1 MB，不支持PDF。</li><li>原文没有记录日期时填 <code>Record date</code>，不是未来预约日期。</li><li>点 <code>Prepare for review</code>，等生成后核对、发布。</li></ol><p>当前选中自己先前导入的路径时，也能继续添加，按钮为 <code>Prepare record for review</code>。两个固定演示病例不能追加记录。</p>" },
-          ],
-        },
-        {
-          id: "questions", title: "6. 卡住时先看这里", nav: "常见问题",
+          id: "questions", title: "5. 卡住时先看这里", nav: "常见问题",
           questions: [
             ["患者页没更新，或写着正在准备？", "确认是同一患者，且已点 <code>Publish update</code>，再刷新患者页。刚重置、还没发布时，准备中是正常的。"],
             ["生成失败了？", "用 <code>Retry generating this update</code> 重试。同一份记录不必重置重来；若只是读不到状态，先刷新确认进度。"],
@@ -142,7 +129,7 @@
             { title: "Starting for the first time, or starting again?", body: "<p>Check <code>Simulation status</code>. Continue existing progress, or follow the prompt to <code>Start step-by-step simulation</code> and confirm clearing it. An empty case may show <code>Start the care journey</code>.</p><p>If starting already creates a proposal, check it before generating another.</p>" },
             { title: "Need to edit the text, or leave it unpublished?", body: "<p>Expand <code>Edit patient wording</code>, edit the text, enter a reason, then select <code>Save wording</code>. Saving is not publishing.</p><p>Select <code>Do not publish</code> to keep the patient's existing page.</p>" },
             { title: "Unclear when earlier instructions apply?", body: "<p>With no review waiting, select <code>Review instruction context</code>. The three links at the top go to the context comparison, the <code>My care</code> preview and the publication decision. Expand the complete original paragraphs when needed. Unchecked records are listed separately; their existing content is kept.</p><p>This does not create a new treatment plan. Check before publishing; failure, no proposed change, or <code>Do not publish</code> keeps the patient's existing page.</p>" },
-            { title: "Want to demonstrate an appointment reschedule?", body: "<p>While the appointment is still current, choose <code>Reschedule an appointment</code> under <code>Simulate one change</code>, then select <code>Start a separate preview</code>. The system copies only the currently published version, not a draft waiting for review. The original patient page and draft stay unchanged. An appointment that has already ended cannot be rescheduled.</p><p>Select <code>Receive reschedule record</code>, check the source and the before-and-after patient wording, then select <code>Publish update</code>. Use <code>Open branch patient page</code> to inspect the branch. After a refresh, reopen it from the branch link in the clinician page URL. Only rescheduling is supported here for now. Corrections and cancellations remain in the older scenario menu and may require replaying earlier records.</p>" },
+            { title: "Want to demonstrate a change made in the hospital system?", body: "<p>The case data is treated as coming from a hospital system: when the hospital changes a record, this pathway follows. After the patient page has been published at least once, use <code>Hospital system sends a change</code> in the sidebar. Under <code>Change</code>, choose <code>Change an appointment time or place</code>, <code>Cancel an appointment</code>, <code>Book a new appointment</code> or <code>Correct an error in a record</code> (a prepared, checked correction). Fill in the fields and select the send button. Processing starts automatically, like a hospital update; you do not need to generate it.</p><p>By default a proposal waits for review, and the patient page changes only after <code>Publish update</code>. If <code>Publish automatically after processing</code> is ticked, a successful update is published straight away and recorded as an automatic publication. Only a current, published appointment can be changed, and any waiting review must be published or rejected first. The patient page treats the new information as current; reschedules and cancellations say the earlier arrangement no longer applies, and corrections do not repeat the wrong value. Every original hospital record is kept.</p><p>After a hospital change, the remaining story records are no longer sent, so they cannot contradict the new situation. You can still send further hospital changes. To replay the original story, select <code>Reset this case</code>. Each update calls the AI model, and replaying from the start calls it many times, so keep an eye on the model budget before a demo.</p>" },
             { title: "Want to import the whole history at once?", body: "<p>Use <code>Import baseline history</code>, then review and publish. It imports the baseline history, not the selected reschedule or correction scenario.</p>" },
           ],
         },
@@ -153,7 +140,7 @@
           steps: [
             "<strong>Open a case.</strong> Choose influenza or diabetes above. The toolbar is usually at the bottom; with large text or a short window, it appears above the patient page.",
             "<strong>Move between steps.</strong> Use <code>Next</code>, <code>Previous</code>, or the middle dropdown to jump to a step.",
-            "<strong>Browse the pages.</strong> Open <code>Reports</code>, <code>Appointments</code> or another page at the <strong>same step</strong>. Select the brand at the top to return to Home without changing the step. <code>Exit review</code> returns to the live patient page.",
+            "<strong>Browse the pages.</strong> Use <code>Profile</code> to open <code>Test reports</code> or <code>Appointments</code>. Select <code>Home</code> to return to the home page at the same step. <code>Exit review</code> returns to the live patient page.",
           ],
           notes: [
             { text: "<strong>Home page unchanged?</strong> Check the step number, then look in reports or history. The record may only have changed those pages." },
@@ -166,17 +153,12 @@
         },
         {
           id: "patient", title: "3. Find information on the patient pages", nav: "Patient pages",
-          intro: "Normal links show current published content. Journey review shows the selected step. On phones or narrower windows, select Menu at the top to see all pages. Its number shows unread updates.",
+          intro: "Switch between Home, Updates and Profile at the bottom on a phone or at the top on a computer. In journey review, switching pages keeps you on the same step. To see what was recorded at that step, open Care history. The Updates inbox is only available in the live patient view.",
           links: [["flu", "Open influenza patient page"], ["diabetes", "Open diabetes patient page"]],
           rows: [
-            ["Home", "Read from the top: your situation → what to do or wait for → next arrangements → recently completed care."],
-            ["My care", "See current medicines and care directly. Instructions to check, conditional instructions and later instructions are separate. Find earlier care in History."],
-            ["Appointments", "Time, place, preparation, reschedules and cancellations."],
-            ["Reports", "All results grouped by month and year. Open one for the full result, explanation and original record."],
-            ["History", "The care journey, detailed records and sources."],
-            ["Health profile", "Recorded long-term conditions, devices and medicine allergies."],
-              ["New information", "Updates shared by your care team. The number counts unread items, not current tasks. Select <code>Mark all as read</code> on Home or this page to clear unread reminders. Read updates stay available in a collapsed <code>Read updates</code> section; care records are not deleted. Report updates show the version shared at the time. If it was later corrected, use View current report for the latest version. For other steps that changed later, the notice shows what was shared then and links to current details. Use My care for current tasks."],
-            ["Contact", "Contact details and callback requests. You cannot submit requests in review."],
+            ["Home", "The dark blue card shows what to do or wait for and your next arrangement. Select a recent step to open its own detail page, or choose <code>View your full care pathway</code> for the complete history. The bottom navigation stays available."],
+            ["Updates", "See new reports, appointment changes, care updates and messages. The number shows unread updates. After selecting <code>Mark all as read</code>, you can still open them under <code>Read updates</code>, which opens automatically when nothing is unread. The list shows the start of each update; select one to read it in full on its own detail page. If a report was corrected, select <code>View current report</code> for the latest version."],
+            ["Profile", "Open <code>My care</code> for current medicines and instructions. You can also find <code>Appointments</code>, <code>Test reports</code>, <code>Care history</code> and <code>Health profile</code>. Care, appointment and report details open as their own pages. Use <code>Contact your care team</code> for contact details or to request a callback. Requests are disabled in journey review."],
           ],
           notes: [{ text: "Times are local to Finland. “Unconfirmed” means there is no exact time yet. Demo callback requests do not contact a real hospital." }],
         },
@@ -200,15 +182,7 @@
           ],
         },
         {
-          id: "import", title: "5. Try another source record", nav: "Import records",
-          intro: "Optional: clinician workspace → Step-by-step simulation → Import source records. Use simulated records or records with identifying details removed.",
-          details: [
-            { title: "Use a built-in example", body: "<p>Choose <code>Example source records</code>, then <code>Use these records</code>. To read the original first, use <code>Download original records</code>.</p><p>Check and publish the generated proposal.</p>" },
-            { title: "Import your own record", body: "<ol><li>Choose a new pathway under <code>Add records to</code>. Upload .txt / .json or paste text. The limit is 1 MB; PDF is not supported.</li><li>If the note has no date, fill in <code>Record date</code>, not a future appointment date.</li><li>Select <code>Prepare for review</code>, then check and publish the proposal.</li></ol><p>If a previously imported pathway is selected, you can add to it with <code>Prepare record for review</code>. You cannot add to the two fixed demo cases.</p>" },
-          ],
-        },
-        {
-          id: "questions", title: "6. If something is unclear", nav: "Common questions",
+          id: "questions", title: "5. If something is unclear", nav: "Common questions",
           questions: [
             ["Patient page unchanged, or still being prepared?", "Check that it is the same patient and you selected <code>Publish update</code>, then refresh. A preparation message is expected after a reset, before publication."],
             ["Generation failed?", "Use <code>Retry generating this update</code>. You do not need to reset the case. If only the status is unavailable, refresh and check progress first."],

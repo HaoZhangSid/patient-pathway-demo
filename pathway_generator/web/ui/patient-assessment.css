@@ -1,0 +1,24 @@
+.patient-assessment-main .page-header { display: none; }
+/* 外层容器、返回链接和页头使用 patient-step.css 中的整页详情共用样式。 */
+.patient-assessment-section { display: grid; gap: var(--space-2); min-width: 0; }
+.patient-assessment-section h2 { font: var(--type-patient-item); margin: 0;
+  color: var(--color-ink); }
+.patient-assessment-section > .patient-body,
+.patient-assessment-section > .patient-bullets {
+  max-width: none;
+  margin: 0;
+}
+.patient-assessment-measurements { display: grid; gap: 0; }
+.patient-assessment-measurement {
+  justify-content: space-between;
+  gap: var(--space-4);
+  margin: 0;
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+.patient-assessment-measurement:last-child { border-bottom: 0; }
+.patient-assessment-measurement .patient-info-value { text-align: end; }
+.patient-assessment-page > .patient-more { margin-top: 0; }
+@media (max-width: 48rem) {
+  .patient-shell .patient-assessment-main { padding: 0 0 calc(var(--patient-nav-height) + 1rem); }
+}

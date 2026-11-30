@@ -39,7 +39,7 @@
 
 ## 仓库整理
 
-- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/record-import-contract.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/interface-design-system.md`、`docs/patient-information-design.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
+- 当前维护的项目规则和规格包括 `AGENTS.md`、`README.md`、`docs/product-demo-plan.md`、`docs/patient-consistency-progress.md`、`docs/case-fidelity-standard.md`、`docs/case-fixture-template.md`、`docs/lifecycle-fixture-format.md`、`docs/patient-experience-direction-2026-11-10.md`、`docs/interface-design-system.md`、`docs/patient-information-design.md`、`docs/knowledge-base-design.md` 和 `docs/knowledge-patient-experience.md`。
 - 保留链接到的 Nordic/NHS 界面调研和 `artifacts/patient-ui-research-2026-11-10/` 视觉参考，也保留当前合成/FHIR 病例输入和维护中的知识来源。
 - 提取过时文档中的仍然有效决定后，删除过期的带日期计划、完成的交接说明、测试报告、输出快照和临时数据库。不要保留多份并行的当前状态。
 

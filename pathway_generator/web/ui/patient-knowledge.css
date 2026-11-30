@@ -1,23 +1,22 @@
 /* 患者与知识编辑预览共用的知识组件；不携带整站患者布局。 */
 .patient-knowledge-slot:empty{display:none}
 .patient-knowledge{border:1px solid var(--color-line);border-radius:var(--radius-card);background:var(--color-surface);padding:1.5rem;margin:1.25rem 0;color:var(--color-ink)}
-.patient-knowledge-label{color:var(--color-brand-ink);font-size:.875rem;font-weight:650;line-height:1.5;margin:0 0 .75rem}
+.patient-knowledge-label{color:var(--color-brand-ink);font-size: var(--font-size-caption);font-weight: var(--font-weight-semibold);line-height: var(--line-height-caption);margin:0 0 .75rem}
 .patient-knowledge-entry+.patient-knowledge-entry{border-top:1px solid var(--color-line);padding-top:1.25rem;margin-top:1.25rem}
-.patient-knowledge-entry :is(h3,h4){font-size:1.25rem;line-height:1.4;margin:0 0 .75rem}
-.patient-knowledge-entry p{font-size:1.125rem;line-height:1.6;margin:.75rem 0;overflow-wrap:anywhere}
-.patient-knowledge-source{display:block;width:fit-content;color:var(--color-action);font-size:1rem;line-height:1.5;padding:.625rem 0 .25rem;text-underline-offset:.2em;min-height:2.75rem;overflow-wrap:anywhere}
+.patient-knowledge-entry :is(h3,h4){ font: var(--type-patient-item); margin:0 0 .75rem; }
+.patient-knowledge-entry p{font-size: var(--font-size-patient-body);line-height: var(--line-height-patient-body);margin:.75rem 0;overflow-wrap:anywhere}
+.patient-knowledge-source{display:block;width:fit-content;color:var(--color-action);font-size: var(--font-size-body);line-height: var(--line-height-body);padding:.625rem 0 .25rem;text-underline-offset:.2em;min-height:2.75rem;overflow-wrap:anywhere}
 .patient-knowledge-media{margin:1rem 0 .5rem}
 .patient-knowledge-media img{display:block;max-width:100%;height:auto;border-radius:var(--radius-control);border:1px solid var(--color-line)}
-.patient-knowledge-media figcaption{font-size:.875rem;line-height:1.6;color:var(--color-muted);margin:.5rem 0 0}
-.patient-knowledge-entry .patient-knowledge-media-text{font-size:1.125rem;line-height:1.6;color:var(--color-ink);margin:.75rem 0}
+.patient-knowledge-media figcaption{font-size: var(--font-size-caption);line-height: var(--line-height-caption);color:var(--color-muted);margin:.5rem 0 0}
+.patient-knowledge-entry .patient-knowledge-media-text{font-size: var(--font-size-patient-body);line-height: var(--line-height-patient-body);color:var(--color-ink);margin:.75rem 0}
 .patient-knowledge-video{display:block;width:100%;max-width:45rem;aspect-ratio:16/9;border:0;border-radius:var(--radius-control);background:var(--color-ink);margin:1rem 0 .5rem}
 .patient-knowledge-compact{margin:1rem 0 0;padding:1.25rem;background:var(--color-info-surface)}
-.patient-knowledge-compact .patient-knowledge-entry :is(h3,h4){font-size:1.125rem}
 .patient-audience-help{margin:1rem 0 0;border:1px solid var(--color-line);border-radius:var(--radius-control);background:var(--color-surface)}
-.patient-audience-help>summary{min-height:3rem;padding:.875rem 1rem;font-size:1rem;line-height:1.5;cursor:pointer;color:var(--color-action);font-weight:600}
+.patient-audience-help>summary{min-height:3rem;padding:.875rem 1rem;font-size: var(--font-size-body);line-height: var(--line-height-body);cursor:pointer;color:var(--color-action);font-weight:600}
 .patient-audience-help>.patient-knowledge{margin:0 1rem 1rem;padding:1rem;background:var(--color-info-surface)}
 .patient-audience-help[open]>summary{margin-bottom:.75rem}
-.patient-knowledge-entry .patient-knowledge-media-title{margin:1rem 0 .5rem;font-size:1.125rem;line-height:1.4}
+.patient-knowledge-entry .patient-knowledge-media-title{ font: var(--type-patient-item); margin:1rem 0 .5rem; }
 .patient-knowledge-transcript{margin:.75rem 0;border:1px solid var(--color-line);border-radius:var(--radius-control);padding:0 .875rem;background:var(--color-surface)}
-.patient-knowledge-transcript>summary,.patient-knowledge-more>summary{display:flex;align-items:center;min-height:3rem;padding:.5rem 0;cursor:pointer;color:var(--color-action);font-size:1rem;font-weight:600;line-height:1.5;text-decoration:underline;text-underline-offset:.2em}
-@media(max-width:600px){.patient-knowledge{padding:1rem}.patient-knowledge-compact{padding:1rem}.patient-knowledge-entry :is(h3,h4){font-size:1.125rem}}
+.patient-knowledge-transcript>summary,.patient-knowledge-more>summary{display:flex;align-items:center;min-height:3rem;padding:.5rem 0;cursor:pointer;color:var(--color-action);font-size: var(--font-size-body);font-weight:600;line-height: var(--line-height-body);text-decoration:underline;text-underline-offset:.2em}
+@media(max-width:600px){.patient-knowledge{padding:1rem}.patient-knowledge-compact{padding:1rem}}

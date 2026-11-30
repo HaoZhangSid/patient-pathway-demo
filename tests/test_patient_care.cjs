@@ -191,10 +191,11 @@ function assertDirectlyReadable(element) {
 }
 
 function openInstructions(runtime, card) {
-  const button = [...card.querySelectorAll("button")].find((item) => /Read full instructions/.test(item.textContent));
-  assert.ok(button, "具体事项应能打开完整护理说明");
-  button.click();
-  assert.equal(runtime.document.getElementById("detail-dialog").open, true);
+  const link = [...card.querySelectorAll("button,a")].find((item) => /Read full instructions/.test(item.textContent));
+  assert.ok(link, "具体事项应能打开完整护理说明");
+  link.click();
+  assert.equal(runtime.document.getElementById("detail-dialog").open, false, "护理详情使用整页阅读");
+  assert.ok(runtime.document.querySelector(".patient-generic-detail-page, .patient-step-page"));
 }
 
 test("护理页只有一个My care主标题，待确认信息优先，当前护理和药物各用h2", async (t) => {

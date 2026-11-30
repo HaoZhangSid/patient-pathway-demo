@@ -368,7 +368,7 @@ test("后台目录重建不会抢走报告阅读层的键盘焦点或关闭已�
   const focused = details.querySelector(":scope > summary"); focused.focus();
   assert.equal(r.document.activeElement, focused);
   r.run("PatientUI.render()"); await r.settle();
-  assert.equal(r.document.getElementById("detail-dialog").open, true);
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "报告详情使用整页阅读");
   assert.equal(details.open, true);
   assert.equal(focused.isConnected, true);
   assert.equal(r.document.activeElement, focused);

@@ -21,12 +21,12 @@ from .report_association import retained_report_versions
 from .presentation import add_care_steps, PRESENTATION_VERSION, build_profile_items
 from .contacts import published_contacts, validate_contact_request
 from .patient_explanations import load_patient_explanations, patient_explanations_version
-from .importing import RecordImport, IMPORT_ID, load_record_trials, prepare_import
 from .knowledge_admin import DraftStore, create_knowledge_admin_router
 from .knowledge_media import create_knowledge_media_router
 from .knowledge_publication import load_published_knowledge_snapshot
 from .knowledge_matching import legacy_knowledge_context, rematch_legacy_knowledge
 from .demo_state import build_demo_state, deliveries_for_run, new_run, resolve_run, switch_options
+from . import hospital_changes
 from .wording_review import approved_overrides, retain_overrides
 from .source_coverage import recover_published_coverage, resolve_published_sources, manifest_digest
 from .publication_display import PublishedDisplayCache, display_input_key
@@ -394,6 +394,24 @@ class DemoRequest(BaseModel):
     catalog_signature: str | None = None
 
 
+class HospitalChangeRequest(BaseModel):
+    """演示中医院系统发来的一次变化；默认需医护确认，可选择自动发布。"""
+    model_config = ConfigDict(extra="forbid")
+    patient_id: str | None = None
+    run_id: str | None = None
+    type: Literal["reschedule", "cancel", "create", "correction"]
+    record_key: str | None = None
+    correction_key: str | None = None
+    scheduled_start: str | None = Field(default=None, max_length=40)
+    scheduled_end: str | None = Field(default=None, max_length=40)
+    arrival_time: str | None = Field(default=None, max_length=40)
+    location: str | None = Field(default=None, max_length=300)
+    title: str | None = Field(default=None, max_length=200)
+    preparation: str | None = Field(default=None, max_length=1000)
+    reason: str | None = Field(default=None, max_length=300)
+    auto_publish: bool = False
+
+
 class ReviewDecision(BaseModel):
     model_config = ConfigDict(extra="forbid")
     proposal_id: str
@@ -429,11 +447,10 @@ class ContactRequest(BaseModel):
     message: str = Field(default="", max_length=1000)
 
 
-def create_app(settings: Settings | None = None, service: GeneratorService | None = None, *, case_catalog: dict | None = None, record_trial_catalog: dict | None = None, knowledge_store: DraftStore | None = None):
+def create_app(settings: Settings | None = None, service: GeneratorService | None = None, *, case_catalog: dict | None = None, knowledge_store: DraftStore | None = None):
     settings = settings or Settings.load()
     service = service or GeneratorService(settings)
     cases = case_catalog if case_catalog is not None else load_cases()
-    record_trials = record_trial_catalog if record_trial_catalog is not None else load_record_trials()
     jobs, busy, tasks = {}, set(), set()
     published_display_cache = PublishedDisplayCache()
 
@@ -460,35 +477,13 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         if case_id not in cases: raise HTTPException(404, "Unknown case")
         return cases[case_id]
 
-    def record_trial_or_404(trial_id):
-        if trial_id not in record_trials:
-            raise HTTPException(404, "Unknown record example")
-        return record_trials[trial_id]
-
     def require_review_finished(patient_id):
         if service.store.pending_proposal(patient_id):
             raise HTTPException(409, "Publish or reject the current update before receiving another record.")
 
     def record_patient_name(patient_id):
         case = next((item for item in cases.values() if item.patient_id == patient_id), None)
-        if case:
-            return case.name
-        trial = next((item for item in record_trials.values() if item.patient_id == patient_id), None)
-        if trial:
-            return trial.name
-        current = ((service.store.pending_proposal(patient_id) or {}).get("view")
-                   or service.store.published_view(patient_id) or service.store.last_view(patient_id) or {})
-        return (current.get("patient_name") or "Imported care record") if IMPORT_ID.fullmatch(patient_id) else patient_id
-
-    def keep_record_context(result, name, context):
-        pathway = (result or {}).get("pathway")
-        if pathway:
-            pathway["patient_name"] = name
-            pathway["record_context"] = context
-            proposal_id = (result.get("proposal") or {}).get("proposal_id")
-            if proposal_id:
-                service.store.update_proposal_view(pathway["patient_id"], proposal_id, pathway)
-        return result
+        return case.name if case else patient_id
 
     def require_baseline_context(patient_id):
         run = service.store.demo_run(patient_id)
@@ -558,209 +553,91 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         case = case_or_404(case_id)
         return build_demo_state(service.store, case, patient_id or case.patient_id, jobs)
 
-    @app.post("/api/cases/{case_id}/change-branches")
-    def create_change_branch(case_id: str, body: DemoRequest):
-        case = case_or_404(case_id)
-        if body.patient_id != case.patient_id:
-            raise HTTPException(409, "Start a change branch from the original patient pathway, not another branch.")
-        require_demo_idle(case.patient_id)
-        run = checked_demo_run(case, case.patient_id, body)
-        if not run or run.get("_unknown") or run.get("_requires_restart"):
-            raise HTTPException(409, "Refresh the current simulation before creating a change branch.")
-        if body.scenario_id not in case.scenarios:
-            raise HTTPException(404, "Unknown change scenario")
-        definition = case.scenarios[body.scenario_id]
-        if definition.get("kind") != "care_arrangement_change":
-            raise HTTPException(400, "The first change simulation supports appointment rescheduling only.")
-        deliveries = definition.get("deliveries", [])
-        if (len(deliveries) != 1 or len(deliveries[0].get("recordKeys", [])) != 1
-                or len(case.source_deliveries(deliveries)) != 1):
-            raise HTTPException(409, "This rescheduling example is not a single-record change.")
-        source = case.records.get(deliveries[0]["recordKeys"][0])
-        if not source or source.operation != "reschedule" or not source.predecessorRevisionId:
-            raise HTTPException(409, "This record does not identify an earlier appointment version to reschedule.")
-        snapshot = service.store.published_snapshot(case.patient_id)
+    def hospital_change_context(case, patient_id):
+        if patient_id != case.patient_id:
+            raise HTTPException(409, "Send hospital changes to the original patient pathway.")
+        snapshot = service.store.published_snapshot(patient_id)
         view = snapshot.get("view")
         if not view or not snapshot.get("publication_ref"):
-            raise HTTPException(409, "Publish the patient pathway before starting a change simulation.")
-        manifest = ((view.get("source_state") or {}).get("manifest") or {})
-        published_tokens = set()
-        try:
-            for entry in manifest.get("entries", []):
-                ref = entry["source_ref"]
-                identity = tuple(ref["source_identity"])
-                token = (ref["source_key"], identity, ref["source_revision"])
-                published_tokens.add(token)
-        except (KeyError, TypeError):
-            raise HTTPException(409, "The published source history is incomplete. Refresh before creating a branch.") from None
-        source_history = service.store.source_history(case.patient_id)
-        matching = [row for row in source_history
-                    if row["identity"]["systemId"] == source.identity.systemId
-                    and row["identity"]["sourcePatientId"] == source.identity.sourcePatientId
-                    and row["identity"]["recordId"] == source.identity.recordId]
-        predecessor = next((row for row in matching if row["revisionId"] == source.predecessorRevisionId), None)
-        if not predecessor or predecessor.get("operation") == "retract":
-            raise HTTPException(409, "The appointment version this change refers to is not in the published pathway.")
-        published_facts = _activity_facts(view)
-        predecessor_ref = {"source_key": predecessor["key"],
-            "source_identity": [predecessor["identity"]["systemId"], predecessor["identity"]["sourcePatientId"], predecessor["identity"]["recordId"]],
-            "source_revision": predecessor["revisionId"]}
-        predecessor_token = (predecessor_ref["source_key"], tuple(predecessor_ref["source_identity"]),
-                            predecessor_ref["source_revision"])
-        if predecessor_token not in published_tokens:
-            raise HTTPException(409, "The appointment version this change refers to is not in the published source history.")
-        if not any(fact.get("source_key") == predecessor_ref["source_key"]
-                and fact.get("source_identity") == predecessor_ref["source_identity"]
-                and fact.get("source_revision") == predecessor_ref["source_revision"] for fact in published_facts):
-            raise HTTPException(409, "The appointment this change refers to is not part of the current patient page.")
-        events_by_id = (view.get("patient_content") or {}).get("events_by_id") or {}
-        appointment_events = []
-        for event in events_by_id.values():
-            exact_source = any(ref.get("source_key") == predecessor_ref["source_key"]
-                and ref.get("source_revision") == predecessor_ref["source_revision"]
-                for ref in event.get("source_refs", []))
-            if exact_source and event.get("kind") == "appointment":
-                appointment_events.append(event)
-            if exact_source:
-                appointment_events.extend(events_by_id[relation["target_event_id"]]
-                    for relation in event.get("relations", [])
-                    if relation.get("kind") in {"arranges", "corroborates-same-arrangement"}
-                    and relation.get("target_event_id") in events_by_id
-                    and events_by_id[relation["target_event_id"]].get("kind") == "appointment")
-        if any(event.get("clinical_status") in {"completed", "ended", "cancelled"} for event in appointment_events):
-            raise HTTPException(409, "This appointment has ended and cannot be rescheduled in the current preview.")
-        replaced = {row.get("predecessorRevisionId") for row in matching if row.get("predecessorRevisionId")}
-        current_revisions = {row["revisionId"] for row in matching if row["revisionId"] not in replaced}
-        if current_revisions != {source.predecessorRevisionId}:
-            raise HTTPException(409, "This appointment has already changed. Choose a current published version before rescheduling it.")
-        old_arrangement = (predecessor.get("sourcePayload") or {}).get("arrangementId")
-        new_arrangement = (source.sourcePayload or {}).get("arrangementId")
-        if old_arrangement and new_arrangement and old_arrangement != new_arrangement:
-            raise HTTPException(409, "The new record refers to a different appointment and cannot be used for this reschedule.")
+            raise HTTPException(409, "Publish the patient pathway before sending a hospital change.")
+        return view, service.store.source_history(patient_id)
 
-        lineage = {row["revisionId"]: row for row in matching}
-        required_refs, cursor = [], source.predecessorRevisionId
-        while cursor:
-            row = lineage.get(cursor)
-            if not row:
-                raise HTTPException(409, "The appointment revision history is incomplete. The branch was not created.")
-            required_refs.append({"source_key": row["key"],
-                "source_identity": [row["identity"]["systemId"], row["identity"]["sourcePatientId"], row["identity"]["recordId"]],
-                "source_revision": row["revisionId"]})
-            cursor = row.get("predecessorRevisionId")
-
-        branch_patient_id = f"{case.patient_id}-branch-{uuid4().hex[:8]}"
-        branch_run = new_run(case, branch_patient_id, "change_branch", body.scenario_id)
-        try:
-            branch = service.store.create_change_branch(case.patient_id, branch_patient_id,
-                case.id, body.scenario_id, snapshot["publication_ref"], required_refs,
-                initial_demo_run=branch_run)
-        except ValueError as exc:
-            raise HTTPException(409, str(exc)) from None
-        return {**branch, "branch_patient_id": branch["patient_id"], "scenario_title": next((row["title"] for row in case.metadata()["scenarios"]
-                    if row["id"] == body.scenario_id), "Reschedule an appointment")}
-
-    @app.get("/api/cases/{case_id}/change-branches/{branch_patient_id}")
-    def get_change_branch(case_id: str, branch_patient_id: str):
+    @app.get("/api/cases/{case_id}/hospital-changes")
+    def hospital_change_options(case_id: str, patient_id: str | None = None):
         case = case_or_404(case_id)
-        branch = service.store.demo_branch(branch_patient_id)
-        if not branch or branch["case_id"] != case.id or branch["source_patient_id"] != case.patient_id:
-            raise HTTPException(404, "This change branch is not available.")
-        return {**branch, "patient_id": branch_patient_id, "scenario_title": next((row["title"] for row in case.metadata()["scenarios"]
-                    if row["id"] == branch["scenario_id"]), "Reschedule an appointment")}
+        patient_id = patient_id or case.patient_id
+        snapshot = service.store.published_snapshot(patient_id)
+        view = snapshot.get("view")
+        if patient_id != case.patient_id or not view:
+            return {"available": False, "appointments": [], "corrections": [],
+                    "message": "Publish the first patient update before sending hospital changes."}
+        history = service.store.source_history(patient_id)
+        run = resolve_run(service.store, case, patient_id)
+        return {"available": True,
+                "appointments": hospital_changes.changeable_items(history, view),
+                "corrections": hospital_changes.available_corrections(case, history, view),
+                "story_now": hospital_changes.story_now(history).isoformat(timespec="minutes"),
+                "story_diverged": bool(hospital_changes.external_source_keys(case, run, history))}
 
-    @app.get("/api/record-trials")
-    def record_trial_list():
-        return {"trials": [dict(trial.metadata(source["key"] for source in service.store.source_history(trial.patient_id)),
-            review_pending=service.store.publication_state(trial.patient_id)["review_pending"])
-            for trial in record_trials.values()]}
-
-    @app.post("/api/record-trials/{trial_id}/advance", status_code=202)
-    async def advance_record_trial(trial_id: str):
-        trial = record_trial_or_404(trial_id)
-        require_review_finished(trial.patient_id)
-        async def run(progress):
-            received = {source["key"] for source in service.store.source_history(trial.patient_id)}
-            current = service.store.published_view(trial.patient_id) or service.store.last_view(trial.patient_id) or {}
-            processing = service.store.latest_processing_attempt(trial.patient_id) or {}
-            failed_refs = list(processing.get("failed_target_refs", []))
-            failed_refs.extend(value["source_ref"] for value in processing.get("read_results", [])
-                if (value.get("primary_outcome") or value.get("outcome")) == "failed")
-            if processing.get("status") == "processing":
-                # 进程中断时仍重试原目标，不能因来源已接收就跳到下一份。
-                failed_refs.extend(processing.get("target_refs", []))
-            failed = {(ref["source_key"], tuple(ref["source_identity"]), ref["source_revision"])
-                      for ref in failed_refs}
-            index = next((index for index, source in enumerate(trial.records)
-                if (source.key, source.identity.token(), source.revisionId) in failed), None)
-            if index is None:
-                index = next((index for index, source in enumerate(trial.records) if source.key not in received), None)
-            if index is None:
-                return {"message": "All records in this example have arrived.", "pathway": current}
-            result = await service.ingest(trial.request([index]), progress, review=True)
-            return keep_record_context(result, trial.name, {"kind": "record_trial", "trial_id": trial.id,
-                "completed": len(received | {trial.records[index].key}), "total": len(trial.records)})
-        return start_job(trial.patient_id, run)
-
-    @app.post("/api/record-trials/{trial_id}/import", status_code=202)
-    async def import_record_trial(trial_id: str):
-        trial = record_trial_or_404(trial_id)
-        require_review_finished(trial.patient_id)
-        async def run(progress):
-            result = await service.ingest(trial.request(list(range(len(trial.records))), historical=True), progress, review=True)
-            return keep_record_context(result, trial.name, {"kind": "record_trial", "trial_id": trial.id,
-                "completed": len(trial.records), "total": len(trial.records)})
-        return start_job(trial.patient_id, run)
-
-    @app.post("/api/record-trials/{trial_id}/reset")
-    async def reset_record_trial(trial_id: str):
-        trial = record_trial_or_404(trial_id)
-        if trial.patient_id in busy:
-            raise HTTPException(409, "Wait for this record's current task to finish.")
-        await service.reset(trial.patient_id)
-        return {"patient_id": trial.patient_id, "status": "empty"}
-
-    @app.get("/api/record-trials/{trial_id}/source-file")
-    def record_trial_source_file(trial_id: str):
-        trial = record_trial_or_404(trial_id)
-        return JSONResponse({"records": [source.model_dump(mode="json") for source in trial.records]},
-            headers={"Content-Disposition": f'attachment; filename="{trial.id}-source-records.json"'})
-
-    @app.get("/api/record-imports")
-    def record_import_list():
-        return {"imports": [dict(patient, name=record_patient_name(patient["patient_id"]),
-            review_pending=service.store.publication_state(patient["patient_id"])["review_pending"],
-            patient_url="/patient/" + patient["patient_id"])
-            for patient in service.store.list_patients() if IMPORT_ID.fullmatch(patient["patient_id"])]}
-
-    @app.post("/api/record-import", status_code=202)
-    async def import_source_records(body: RecordImport):
-        patient_id = body.patient_id or "import-" + uuid4().hex
-        if not IMPORT_ID.fullmatch(patient_id):
-            raise HTTPException(422, "Create a separate imported record; existing demo patients cannot receive these files.")
-        if body.patient_id and not any(patient["patient_id"] == patient_id for patient in service.store.list_patients()):
-            raise HTTPException(404, "This imported record was not found. Create a new record instead.")
+    @app.post("/api/cases/{case_id}/hospital-changes", status_code=202)
+    async def send_hospital_change(case_id: str, body: HospitalChangeRequest):
+        case = case_or_404(case_id)
+        patient_id = body.patient_id or case.patient_id
+        require_demo_idle(patient_id)
         require_review_finished(patient_id)
-        name = (body.patient_name or (record_patient_name(patient_id) if body.patient_id else "Imported care record")).strip()
-        if not name:
-            name = "Imported care record"
+        run = resolve_run(service.store, case, patient_id)
+        if run and (run.get("_unknown") or run.get("_requires_restart")):
+            raise HTTPException(409, "Refresh the current simulation before sending a hospital change.")
+        if run and "run_id" in body.model_fields_set and body.run_id != run.get("run_id"):
+            raise HTTPException(409, "This demo has changed since this page was loaded. Refresh before sending a change.")
+        view, history = hospital_change_context(case, patient_id)
+        if body.type == "correction":
+            options = {item["correction_key"]: item for item in hospital_changes.available_corrections(case, history, view)}
+            if body.correction_key not in options:
+                raise HTTPException(409, "This correction no longer applies to the current patient page. Refresh to see the available corrections.")
+            source = case.records[body.correction_key]
+            label = options[body.correction_key]["title"]
+            received_at = max(source.authoredAt, hospital_changes.story_now(history).isoformat(timespec="seconds"),
+                              key=lambda value: datetime.fromisoformat(value.replace("Z", "+00:00")))
+        else:
+            try:
+                source = hospital_changes.build_change(body.model_dump(), history, view, case.bindings)
+            except ValueError as exc:
+                raise HTTPException(422, str(exc)) from None
+            label = {"reschedule": "Appointment changed", "cancel": "Appointment cancelled",
+                     "create": "New appointment booked"}[body.type]
+            received_at = source.authoredAt
         try:
-            request = prepare_import(body, patient_id, previous_sources=service.store.source_history(patient_id))
-        except (ValueError, TypeError, RecursionError) as exc:
+            _check_boundary(source.sourcePayload)
+        except ValueError as exc:
             raise HTTPException(422, str(exc)) from None
-        async def run(progress):
-            result = await service.ingest(request, progress, review=True)
-            return keep_record_context(result, name, {"kind": "record_import", "filename": (body.filename or "").replace("\\", "/").rsplit("/", 1)[-1] or None})
-        return start_job(patient_id, run)
+        request = hospital_changes.change_request(case, patient_id, source).model_copy(update={"received_at": received_at})
+        marker = {"type": body.type, "label": label, "source_key": source.key, "operation": source.operation,
+                  "received_at": received_at, "auto_publish": body.auto_publish}
 
-    @app.post("/api/record-imports/{patient_id}/reset")
-    async def reset_imported_record(patient_id: str):
-        if not IMPORT_ID.fullmatch(patient_id):
-            raise HTTPException(422, "Only an imported record can be reset here.")
-        if patient_id in busy:
-            raise HTTPException(409, "Wait for this record's current task to finish.")
-        await service.reset(patient_id)
-        return {"patient_id": patient_id, "status": "empty"}
+        async def run_change(progress):
+            result = await service.ingest(request, progress, review=True)
+            processing = result.get("processing") or {}
+            proposal = service.store.pending_proposal(patient_id)
+            if proposal and (result.get("proposal") or {}).get("proposal_id") == proposal["proposal_id"]:
+                proposal_view = dict(proposal["view"], hospital_change=marker)
+                service.store.update_proposal_view(patient_id, proposal["proposal_id"], proposal_view)
+                ready = processing.get("status") == "reviewable" and processing.get("targets_complete") is not False
+                if body.auto_publish and ready:
+                    service.store.decide_proposal(patient_id, proposal["proposal_id"], "approved",
+                        "Published automatically after a hospital system change.", "Automatic publication")
+                    result["auto_published"] = True
+                    result["message"] = f"{label}: the patient page was updated automatically."
+                else:
+                    result["message"] = (f"{label}: a pathway update is ready for review. The patient page has not changed."
+                                         if ready else
+                                         "The hospital change could not be read completely. The patient page has not changed. Review the available information or retry.")
+            elif processing.get("status") == "no_patient_change":
+                result["message"] = f"{label}: the record was received but does not change the patient page."
+            result["hospital_change"] = marker
+            return result
+
+        return start_job(patient_id, run_change)
 
     @app.get("/api/patient-explanations")
     def patient_explanations(snapshot_id: str | None = None):
@@ -895,9 +772,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
         view = published_display_cache.read(display_key, rebuild_display)
         view["status"] = "partial" if any(i["code"] == "extraction_failed" for i in view["issues"]) else "ready"
-        if (patient_id in {case.patient_id for case in cases.values()}
-                or patient_id in {trial.patient_id for trial in record_trials.values()}
-                or IMPORT_ID.fullmatch(patient_id)):
+        if patient_id in {case.patient_id for case in cases.values()}:
             view["patient_name"] = record_patient_name(patient_id)
         publication_state = service.store.publication_state(patient_id)
         # 读取期间可能已发布另一版。当前响应仍标明它自己的准确发布，
@@ -1005,9 +880,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 "published_at": item["published_at"],
                 "playback_status": "published",
             }
-        if (patient_id in {case.patient_id for case in cases.values()}
-                or patient_id in {trial.patient_id for trial in record_trials.values()}
-                or IMPORT_ID.fullmatch(patient_id)):
+        if patient_id in {case.patient_id for case in cases.values()}:
             pathway["patient_name"] = record_patient_name(patient_id)
         return {
             "playback_id": expected,
@@ -1383,6 +1256,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             raise HTTPException(409, "The current demo cannot be identified safely. Choose Start over explicitly before continuing.")
         if current and current.get("_requires_restart"):
             raise HTTPException(409, "This demo uses an earlier source queue. Choose Start over explicitly to receive one source record per step.")
+        if hospital_changes.external_source_keys(case, current, service.store.source_history(patient_id)):
+            raise HTTPException(409, "A hospital system change was received, so the remaining story records are no longer sent. Reset this case to replay the original story.")
         run = persist_recovered_run(current) if current else replace_demo_run(case, patient_id, "baseline")
         index = run.get("inflight_delivery_index")
         if index is None:
@@ -1472,14 +1347,16 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback")
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
+    patient_sections = {"care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"}
+
     @app.get("/patient/{patient_id}/playback/{section}")
     def patient_playback_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments", "profile", "updates"}:
+        if section not in patient_sections:
             raise HTTPException(404, "Patient playback page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/{section}")
     def patient_section_page(patient_id: str, section: str):
-        if section not in {"care", "history", "contact", "reports", "appointments", "profile", "updates"}:
+        if section not in patient_sections:
             raise HTTPException(404, "Patient page not found")
         return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}")

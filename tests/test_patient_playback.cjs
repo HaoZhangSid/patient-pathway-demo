@@ -204,6 +204,14 @@ function button(r, text) {
   return [...r.document.querySelectorAll("button")].find((node) => node.textContent.trim() === text);
 }
 
+function assertReportsPage(r) {
+  assert.equal(r.document.getElementById("page-title").textContent, "Test reports");
+  assert.ok(r.document.querySelector(".patient-page-reports"));
+  const activeLink = r.document.querySelector('.patient-page-nav a[aria-current="location"]');
+  assert.equal(activeLink?.dataset.patientPage, "my-profile");
+  assert.equal(activeLink?.textContent.trim(), "Profile");
+}
+
 // jsdom不执行CSS布局。这里只提供已测得的几何输入及正常的滚动坐标，
 // 位置判断仍通过真实DOM前后顺序、焦点、状态和事件来验证。
 function toolGeometry(r, { height = 180, viewport = 667, scroll = 0 } = {}) {
@@ -238,6 +246,24 @@ test("普通患者正文没有回放工具，回放外壳在正文外，医患�
   assert.doesNotMatch(originalApp, /function\s+togglePlayback|playbackPlaying|playbackTimer/);
   assert.deepEqual(playback.writes, []);
   assert.deepEqual(clinician.writes, []);
+});
+
+test("完整过程和发布存档都不把没有保存的通知说成加载失败", async (t) => {
+  for (const mode of ["source", "published"]) {
+    const r = await runtime(`/patient/review-patient/playback?mode=${mode}&step=1&section=updates`);
+    t.after(r.close);
+    const inbox = r.document.querySelector(".patient-updates-page");
+    assert.match(inbox.textContent, /Updates are not part of this view/);
+    assert.doesNotMatch(inbox.textContent, /could not be checked|No new information|Try loading/);
+    assert.equal(r.document.querySelector('.patient-page-nav [data-patient-page="updates"]').getAttribute("aria-label"), "Updates");
+    const history = inbox.querySelector('a[data-patient-page="history"]');
+    assert.equal(new URL(history.href).searchParams.get("step"), "1");
+    history.click();
+    assert.equal(r.state().page, "history");
+    assert.equal(r.state().step, 1);
+    assert.equal(r.requests.some((request) => request.includes("/notifications")), false);
+    assert.deepEqual(r.writes, []);
+  }
 });
 
 test("没有指定模式时默认打开完整患者过程，已发布存档仍可显式打开", async (t) => {
@@ -317,13 +343,22 @@ test("中央选步直接跳转，患者各页面链接保持同一步和模式",
   await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
   assert.equal(new URL(r.window.location.href).searchParams.get("step"), "3");
   assert.match(r.document.querySelector(".patient-page-content").textContent, /source care instruction 3/);
-  for (const label of ["Home", "My care", "Reports", "History"]) {
-    const link = [...r.document.querySelectorAll('nav a')].find((a) => a.textContent.trim() === label);
-    assert.ok(link, `应有${label}入口`);
+  const requestCount = r.requests.length;
+  r.document.querySelector('.patient-page-nav a[data-patient-page="my-profile"]').click();
+  assert.equal(r.state().page, "my-profile");
+  assert.equal(r.state().step, 3);
+  assert.equal(r.requests.length, requestCount, "打开档案目录要复用当前回看步骤");
+  const primaryLinks = [...r.document.querySelectorAll(".patient-page-nav a")];
+  const profileLinks = [...r.document.querySelectorAll(".patient-profile-hub a")];
+  assert.deepEqual(primaryLinks.map((link) => link.dataset.patientPage), ["home", "updates", "my-profile"]);
+  assert.deepEqual(profileLinks.map((link) => link.dataset.patientPage), ["care", "appointments", "reports", "history", "profile", "contact"]);
+  for (const link of [...primaryLinks, ...profileLinks]) {
     const target = new URL(link.href);
+    assert.equal(target.pathname, "/patient/review-patient/playback");
     assert.equal(target.searchParams.get("step"), "3");
     assert.equal(target.searchParams.get("mode"), "source");
     assert.equal(target.searchParams.get("playback_id"), "source-history");
+    assert.equal(target.searchParams.get("section"), link.dataset.patientPage === "home" ? null : link.dataset.patientPage);
   }
 });
 
@@ -357,19 +392,25 @@ test("浏览器前进后退跨模式时恢复 URL 中的模式、分区与步骤
   const r = await runtime(); t.after(r.close);
   await r.run("setPlaybackStep(1)");
   await r.run('setPlaybackKind("source")');
-  // 模拟从本步骤打开 Reports 后，浏览器保留的完整页面地址。
-  const reports = new URL(r.window.location.href);
-  reports.searchParams.set("section", "reports");
-  r.window.history.replaceState(null, "", reports.href);
-  r.run('state.patientPage="reports"; renderPathway();');
+  r.document.querySelector('.patient-page-nav a[data-patient-page="my-profile"]').click();
+  r.document.querySelector('.patient-profile-hub a[data-patient-page="reports"]').click();
+  assertReportsPage(r);
   await r.run("setPlaybackStep(2)");
   r.window.history.back();
   await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "reports" && !r.state().transitioning, "后退应回到来源第 1 步的报告页");
   r.window.history.back();
-  await r.waitFor(() => r.state().kind === "published" && r.state().step === 1 && r.state().page === "home" && !r.state().transitioning, "再次后退应回到已发布第 2 步首页");
+  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "my-profile" && !r.state().transitioning, "再次后退应回到本步档案目录");
+  r.window.history.back();
+  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "home" && !r.state().transitioning, "继续后退应回到完整过程首页");
+  r.window.history.back();
+  await r.waitFor(() => r.state().kind === "published" && r.state().step === 1 && r.state().page === "home" && !r.state().transitioning, "跨模式后退应回到已发布第 2 步首页");
   assert.equal(new URL(r.window.location.href).searchParams.get("mode"), "published");
   r.window.history.forward();
-  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "reports" && !r.state().transitioning, "前进应恢复来源模式及报告页");
+  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "home" && !r.state().transitioning, "前进应恢复完整过程首页");
+  r.window.history.forward();
+  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "my-profile" && !r.state().transitioning, "再次前进应恢复本步档案目录");
+  r.window.history.forward();
+  await r.waitFor(() => r.state().kind === "source" && r.state().step === 0 && r.state().page === "reports" && !r.state().transitioning, "继续前进应恢复本步报告页");
   r.window.history.forward();
   await r.waitFor(() => r.state().kind === "source" && r.state().step === 2 && r.state().page === "reports" && !r.state().transitioning, "再次前进应恢复来源第 3 步");
 });
@@ -380,7 +421,7 @@ test("历史地址没有模式时恢复默认完整过程及指定页面和步�
   r.window.dispatchEvent(new r.window.PopStateEvent("popstate"));
   await r.waitFor(() => r.state().kind === "source" && r.state().step === 2 && r.state().page === "reports" && !r.state().transitioning);
   assert.equal(new URL(r.window.location.href).searchParams.get("mode"), "source");
-  assert.equal(r.document.querySelector('[aria-current="page"]').textContent.trim(), "Reports");
+  assertReportsPage(r);
   assert.match(r.document.querySelector('[aria-label="Choose a step"]').selectedOptions[0].textContent, /^Step 3 of 5 ·/);
   assert.deepEqual(r.writes, []);
 });
@@ -461,7 +502,7 @@ test("历史导航取代慢请求后，旧来源请求不能覆盖新步骤", as
   assert.equal(new URL(r.window.location.href).searchParams.get("mode"), "source");
   assert.equal(new URL(r.window.location.href).searchParams.get("step"), "3");
   assert.equal(new URL(r.window.location.href).searchParams.get("section"), "reports");
-  assert.equal(r.document.querySelector('[aria-current="page"]').textContent.trim(), "Reports");
+  assertReportsPage(r);
   assert.deepEqual(r.writes, []);
 });
 
@@ -531,19 +572,24 @@ test("局域网HTTP没有randomUUID时医护回看仍可启动并明确连接患
 test("非零步骤跨页真正打开为新页面并刷新，仍显示原来的步骤与版本", async (t) => {
   const bus = broadcastBus();
   const home = await runtime("/patient/review-patient/playback?step=3&mode=source&playback_id=source-history", { bus }); t.after(home.close);
-  for (const label of ["Contact", "Reports"]) {
-    await t.test(label, async (subtest) => {
-      const link = [...home.document.querySelectorAll("nav a")].find((entry) => entry.textContent.trim() === label);
-      assert.ok(link, `需要可用的${label}入口`);
+  home.document.querySelector('.patient-page-nav a[data-patient-page="my-profile"]').click();
+  assert.equal(home.state().page, "my-profile");
+  assert.equal(home.state().step, 3);
+  for (const [page, heading] of [["contact", "Contact your care team"], ["reports", "Test reports"]]) {
+    await t.test(heading, async (subtest) => {
+      const link = home.document.querySelector(`.patient-profile-hub a[data-patient-page="${page}"]`);
+      assert.ok(link, `档案目录应有${heading}入口`);
       const target = new URL(link.href);
       const next = await runtime(target.pathname + target.search, { bus }); subtest.after(next.close);
       assert.equal(next.state().step, 3);
       assert.equal(next.state().kind, "source");
-      assert.equal(next.state().page, label === "Contact" ? "contact" : "reports");
+      assert.equal(next.state().page, page);
+      assert.equal(next.document.getElementById("page-title").textContent, heading);
       assert.equal(next.requests.some((url) => /\/playback\/0\?/.test(url)), false, "新页面不能随后被旧频道归零");
       const refreshed = await runtime(new URL(next.window.location.href).pathname + next.window.location.search, { bus }); subtest.after(refreshed.close);
       assert.equal(refreshed.state().step, 3);
-      assert.equal(refreshed.state().page, next.state().page);
+      assert.equal(refreshed.state().page, page);
+      assert.equal(refreshed.document.getElementById("page-title").textContent, heading);
       assert.equal(new URL(refreshed.window.location.href).searchParams.get("playback_id"), "source-history");
     });
   }
@@ -609,20 +655,20 @@ test("目录或步骤失败保留当前正文和详情，重试真正进入先�
       r.run('PatientUI.openActivity(findActivity("home-care"))');
       const before = r.document.getElementById("pathway-content").firstElementChild;
       const dialog = r.document.getElementById("detail-dialog");
-      const details = r.document.getElementById("drawer-body").textContent;
+      const details = r.document.querySelector(".patient-generic-detail-content").textContent;
       const address = r.window.location.href;
       r.failNext(kind, { mode: "source" });
       await r.run("setPlaybackStep(3)");
       assert.equal(r.state().step, 2);
       assert.equal(r.document.getElementById("pathway-content").firstElementChild, before, "失败不能清掉已成功的患者信息");
-      assert.equal(dialog.open, true);
-      assert.equal(r.document.getElementById("drawer-body").textContent, details);
+      assert.equal(dialog.open, false, "详情继续显示为患者页，不打开抽屉");
+      assert.equal(r.document.querySelector(".patient-generic-detail-content").textContent, details);
       assert.equal(r.window.location.href, address);
       assert.match(r.document.querySelector('[aria-label="Choose a step"]').selectedOptions[0].textContent, /^Step 3 of 5/);
       button(r, "Try this step again").click();
       await r.waitFor(() => r.state().step === 3 && !r.state().transitioning);
       assert.equal(dialog.open, false, "成功进入下一步后旧详情必须关闭");
-      assert.equal(r.document.getElementById("drawer-body").textContent, "");
+      assert.equal(r.state().page, "home");
       assert.match(r.document.querySelector(".patient-page-content").textContent, /source care instruction 3/);
       assert.equal(button(r, "Try this step again"), undefined);
       assert.deepEqual(r.writes, []);
@@ -641,8 +687,9 @@ test("初次打开失败后可重试原来的非零步骤，来源库失败仍�
   await r.run("setPlaybackStep(4)");
   assert.equal(r.state().step, 4);
   r.run('PatientUI.openSource("source-source-4")');
-  assert.equal(r.document.getElementById("detail-dialog").open, true);
-  assert.match(r.document.getElementById("drawer-body").textContent, /Original source-source-4/);
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.equal(r.state().page, "detail");
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /Original source-source-4/);
 });
 
 test("历史加载失败前不提前切页面，失败后地址与原正文一致，重试保留目标分区", async (t) => {
@@ -653,42 +700,42 @@ test("历史加载失败前不提前切页面，失败后地址与原正文一�
   r.window.history.replaceState(null, "", "/patient/review-patient/playback?step=4&mode=source&section=reports&playback_id=source-history");
   r.window.dispatchEvent(new r.window.PopStateEvent("popstate"));
   await r.waitFor(() => r.state().transitioning);
-  assert.equal(r.state().page, "home", "旧画面仍存在时不能先改成Reports");
-  assert.match(r.document.querySelector(".patient-page-content").textContent, /source care instruction 2/);
+  assert.equal(r.state().page, "detail", "旧画面仍存在时不能先改成Reports");
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /source care instruction 2/);
   r.releaseManifest();
   await r.waitFor(() => !r.state().transitioning);
-  assert.equal(r.state().page, "home");
+  assert.equal(r.state().page, "detail");
   assert.equal(r.window.location.href, address);
-  assert.equal(r.document.getElementById("detail-dialog").open, true);
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
   button(r, "Try this step again").click();
   await r.waitFor(() => r.state().step === 4 && r.state().page === "reports" && !r.state().transitioning);
-  assert.equal(r.document.querySelector('[aria-current="page"]').textContent.trim(), "Reports");
+  assertReportsPage(r);
   assert.equal(r.document.getElementById("detail-dialog").open, false);
 });
 
-test("成功切步、浏览器后退和切换模式均清理旧详情与返回栈，同一步刷新保留阅读", async (t) => {
+test("只读回看中的来源使用整页；切步和切换模式会离开旧来源", async (t) => {
   const r = await runtime("/patient/review-patient/playback?step=2&mode=source"); t.after(r.close);
   r.run('PatientUI.openActivity(findActivity("home-care")); PatientUI.openSource("source-source-2", true)');
-  assert.equal(r.document.getElementById("drawer-back").hidden, false, "原文阅读应有返回护理详情的栈");
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "来源详情不再用抽屉遮住患者页面");
+  assert.equal(r.state().page, "detail");
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /Original source-source-2/);
   await r.run("refreshPlayback({step:2})");
-  assert.equal(r.document.getElementById("detail-dialog").open, true, "同一上下文刷新不能清掉正在阅读的原文");
-  assert.match(r.document.getElementById("drawer-body").textContent, /Original source-source-2/);
+  assert.equal(r.state().page, "detail", "同一步刷新保留原文整页");
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /Original source-source-2/);
   await r.run("setPlaybackStep(3)");
+  assert.equal(r.state().page, "home", "切换步骤后回到患者页面，不把上一条原文带到新步骤");
   assert.equal(r.document.getElementById("detail-dialog").open, false);
   assert.equal(r.run("PatientUI.backDetails()"), false, "不能退回另一步留下的原文或护理");
-  r.run('PatientUI.openActivity(findActivity("home-care"))');
-  assert.match(r.document.getElementById("drawer-body").textContent, /source care instruction 3/);
-  r.window.history.back();
-  await r.waitFor(() => r.state().step === 2 && !r.state().transitioning);
-  assert.equal(r.document.getElementById("detail-dialog").open, false);
-  assert.equal(r.document.getElementById("drawer-body").textContent, "");
-  r.run('PatientUI.openSource("source-source-2")');
+  r.run('PatientUI.openSource("source-source-3")');
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /Original source-source-3/);
   await r.run('setPlaybackKind("published")');
+  assert.equal(r.state().page, "home", "切换回看模式后回到患者页");
   assert.equal(r.document.getElementById("detail-dialog").open, false);
   assert.equal(r.run("PatientUI.backDetails()"), false);
   r.run('PatientUI.openSource("published-source-0")');
-  assert.match(r.document.getElementById("drawer-body").textContent, /Original published-source-0/);
-  assert.doesNotMatch(r.document.getElementById("drawer-body").textContent, /Original source-source-2/);
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.match(r.document.querySelector(".patient-generic-detail-content").textContent, /Original published-source-0/);
+  assert.doesNotMatch(r.document.querySelector(".patient-generic-detail-content").textContent, /Original source-source-2/);
 });
 
 test("旧hash入口保留非零步骤、模式、目录与明确连接会话", async (t) => {

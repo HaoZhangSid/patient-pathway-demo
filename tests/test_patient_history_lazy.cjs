@@ -131,10 +131,13 @@ test("人工审核的事件摘要在患者卡片和详情中取代旧生成文�
   const body = card.querySelector(".patient-content-event-content");
   assert.match(body.textContent, /The scan did not show a bone infection\./);
   assert.doesNotMatch(body.textContent, /Old generated wording/);
-  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
-  assert.equal(r.document.getElementById("detail-dialog").open, true);
-  assert.match(r.document.querySelector("#drawer-body").textContent, /The scan did not show a bone infection\./);
-  assert.doesNotMatch(r.document.querySelector("#drawer-body").textContent, /Old generated wording/);
+  const pageLink = card.querySelector('a[data-patient-page="step"]');
+  assert.ok(pageLink);
+  assert.equal(new URL(pageLink.href).searchParams.get("event_id"),event.event_id);
+  vm.runInContext(`state.patientPage="step"; state.patientContentEventId=${JSON.stringify(event.event_id)}; PatientUI.render()`,r.context);
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
+  assert.match(r.document.querySelector(".patient-step-page").textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(r.document.querySelector(".patient-step-page").textContent, /Old generated wording/);
 });
 
 test("展开患者就诊记录不会显示被过滤的同住和职业背景", async (t) => {
@@ -168,11 +171,13 @@ test("展开患者就诊记录不会显示被过滤的同住和职业背景", as
   assert.match(detail.textContent, /Bring your medicine list and glucose meter/);
   assert.doesNotMatch(detail.textContent, /lives with her spouse|school catering/i);
 
-  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
-  const drawer = r.document.querySelector("#drawer-body");
-  assert.match(drawer.textContent, /A new foot wound was reported/);
-  assert.match(drawer.textContent, /Attend the urgent foot assessment today/);
-  assert.doesNotMatch(drawer.textContent, /lives with her spouse|school catering/i);
+  const pageLink = card.querySelector('a[data-patient-page="step"]');
+  assert.ok(pageLink);
+  vm.runInContext('state.patientPage="step"; state.patientContentEventId="foot-triage"; PatientUI.render()',r.context);
+  const page = r.document.querySelector(".patient-step-page");
+  assert.match(page.textContent, /A new foot wound was reported/);
+  assert.match(page.textContent, /Attend the urgent foot assessment today/);
+  assert.doesNotMatch(page.textContent, /lives with her spouse|school catering/i);
 });
 
 test("医护审核预览使用人工审核的摘要而不再显示旧自动摘要", async (t) => {
@@ -248,8 +253,11 @@ test("人工清空说明后患者页不回退到旧自动文案", async (t) => {
   assert.doesNotMatch(card.textContent, /Old generated wording/);
   card.querySelector("summary").click();
   await new Promise((resolve) => setTimeout(resolve, 0));
-  [...card.querySelectorAll("button")].find((button) => button.textContent === "View this care record").click();
-  assert.doesNotMatch(r.document.querySelector("#drawer-body").textContent, /Old generated wording/);
+  const pageLink = card.querySelector('a[data-patient-page="step"]');
+  assert.ok(pageLink);
+  vm.runInContext(`state.patientPage="step"; state.patientContentEventId=${JSON.stringify(view.patient_content.events[0].event_id)}; PatientUI.render()`,r.context);
+  assert.equal(r.document.getElementById("detail-dialog").open,false);
+  assert.doesNotMatch(r.document.querySelector(".patient-step-page").textContent, /Old generated wording/);
 });
 
 test("旧格式历史卡片只在展开后创建完整详情并保留护理团队入口", async (t) => {
@@ -267,19 +275,20 @@ test("旧格式历史卡片只在展开后创建完整详情并保留护理团�
   disclosure.querySelector("summary").click();
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(disclosure.open, true);
-  assert.equal(card.textContent.includes("Recorded instruction 2"), true);
   assert.equal(card.querySelector(".patient-story-highlights") !== null, true);
   assert.equal([...card.querySelectorAll("button")].some((button) => button.textContent === "View details"), true);
   assert.equal([...card.querySelectorAll("button")].filter((button) => button.textContent === "View care-team record").length, 2);
   const knowledge = card.querySelector(".patient-story-content .patient-knowledge-slot");
   assert.equal(knowledge?.dataset.explanationIds, "legacy-explanation", "知识入口只在展开后创建");
   [...card.querySelectorAll("button")].find((button) => button.textContent === "View care-team record").click();
-  assert.equal(r.document.getElementById("detail-dialog").open, true, "护理团队记录入口仍打开详情");
+  assert.equal(r.document.getElementById("detail-dialog").open, true, "医护记录来源仍在详情层中查看");
+  assert.match(r.document.querySelector("#drawer-body").textContent, /Recorded instruction 2/, "内部执行记录在对应的只读详情中显示");
   assert.equal(r.document.querySelector("#drawer-body .patient-source-links") !== null, true, "详情中仍可查看来源入口");
   vm.runInContext("PatientUI.render()", r.context);
   const reopened = r.document.querySelector('.patient-story-card details[data-patient-section*="legacy-event"]');
   assert.ok(reopened?.open, "旧格式卡片重绘后仍保持展开");
-  assert.match(reopened.textContent, /Recorded instruction 3/);
+  [...reopened.querySelectorAll("button")].filter((button) => button.textContent === "View care-team record")[1].click();
+  assert.match(r.document.querySelector("#drawer-body").textContent, /Recorded instruction 3/);
 });
 
 test("已结束事项不再显示当前行动，旧安排在展开详情中保留", async (t) => {

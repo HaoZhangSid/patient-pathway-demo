@@ -8882,7 +8882,7 @@
         },
         {
           "pointer": "/changeReason",
-          "value": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged.",
+          "value": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-wound-review-48h"
@@ -8908,9 +8908,9 @@
           "The activity end is not documented."
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "changeReason": "The previously transmitted booking time was a transcription error; the actual agreed slot was unchanged."
+        "changeReason": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
       },
-      "payloadHash": "450231b8e90d5bb1592122611178e949b33e51f9ebf0bfccf03e3590800194a2",
+      "payloadHash": "98092b8f879036b699c08604ae6bdced8a56e7b6b0111224d40c8bb1e993bc54",
       "revisionEffectiveAt": "2025-10-08T13:25:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },

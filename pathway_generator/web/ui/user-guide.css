@@ -1,5 +1,4 @@
 /* 使用现有三端基础；只定义手册的阅读布局。 */
-.user-guide { --font-body: "DM Sans", "Segoe UI", "Microsoft YaHei", sans-serif; --font-heading: "Manrope", "Segoe UI", "Microsoft YaHei", sans-serif; }
 .guide-main { max-width: 76rem; margin-inline: auto; }
 .guide-main .page-header { margin-bottom: 1.25rem; }
 .guide-subtitle { color: var(--color-muted); margin-bottom: 0; max-width: 60ch; }
