@@ -22,9 +22,11 @@ from .preparation_review import (
     preparation_review_messages, validate_preparation_review,
 )
 
-PROMPT_VERSION = "source-facts-3.3"
+PROMPT_VERSION = "source-facts-3.4"
 PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION = "source-facts-2.7"
 PREVIOUS_GENERAL_PROMPT_VERSION = "source-facts-2.8"
+# 3.4 只收紧引文抄写说明；3.3 已通过同样校验的结果仍然有效，可以复用。
+PREVIOUS_QUOTE_RULE_PROMPT_VERSION = "source-facts-3.3"
 PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS = ("source-facts-3.2", "source-facts-3.1", "source-facts-3.0")
 PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION = "source-facts-2.9"
 SCHEMA_VERSION = "facts-2.3"
@@ -82,8 +84,15 @@ states an ongoing or time-limited instruction, retain that instruction as its ow
 fact with its own scope.
 
 Each fact requires exact substantive evidence_quotes copied from source content
-or an exact structured field value. Prefer individual sentences/clauses, avoid
-spanning line breaks. Each detail also needs its own exact evidence_quote.
+or an exact structured field value. Every quote is a verbatim, contiguous span of
+the source: copy it character for character, including every word between its
+first and last word. Never shorten a sentence into a new clause, never add a
+subject ("She", "The patient"), a full stop or other words that are not in that
+exact place, and never join words from different parts of a sentence. When a fact
+needs two separated parts of one sentence, give them as two separate quotes (for
+example "for 4 February at 09:20" and "arrive at 09:10"), or quote the whole
+sentence. Avoid spanning line breaks. Each detail also needs its own exact
+evidence_quote.
 text may simplify wording but may not add a clinical claim, causal explanation,
 date, number, dose or instruction absent from the evidence. Preserve qualifiers.
 
@@ -975,6 +984,15 @@ def validate_extraction(extraction: Extraction, source: SourceEnvelope, *, enfor
         return extraction
     if extraction.no_relevant_facts is not None:
         raise ValueError("A facts result cannot contain a no-relevant-facts declaration")
+    # 一次列出全部对不上原文的引文，让重试能一并改正；逐个报错会让模型每次只修一处。
+    absent = [quote for fact in extraction.facts
+              for quote in [*fact.evidence_quotes, *(detail.evidence_quote for detail in fact.details)]
+              if not _source_quote_match(quote, source, text)]
+    if absent:
+        raise ValueError("Evidence quote absent from source: "
+                         + "; ".join(repr(quote[:140]) for quote in dict.fromkeys(absent))
+                         + " (each quote must be one exact contiguous span of the source; "
+                           "quote separated parts as separate quotes)")
     for index, fact in enumerate(extraction.facts):
         # 主提取和旧医疗事实缓存不是报告关系的可信缓存。所有动作关系
         # 统一在事实准备完成后，经过独立来源校验的补充层加入。
@@ -1525,6 +1543,7 @@ class Extractor:
 
     def _cached_entry(self, source):
         versions = [(PROMPT_VERSION, SCHEMA_VERSION),
+                    (PREVIOUS_QUOTE_RULE_PROMPT_VERSION, SCHEMA_VERSION),
                     *((prompt, SCHEMA_VERSION) for prompt in PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS),
                     (PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION, SCHEMA_VERSION),
                     (PREVIOUS_GENERAL_PROMPT_VERSION, SCHEMA_VERSION),
@@ -1853,7 +1872,7 @@ class Extractor:
             raise ExtractionError("The model API is not configured on the server.")
         async with self.semaphore:
             error = None
-            for attempt in range(2):
+            for attempt in range(3):
                 started = time.perf_counter()
                 metrics = {"mode": "model", "model": self.settings.model, "cache_key": key, "attempt": attempt + 1, "source_key": source.key, "cache_hit": False}
                 try:
@@ -1883,8 +1902,8 @@ class Extractor:
                     error = self.settings.redact(_validation_feedback(exc))
                     metrics.update(seconds=round(time.perf_counter() - started, 4), status="failed", error=error)
                     self.cache.add_call(patient_id=patient_id, metrics=metrics)
-                    if attempt == 1:
-                        raise ExtractionError("Source extraction failed after two attempts: " + error) from None
+                    if attempt == 2:
+                        raise ExtractionError("Source extraction failed after three attempts: " + error) from None
 
     async def close(self):
         await self.report_events.close()

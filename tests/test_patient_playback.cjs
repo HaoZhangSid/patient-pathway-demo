@@ -207,9 +207,10 @@ function button(r, text) {
 function assertReportsPage(r) {
   assert.equal(r.document.getElementById("page-title").textContent, "Test reports");
   assert.ok(r.document.querySelector(".patient-page-reports"));
+  // 2026-12-03 起报告列表属于 Pathway 栏目。
   const activeLink = r.document.querySelector('.patient-page-nav a[aria-current="location"]');
-  assert.equal(activeLink?.dataset.patientPage, "my-profile");
-  assert.equal(activeLink?.textContent.trim(), "Profile");
+  assert.equal(activeLink?.dataset.patientPage, "history");
+  assert.equal(activeLink?.textContent.trim(), "Pathway");
 }
 
 // jsdom不执行CSS布局。这里只提供已测得的几何输入及正常的滚动坐标，
@@ -255,7 +256,7 @@ test("完整过程和发布存档都不把没有保存的通知说成加载失�
     const inbox = r.document.querySelector(".patient-updates-page");
     assert.match(inbox.textContent, /Updates are not part of this view/);
     assert.doesNotMatch(inbox.textContent, /could not be checked|No new information|Try loading/);
-    assert.equal(r.document.querySelector('.patient-page-nav [data-patient-page="updates"]').getAttribute("aria-label"), "Updates");
+    assert.equal(r.document.querySelector('.patient-updates-link').getAttribute("aria-label"), "Updates");
     const history = inbox.querySelector('a[data-patient-page="history"]');
     assert.equal(new URL(history.href).searchParams.get("step"), "1");
     history.click();
@@ -348,10 +349,11 @@ test("中央选步直接跳转，患者各页面链接保持同一步和模式",
   assert.equal(r.state().page, "my-profile");
   assert.equal(r.state().step, 3);
   assert.equal(r.requests.length, requestCount, "打开档案目录要复用当前回看步骤");
-  const primaryLinks = [...r.document.querySelectorAll(".patient-page-nav a")];
+  const primaryLinks = [...r.document.querySelectorAll(".patient-page-nav a, .patient-updates-link")];
   const profileLinks = [...r.document.querySelectorAll(".patient-profile-hub a")];
-  assert.deepEqual(primaryLinks.map((link) => link.dataset.patientPage), ["home", "updates", "my-profile"]);
-  assert.deepEqual(profileLinks.map((link) => link.dataset.patientPage), ["care", "appointments", "reports", "history", "profile", "contact"]);
+  assert.deepEqual([...r.document.querySelectorAll(".patient-page-nav a")].map((link) => link.dataset.patientPage), ["home", "history", "care", "contact", "my-profile"]);
+  assert.ok(r.document.querySelector(".patient-updates-link"), "页头 Updates 入口也保持同一步");
+  assert.deepEqual(profileLinks.map((link) => link.dataset.patientPage), ["appointments", "reports", "updates", "profile"]);
   for (const link of [...primaryLinks, ...profileLinks]) {
     const target = new URL(link.href);
     assert.equal(target.pathname, "/patient/review-patient/playback");
@@ -575,10 +577,11 @@ test("非零步骤跨页真正打开为新页面并刷新，仍显示原来的�
   home.document.querySelector('.patient-page-nav a[data-patient-page="my-profile"]').click();
   assert.equal(home.state().page, "my-profile");
   assert.equal(home.state().step, 3);
-  for (const [page, heading] of [["contact", "Contact your care team"], ["reports", "Test reports"]]) {
+  for (const [page, heading] of [["contact", "Contact"], ["reports", "Test reports"]]) {
     await t.test(heading, async (subtest) => {
-      const link = home.document.querySelector(`.patient-profile-hub a[data-patient-page="${page}"]`);
-      assert.ok(link, `档案目录应有${heading}入口`);
+      const link = home.document.querySelector(`.patient-profile-hub a[data-patient-page="${page}"]`)
+        || home.document.querySelector(`.patient-page-nav a[data-patient-page="${page}"]`);
+      assert.ok(link, `应有${heading}入口`);
       const target = new URL(link.href);
       const next = await runtime(target.pathname + target.search, { bus }); subtest.after(next.close);
       assert.equal(next.state().step, 3);

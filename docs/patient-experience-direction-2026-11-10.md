@@ -52,7 +52,7 @@
 | [OmaKanta](https://apps.apple.com/fi/app/omakanta/id6744238514)，Kela | 克制的蓝青色和熟悉的列表 | 视觉保持平静、容易识别；我们的路径还要把分散记录连接成故事。 |
 | [NHS App](https://apps.apple.com/gb/app/nhs-app/id1388411277)，NHS Digital | 明确命名的任务、易读文字和直接链接 | 操作名称要清楚，不要让患者只看图标或抽象分类。 |
 
-[视觉参考板](../artifacts/patient-ui-research-2026-11-10/reference-board.png)保存了看到的界面。来源记录见 [芬兰患者产品调研](research/nordic-patient-ui-sources-2026-11-10.md) 和 [NHS 患者界面调研](research/nhs-patient-ui-sources-2026-11-10.md)。一般患者解释及其来源见 [患者解释来源记录](research/patient-explanations-sources-2026-11-10.md)。
+截图参考板已于2026-11-30按用户决定删除。来源记录见 [芬兰患者产品调研](research/nordic-patient-ui-sources-2026-11-10.md) 和 [NHS 患者界面调研](research/nhs-patient-ui-sources-2026-11-10.md)。一般患者解释及其来源见 [患者解释来源记录](research/patient-explanations-sources-2026-11-10.md)。
 
 这是虚构概念原型的设计方向，不表示这些产品对所有医院和患者都完全相同，也不能替代未来的患者研究。
 

@@ -120,10 +120,12 @@ def source_playback_steps(case, published: dict, history: list[dict]) -> list[di
     return steps
 
 
-def _reconstructed_patient_content(patient_id: str, facts: list[BoundFact], sources: list[SourceEnvelope], cutoff: str) -> dict | None:
+def _reconstructed_patient_content(patient_id: str, facts: list[BoundFact], sources: list[SourceEnvelope], cutoff: str,
+                                   reference_sources: list[SourceEnvelope] = ()) -> dict | None:
     if not facts:
         return None
-    content = build_patient_content_draft(patient_id, facts, sources, cutoff=cutoff)
+    content = build_patient_content_draft(patient_id, facts, sources, cutoff=cutoff,
+                                          reference_sources=reference_sources)
     copies = {}
     for event_id, event in content.events_by_id.items():
         event_facts = [fact for fact in facts if fact.fact_id in event.fact_ids]
@@ -200,7 +202,10 @@ def build_source_playback_view(patient_id: str, published: dict, history: list[d
         "step": step,
         "total": len(steps),
     }
-    reconstructed_content = _reconstructed_patient_content(patient_id, bound_facts, envelopes, cutoff)
+    # 回看时也提供历史版本，只用来确认完成记录的身份（与正式生成一致）。
+    reference = [SourceEnvelope.model_validate({key: row[key] for key in SourceEnvelope.model_fields if key in row})
+                 for row in history]
+    reconstructed_content = _reconstructed_patient_content(patient_id, bound_facts, envelopes, cutoff, reference)
     if reconstructed_content is not None:
         rebuilt["patient_content"] = reconstructed_content
     return rebuilt

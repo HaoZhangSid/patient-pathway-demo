@@ -301,6 +301,9 @@ def _tidy_clause_end(value):
     """来源句拆成条款后常留下末尾逗号或分号；患者文字不显示这种断句残留。"""
     if not isinstance(value, str):
         return value
+    # 以冒号结尾的最后一句只是引出下文的标签（如“Preparation recorded with the booking:”），
+    # 下文已拆成别的事实；单独留下这半句对患者没有信息，去掉整句。前面必须还有完整的句子。
+    value = re.sub(r"(?<=[.!?])\s+[^.!?:]{1,80}:\s*$", "", value)
     return re.sub(r"[\s,;:]+$", "", value)
 
 
@@ -359,6 +362,12 @@ def _patient_text(value: str) -> str:
     ]
     for pattern, replacement in changes:
         value = re.sub(pattern, replacement, value)
+    # 句中第二句或分句里的“the patient is/was/has”同样只改语法主语，不改内容；
+    # 例如“…; the patient is stable for home care.”→“…; you are stable for home care.”
+    verbs = {"is": "are", "was": "were", "has": "have"}
+    value = re.sub(r"(?<=[.!?]\s)The patient (is|was|has)\b", lambda match: "You " + verbs[match.group(1)], value)
+    value = re.sub(r"(?<=[;,]\s)the patient (is|was|has)\b", lambda match: "you " + verbs[match.group(1)], value)
+    value = re.sub(r"\band the patient (is|was|has)\b", lambda match: "and you " + verbs[match.group(1)], value)
     # Keep the possessive aligned only when this exact patient's own packing
     # instruction was changed to "You" above. Do not reinterpret "their" in an
     # already second-person sentence or a relative/carer's belongings.

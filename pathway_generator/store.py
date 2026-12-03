@@ -246,7 +246,14 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     prefixes = {"result": "New test result", "appointment": "Appointment updated",
                 "care": "Care information updated", "message": "Message from your care team",
                 "correction": "Care information corrected"}
-    title = f"{prefixes.get(kind, 'New information')}: {title_base}"
+    prefix = prefixes.get(kind, "New information")
+    if kind == "appointment" and activity.get("status") == "cancelled":
+        prefix = "Appointment cancelled"
+    elif kind == "appointment" and activity.get("status") in {"completed", "performed"}:
+        prefix = "Appointment completed"
+    elif kind == "appointment" and detail.get("type") == "added":
+        prefix = "New appointment"
+    title = f"{prefix}: {title_base}"
     return title, str(body)
 
 
@@ -282,25 +289,41 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                              source_rows: list[dict] | None = None) -> list[dict]:
     from .report_notifications import report_notification_changes, certified_notification_facts
     reports, consumed = report_notification_changes(previous, current, source_rows or [])
+    arrangement_keys = {row.get("key") for row in source_rows or []
+                        if ((row.get("sourcePayload") or {}).get("recordType") == "HospitalArrangement")}
 
     def residual_groups(view):
         groups = {}
         approved = certified_notification_facts(view, source_rows or [])
         source_only_ids = source_only_ids_in_view(view or {})
-        for activity in _notification_activities(view).values():
-            for fact in _notification_facts(activity):
-                if (fact.get("fact_id") in consumed or fact.get("fact_id") not in approved
-                        or fact.get("fact_id") in source_only_ids):
-                    continue
-                category = ("appointment" if fact.get("fact_type") == "appointment" else
-                            "message" if fact.get("fact_type") == "communication" else "care")
-                identity = fact.get("source_identity") or ["source-key", fact.get("source_key")]
-                token = _json([identity, category])
-                group = groups.setdefault(token, {"activity": activity, "activities": {}, "facts": [], "category": category})
-                group["activities"][activity["id"]] = activity
-                # 同一事实即使显示在两个活动中也只通知一次。
-                if fact not in group["facts"]:
-                    group["facts"].append(fact)
+        eligible = [(activity, fact) for activity in _notification_activities(view).values()
+                    for fact in _notification_facts(activity)
+                    if not (fact.get("fact_id") in consumed or fact.get("fact_id") not in approved
+                            or fact.get("fact_id") in source_only_ids)]
+
+        def identity_of(fact):
+            return fact.get("source_identity") or ["source-key", fact.get("source_key")]
+
+        # 专门的预约记录（HospitalArrangement）里附带的准备事项和未接来电说明属于这次预约，
+        # 与预约合成一条通知；否则一次改期会同时出现“预约更新”和“护理信息更新”两条。
+        # 医生记录等普通文档里的其它内容不并入其中的预约。
+        booking_identities = {_json(identity_of(fact)) for _, fact in eligible
+                              if fact.get("fact_type") == "appointment"
+                              and fact.get("source_key") in arrangement_keys}
+        for activity, fact in eligible:
+            identity = identity_of(fact)
+            if fact.get("fact_type") == "communication":
+                category = "message"
+            elif fact.get("fact_type") == "appointment" or _json(identity) in booking_identities:
+                category = "appointment"
+            else:
+                category = "care"
+            token = _json([identity, category])
+            group = groups.setdefault(token, {"activity": activity, "activities": {}, "facts": [], "category": category})
+            group["activities"][activity["id"]] = activity
+            # 同一事实即使显示在两个活动中也只通知一次。
+            if fact not in group["facts"]:
+                group["facts"].append(fact)
         return groups
 
     def residual_fingerprint(group):
@@ -312,8 +335,13 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         return _digest(sorted({_json({key: value for key, value in fact.items() if key not in ignored})
                                for fact in group["facts"]}))
 
+    from .presentation import _fact_patient_text
+
     before, after = residual_groups(previous), residual_groups(current)
+    previous_activities = _notification_activities(previous)
     candidates = list(reports)
+    # 同一预约常由预约记录和医护文档各写一次；同一次发布中只为它发一条预约通知。
+    appointment_by_activity: dict[tuple, tuple[str, dict]] = {}
     for token in sorted(set(before) | set(after)):
         old, new = before.get(token), after.get(token)
         if residual_fingerprint(old) == residual_fingerprint(new):
@@ -323,13 +351,46 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         original = group["activity"]
         activity_id = original.get("id")
         # 活动标题／摘要可能来自刚被消费的报告，只以剩余事实重新组织。
+        # 一条通知只说一件主要的事：预约组以预约本身为主，其它组以记录中的第一项为主；
+        # 其余内容只计数，完整内容留在详情页，不把所有小标题和原句拼进通知。
+        # 预约组附带的准备事项属于同一预约，不计为“其它更新”。
+        # 其它组的主项依次取诊断、医疗决定或结果、普通说明；背景和“如果……就……”
+        # 的安全提示不作标题，以免把“紧急情况拨打112”当成这次更新的重点。
+        def headline_rank(fact):
+            fact_type = fact.get("fact_type")
+            tier = (0 if fact_type == "diagnosis" else
+                    1 if fact_type in {"order", "outcome", "result", "procedure", "medication", "care_transition"} else
+                    2 if fact_type == "instruction" and fact.get("status") != "conditional" else 3)
+            return (tier, 0 if fact.get("patient_title") else 1)
+        primary = next((fact for fact in facts if group["category"] == "appointment"
+                        and fact.get("fact_type") == "appointment"), None)             or min(facts, key=headline_rank)
+        primary_title = primary.get("patient_title") or primary.get("activity_name") or "Care information"
+        # 同一份记录里的几个不同预约都要让患者看到，不能只提第一个。
+        appointments = [fact for fact in facts if group["category"] == "appointment"
+                        and fact.get("fact_type") == "appointment"]
+        body_text = " ".join(dict.fromkeys(text for text in (_fact_patient_text(fact) for fact in appointments) if text))             if len(appointments) > 1 else _fact_patient_text(primary)
+        if len(appointments) > 1:
+            primary_title += f" and {len(appointments) - 1} other appointment{'s' if len(appointments) > 2 else ''}"
+        if group["category"] != "appointment":
+            others = len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
+                          for fact in facts if fact is not primary} - {primary_title})
+            if others:
+                primary_title += f" and {others} other update{'s' if others > 1 else ''}"
         activity = {"id": activity_id, "activity_type": {"appointment": "appointment", "message": "contact", "care": "care"}[group["category"]],
-                    "title": "; ".join(dict.fromkeys(fact.get("patient_title") or fact.get("activity_name") or "Care information" for fact in facts)),
-                    "text": " ".join(dict.fromkeys(fact.get("patient_text") or fact.get("text") or "" for fact in facts)),
+                    "title": primary_title,
+                    # 与患者页面同一套文字：已核对的患者版优先，否则只做确定性的患者语言整理。
+                    "text": body_text or "",
+                    "status": primary.get("status"),
                     "facts": facts,
                     "source_keys": sorted({fact["source_key"] for fact in facts if fact.get("source_key")})}
         detail = {"type": "added" if old is None else "removed" if new is None else "updated",
                   "source_keys": activity["source_keys"]}
+        if (detail["type"] == "added" and group["category"] == "appointment"
+                and any(fact.get("fact_type") == "appointment"
+                        for previous_id in group["activities"]
+                        for fact in _notification_facts(previous_activities.get(previous_id)))):
+            # 另一份记录第一次写到已经通知过的同一预约：对患者是预约更新，不是新预约。
+            detail["type"] = "updated"
         source_refs = activity["source_keys"]
         # A notification without a source-backed target cannot be explained to a patient.
         if not source_refs:
@@ -360,7 +421,7 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         event_id = "source-update:" + _digest(token)[:24]
         content = {"event_id": event_id, "kind": kind, "title": title, "body": body,
                    "facts": residual_fingerprint(group), "removed": new is None}
-        candidates.append({"event_id": event_id, "kind": kind, "priority": priority,
+        candidate = {"event_id": event_id, "kind": kind, "priority": priority,
                            "title": title, "body": body,
                            "action_label": action_label or {"reports": "View test result", "appointments": "View appointment",
                                              "care": "View care information", "contact": "View message",
@@ -368,7 +429,20 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                            "target_route": target[0], "target_identity": target[1],
                            "occurred_at": occurred_at, "source_refs": source_refs,
                            "content_digest": _digest(content),
-                           "supersedes_event_id": event_id})
+                           "supersedes_event_id": event_id}
+        if group["category"] == "appointment" and new is not None and len(group["activities"]) == 1:
+            key = tuple(group["activities"])
+            moment = max((fact.get("received_at") or fact.get("authored_at") or "" for fact in facts), default="")
+            earlier = appointment_by_activity.get(key)
+            if earlier is not None:
+                # 保留较新的说法，来源一并保留以便追溯。
+                kept, dropped = (earlier[1], candidate) if earlier[0] > moment else (candidate, earlier[1])
+                kept["source_refs"] = sorted(set(kept["source_refs"]) | set(dropped["source_refs"]))
+                if kept is earlier[1]:
+                    continue
+                candidates.remove(dropped)
+            appointment_by_activity[key] = (moment, candidate)
+        candidates.append(candidate)
     # A single publication may contain many ordinary care activities. Showing
     # one unread item for every activity would make the notification centre
     # unusable, especially when a first diabetes pathway is shared. Keep
@@ -1505,6 +1579,11 @@ class Store:
         )
         if content is not None:
             publishable["patient_content"] = content
+            # 与上一版已发布内容比较同一预约的计划时间，供页面显示“新时间／原来时间”（设计稿改期框）。
+            from .patient_content import schedule_changes
+            changes = schedule_changes(previous_view, publishable)
+            if changes and isinstance(publishable["patient_content"], dict):
+                publishable["patient_content"] = {**publishable["patient_content"], "schedule_changes": changes}
         encoded = _json(publishable)
         db.execute("UPDATE patients SET view_json=?,view_revision=?,published_view_json=?,published_revision=?,published_proposal_id=?,updated_at=? WHERE patient_id=?",
             (encoded, source_revision, encoded, source_revision, proposal_id, published_at, patient_id))

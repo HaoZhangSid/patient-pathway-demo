@@ -2983,7 +2983,7 @@ function bindSharedEvents() {
   });
   elements["detail-dialog"].addEventListener("close", () => {
     const restored = typeof PatientUI !== "undefined" && PatientUI.restoreDetailsOrigin?.();
-    if (typeof PatientUI !== "undefined") PatientUI.closeDetails();
+    if (typeof PatientUI !== "undefined") PatientUI.closeDetails({keepPageContacts:true});
     document.body.style.overflow = "";
     if (restored) return;
     if (state.returnFocus?.isConnected) state.returnFocus.focus({preventScroll:true});

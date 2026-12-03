@@ -3,11 +3,11 @@
   "caseId": "influenza",
   "patientId": "syn-patient-flu-001",
   "baseFixturePath": "../case-a-influenza-v0.1.json",
-  "baseFixtureSha256": "046af783ce0195786f922e247f0a10754f869ad7eb8c7f3dbc6e7fdb6f53086c",
+  "baseFixtureSha256": "f61d17b69835e066f61ebcb5551f98bc5b226d41cf66d1f0c6f600d2b69f1896",
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
-  "providerDirectorySha256": "6e9c801ef528213794e62961703519eaf3c13a36db5d1ca414a3be868413d3d5",
+  "providerDirectorySha256": "bc7fc033bbbcad222cbfc0614ec874e577995836ca4fa54f64d5fa5594a405f3",
   "patientBindings": [
     {
       "systemId": "system-north-health-centre",
@@ -60,9 +60,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-001-triage",
-        "contentHash": "15fc9de11d12c9898d039a264cdc95fc745215e633145542da09c165fcbf8134"
+        "contentHash": "8183896be25c5b35c6ff5699cb04ae42853c365561b8235f7f5fc5f0efaa20f2"
       },
-      "payloadHash": "9f4ab70148455429016f5730d6aee4414ceaac6de6ecb9b26085d1fffd7e85eb"
+      "payloadHash": "6f5bc4abb83d10c620ad4b37079d840559126e6c632e986bb1f3865eecccde35"
     },
     {
       "key": "doc-flu-002-physician-assessment",
@@ -83,9 +83,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-002-physician-assessment",
-        "contentHash": "252472a53ff0bbdac56aa7d1c1a84a4b7c1dbe9b2a3bf33c2c034253a32dae99"
+        "contentHash": "77d46ae6606d3f2b8705255e415eef29ff18dd5a0aceb0d2aaa28abdbbdeb2ef"
       },
-      "payloadHash": "7424ae719552ca3d44e5572f267f5f98ab7f42b1fa3f69fe51dae2a709ec998f"
+      "payloadHash": "043dbc57fcb390f3d34e5fe425c1a2af511eddb0b3edaca56d61b3970ed114bc"
     },
     {
       "key": "doc-flu-003-specimen-collection",
@@ -111,9 +111,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-003-specimen-collection",
-        "contentHash": "e3e6d34233973c9c306264be13c36baa7cb07220fb2b5073f671c2ac2eaf321a"
+        "contentHash": "44571e1dbe87d045acc574ec10ffc47a951b77b1b2502847bb72544cee3b56e6"
       },
-      "payloadHash": "58b4b9993d3fa79b51bf7a2166dc7df5b9f52478ca235fb2778111af57c7b660"
+      "payloadHash": "e1a380af747789bb5976ec6b9f67f46b2fcbdb9910903e455a581d2d400b6a1f"
     },
     {
       "key": "doc-flu-004-pcr-report",
@@ -157,9 +157,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-005-physician-result-note",
-        "contentHash": "68863db9e78d34ae16d17d0b0164b73119820295fd605c27d39cb0841a10f168"
+        "contentHash": "c01ba6036e8c41d31e4eed07a98d5083ade3aa2e59c3eecf3d45f9ff39cd9614"
       },
-      "payloadHash": "d5d74945c9ad665b51c4a0edc345520031ec8da5e9b58ec9c6f5cc419b8bab94"
+      "payloadHash": "293fbc366065bc896994631d265d2618dc9b9bd2f3fd96182c99a35b046376e9"
     },
     {
       "key": "doc-flu-006-patient-message",
@@ -180,9 +180,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-006-patient-message",
-        "contentHash": "5200b6c048ecb2e35dcdb53df1ee8a38bb63288e2bdcc1e50216737127ca0e56"
+        "contentHash": "fa627e505d5de5c0733896484aec3cf26d624de542e3ff62c3612355651a8a5a"
       },
-      "payloadHash": "97f786c2b356741c75404932bf724ab5f7d359f0c727f3978fc4d7997b635f21"
+      "payloadHash": "d1f04a92a6a27e7ebe4aabe57cc8d0768c2c3c037b612003231b3a428f4f6f15"
     },
     {
       "key": "doc-flu-007-follow-up",

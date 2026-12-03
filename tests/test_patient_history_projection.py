@@ -94,7 +94,11 @@ class PatientHistoryProjectionTests(unittest.TestCase):
 
         self.assertNotIn("diabetes", visible_ids)
         self.assertNotIn("spouse", visible_ids)
-        self.assertTrue({"reason", "booking", "preparation"}.issubset(visible_ids))
+        self.assertIn("reason", visible_ids)
+        # 分诊记录里约好的评估及其准备事项是另一项安排，单独成为一张卡片。
+        booking_event = next(item for item in projection["events"] if "booking" in item["fact_ids"])
+        self.assertTrue({"booking", "preparation"}.issubset(set(booking_event["fact_ids"])))
+        self.assertNotIn("booking", visible_ids)
         self.assertNotIn("lives with her spouse", visible_text)
         self.assertNotIn("school catering", visible_text.casefold())
         self.assertNotIn("type 1 diabetes", visible_text.casefold())
@@ -187,8 +191,10 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         projection = build_patient_history_projection(view)
 
         self.assertEqual(projection["schema_version"], "patient-history-0.3")
-        self.assertEqual(len(projection["events"]), 1)
-        event = projection["events"][0]
+        # 电话记录本身和电话中约好的评估是两件事（同一通电话里记录，时间相同）。
+        self.assertEqual(len(projection["events"]), 2)
+        self.assertIn(["reason"], [item["fact_ids"] for item in projection["events"]])
+        event = next(item for item in projection["events"] if "plan" in item["fact_ids"])
         self.assertEqual(event["source_keys"], ["phone"])
         self.assertEqual(event["legacy_detail_route"], {"type": "activity", "activityId": "activity-phone"})
         self.assertEqual(event["planned_time"]["precision"], "instant")
@@ -268,6 +274,64 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertEqual([item["text"] for item in booking_event["historical_plan_details"]],
                          ["Go to sample collection."])
 
+    def test_visit_note_named_by_completion_source_becomes_one_completed_step(self):
+        # 医院预约记录指明某份就诊记录完成了这次预约；被引用的是就诊原因（患者自述），
+        # 就诊记录本身是“已记录”。患者应看到一张以就诊为主体的“已完成”卡片。
+        booking_source = source(
+            "physician-fulfilled", record_id="ARR-physician", clinical="2026-02-04T09:20:00+02:00",
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "flu-physician",
+                            "kind": "appointment", "status": "fulfilled",
+                            "completionSourceId": "visit",
+                            "completionQuote": "Reason for visit: Acute fever."},
+            revision="fulfilled")
+        visit_source = source("visit", record_id="DOC-visit", clinical="2026-02-04T09:20:00+02:00",
+                              content="Reason for visit: Acute fever.\nAssessment: Influenza A is suspected.")
+        booking = fact(booking_source, "physician-booking", fact_type="appointment", activity_type="contact",
+                       activity_name="Physician assessment", status="completed", explicit_id="flu-physician",
+                       scheduled_start="2026-02-04T09:20:00+02:00", text="The physician assessment took place.")
+        reason = fact(visit_source, "visit-reason", fact_type="symptom", activity_type="contact",
+                      activity_name="Reason for visit", status="reported", text="Acute fever.",
+                      evidence_quotes=["Reason for visit: Acute fever."])
+        assessment = fact(visit_source, "visit-assessment", fact_type="diagnosis", activity_type="contact",
+                          activity_name="Assessment", status="suspected", text="Influenza A is suspected.",
+                          evidence_quotes=["Assessment: Influenza A is suspected."])
+        content = approved_content(rows=[booking, reason, assessment], sources=[booking_source, visit_source])
+        tracks = [{"activities": [{"facts": [row.model_dump(mode="json") for row in (booking, reason, assessment)]}]}]
+
+        projection = build_patient_history_projection({"patient_content": content, "tracks": tracks})
+
+        self.assertEqual(len(projection["events"]), 1)
+        step = projection["events"][0]
+        self.assertEqual(step["status"], "completed")
+        self.assertEqual(len(step["member_event_ids"]), 2)
+        self.assertEqual(set(step["fact_ids"]), {"physician-booking", "visit-reason", "visit-assessment"})
+
+    def test_later_cancellation_is_shown_as_cancelled_not_ended(self):
+        note = source("result-note", record_id="DOC-note", clinical="2026-02-04T12:25:00+02:00",
+                      content="The nurse follow-up call was booked for 10 February at 10:00.")
+        cancel = source(
+            "cancel", record_id="ARR-follow-up", clinical="2026-02-04T13:05:00+02:00",
+            links=[{"relation": "corroborates-same-arrangement", "recordKey": "result-note"}],
+            source_payload={"recordType": "HospitalArrangement", "arrangementId": "flu-follow-up",
+                            "kind": "appointment", "status": "cancelled",
+                            "content": "The nurse follow-up call was cancelled."},
+            revision="cancelled")
+        booked = fact(note, "follow-up-booked", fact_type="appointment", activity_type="contact",
+                      activity_name="Nurse follow-up call", status="booked", explicit_id="flu-follow-up",
+                      scheduled_start="2026-02-10T10:00:00+02:00", text="The nurse follow-up call was booked.")
+        cancelled = fact(cancel, "follow-up-cancelled", fact_type="appointment", activity_type="contact",
+                         activity_name="Nurse follow-up call", status="cancelled", explicit_id="flu-follow-up",
+                         scheduled_start="2026-02-10T10:00:00+02:00", text="The nurse follow-up call was cancelled.",
+                         evidence_quotes=["The nurse follow-up call was cancelled."])
+        content = approved_content(rows=[booked, cancelled], sources=[note, cancel])
+        tracks = [{"activities": [{"facts": [booked.model_dump(mode="json"), cancelled.model_dump(mode="json")]}]}]
+
+        projection = build_patient_history_projection({"patient_content": content, "tracks": tracks})
+
+        statuses = {event["status"] for event in projection["events"]}
+        self.assertNotIn("ended", statuses)
+        self.assertIn("cancelled", statuses)
+
     def test_completion_source_merges_the_booked_and_performed_sample_into_one_history_item(self):
         appointment_source = source(
             "physician-assessment", record_id="DOC-physician",
@@ -334,7 +398,7 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertIsNotNone(refreshed_view)
         self.assertEqual(view["patient_content"]["generation_versions"]["event_builder"], "patient-events-0.7")
         self.assertEqual(refreshed_view["patient_content"]["generation_versions"]["event_builder"],
-                         "patient-events-0.8")
+                         "patient-events-0.9")
 
         projection = build_patient_history_projection(refreshed_view)
         sample_items = [event for event in projection["events"]

@@ -48,6 +48,16 @@ globalThis.PathwayFormat = (() => {
     const parts = patientTimeParts(value, compact);
     return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
   }
+  // 紧凑历史卡片按界面规范显示“11 Feb 2026 · 10:00”：不带星期、保留年份；详情页仍用完整形式。
+  function formatCardDate(value) {
+    const raw = textValue(value);
+    const parts = patientTimeParts(raw, false);
+    if (!parts.day) return parts.date;
+    // 卡片短日期按芬兰写法“日.月.年”，时间 24 小时制两位小时（界面规范 2026-12-03 取舍）。
+    const [year, month, day] = parts.day.split("-");
+    const label = `${Number(day)}.${Number(month)}.${year}`;
+    return parts.clock ? `${label} · ${parts.clock}` : label;
+  }
   function formatSystemTime(value, {includeYear = false, prefix = "Finland time ", suffix = "", style = "numeric"} = {}) {
     const raw = textValue(value).replace(" ", "T");
     if (!raw) return "Time not recorded";
@@ -74,5 +84,5 @@ globalThis.PathwayFormat = (() => {
       hour:"2-digit", minute:"2-digit", hourCycle:"h23"}).format(new Date(instant));
     return `${prefix}${shown}${suffix}`;
   }
-  return Object.freeze({patientTimeParts, formatDate, formatPatientDate, formatSystemTime});
+  return Object.freeze({patientTimeParts, formatDate, formatPatientDate, formatCardDate, formatSystemTime});
 })();

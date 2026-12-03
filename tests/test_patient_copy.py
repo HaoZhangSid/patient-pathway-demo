@@ -24,6 +24,28 @@ class PatientCopyTests(unittest.TestCase):
             patient_text("No purulence")
             self.assertEqual(convert.call_count, 7)
 
+    def test_mid_sentence_patient_subject_becomes_second_person_without_changing_content(self):
+        text = ("After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February "
+                "and are improving on illness day 4; the patient is stable for home care.")
+        result = patient_text(text)
+        self.assertIn("you are stable for home care", result)
+        self.assertNotIn("the patient", result.lower())
+        self.assertIn("no antiviral medicine is prescribed", result)
+        self.assertIn("illness day 4", result)
+        self.assertEqual(patient_text("The fever settled. The patient was discharged home."),
+                         patient_text("The fever settled. The patient was discharged home.").replace("The patient was", "You were"))
+        self.assertIn("You were discharged home", patient_text("The fever settled. The patient was discharged home."))
+        self.assertIn("and you have", patient_text("Rest was advised and the patient has a callback route."))
+
+    def test_dangling_lead_in_after_split_is_removed_but_single_label_is_kept(self):
+        text = ("The call is now booked for 11 February 2026 at 10:00. The previous booking is replaced. "
+                "Preparation recorded with the booking:")
+        result = patient_text(text)
+        self.assertTrue(result.endswith("The previous booking is replaced."))
+        self.assertNotIn("Preparation recorded", result)
+        # 没有前文时不能把整条内容删空。
+        self.assertEqual(patient_text("Bring your medicine list:"), "Bring your medicine list")
+
     def test_wound_recovery_heading_does_not_assert_healing_or_end_other_care(self):
         source = 'The wound is not fully epithelialized. Type 1 diabetes care continues.'
 

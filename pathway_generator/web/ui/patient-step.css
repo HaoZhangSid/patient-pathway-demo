@@ -86,3 +86,38 @@
   .patient-shell .patient-step-main { padding: 0 0 calc(var(--patient-nav-height) + 1rem); }
   .patient-step-page { width: 100%; padding: var(--space-6); }
 }
+/* Clinical Notes 折叠区（2026-12-03 按 Figma：白底、1px #E1E1E1 边框、8px 圆角、16px 内边距、各段 24px 间距）。 */
+.patient-clinical-notes { border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.patient-clinical-notes-summary { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.5rem; padding: 1rem; cursor: pointer; list-style: none; font: var(--type-patient-item); color: var(--color-ink); }
+.patient-clinical-notes-summary::-webkit-details-marker { display: none; }
+.patient-clinical-notes-summary svg { flex: none; color: var(--color-action); transform: rotate(90deg); transition: transform .15s ease; }
+.patient-clinical-notes[open] > .patient-clinical-notes-summary { border-bottom: 1px solid var(--color-line); }
+.patient-clinical-notes[open] > .patient-clinical-notes-summary svg { transform: rotate(-90deg); }
+.patient-clinical-notes-body { display: grid; gap: 1.5rem; padding: 1rem; }
+.patient-clinical-notes-body .patient-event-copy h4 { font: var(--type-patient-item); margin: 0 0 .5rem; }
+.patient-clinical-notes-body .patient-event-copy .patient-bullets { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
+@media (prefers-reduced-motion: reduce) { .patient-clinical-notes-summary svg { transition: none; } }
+.patient-event-copy > .patient-body { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); max-width: 70ch; overflow-wrap: anywhere; }
+.patient-step-content .patient-event-copy h4 { margin: 0 0 .5rem; }
+.patient-detail-eyebrow { margin: 0 0 .5rem; color: var(--color-brand); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+/* 变化框（2026-12-03 按 Figma “Appointment time updated”）：浅黄底、深色字、8px 圆角。 */
+.patient-change-box { display: grid; gap: .25rem; padding: .75rem 1rem; border: 1px solid var(--color-warning); border-radius: var(--radius-card); background: var(--color-warning-surface); color: var(--color-ink); }
+.patient-change-title { margin: 0; font-weight: var(--font-weight-semibold); }
+.patient-change-text { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
+.patient-pathway-card .patient-change-box { margin-top: .75rem; }
+/* 预约详情的院区一节：文字在前，楼层图最后（评论 #4、#10），图片可点开放大（评论 #11）。 */
+.patient-site-slot:empty { display: none; }
+.patient-site-slot { display: grid; gap: 1rem; padding-top: 1.5rem; border-top: 1px solid var(--color-line); }
+.patient-site-slot h2 { font: var(--type-patient-item); margin: 0; }
+.patient-site-slot .patient-info-label { margin: 0 0 .25rem; color: var(--color-muted); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-site-name { margin: 0; font-weight: var(--font-weight-semibold); font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
+.patient-site-slot .patient-body { margin: 0 0 .25rem; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
+.patient-site-plan { margin: 0; }
+.patient-site-plan img { display: block; width: 100%; max-width: 32rem; height: auto; border: 1px solid var(--color-line); border-radius: var(--radius-card); cursor: zoom-in; }
+.patient-site-plan figcaption { margin-top: .375rem; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+.patient-change-new { display: flex; align-items: baseline; gap: .75rem; margin: .25rem 0 0; }
+.patient-change-new strong { font-size: 1.5rem; line-height: 1.2; font-weight: 700; }
+.patient-change-note { margin: .25rem 0 0; color: var(--color-ink); font-size: var(--font-size-body); line-height: var(--line-height-body); }
+/* 设计稿楼层图右下角的放大标记。 */
+.patient-site-plan { position: relative; max-width: 32rem; }
+.patient-site-plan::after { content: ""; position: absolute; right: .5rem; bottom: 2.1rem; width: 1rem; height: 1rem; border-right: 2px solid var(--color-action-deep); border-bottom: 2px solid var(--color-action-deep); pointer-events: none; }

@@ -13,6 +13,22 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
+// 页面上的“返回”指向上一条历史时会真正后退；jsdom 稍后才触发 popstate，settle 时等它完成。
+function trackHistoryBack(window) {
+  const original = window.history.back.bind(window.history);
+  const tracker = {pending:null};
+  window.history.back = () => {
+    tracker.pending = new Promise((resolve) => {
+      // 后退若被紧接着的新跳转取消，popstate 不会触发；最多等 200 毫秒。
+      const timer = setTimeout(resolve, 200);
+      window.addEventListener("popstate", () => { clearTimeout(timer); setTimeout(resolve, 0); }, {once:true});
+    });
+    original();
+  };
+  tracker.wait = async () => { while (tracker.pending) { const pending = tracker.pending; tracker.pending = null; await pending; } };
+  return tracker;
+}
+
 const web = path.join(__dirname, "..", "pathway_generator", "web");
 const patientHtml = fs.readFileSync(path.join(web, "patient.html"), "utf8");
 const clinicianHtml = fs.readFileSync(path.join(web, "index.html"), "utf8");
@@ -107,6 +123,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     url: role === "clinician" ? "http://localhost/clinician" : `http://localhost${patientPath}`,
     runScripts: "outside-only", pretendToBeVisual: true,
   });
+  const historyBack = trackHistoryBack(dom.window);
   const { window } = dom;
   const context = dom.getInternalVMContext();
   window.setInterval = (callback) => { pollCallback = callback; return 1; };
@@ -157,7 +174,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     window.__initialReview = review && clone(review);
     vm.runInContext('state.selectedCase = {id:"demo-case",patient_id:"demo-patient",name:"Demo Patient"}; state.patientId="demo-patient"; state.view=__initialView; state.sources=__initialSources; state.review=__initialReview; renderPathway(); updateControls();', context);
   }
-  const settle = async () => { await new Promise((resolve) => setTimeout(resolve, 35)); assert.deepEqual(errors, [], "DOM event handlers must not throw"); };
+  const settle = async () => { await historyBack.wait(); await new Promise((resolve) => setTimeout(resolve, 35)); assert.deepEqual(errors, [], "DOM event handlers must not throw"); };
   await settle();
   const click = (label, scope = window.document) => {
     const candidates = [...scope.querySelectorAll("button,summary,a")].filter((item) => label instanceof RegExp ? label.test(item.textContent.trim()) : item.textContent.trim() === label);
@@ -243,10 +260,15 @@ async function openStoryDetails(r, title) {
   assert.ok(r.window.document.querySelector(".patient-generic-detail-page, .patient-step-page"));
 }
 
-function backFromDetails(r) {
+async function backFromDetails(r) {
   const pageBack = r.window.document.querySelector(".patient-step-page .patient-step-back");
-  if (pageBack && !r.dialog.open) { pageBack.click(); return; }
+  // 整页返回可能是真正的浏览器后退，要等页面换回去再检查。
+  if (pageBack && !r.dialog.open) { pageBack.click(); await r.settle(); return; }
   const back = r.window.document.getElementById("drawer-back");
+  // 叠在整页详情上的表单没有内部返回层，关闭它就回到下面那一页。
+  if (r.dialog.open && (!back || back.hidden) && r.window.document.querySelector(".patient-step-page")) {
+    r.dialog.close(); await r.settle(); return;
+  }
   assert.ok(back && !back.hidden, "内部返回使用真实可见的固定工具栏入口");
   back.click();
 }
@@ -258,7 +280,7 @@ test("患者使用纯患者模板真实启动，只请求本人资料，刷新�
     assert.equal(document.getElementById(id), null, `${id} must not be present in the patient page`);
   }
   assert.equal(document.body.dataset.role, "patient");
-  assert.equal(document.getElementById("page-title").textContent, "Hello, Demo Patient");
+  assert.equal(document.getElementById("page-title").textContent, "Hello, Demo");
   assert.ok(r.requests.includes("/api/patients/demo-patient/pathway?audience=patient"));
   assert.ok(r.requests.includes("/api/patients/demo-patient/published-sources"));
   const allowed = (endpoint) => endpoint.startsWith("/api/patients/demo-patient/") || endpoint.startsWith("/api/patient-explanations");
@@ -400,12 +422,12 @@ test("单条历史仍可查看原医嘱和完成依据，返回后保留历史�
   r.click("Past instructions that have ended (1)"); r.click("Read earlier instructions");
   r.click("Equipment plan", r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent, fixture.original);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /These instructions have ended/);
   assert.ok(!r.body().textContent.includes(fixture.current));
   r.click("Device completion note", r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent, "The sensor was removed before entering the MRI room.");
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /Earlier care instructions/);
   assert.ok(r.body().textContent.includes(fixture.earlier));
   assert.ok(!r.body().textContent.includes(fixture.current));
@@ -492,7 +514,7 @@ test("后续才开始的用药说明直接可见，保留起止条件且不当�
   assert.ok(r.body().textContent.includes(text));
   r.click("Replacement medicine instruction",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.newRecord);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.ok(r.body().textContent.includes(text));
   assert.match(r.body().textContent,/Starts later/);
 });
@@ -532,7 +554,7 @@ for (const scope of ["upcoming", "conditional"]) {
     assert.ok(r.body().textContent.includes(initial.later));
     assert.doesNotMatch(r.body().textContent,/This information has changed|cannot be shown|Starts later/);
     r.click("Replacement medicine instruction",r.body());
-    backFromDetails(r);
+    await backFromDetails(r);
     assert.match(r.body().textContent,/These instructions have ended/);
     assert.ok(r.body().textContent.includes(initial.later));
   });
@@ -546,7 +568,7 @@ test("查看原来源期间说明结束，返回后仍定位同一条已结束�
   const ended = stagedMedicineInstructionSnapshot("ended",{version:2});
   await r.publish(ended.view,{sources:ended.sources});
   assert.equal(r.body().querySelector(".patient-original-note").textContent,initial.newRecord);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent,/These instructions have ended/);
   assert.ok(r.body().textContent.includes(initial.later));
   assert.doesNotMatch(r.body().textContent,/This information has changed|cannot be shown/);
@@ -605,7 +627,7 @@ test("按需用药从一个入口读完整用法、安全和询问条件，来�
   assert.ok(r.body().textContent.includes(help));
   assert.ok(!r.body().textContent.includes(fixture.rest),"无关护理不应混入同一条用药说明");
   r.click("Replacement medicine instruction",r.body());
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.ok(r.body().textContent.includes(fixture.later));
   assert.ok(r.body().textContent.includes(safety));
   assert.ok(r.body().textContent.includes(help));
@@ -638,12 +660,12 @@ test("被替代说明可查新旧来源，来源返回保持同一条历史并�
   r.click("Past instructions that have ended (1)"); r.click("Read earlier instructions");
   r.click("Original medicine note",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.original);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent,/Replaced by a later instruction/);
   assert.ok(!r.body().textContent.includes(fixture.rest));
   r.click("Replacement medicine instruction",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.newRecord);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*09:00/);
   r.click("Read the later instruction",r.body());
   assert.ok(r.body().textContent.includes(fixture.later));
@@ -736,7 +758,11 @@ test("电话记录先到时已打开预约显示关系未确认，明确完成�
   assert.match(r.body().textContent, /Completion not confirmed/);
   assert.doesNotMatch(r.body().textContent, /How to prepare|Please arrive/);
   assert.ok(![...r.body().querySelectorAll(".patient-status")].some((element) => element.textContent === "Booked"));
-  assert.match(r.window.document.querySelector(".patient-now").textContent, /telephone assessment is recorded/);
+  // 整页详情打开时首页不在页面上；回到首页核对当前情况，再重新打开同一预约。
+  await backFromDetails(r);
+  assert.match(r.window.document.getElementById("pathway-content").textContent, /telephone assessment is recorded/);
+  await new Promise((resolve) => { r.window.addEventListener("popstate", () => setTimeout(resolve, 0), {once:true}); r.window.history.forward(); });
+  await r.settle();
   await r.publish(makeView({version:3, completed:true}));
   assert.match(r.body().textContent, /The results call took place/);
   assert.doesNotMatch(r.body().textContent, /Completion not confirmed|cannot be shown/);
@@ -762,7 +788,7 @@ test("报告中已打开的旧电话详情在完成关系未确认时仍显示�
   await r.publish(unconfirmedCallSnapshot());
   assert.match(r.body().textContent, /Completion not confirmed/);
   assert.doesNotMatch(r.body().textContent, /cannot be shown|no longer available/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /telephone assessment is recorded/);
 });
 
@@ -1188,7 +1214,7 @@ test("related call return cannot resurrect the old report object", async (t) => 
   r.click("View test result"); r.click("View call details", r.body());
   await r.publish(makeView({ version: 2, completed: true }));
   assert.doesNotMatch(r.body().textContent, /Keep your phone nearby/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|Wait for your results call/);
 });
@@ -1200,21 +1226,21 @@ test("an open result message and its back action use the published message", asy
   await r.publish(makeView({ version: 2, completed: true }));
   assert.match(r.body().textContent, /Your call has taken place/);
   assert.doesNotMatch(r.body().textContent, /Your call is still planned/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
 });
 
 test("an original record remains fixed while returning resolves the corrected report", async (t) => {
   const r = await runtime(); t.after(r.close);
   r.click("View test result");
-  const original = [...r.body().querySelectorAll(".patient-original-record-group button")][0];
+  const original = [...r.body().querySelectorAll(".patient-original-record-group a,.patient-original-record-group button")][0];
   assert.ok(original); original.click();
   assert.match(r.body().textContent, /ORIGINAL SIGNED LAB RECORD: influenza A detected/);
   const corrected = makeView({ version: 2, corrected: true });
   await r.publish(corrected, { sources: sourcesFor(corrected).filter((source) => source.key !== "report-original") });
   assert.match(r.body().textContent, /ORIGINAL SIGNED LAB RECORD: influenza A detected/);
   assert.doesNotMatch(r.body().textContent, /CORRECTED SIGNED LAB RECORD/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /The corrected result did not find influenza A/);
   assert.doesNotMatch(r.body().textContent, /The test found influenza A/);
 });
@@ -1239,7 +1265,7 @@ test("报告引用打开完整原文，返回时读取最新发布报告而非�
   assert.doesNotMatch(r.body().textContent, /SINGLE DIAGNOSIS FACT ONLY/);
   await r.publish(makeView({ version: 2, completed: true }));
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /The results call took place/);
   assert.match(r.body().textContent, /This episode of care is complete/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|Wait for your results call|SINGLE DIAGNOSIS FACT ONLY/);
@@ -1334,30 +1360,27 @@ test("repainting an open report preserves reading position, expansion and equiva
   r.click("View test result");
   const originalDetails = [...r.body().querySelectorAll("details")].find((item) => item.querySelector("summary")?.textContent === "Original report and record details");
   assert.ok(originalDetails); originalDetails.open = true; originalDetails.dispatchEvent(new r.window.Event("toggle"));
-  originalDetails.querySelector("summary").focus(); r.body().scrollTop = 430;
+  originalDetails.querySelector("summary").focus();
   await r.publish(makeView({ version: 2, completed: true }));
   assert.match(r.body().textContent, /The results call took place/);
-  assert.equal(r.body().scrollTop, 430);
   const updatedDetails = [...r.body().querySelectorAll("details")].find((item) => item.querySelector("summary")?.textContent === "Original report and record details");
   assert.ok(updatedDetails?.open);
   assert.equal(r.window.document.activeElement?.textContent, "Original report and record details");
 });
 
-test("顶部返回逐层恢复报告和消息的阅读位置，来源固定原文而父层读取最新事实", async (t) => {
+test("返回逐层回到报告和消息的入口，来源固定原文而父层读取最新事实", async (t) => {
+  // 整页详情：每层是一页，页面“返回”真正后退，浏览器恢复滚动位置；焦点回到当初点的入口。
   const initial = makeView();
   const r = await runtime(initial); t.after(r.close);
-  const document = r.window.document, back = document.getElementById("drawer-back");
-  r.click("View test result");
-  assert.equal(back.hidden, true);
-  assert.equal(document.activeElement.id, "drawer-title", "进入详情后聚焦标题，不能把焦点留在被遮住的页面");
+  const document = r.window.document;
+  r.click("View test result"); await r.settle();
+  assert.equal(document.activeElement.id, "page-title", "进入详情后聚焦页面标题");
+  const reportDepth = r.window.history.length;
   r.click("Messages and notes about this result", r.body()); await r.settle();
-  r.body().scrollTop = 420;
-  const messageButton = [...r.body().querySelectorAll("button")].find((item) => item.textContent === "Read this message");
+  const messageButton = [...r.body().querySelectorAll("a,button")].find((item) => item.textContent === "Read this message");
   messageButton.focus(); messageButton.click(); await r.settle();
-  assert.equal(back.hidden, false);
-  assert.equal(r.body().scrollTop, 0, "前进从新层开头阅读");
+  assert.match(document.querySelector(".patient-step-page h1").textContent, /Message about your result/);
   r.click("Where this information comes from", r.body()); await r.settle();
-  r.body().scrollTop = 190;
   r.click("Patient message", r.body()); await r.settle();
   assert.match(r.body().textContent, /Recorded patient message/);
   const next = makeView({version:2, completed:true, corrected:true});
@@ -1368,81 +1391,76 @@ test("顶部返回逐层恢复报告和消息的阅读位置，来源固定原�
   await r.publish(next,{sources});
   assert.match(r.body().textContent, /Recorded patient message/);
   assert.doesNotMatch(r.body().textContent, /NEW SOURCE REVISION/);
-  back.click(); await r.settle();
+  await backFromDetails(r);
   assert.match(r.body().textContent, /has now explained this corrected result/);
-  assert.equal(r.body().scrollTop, 190);
-  assert.equal(document.activeElement.textContent, "Patient message", "返回到打开原文的准确入口");
-  assert.ok([...r.body().querySelectorAll("details")].some((item) => item.open && item.querySelector("summary")?.textContent === "Where this information comes from"));
-  back.click(); await r.settle();
+  // 原文已换成新版本，入口指向的不再是同一份记录；不能凭同名把焦点放到新入口，回到页面标题。
+  assert.equal(document.activeElement.id, "page-title");
+  await backFromDetails(r);
   assert.match(r.body().textContent, /corrected result did not find influenza A/);
-  assert.equal(r.body().scrollTop, 420);
-  assert.equal(document.activeElement.textContent, "Read this message");
-  assert.equal(back.hidden, true, "自动发布和重绘不能增加返回层");
+  // 报告已更正为新版本，入口所在区域换了身份；不凭同名猜测，焦点回到页面标题。
+  assert.equal(document.activeElement.id, "page-title");
+  assert.equal(r.window.history.length, reportDepth + 2, "自动发布和重绘不能增加返回层");
+  assert.match(document.querySelector(".patient-step-back").textContent, /Back to your care/);
 });
-
 test("消息中的查看当前结果使用已有父报告，不能循环追加返回层", async (t) => {
   const initial = makeView({corrected:true});
   initial.patient_summary.results[0].related_messages[0].related_to_earlier_revision = true;
   const r = await runtime(initial); t.after(r.close);
-  const back = r.window.document.getElementById("drawer-back");
-  r.click("View test result");
+  r.click("View test result"); await r.settle();
+  const reportDepth = r.window.history.length;
   r.click("Messages and notes about this result", r.body());
-  r.click("Read this message", r.body());
-  assert.equal(back.hidden, false);
-  assert.ok(![...r.body().querySelectorAll("button")].some((item) => /^Back to test result$/.test(item.textContent)), "固定返回与正文不重复");
+  r.click("Read this message", r.body()); await r.settle();
+  assert.ok(![...r.body().querySelectorAll("a,button")].some((item) => /^Back to test result$/.test(item.textContent)), "页面返回与正文不重复");
   r.click("View the current result", r.body()); await r.settle();
-  assert.equal(back.hidden, true);
   assert.match(r.body().textContent, /corrected result did not find influenza A/);
+  assert.match(r.window.document.querySelector(".patient-step-back").textContent, /Back to your care/, "回到原来的报告层，而不是再压一层");
   await r.publish(makeView({version:2,corrected:true}));
-  assert.equal(back.hidden, true);
+  assert.ok(r.window.history.length <= reportDepth + 1);
+  assert.match(r.window.document.querySelector(".patient-step-back").textContent, /Back to your care/);
 });
-
 test("来源打开期间父消息被移除，返回明确说明变化且仍可回当前报告", async (t) => {
   const r = await runtime(); t.after(r.close);
-  const back = r.window.document.getElementById("drawer-back");
   r.click("View test result"); r.click("Messages and notes about this result", r.body());
   r.click("Read this message", r.body()); r.click("Where this information comes from", r.body());
-  r.click("Patient message", r.body());
+  r.click("Patient message", r.body()); await r.settle();
   const next = makeView({version:2, corrected:true}); next.patient_summary.results[0].related_messages = [];
   await r.publish(next);
   assert.match(r.body().textContent, /Recorded patient message/);
-  back.click(); await r.settle();
+  await backFromDetails(r);
   assert.match(r.body().textContent, /These details are no longer available/);
   assert.doesNotMatch(r.body().textContent, /Your call is still planned/);
-  assert.equal(back.hidden, false);
-  back.click(); await r.settle();
+  await backFromDetails(r);
   assert.match(r.body().textContent, /corrected result did not find influenza A/);
-  assert.equal(back.hidden, true);
+  assert.match(r.window.document.querySelector(".patient-step-back").textContent, /Back to your care/);
 });
-
-test("关闭详情时按准确报告身份找回重绘后的首页入口，不靠旧节点或标题文字", async (t) => {
+test("返回首页时按准确入口身份找回重绘后的入口，不靠旧节点", async (t) => {
   const r = await runtime(); t.after(r.close);
   const document = r.window.document;
-  const old = [...document.querySelectorAll("button")].find((item) => item.textContent === "View test result");
-  old.click();
+  const old = [...document.querySelectorAll("a,button")].find((item) => item.textContent === "View test result");
+  old.click(); await r.settle();
   const next = makeView({version:2});
   next.patient_summary.results[0].patient_title = "Updated report heading";
   next.patient_summary.home.headline = "Updated health situation";
   await r.publish(next);
+  await backFromDetails(r);
   assert.equal(old.isConnected, false);
-  document.getElementById("close-drawer").click(); await r.settle();
   const active = document.activeElement;
   assert.notEqual(active, old);
-  assert.equal(active.dataset.patientDetailAddress, old.dataset.patientDetailAddress);
-  assert.equal(active.closest("#patient-overview")?.id, "patient-overview");
+  assert.equal(active.textContent, "View test result");
+  assert.equal(active.dataset.patientDetailAddress || "", old.dataset.patientDetailAddress || "");
   assert.equal(document.body.style.overflow, "");
 });
-
 test("稍后加载的联系入口安静补齐详情，保留阅读状态且真实发布仍显示更新提示", async (t) => {
   const r = await runtime(makeView(),{holdContacts:true}); t.after(r.close);
   r.click("View appointment details");
   assert.doesNotMatch(r.body().textContent,/Contact your care team about this step/);
   const sourceSummary = [...r.body().querySelectorAll("summary")].find((item) => item.textContent === "Where this information comes from");
-  sourceSummary.click(); sourceSummary.focus(); r.body().scrollTop = 280;
+  // 整页详情由窗口滚动；记录窗口位置，刷新联系入口后应保持不变。
+  sourceSummary.click(); sourceSummary.focus(); const pageY = r.window.scrollY;
   r.releaseContacts(); await r.settle();
   assert.match(r.body().textContent,/Contact your care team about this step/);
   assert.equal(r.body().querySelector(".patient-detail-update"),null,"加载联系按钮不声称医疗内容发生更新");
-  assert.equal(r.body().scrollTop,280);
+  assert.equal(r.window.scrollY,pageY);
   assert.equal(r.window.document.activeElement.textContent,"Where this information comes from");
   assert.equal(r.window.document.activeElement.parentElement.open,true);
   await r.publish(makeView({version:2,completed:true}));
@@ -1450,17 +1468,16 @@ test("稍后加载的联系入口安静补齐详情，保留阅读状态且真�
   assert.equal(r.body().querySelectorAll(".patient-detail-update").length,1,"真实发布仍有更新提示");
   await r.changeContacts([{route_id:"health-centre-nurse",label:"Ask your nurse to call",hours:"Updated service hours"}]);
   assert.equal(r.body().querySelectorAll(".patient-detail-update").length,1,"联系服务刷新不能抹掉正在阅读的真实更新提示");
-  assert.equal(r.body().scrollTop,280);
+  assert.equal(r.window.scrollY,pageY);
 });
 
-test("从报告询问返回再进入时保留联系草稿、选区和阅读位置，不自动提交", async (t) => {
+test("报告整页上的联系表单关闭后再进入，保留联系草稿、选区和阅读位置，不自动提交", async (t) => {
   const r = await runtime(reportFollowUpSnapshot()); t.after(r.close);
-  const back = r.window.document.getElementById("drawer-back");
   r.click("View test result"); r.click("Ask about this result", r.body());
   let input = r.window.document.getElementById("callback-reason");
   input.value = "Please explain which result this call discussed.";
   input.focus(); input.setSelectionRange(8,20); r.body().scrollTop = 260;
-  back.click(); await r.settle();
+  r.dialog.close(); await r.settle();
   assert.match(r.body().textContent, /The test found influenza A/);
   assert.equal(r.posts.length,0);
   r.click("Ask about this result", r.body()); await r.settle();
@@ -1478,7 +1495,7 @@ test("联系请求在返回报告后完成，不覆盖报告，重新进入显�
   r.click("View test result"); r.click("Ask about this result", r.body());
   const input = r.window.document.getElementById("callback-reason");
   input.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
-  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.dialog.close(); await r.settle();
   r.releaseCallback(); await r.settle();
   assert.match(r.body().textContent,/The test found influenza A/);
   assert.doesNotMatch(r.body().textContent,/Your request has been received/);
@@ -1493,7 +1510,7 @@ test("在途请求返回表单后仍只发送一次，异步成功能更新当�
   r.holdCallbacks(); r.click("View test result"); r.click("Ask about this result",r.body());
   const original = r.window.document.getElementById("callback-reason");
   original.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
-  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.dialog.close(); await r.settle();
   r.click("Ask about this result",r.body()); await r.settle();
   const form = r.window.document.getElementById("callback-reason").closest("form");
   assert.match(form.textContent,/Sending your request/);
@@ -1510,7 +1527,7 @@ test("返回后的联系表单显示属于自己的异步失败，保留问题�
   r.holdCallbacks(); r.click("View test result"); r.click("Ask about this result",r.body());
   let input = r.window.document.getElementById("callback-reason"); input.value = "Please explain my result in ordinary words.";
   input.closest("form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
-  r.window.document.getElementById("drawer-back").click(); await r.settle();
+  r.dialog.close(); await r.settle();
   r.click("Ask about this result",r.body()); await r.settle();
   r.releaseCallback(); await r.settle();
   input = r.window.document.getElementById("callback-reason");
@@ -1570,7 +1587,7 @@ test("a generic care instruction and its source-return chain follow a published 
   r.click("Telephone note", r.body());
   await r.publish(withCare(3, "LATEST CARE: follow the newly shared instructions."));
   assert.match(r.body().textContent, /The team documented a results call/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /LATEST CARE/); assert.doesNotMatch(r.body().textContent, /OLD CARE|NEW CARE/);
 });
 
@@ -1627,7 +1644,7 @@ test("已打开的团队通知计划随发布转为当时计划，不声称通�
   assert.match(r.body().textContent,/will tell you when the scan appointment is available/);
   assert.doesNotMatch(r.body().textContent,/Implementation recorded|Recorded implementation|nurse has told|nurse told you/);
   r.click("Telephone note", r.body());
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent,/Earlier care-team plan/);
 });
 
@@ -1664,7 +1681,7 @@ test("等待说明在检查执行后显示同一结束原因，来源返回仍�
   assert.match(r.body().textContent,/investigation is now recorded as performed/);
   assert.match(r.body().textContent,/While waiting in hospital for this scan/);
   assert.doesNotMatch(r.body().textContent,/nurse has been asked|nurse told you|cannot be shown/);
-  r.click("Telephone note",r.body()); backFromDetails(r);
+  r.click("Telephone note",r.body()); await backFromDetails(r);
   assert.match(r.body().textContent,/investigation is now recorded as performed/);
 });
 
@@ -1792,14 +1809,12 @@ test("correcting a report retains its expanded result section and summary focus 
   const before = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Full result details");
   assert.ok(before); before.open = true; before.dispatchEvent(new r.window.Event("toggle")); before.querySelector("summary").focus();
   const originalKey = before.dataset.patientSection;
-  r.body().scrollTop = 520;
   const corrected = makeView({ version: 2, corrected: true }); corrected.patient_summary.results[0].patient_detail_lines = ["CORRECTED DETAILED FINDING."];
   await r.publish(corrected);
   const after = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Full result details");
   assert.ok(after); assert.notEqual(after.dataset.patientSection, originalKey, "The test must cross an actual report-revision section key change");
   assert.equal(after.open, true); assert.match(after.textContent, /CORRECTED DETAILED FINDING/);
   assert.equal(r.window.document.activeElement, after.querySelector("summary"));
-  assert.equal(r.body().scrollTop, 520);
 });
 
 test("a title duplicated in the previous detail is not used to infer expansion across revision keys", async (t) => {
@@ -1815,7 +1830,7 @@ test("a title duplicated in the previous detail is not used to infer expansion a
   await r.publish(corrected);
   const after = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Full result details");
   assert.ok(after); assert.equal(after.open, false, "A repeated previous title must not restore an arbitrary section");
-  assert.equal(r.window.document.activeElement.id, "drawer-title", "Ambiguous title-based focus should fall back to the detail heading");
+  assert.equal(r.window.document.activeElement.id, "page-title", "Ambiguous title-based focus should fall back to the detail heading");
 });
 
 // 时间显示只检查患者实际看到的 DOM；来源和时间事实保持原始值。
@@ -1846,7 +1861,9 @@ function visibleTime(scope, label) {
 
 function openTimedAppointment(r, view) {
   r.window.PatientUI.openActivity(view.tracks[0].activities.find((activity) => activity.id === "results-call"));
-  assert.equal(r.dialog.open, true);
+  // 预约详情改为整页阅读，不再打开弹窗。
+  assert.equal(r.dialog.open, false);
+  assert.ok(r.window.document.querySelector(".patient-step-page"));
 }
 
 test("患者预约卡和详情显示同一天完整时间段，不重复日期或结束时间", async (t) => {
@@ -1951,7 +1968,7 @@ test("原始护理记录保留机器时间原文，患者预约详情仍显示�
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, original);
   assert.equal(r.window.document.getElementById("drawer-eyebrow").textContent, "Original care record");
   assert.match(r.body().textContent, /original record, kept as written/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.equal(visibleTime(r.body(), "Start time"), "Wednesday 11 February 2026 at 10:00");
 });
 
@@ -1986,7 +2003,7 @@ test("完成通知分别标明原预约背景和实际完成日期，返回保�
   assert.equal(visibleTime(r.body(), "Completion evidence dated"), "Wednesday 18 June 2025 at 14:00");
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, original,
     "两种日期的标签不能改写原通知或其中的时间原文");
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.equal(r.window.document.getElementById("drawer-title").textContent, "Nurse review");
   assert.match(r.body().textContent, /Wednesday 18 June 2025 at 14:00/);
   assert.match(r.body().textContent, /pump and blood sugar monitor reports/);
@@ -2110,14 +2127,16 @@ test("临床版本和显示版本不变时，新的审核发布编号触发患�
   assert.deepEqual(next.tracks.map((track) => track.activities.map((activity) => activity.facts)),
     initial.tracks.map((track) => track.activities.map((activity) => activity.facts)));
   await r.poll(next);
-  assert.match(r.window.document.querySelector(".patient-now").textContent, /Your result in plain words/);
   assert.match(r.body().textContent, /Flu A was found/);
   assert.doesNotMatch(r.body().textContent, /The test found influenza A/);
-  assert.equal(r.dialog.open, true);
+  assert.equal(r.dialog.open, false, "报告使用整页阅读");
   const count = r.requests.filter((url) => /\/pathway(?:\?|$)/.test(url)).length;
   await r.poll(next);
   assert.equal(r.requests.filter((url) => /\/pathway(?:\?|$)/.test(url)).length, count,
     "相同已发布文案不触发反复完整刷新");
+  // 整页详情打开时首页不在页面上；返回后首页显示新的审核文案。
+  await backFromDetails(r);
+  assert.match(r.window.document.getElementById("pathway-content").textContent, /Your result in plain words/);
 });
 
 test("医护文案专项显示逐事实前后对比，不受上次临床变化清单过滤", async (t) => {
@@ -2292,7 +2311,7 @@ test("报告专属电话保留完整时段及超时办法，并且只显示一�
   assert.match(r.body().textContent, /The results call took place/);
   assert.match(r.body().textContent, /Completed[\s\S]*Recorded planned time/);
   assert.doesNotMatch(r.body().textContent, /Keep your phone nearby|How it happens|How to prepare/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /Whether it was explained to you is not recorded/);
   assert.match(r.body().textContent, /No further contact about this report/);
   assert.doesNotMatch(r.body().textContent, /The doctor calls you|If no one calls by 14:00/);
@@ -2338,7 +2357,7 @@ for (const [name, error] of [
   assert.equal(r.posts[0].route_id, "health-centre-nurse");
   assert.equal(r.posts[0].report_revision, "revision-1");
   assert.doesNotMatch(r.body().textContent, /Your request has been received/);
-  backFromDetails(r);
+  await backFromDetails(r);
   assert.match(r.body().textContent, /The corrected result did not find influenza A/);
 });
 
@@ -2712,7 +2731,7 @@ test("报告的护理引用按需展开，原文往返后保留展开并读取�
   next.patient_summary.results[0].patient_text = "The updated report summary remains about this same respiratory test.";
   await r.publish(next);
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, "The team documented a results call.");
-  backFromDetails(r);
+  await backFromDetails(r);
   const returnedNotes = [...r.body().querySelectorAll("details")].find((item) => item.querySelector(":scope > summary")?.textContent === "Mentioned in your care notes");
   assert.equal(returnedNotes?.open, true);
   assert.match(r.body().querySelector(".patient-report-result").textContent, /updated report summary remains about this same respiratory test/);

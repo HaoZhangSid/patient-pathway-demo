@@ -111,7 +111,7 @@ async function runtime(results, { playback = false } = {}) {
   await settle();
   return { window, document: window.document, view, writes, requests, run, settle,
     page: () => window.document.querySelector(".patient-page-reports"),
-    body: () => window.document.getElementById("drawer-body"), close: () => window.close() };
+    body: () => window.document.querySelector(".patient-step-page .patient-detail-content") || window.document.getElementById("drawer-body"), close: () => window.close() };
 }
 
 function headings(r, level = "h3") { return [...r.page().querySelectorAll(level)]; }
@@ -119,13 +119,13 @@ function rowFor(heading) {
   const entry = heading.closest("article,li");
   if (entry) return entry;
   for (let row = heading.parentElement; row; row = row.parentElement) {
-    if (row.querySelector("button") && row.querySelectorAll("h3").length === 1) return row;
+    if (row.querySelector("a,button") && row.querySelectorAll("h3").length === 1) return row;
   }
   assert.fail("报告标题应属于一条具有打开入口的目录记录");
 }
 function rows(r) { return headings(r).map(rowFor); }
 function resultAction(row) {
-  const entry = [...row.querySelectorAll("button")].find((item) => /(?:Read|View|Open) result and explanation/i.test(item.textContent));
+  const entry = [...row.querySelectorAll("a,button")].find((item) => /(?:Read|View|Open) result and explanation/i.test(item.textContent));
   assert.ok(entry, "目录入口应明确说明可以查看结果及解释"); return entry;
 }
 function openResult(row) {
@@ -168,7 +168,7 @@ test("目录保留完整标题、通俗结果、日期性质和明确来源身�
     assert.ok(row.textContent.includes(result.patient_text), "患者摘要完整保留，不能通过截断丢掉句末信息");
     assert.ok(row.textContent.includes(result.report_time_label));
     assert.match(row.textContent, /February 2026/);
-    const action = [...row.querySelectorAll("button")].find((entry) => /result and explanation/i.test(entry.textContent)); assert.ok(action);
+    const action = [...row.querySelectorAll("a,button")].find((entry) => /result and explanation/i.test(entry.textContent)); assert.ok(action);
     const name = action.getAttribute("aria-label") || action.textContent;
     assert.ok(name.includes(result.patient_title)); assert.match(name, /February 2026/);
     if (result.source_kind === "formal_report") assert.match(name, /test report|laboratory report/i);
@@ -188,7 +188,7 @@ test("同名、同日和同一活动的不同报告全部保留，只去掉同id
   const r = await runtime([first, second, recap, clone(second)]); t.after(r.close);
   assert.equal(headings(r).length, 3);
   assert.ok(rows(r).some((row) => /care record|care note/i.test(row.textContent)));
-  const addresses = rows(r).map((row) => [...row.querySelectorAll("button")].find((entry) => /result and explanation/i.test(entry.textContent))?.dataset.patientDetailAddress);
+  const addresses = rows(r).map((row) => [...row.querySelectorAll("a,button")].find((entry) => /result and explanation/i.test(entry.textContent))?.dataset.patientDetailAddress);
   assert.equal(new Set(addresses).size, 3, "三个入口必须绑定三份实际报告，不能根据同一活动任选第一份");
 });
 
@@ -249,21 +249,22 @@ test("更正与补充提醒直接可见，但目录不推断医生解释或重�
   assert.match(r.body().textContent, /What was corrected/);
 });
 
-test("点击同一活动的第二份报告打开它自己的解释和原文，返回与关闭保持对象", async (t) => {
+test("点击同一活动的第二份报告打开它自己的解释和原文，返回时保持对象", async (t) => {
   const results = [report("first", "First laboratory report", "2026-02-05", { activity: "shared" }), report("second", "Second laboratory report", "2026-02-05", { activity: "shared" })];
   const r = await runtime(results); t.after(r.close);
   const row = rowFor(headings(r).find((heading) => heading.textContent === results[1].patient_title));
-  const action = openResult(row); await r.settle();
+  openResult(row); await r.settle();
   assert.match(r.body().textContent, /EXPLANATION FOR second/); assert.doesNotMatch(r.body().textContent, /EXPLANATION FOR first/);
-  assert.equal(r.document.getElementById("drawer-title").textContent, results[1].patient_title);
-  const original = [...r.body().querySelectorAll("button")].find((entry) => entry.textContent.includes(results[1].source_document_title));
+  assert.equal(r.document.querySelector(".patient-step-page h1").textContent, results[1].patient_title);
+  const original = [...r.body().querySelectorAll("a,button")].find((entry) => entry.textContent.includes(results[1].source_document_title));
   assert.ok(original, "应保留这份报告对应的原始文档入口"); original.click(); await r.settle();
-  assert.match(r.body().textContent, /ORIGINAL DOCUMENT FOR second/); assert.doesNotMatch(r.body().textContent, /ORIGINAL DOCUMENT FOR first/);
-  r.document.getElementById("drawer-back").click(); await r.settle();
-  assert.match(r.body().textContent, /EXPLANATION FOR second/);
-  r.document.getElementById("close-drawer").click(); await r.settle();
+  assert.match(r.document.querySelector(".patient-step-page").textContent, /ORIGINAL DOCUMENT FOR second/);
+  assert.doesNotMatch(r.document.querySelector(".patient-step-page").textContent, /ORIGINAL DOCUMENT FOR first/);
+  r.document.querySelector(".patient-step-page .patient-step-back").click(); await r.settle();
+  assert.match(r.body().textContent, /EXPLANATION FOR second/, "从原文返回应回到同一份报告");
+  r.document.querySelector(".patient-step-page .patient-step-back").click(); await r.settle();
+  assert.ok(r.page(), "再返回应回到报告目录");
   assert.equal(r.document.getElementById("detail-dialog").open, false);
-  assert.equal(r.document.activeElement, action, "关闭详情应回到刚打开的第二份报告入口");
   assert.deepEqual(r.writes, []);
 });
 
@@ -369,9 +370,11 @@ test("后台目录重建不会抢走报告阅读层的键盘焦点或关闭已�
   assert.equal(r.document.activeElement, focused);
   r.run("PatientUI.render()"); await r.settle();
   assert.equal(r.document.getElementById("detail-dialog").open, false, "报告详情使用整页阅读");
-  assert.equal(details.open, true);
-  assert.equal(focused.isConnected, true);
-  assert.equal(r.document.activeElement, focused);
+  // 整页重画会换成新元素；要求同一份报告、同一个折叠区仍展开，焦点回到它的标题上。
+  const rebuilt = [...r.body().querySelectorAll("details")].find((item) => /Full result details/.test(item.querySelector(":scope > summary")?.textContent || ""));
+  assert.ok(rebuilt);
+  assert.equal(rebuilt.open, true);
+  assert.equal(r.document.activeElement, rebuilt.querySelector(":scope > summary"));
   assert.match(r.body().textContent, /EXPLANATION FOR second/);
 });
 

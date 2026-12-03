@@ -92,6 +92,52 @@ class PatientEventTests(unittest.TestCase):
         self.assertEqual(relation.target_event_id, booking_event.event_id)
         self.assertEqual(relation.evidence_fact_ids, ["completion-fact"])
 
+    def test_patient_message_restating_a_booking_stays_one_message_event(self):
+        # 患者消息转述已约好的回访：不另成一项“已计划”的预约，也不产生等待或行动。
+        src = source("portal-message", source_payload={"documentType": "Secure patient portal message",
+                                                       "content": "Your result is ready. A nurse call is arranged for 10 February."})
+        result = fact(src, "result", fact_type="communication", activity_type="contact",
+                      activity_name="Result message", status="completed", text="Your result is ready.")
+        booking = fact(src, "booking", fact_type="appointment", activity_type="contact",
+                       activity_name="Nurse follow-up call", status="booked", explicit_id="follow-up",
+                       scheduled_start="2026-02-10", responsible_party="care_team",
+                       text="A nurse call is arranged for 10 February.")
+
+        content = build_patient_content_draft("patient-1", [result, booking], [src])
+
+        self.assertEqual(len(content.events_by_id), 1)
+        event = next(iter(content.events_by_id.values()))
+        self.assertEqual(event.kind, "message")
+        self.assertEqual(event.clinical_status, "recorded")
+        uses = {row.fact_id: row.uses for row in content.fact_uses}
+        self.assertEqual(uses["booking"], ["detail"])
+
+    def test_completion_source_superseded_by_a_later_revision_still_links(self):
+        # 医院预约记录指明的完成记录后来有补充版本；当前来源只剩新版本，原版只作身份参考。
+        quote = "Planned nurse follow-up call completed on 10 February 2026."
+        original = source("follow-up-note", record_id="DOC-follow-up", content=quote)
+        revised = source("follow-up-note-clarified", record_id="DOC-follow-up", revision="clarified",
+                         operation="amend", content=quote + "\nClarification: fever resolved.")
+        arrangement = source("follow-up-fulfilled", record_id="ARR-follow-up", revision="fulfilled",
+                             source_payload={"recordType": "HospitalArrangement", "arrangementId": "follow-up",
+                                             "kind": "appointment", "status": "fulfilled",
+                                             "completionSourceId": "follow-up-note", "completionQuote": quote})
+        booking = fact(arrangement, "booking", fact_type="appointment", activity_type="contact",
+                       activity_name="Nurse follow-up call", status="completed", explicit_id="follow-up",
+                       text="The nurse follow-up call took place.")
+        outcome = fact(revised, "outcome", fact_type="outcome", activity_type="contact",
+                       activity_name="Follow-up call", status="completed", text=quote, evidence_quotes=[quote])
+
+        without_history = build_patient_content_draft("patient-1", [booking, outcome], [arrangement, revised])
+        with_history = build_patient_content_draft("patient-1", [booking, outcome], [arrangement, revised],
+                                                   reference_sources=[original, revised, arrangement])
+
+        def fulfills(content):
+            return [relation for event in content.events_by_id.values()
+                    for relation in event.relations if relation.kind == "fulfills"]
+        self.assertEqual(fulfills(without_history), [])
+        self.assertEqual(len(fulfills(with_history)), 1)
+
     def test_arrangement_completion_closes_linked_phone_booking_representation(self):
         phone = source("phone", record_id="PHONE-1")
         booking = source(
@@ -284,17 +330,18 @@ class PatientEventTests(unittest.TestCase):
                  patient_action=True, responsible_party="patient"),
         ]
         content = build_patient_content_draft("patient-1", facts, [src])
-        self.assertEqual(len(content.events_by_id), 1)
-        event = next(iter(content.events_by_id.values()))
-        self.assertEqual(event.kind, "appointment")
-        self.assertEqual(set(event.fact_ids), {"diabetes", "reason", "booking", "preparation"})
+        # 临床文档本身是一次接触；其中提到的预约只带走与预约有关的准备事项。
+        self.assertEqual(len(content.events_by_id), 2)
+        by_facts = {frozenset(event.fact_ids): event for event in content.events_by_id.values()}
+        self.assertEqual(by_facts[frozenset({"booking", "preparation"})].kind, "appointment")
+        self.assertIn(frozenset({"diabetes", "reason"}), by_facts)
         uses = {row.fact_id: set(row.uses) for row in content.fact_uses}
         self.assertIn("source_only", uses["diabetes"])
         self.assertIn("event_reason", uses["reason"])
         self.assertIn("action", uses["preparation"])
         self.assertIn("detail", uses["booking"])
         self.assertNotIn("waiting", uses["booking"])
-        self.assertEqual(event.responsibilities, ["care_team", "patient"])
+        self.assertEqual(by_facts[frozenset({"booking", "preparation"})].responsibilities, ["care_team", "patient"])
 
     def test_linked_booking_and_visit_stay_distinct_but_have_relation(self):
         booking = source("booking")
@@ -429,6 +476,24 @@ class PatientEventTests(unittest.TestCase):
 
         content = build_patient_content_draft("patient-1", [booking, reason, preparation], [src])
 
+        # 原文没有把准备事项指向这次预约时，不猜测归属：它留在文档本身的接触中。
+        self.assertEqual({frozenset(event.fact_ids) for event in content.events_by_id.values()},
+                         {frozenset({"booking"}), frozenset({"reason", "preparation"})})
+
+    def test_booking_record_keeps_unanchored_facts_with_its_only_appointment(self):
+        src = source("booking-record")
+        src.sourcePayload["recordType"] = "HospitalArrangement"
+        booking = fact(src, "booking", fact_type="appointment", activity_type="contact",
+                        status="booked", explicit_id="appointment-1",
+                        text="The urgent assessment is booked.")
+        reason = fact(src, "reason", fact_type="symptom", activity_type="contact",
+                      text="The patient reports a new foot wound.")
+        preparation = fact(src, "preparation", fact_type="instruction", activity_type="contact",
+                           patient_action=True, responsible_party="patient",
+                           text="Bring the insulin pump.")
+
+        content = build_patient_content_draft("patient-1", [booking, reason, preparation], [src])
+
         self.assertEqual(len(content.events_by_id), 1)
         self.assertEqual(set(next(iter(content.events_by_id.values())).fact_ids),
                          {"booking", "reason", "preparation"})
@@ -522,8 +587,9 @@ class PatientEventTests(unittest.TestCase):
 
         content = build_patient_content_draft("patient-1", [booking, reason], [src])
 
-        self.assertEqual(len(content.events_by_id), 1)
-        self.assertEqual(set(next(iter(content.events_by_id.values())).fact_ids), {"booking", "reason"})
+        # 同一 encounter 只说明属于同一份临床记录，不说明症状是预约本身的内容。
+        self.assertEqual({frozenset(event.fact_ids) for event in content.events_by_id.values()},
+                         {frozenset({"booking"}), frozenset({"reason"})})
 
     def test_same_encounter_with_two_explicit_events_does_not_guess_membership(self):
         src = source("triage")
@@ -834,9 +900,14 @@ class PatientEventTests(unittest.TestCase):
 
         content = build_patient_content_draft("patient-1", parts, [src])
 
-        self.assertEqual(len(content.events_by_id), 1)
-        event = next(iter(content.events_by_id.values()))
-        self.assertEqual(set(event.fact_ids), {row.fact_id for row in parts})
+        # 结果电话的全部临床内容仍是一次接触；电话里约好的护士回访是另一项安排。
+        self.assertEqual(len(content.events_by_id), 2)
+        booking = next(event for event in content.events_by_id.values() if "flu-nurse-window" in event.fact_ids)
+        contact = next(event for event in content.events_by_id.values() if "flu-nurse-window" not in event.fact_ids)
+        self.assertEqual(booking.kind, "appointment")
+        self.assertTrue({"flu-symptom", "flu-assessment", "flu-report", "flu-doctor-call", "flu-rest",
+                         "flu-fluid", "flu-medicine"} <= set(contact.fact_ids))
+        self.assertEqual(set(booking.fact_ids) | set(contact.fact_ids), {row.fact_id for row in parts})
         self.assertEqual(len(content.fact_uses), len(parts))
         use_by_fact = {row.fact_id: set(row.uses) for row in content.fact_uses}
         self.assertIn("waiting", use_by_fact["flu-nurse-window"])

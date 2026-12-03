@@ -7,7 +7,53 @@
       "organizationId": "org-demo-north-health-centre",
       "name": "North Health Centre",
       "kind": "public_care_or_associated_service",
-      "synthetic": true
+      "synthetic": true,
+      "sites": [
+        {
+          "siteId": "site-north-health-centre-main",
+          "name": "North Health Centre",
+          "streetAddress": "Esimerkkikatu 35",
+          "postalCode": "12345",
+          "city": "Jyväskylä",
+          "entrances": [
+            {
+              "entranceId": "A",
+              "label": "Main Entrance A",
+              "note": "Use the respiratory entrance signs after entering if you have fever or cough."
+            }
+          ],
+          "servicePoints": [
+            {
+              "servicePointId": "reception",
+              "label": "Reception",
+              "floor": "Ground floor",
+              "entranceId": "A"
+            },
+            {
+              "servicePointId": "respiratory-desk-r",
+              "label": "Respiratory Desk R",
+              "floor": "Ground floor",
+              "entranceId": "A",
+              "directions": "Enter through Main Entrance A, pass reception on your right and follow the respiratory signs to Desk R."
+            },
+            {
+              "servicePointId": "sampling-reception",
+              "label": "Sampling reception",
+              "floor": "Ground floor",
+              "entranceId": "A"
+            }
+          ],
+          "floorPlans": [
+            {
+              "floor": "Ground floor",
+              "asset": "/ui/sites/north-health-centre-ground-floor.png",
+              "status": "team_figma_design_asset",
+              "note": "Ground-floor plan image from the team Figma (appointment details frame, original 1536x1024), saved at 800x533. Fictional site; not a real building."
+            }
+          ],
+          "authoringOrigin": "2026-12-03 fictional site details added to support the concept app design; not a real address."
+        }
+      ]
     },
     {
       "organizationId": "org-demo-clinical-microbiology",

@@ -21,7 +21,7 @@ from .models import Extraction, Fact, SourceEnvelope, StrictModel
 from .plain_language import LANGUAGE_VERSION, language_issues, plain_terms, term_explanations
 
 
-WORDING_VERSION = "patient-wording-2.0.2"
+WORDING_VERSION = "patient-wording-2.1"
 PROMPT_VERSION = WORDING_VERSION
 FIELDS = {"patient_title", "patient_text", "responsible_party", "responsibility_text"}
 SYSTEM_PROMPT = """Rewrite the supplied clinical facts into short, plain English
@@ -58,6 +58,14 @@ of normal blood pressure or pulse. "Could not exclude" must stay uncertain.
 If a medication regimen contains doses, timings or conditions, copy text exactly
 as patient_text rather than simplifying or calculating it. Return null when a
 safe rewrite is not possible. Never make an uncertain diagnosis sound confirmed.
+
+Write to this patient as "you". A fact about this patient (their symptoms,
+findings, results, condition, diagnosis or care) is written in the second person:
+"You are well enough to recover at home", never "the patient is stable for home
+care"; never refer to this patient as "the patient", "she" or "he". Keep family
+members and staff in the third person. Write dates the Finnish way in English,
+day before month ("4 February 2026"), with a 24-hour clock; never "February 4,
+2026", AM/PM or ISO strings. Do not add a weekday that the fact does not state.
 
 Keep who does what explicit. A nurse/doctor/team task must remain their task,
 never a command to the patient. Prefer 'The nurse will call you' over an ambiguous
@@ -341,6 +349,30 @@ class PatientWording:
                     raise ValueError("No parsed patient wording returned")
                 batch = self._accepted(extraction, source, WordingBatch.model_validate(parsed), indices)
                 enriched, _ = self._apply(extraction, source, batch)
+                retry = [i for i in indices if _missing(enriched.facts[i], source)]
+                if retry:
+                    # 第一次没有得到可用患者文字的事实再试一次，并附上当前文字仍存在的具体问题；
+                    # 仍不行才留给页面显示原文，不在显示时另行改写。
+                    retry_material = {"source": source_material(source),
+                        "previous_attempt_problems": "These facts still have no acceptable patient wording. "
+                            "Rewrite each one following every rule; address the listed wording_issues.",
+                        "facts": [dict(fact_index=i,
+                            **enriched.facts[i].model_dump(exclude=FIELDS | {"report_events", "report_events_verified"}),
+                            **_editing_context(enriched.facts[i], source)) for i in retry]}
+                    second = await self.client.chat.completions.parse(model=self.settings.model,
+                        messages=[{"role": "system", "content": SYSTEM_PROMPT},
+                            {"role": "user", "content": canonical(retry_material)}],
+                        response_format=WordingBatch, max_completion_tokens=12000, reasoning_effort="low")
+                    metrics["model_calls"] += 1
+                    usage = second.usage.model_dump() if second.usage else {}
+                    for name in ("prompt_tokens", "completion_tokens", "total_tokens"):
+                        if isinstance(usage.get(name), int):
+                            metrics[name] = (metrics.get(name) or 0) + usage[name]
+                    if second.choices[0].message.parsed is not None:
+                        extra = self._accepted(enriched, source, WordingBatch.model_validate(second.choices[0].message.parsed), retry)
+                        batch = WordingBatch(items=[*(item for item in batch.items if item.fact_index not in {x.fact_index for x in extra.items}),
+                                                    *extra.items])
+                        enriched, _ = self._apply(extraction, source, batch)
                 remaining = sum(_missing(fact, source) for fact in enriched.facts)
                 metrics.update(status="partial" if remaining else "completed", accepted_fact_count=len(batch.items),
                     remaining_fact_count=remaining,

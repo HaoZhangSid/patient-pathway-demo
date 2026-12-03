@@ -3,8 +3,8 @@
   "reviewDate": "2026-11-09",
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
-    "case-a-influenza-v0.1.json": "046af783ce0195786f922e247f0a10754f869ad7eb8c7f3dbc6e7fdb6f53086c",
-    "case-b-type1-diabetes-foot-debridement-v0.1.json": "dba132cdd35c830c0aee2c12161ed3ceb1cb2cf6e58a953343fd48f2422dcbaf"
+    "case-a-influenza-v0.1.json": "f61d17b69835e066f61ebcb5551f98bc5b226d41cf66d1f0c6f600d2b69f1896",
+    "case-b-type1-diabetes-foot-debridement-v0.1.json": "2aec118963ec9eaffa84955de3ba446c26be592fd525ef7930be9fe5a6630a82"
   },
   "limitations": [
     "Provider groups are proposed fictional stable identities, not existing source-system identifiers.",
@@ -713,7 +713,53 @@
     {
       "groupId": "org-demo-north-health-centre",
       "name": "North Health Centre",
-      "status": "proposed_fictional_directory_identity"
+      "status": "proposed_fictional_directory_identity",
+      "sites": [
+        {
+          "siteId": "site-north-health-centre-main",
+          "name": "North Health Centre",
+          "streetAddress": "Esimerkkikatu 35",
+          "postalCode": "12345",
+          "city": "Jyväskylä",
+          "entrances": [
+            {
+              "entranceId": "A",
+              "label": "Main Entrance A",
+              "note": "Use the respiratory entrance signs after entering if you have fever or cough."
+            }
+          ],
+          "servicePoints": [
+            {
+              "servicePointId": "reception",
+              "label": "Reception",
+              "floor": "Ground floor",
+              "entranceId": "A"
+            },
+            {
+              "servicePointId": "respiratory-desk-r",
+              "label": "Respiratory Desk R",
+              "floor": "Ground floor",
+              "entranceId": "A",
+              "directions": "Enter through Main Entrance A, pass reception on your right and follow the respiratory signs to Desk R."
+            },
+            {
+              "servicePointId": "sampling-reception",
+              "label": "Sampling reception",
+              "floor": "Ground floor",
+              "entranceId": "A"
+            }
+          ],
+          "floorPlans": [
+            {
+              "floor": "Ground floor",
+              "asset": "/ui/sites/north-health-centre-ground-floor.png",
+              "status": "team_figma_design_asset",
+              "note": "Ground-floor plan image from the team Figma (appointment details frame, original 1536x1024), saved at 800x533. Fictional site; not a real building."
+            }
+          ],
+          "authoringOrigin": "2026-12-03 fictional site details added to support the concept app design; not a real address."
+        }
+      ]
     },
     {
       "groupId": "org-demo-clinical-microbiology",

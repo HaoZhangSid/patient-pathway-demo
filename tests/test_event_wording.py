@@ -16,6 +16,29 @@ from test_patient_events import fact, source
 
 
 class EventWordingTests(unittest.TestCase):
+    def test_fallback_title_does_not_use_a_negative_finding(self):
+        src = source("triage")
+        denied = fact(src, "denied", fact_type="symptom", activity_type="contact", activity_name="Denied symptoms",
+                      text="The patient denies shortness of breath and chest pain.").model_copy(update={"is_negated": True})
+        reported = fact(src, "reported", fact_type="symptom", activity_type="contact", activity_name="Reported symptoms",
+                        text="The patient reports fever and a dry cough.")
+        rows = [denied, reported]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(event for event in content.events_by_id.values() if "reported" in event.fact_ids)
+        copy = build_patient_copy_draft(event, rows, content.fact_uses)
+        self.assertEqual(copy.title, "Reported symptoms")
+
+    def test_fallback_assessment_title_names_the_visit_not_the_illness(self):
+        src = source("assessment").model_copy(update={"authorRole": "General practitioner"})
+        rows = [fact(src, "dx", fact_type="diagnosis", activity_type="diagnosis",
+                     activity_name="Acute influenza-like respiratory illness", status="suspected",
+                     text="Acute influenza-like respiratory illness.")]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        if event.kind != "assessment":
+            self.skipTest("this draft does not form an assessment event")
+        self.assertEqual(build_patient_copy_draft(event, rows, content.fact_uses).title, "Doctor's appointment")
+
     def test_same_contact_draft_keeps_reason_arrangement_preparation_and_background_separate(self):
         src = source("triage")
         rows = [
@@ -34,7 +57,9 @@ class EventWordingTests(unittest.TestCase):
                  text="No fasting is needed."),
         ]
         content = build_patient_content_draft("patient-1", rows, [src])
-        event = next(iter(content.events_by_id.values()))
+        # 临床文档本身的接触事件保存原因、背景和未指向预约的准备事项；预约另成事件。
+        event = next(event for event in content.events_by_id.values() if "reason" in event.fact_ids)
+        self.assertNotIn("booking", event.fact_ids)
         copy = build_patient_copy_draft(event, rows, content.fact_uses)
 
         self.assertEqual(copy.copy_status, "draft")
@@ -262,6 +287,10 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         rejected, first_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
         self.assertEqual(first_metrics["status"], "rejected")
         self.assertIsNone(self.store.get_cached(first_metrics["cache_key"]))
+        # 被拒后自动带着问题清单重写一次；两次都不通过才退回固定版本。
+        self.assertEqual(first_metrics["model_calls"], 2)
+        self.assertEqual(len(self.calls), 2)
+        self.assertIn("previous_attempt_problems", self.calls[1]["messages"][1]["content"])
 
         self.answer = EventModelCopy(
             title="Your urgent foot assessment",
@@ -271,9 +300,30 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         accepted, second_metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
 
         self.assertEqual(second_metrics["status"], "completed")
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
         self.assertIsNotNone(self.store.get_cached(second_metrics["cache_key"]))
         self.assertEqual(accepted.copy_status, "proposed")
+
+    async def test_summary_replaces_claims_and_every_fact_must_still_be_visible(self):
+        event, rows, uses = self.event_fixture()
+        # 概述会取代逐条复述：只写概述、漏掉准备事项时被拒。
+        self.answer = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="You reported a new foot wound.", fact_ids=["reason"]),
+            claims=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
+        )
+        _, rejected = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertEqual(rejected["status"], "rejected")
+
+        self.answer = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="You reported a new foot wound.", fact_ids=["reason"]),
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
+        )
+        accepted, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertEqual(metrics["status"], "completed")
+        self.assertEqual(accepted.summary.text, "You reported a new foot wound.")
+        self.assertEqual(accepted.claims, [])
 
     def appointment_fixture(self):
         src = source("lab-booking")

@@ -68,10 +68,33 @@ def _source_texts(value):
             yield from _source_texts(child)
 
 
+def _exact_field_values(value):
+    """结构化记录中非文字字段（列表、对象、数字、布尔）的完整取值。
+
+    结构化抽取把这类字段按原样序列化为引文（如空的 unknowns 记为“[]”）。
+    这里只接受与某个字段完整取值逐字相同的引文，不能用它在拼接后的整份记录里找片段。
+    """
+    if isinstance(value, dict):
+        for child in value.values():
+            if isinstance(child, (dict, list)):
+                yield _json(child)
+                yield from _exact_field_values(child)
+            elif isinstance(child, (int, float, bool)):
+                yield _json(child)
+    elif isinstance(value, list):
+        for child in value:
+            if isinstance(child, (dict, list)):
+                yield _json(child)
+                yield from _exact_field_values(child)
+
+
 def _quotes_match(fact, row):
-    originals = list(_source_texts(row.get("sourcePayload") or {}))
+    payload = row.get("sourcePayload") or {}
+    originals = list(_source_texts(payload))
+    exact_values = set(_exact_field_values(payload))
     quotes = [*(fact.get("evidence_quotes") or []), *(detail.get("evidence_quote") for detail in fact.get("details") or [])]
-    return bool(quotes) and all(quote and any(quote in original for original in originals) for quote in quotes)
+    return bool(quotes) and all(quote and (quote in exact_values or any(quote in original for original in originals))
+                                for quote in quotes)
 
 
 def certified_notification_facts(view, source_rows):

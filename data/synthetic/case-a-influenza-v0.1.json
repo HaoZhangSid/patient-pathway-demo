@@ -280,9 +280,9 @@
       "clinicalTime": "2026-02-04T08:15:00+02:00",
       "receivedAt": "2026-02-04T08:22:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Reason for contact: Fever, chills, muscle aches, headache, and dry cough.\nSymptoms began on 1 February 2026. The patient reports a maximum home temperature of 39.1 C and says the fever is beginning to ease.\nExposure: Her partner had a laboratory-confirmed influenza A result on 1 February 2026, according to the patient.\nRed-flag screen: She denies shortness of breath, chest pain, confusion, and difficulty drinking.\nHealth history: She reports no chronic lung or heart disease and no immunosuppressive treatment. She reports no regular prescription medicines and no known drug allergies.\nDisposition: Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.\nBooking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nPreparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.\nContact route: For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.",
-      "contentHash": "15fc9de11d12c9898d039a264cdc95fc745215e633145542da09c165fcbf8134",
-      "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information."
+      "content": "Reason for contact: Fever, chills, muscle aches, headache, and dry cough.\nSymptoms began on 1 February 2026. The patient reports a maximum home temperature of 39.1 C and says the fever is beginning to ease.\nExposure: Her partner had a laboratory-confirmed influenza A result on 1 February 2026, according to the patient.\nRed-flag screen: She denies shortness of breath, chest pain, confusion, and difficulty drinking.\nHealth history: She reports no chronic lung or heart disease and no immunosuppressive treatment. She reports no regular prescription medicines and no known drug allergies.\nDisposition: Because of reported fever and systemic symptoms and the need for an in-person examination, the nurse arranges a same-day face-to-face health centre assessment.\nBooking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nPreparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.\nContact route: For booking changes or non-urgent questions, the patient can use the health centre nurse-callback action in this care record on weekdays 08:00-15:00. For urgent advice outside those hours use 116117; for a life-threatening emergency call 112.\nClinician booked: General practitioner Dr Matti Korhonen.\nHealth-centre phone: The North Health Centre nurse line is 014 555 0100 on weekdays 08:00-15:00.\nSigned: Laura Korhonen, registered nurse.",
+      "contentHash": "8183896be25c5b35c6ff5699cb04ae42853c365561b8235f7f5fc5f0efaa20f2",
+      "authoringRevision": "Original fictional operational detail added in the 2026-11-09 case-authoring revision; not recovered real-patient information. 2026-12-03 revision: fictional staff names, a fictional health-centre phone number and, where stated, a two-week contact threshold were added to support the concept app design; not recovered real-patient information."
     },
     {
       "id": "doc-flu-002-physician-assessment",
@@ -301,9 +301,9 @@
       "clinicalTime": "2026-02-04T09:20:00+02:00",
       "receivedAt": "2026-02-04T09:30:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.\nVitals: temperature 37.8 C; pulse 92/min; respiratory rate 18/min; blood pressure 138/82 mmHg; oxygen saturation 97% on room air.\nExamination: Alert and speaking in full sentences. Oral mucosa is moist. Lungs are clear to auscultation. No respiratory distress is observed.\nAssessment: Acute influenza-like respiratory illness. Influenza A is suspected but is not yet confirmed. No focal finding suggesting pneumonia is recorded.\nPlan: A nasopharyngeal laboratory PCR panel for influenza A, influenza B, and SARS-CoV-2 is ordered to confirm the suspected cause. The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message.\nCollection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
-      "contentHash": "252472a53ff0bbdac56aa7d1c1a84a4b7c1dbe9b2a3bf33c2c034253a32dae99",
-      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to remove an unverified telephone-result workflow and record secure written result communication; not recovered real-patient information."
+      "content": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.\nVitals: temperature 37.8 C; pulse 92/min; respiratory rate 18/min; blood pressure 138/82 mmHg; oxygen saturation 97% on room air.\nExamination: Alert and speaking in full sentences. Oral mucosa is moist. Lungs are clear to auscultation. No respiratory distress is observed.\nAssessment: Acute influenza-like respiratory illness. Influenza A is suspected but is not yet confirmed. No focal finding suggesting pneumonia is recorded.\nPlan: A nasopharyngeal laboratory PCR panel for influenza A, influenza B, and SARS-CoV-2 is ordered to confirm the suspected cause. The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message.\nCollection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.\nSigned: Dr Matti Korhonen, general practitioner.",
+      "contentHash": "77d46ae6606d3f2b8705255e415eef29ff18dd5a0aceb0d2aaa28abdbbdeb2ef",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to remove an unverified telephone-result workflow and record secure written result communication; not recovered real-patient information. 2026-12-03 revision: fictional staff names, a fictional health-centre phone number and, where stated, a two-week contact threshold were added to support the concept app design; not recovered real-patient information."
     },
     {
       "id": "doc-flu-003-specimen-collection",
@@ -322,8 +322,9 @@
       "clinicalTime": "2026-02-04T09:47:00+02:00",
       "receivedAt": "2026-02-04T09:50:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.\nOrdered analysis: PCR panel for influenza A, influenza B, and SARS-CoV-2.\nHandling: The specimen was sent to the clinical microbiology laboratory for analysis.",
-      "contentHash": "e3e6d34233973c9c306264be13c36baa7cb07220fb2b5073f671c2ac2eaf321a"
+      "content": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.\nOrdered analysis: PCR panel for influenza A, influenza B, and SARS-CoV-2.\nHandling: The specimen was sent to the clinical microbiology laboratory for analysis.\nCollected by: Sanna Virtanen, laboratory nurse.",
+      "contentHash": "44571e1dbe87d045acc574ec10ffc47a951b77b1b2502847bb72544cee3b56e6",
+      "authoringRevision": " 2026-12-03 revision: fictional staff names, a fictional health-centre phone number and, where stated, a two-week contact threshold were added to support the concept app design; not recovered real-patient information."
     },
     {
       "id": "doc-flu-004-pcr-report",
@@ -361,9 +362,9 @@
       "clinicalTime": "2026-02-04T12:25:00+02:00",
       "receivedAt": "2026-02-04T12:31:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nCommunication record: The physician reviewed the final report and authorized the result and care plan to be sent in a secure patient message. No telephone contact or patient reply is recorded for this review.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
-      "contentHash": "68863db9e78d34ae16d17d0b0164b73119820295fd605c27d39cb0841a10f168",
-      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to record clinician review and secure written communication without inventing a telephone contact or patient reply; not recovered real-patient information."
+      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nCommunication record: The physician reviewed the final report and authorized the result and care plan to be sent in a secure patient message. No telephone contact or patient reply is recorded for this review.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.\nSlow recovery: If the cough or other symptoms have not clearly improved within two weeks, contact the health centre.\nSigned: Dr Matti Korhonen, general practitioner.",
+      "contentHash": "c01ba6036e8c41d31e4eed07a98d5083ade3aa2e59c3eecf3d45f9ff39cd9614",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to record clinician review and secure written communication without inventing a telephone contact or patient reply; not recovered real-patient information. 2026-12-03 revision: fictional staff names, a fictional health-centre phone number and, where stated, a two-week contact threshold were added to support the concept app design; not recovered real-patient information."
     },
     {
       "id": "doc-flu-006-patient-message",
@@ -381,9 +382,9 @@
       "clinicalTime": "2026-02-04T12:42:00+02:00",
       "receivedAt": "2026-02-04T12:45:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan. It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA.\nThe message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician.\nThe message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving. It confirms that a nurse follow-up call is arranged for 10 February 2026.\nMessage contents: The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
-      "contentHash": "5200b6c048ecb2e35dcdb53df1ee8a38bb63288e2bdcc1e50216737127ca0e56",
-      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to make the secure message the documented result communication; not recovered real-patient information."
+      "content": "From: Laura Korhonen, registered nurse, North Health Centre\nSubject: Your test result and home care instructions\nHello Marja,\nDr Matti Korhonen has reviewed your final test result and approved this message to you.\nYour nose and throat sample showed influenza A. Influenza B and SARS-CoV-2, the virus that causes COVID-19, were not found.\nYou do not need antiviral medicine or antibiotics. Rest, drink plenty of fluids and use symptom relief as discussed with the clinician.\nContact the health centre if your general condition gets worse, if you develop breathing difficulty, or if your symptoms improve and then get worse or come back.\nAlso contact us if your symptoms have not clearly improved within two weeks.\nA nurse will call you on 10 February 2026 between 10:00 and 11:00.\nIf no call has come by 11:00, request a nurse callback in this care record.\nOutside opening hours, call the Medical Helpline 116117 for urgent advice. In a life-threatening emergency, including severe breathing difficulty, call 112.\nBest wishes,\nLaura Korhonen, registered nurse",
+      "contentHash": "fa627e505d5de5c0733896484aec3cf26d624de542e3ff62c3612355651a8a5a",
+      "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to make the secure message the documented result communication; not recovered real-patient information. 2026-12-03 revision: rewritten from a record about the message into the message text the patient received, with the same clinical content, to support the concept app's message view; fictional names."
     },
     {
       "id": "doc-flu-007-follow-up",
@@ -1812,7 +1813,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Message delivery",
-              "quote": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan."
+              "quote": "Dr Matti Korhonen has reviewed your final test result and approved this message to you."
             }
           ],
           "sourceDocumentIds": [
@@ -1842,7 +1843,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Result",
-              "quote": "It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA."
+              "quote": "Your nose and throat sample showed influenza A. Influenza B and SARS-CoV-2, the virus that causes COVID-19, were not found."
             }
           ],
           "sourceDocumentIds": [
@@ -1872,7 +1873,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Home plan",
-              "quote": "The message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician."
+              "quote": "You do not need antiviral medicine or antibiotics. Rest, drink plenty of fluids and use symptom relief as discussed with the clinician."
             }
           ],
           "sourceDocumentIds": [
@@ -1902,7 +1903,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Follow-up",
-              "quote": "The message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving. It confirms that a nurse follow-up call is arranged for 10 February 2026."
+              "quote": "Contact the health centre if your general condition gets worse, if you develop breathing difficulty, or if your symptoms improve and then get worse or come back.\nAlso contact us if your symptoms have not clearly improved within two weeks.\nA nurse will call you on 10 February 2026 between 10:00 and 11:00."
             }
           ],
           "sourceDocumentIds": [
@@ -1933,7 +1934,7 @@
               "sourceDocumentId": "doc-flu-006-patient-message",
               "sourceRecordId": "SYN-FLU-SRC-006",
               "section": "Message contents",
-              "quote": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed."
+              "quote": "A nurse will call you on 10 February 2026 between 10:00 and 11:00.\nIf no call has come by 11:00, request a nurse callback in this care record."
             }
           ],
           "sourceDocumentIds": [
@@ -3278,7 +3279,7 @@
           "sourceDocumentId": "doc-flu-006-patient-message",
           "sourceRecordId": "SYN-FLU-SRC-006",
           "section": "Message contents",
-          "quote": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed."
+          "quote": "A nurse will call you on 10 February 2026 between 10:00 and 11:00.\nIf no call has come by 11:00, request a nurse callback in this care record."
         }
       ],
       "sender": {

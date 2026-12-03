@@ -3,7 +3,7 @@
 "use strict";
 
 const PatientUI = (() => {
-  const {patientTimeParts, formatPatientDate:formatDate, formatSystemTime} = window.PathwayFormat;
+  const {patientTimeParts, formatPatientDate:formatDate, formatCardDate, formatSystemTime} = window.PathwayFormat;
   const node = (tag, className = "", content = null) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
@@ -32,7 +32,10 @@ const PatientUI = (() => {
 
   const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"]);
   const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
-  const patientNavigationItems = [["Home", "home", "home"], ["Updates", "updates", "message"], ["Profile", "my-profile", "person"]];
+  // 底部五个主栏目按团队 Figma；网址路径沿用原页面名，旧链接继续可用。
+  // Updates 不占底部栏目，改为页头带未读数的入口。
+  const patientNavigationItems = [["Home", "home", "home"], ["Pathway", "history", "pathway"], ["Learn", "care", "book"],
+    ["Contact", "contact", "message"], ["Profile", "my-profile", "person"]];
 
   function ensurePatientNavigation(wrapper) {
     const navigation = document.getElementById("patient-navigation");
@@ -42,10 +45,17 @@ const PatientUI = (() => {
       patientNavigationItems.forEach(([label, target, iconName]) => {
         const link = node("a", ""); link.dataset.patientPage = target;
         link.append(icon(iconName, 22), node("span", "patient-nav-label", label));
-        if (target === "updates") { const badge = node("span", "patient-nav-badge has-unread"); badge.setAttribute("aria-hidden", "true"); link.append(badge); }
         nav.append(link);
       });
       host.append(nav);
+    }
+    const actions = document.querySelector(".page-header .header-actions");
+    if (actions && !actions.querySelector(".patient-updates-link")) {
+      const link = node("a", "icon-button patient-updates-link"); link.dataset.patientPage = "updates";
+      link.title = "Updates";
+      const badge = node("span", "patient-nav-badge has-unread"); badge.setAttribute("aria-hidden", "true");
+      link.append(icon("bell", 20), badge);
+      actions.prepend(link);
     }
   }
   function currentPatientPage() {
@@ -115,6 +125,10 @@ const PatientUI = (() => {
   }
   function navigatePatientPage(page, scrollTop = 0, assessmentEventId = null, patientContentEventId = null, returnTo = "home", detailRoute = null, returnRoute = null) {
     if (page !== state.patientPage && elements["detail-dialog"].open) resetDetails();
+    patientPageVisit += 1;
+    if (!elements["detail-dialog"].open) {
+      contactSessions.forEach((session) => {session.active = false;}); contactSessions.clear();
+    }
     state.patientPage = page;
     state.patientAssessmentEventId = page === "assessment" ? assessmentEventId : null;
     state.patientContentEventId = page === "step" ? patientContentEventId : null;
@@ -144,9 +158,48 @@ const PatientUI = (() => {
       return;
     }
     const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-    window.history.replaceState({...previous, patientScrollY:window.scrollY}, "", window.location.href);
-    window.history.pushState({patientPage:target.page,patientScrollY:0}, "", target.url.pathname + target.url.search + target.url.hash);
+    const destination = target.url.pathname + target.url.search + target.url.hash;
+    // 要去的正是来时那一页（页面“返回”，或消息里的“查看当前结果”）时真正后退：
+    // 浏览器恢复滚动位置，返回链保持完整，历史不会来回循环。
+    // 底部导航等普通跳转仍按新页面处理；只有页面“返回”或回到某份详情时才后退。
+    const returning = link.classList.contains("patient-step-back") || target.page === "detail";
+    if (returning && previous.patientFromKey && previous.patientFromKey === patientLocationKey(target)) {
+      window.history.back();
+      return;
+    }
+    rememberPatientDeparture(link);
+    window.history.pushState({patientPage:target.page,patientScrollY:0,patientFromKey:currentPatientLocationKey()}, "", destination);
     navigatePatientPage(target.page, 0, target.assessmentEventId, target.patientContentEventId, target.returnTo, target.detailRoute, target.returnRoute);
+  }
+  // 同一页的身份只看页面和它显示的那份内容，不看返回参数。
+  function patientLocationKey(target) {
+    if (!target) return "";
+    return JSON.stringify([target.page,
+      target.detailRoute ? detailRouteKey({...cloneRoute(target.detailRoute), patientId:state.patientId}) : "",
+      target.assessmentEventId || "", target.patientContentEventId || ""]);
+  }
+  function currentPatientLocationKey() {
+    return patientLocationKey(patientPageFromUrl(window.location.href));
+  }
+  function rememberPatientDeparture(element) {
+    // 在离开的这一页记下滚动位置和患者点的入口，退回来时恢复。
+    const content = elements["pathway-content"];
+    const focus = element && content?.contains(element) && element.matches(pageControls)
+      ? {key:pageControlKey(element), scope:pageControlScope(element, content)} : null;
+    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    window.history.replaceState({...previous, patientScrollY:window.scrollY, patientFocusControl:focus?.key ? focus : null}, "", window.location.href);
+  }
+  function restorePatientDepartureFocus(saved) {
+    if (!saved?.key) return;
+    const content = elements["pathway-content"];
+    let matches = [...content.querySelectorAll(pageControls)].filter((entry) => pageControlKey(entry) === saved.key);
+    if (matches.length > 1) matches = matches.filter((entry) => pageControlScope(entry, content) === saved.scope);
+    if (matches.length !== 1) return;
+    const target = matches[0];
+    for (let parent = target.parentElement; parent; parent = parent.parentElement) {
+      if (parent.tagName === "DETAILS" && !parent.querySelector(":scope > summary")?.contains(target)) parent.open = true;
+    }
+    target.focus({preventScroll:true});
   }
   function handlePatientPageClick(event) {
     const link = event.target?.closest?.("a[data-patient-page]");
@@ -161,6 +214,7 @@ const PatientUI = (() => {
     if (!target) return;
     navigatePatientPage(target.page, Math.max(0, Number(event.state?.patientScrollY) || 0), target.assessmentEventId,
       target.patientContentEventId, target.returnTo, target.detailRoute, target.returnRoute);
+    restorePatientDepartureFocus(event.state?.patientFocusControl);
   }
   function pageLink(label, page) {
     const link = node("a", "patient-link", label);
@@ -176,14 +230,9 @@ const PatientUI = (() => {
     if (!text || /^you$/i.test(String(item?.responsibility_label || "").trim())) return "";
     return text;
   }
-  function homeHistoryLink() {
-    const section = node("section", "patient-home-history-link");
-    section.append(pageLink("View your full care pathway", "history"));
-    return section;
-  }
   function pageTitle(page, patientName) {
-    return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName}`)
-      : ({care:"My care", history:"Care history", contact:"Contact your care team", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details"}[page] || "Your care");
+    return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName.trim().split(/\s+/)[0]}`)
+      : ({care:"Learn", history:"Your current care pathway", contact:"Contact", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details"}[page] || "Your care");
   }
 
   // Current details keep an address into the published view, never a second
@@ -193,6 +242,18 @@ const PatientUI = (() => {
   const detailFrames = [];
   const contactSessions = new Map();
   let contactSequence = 0;
+  // 每次进入一个患者页面（含整页详情）就换一个编号。叠在整页详情上的联系表单
+  // 只在同一次停留中保留草稿、发送中和已收到状态，离开该页即清空。
+  let patientPageVisit = 0;
+  // 整页详情在同一次停留中的正文记录：医护发布新内容使正文变化时，显示“已更新”提示，
+  // 直到离开该页。联系入口加载等非医疗变化通过 suppressDetailUpdateNotice 排除。
+  let detailPageReading = {visitKey:"", text:"", notice:false};
+  let suppressDetailUpdateNotice = false;
+  let detailPageRenderedView = "";
+  function detailViewKey() {
+    return JSON.stringify([state.patientId, state.view?.version, state.view?.publication_id,
+      state.view?.summary?.presentation_version]);
+  }
   let detailOrigin = null;
   let closedDetailOrigin = null;
   const originalDocuments = new Map();
@@ -417,12 +478,28 @@ const PatientUI = (() => {
     target.focus({preventScroll:true});
     return document.activeElement === target;
   }
-  function closeDetails() {
+  function closeDetails(options = {}) {
+    // 联系表单叠在整页详情上时，关闭它等于回到这一页：保留这次停留中的联系会话，
+    // 再打开时看到原来的草稿、“正在发送”或“已收到”，不会出现空白表单而重复发送。
+    // 其它情况（离开页面、换患者、从普通页面打开）仍照旧全部清空。
+    const keepPageContacts = Boolean(options.keepPageContacts) && currentPatientPage() === "detail";
+    if (keepPageContacts && detailRoute?.type === "contact" && contactSessions.has(detailRoute.sessionId)) {
+      const session = contactSessions.get(detailRoute.sessionId);
+      const input = elements["drawer-body"].querySelector("#callback-reason");
+      captureDetailReading();
+      // 关闭时焦点已回到页面上的入口，按表单自己记录的位置恢复输入框焦点。
+      if (session.reading && input && session.lastFocus === "input") {
+        session.reading.focusKey = detailFocusKey(input); session.reading.focusWasUnique = true;
+      }
+    }
     if (detailOrigin) closedDetailOrigin = detailOrigin;
     detailOrigin = null;
     detailRoute = null; originalDocuments.clear(); notificationReports.clear();
     detailFrames.length = 0;
-    contactSessions.forEach((session) => {session.active = false;}); contactSessions.clear();
+    contactSessions.forEach((session, id) => {
+      if (keepPageContacts && session.overDetailPage && session.pageVisit === patientPageVisit) return;
+      session.active = false; contactSessions.delete(id);
+    });
     updateDetailNavigation();
   }
   function resetDetails() {
@@ -483,7 +560,8 @@ const PatientUI = (() => {
         const current = activityFromRoute(route);
         if (current?.arrangement_context?.is_current_arrangement === false) {
           renderActivity(current, trigger);
-          if (detailFrames.length < 2) elements["drawer-body"].append(button("Back to test report", () => openReport(report)));
+          const back = detailFrames.length < 2 ? backToReportControl(report) : null;
+          if (back) elements["drawer-body"].append(back);
           return;
         }
       }
@@ -548,7 +626,14 @@ const PatientUI = (() => {
   }
   function refreshDetails({notify = true} = {}) {
     if (currentPatientPage() === "update-detail") { render(); return true; }
-    if (currentPatientPage() === "detail") { render(); return true; }
+    if (currentPatientPage() === "detail") {
+      // 发布后 app.js 通常已按新版本重画过整页详情（内容变化时会显示提示）；
+      // 同一版本不再重画，避免重复播报。联系入口等非医疗变化（notify=false）重画但不算内容更新。
+      if (notify && detailPageRenderedView === detailViewKey()) return false;
+      suppressDetailUpdateNotice = !notify;
+      try { render(); } finally { suppressDetailUpdateNotice = false; }
+      return true;
+    }
     const dialog = elements["detail-dialog"], body = elements["drawer-body"];
     if (!dialog.open || !detailRoute) return false;
     if (detailRoute.patientId !== state.patientId) { dialog.close(); closeDetails(); return false; }
@@ -676,7 +761,7 @@ const PatientUI = (() => {
   function patientEventPageHref(eventId, returnPage = currentPatientPage()) {
     const url = new URL(patientPageHref("step"), window.location.origin);
     url.searchParams.set("event_id", eventId);
-    url.searchParams.set("return_to", ["history", "home"].includes(returnPage) ? returnPage : "home");
+    url.searchParams.set("return_to", ["history", "home", "contact"].includes(returnPage) ? returnPage : "home");
     return `${url.pathname}${url.search}`;
   }
   function patientEventPageLink(label, event, returnPage = currentPatientPage(), className = "patient-link") {
@@ -732,9 +817,14 @@ const PatientUI = (() => {
       : null;
     const returnPage = currentPatientPage() === "detail" ? state.patientDetailReturnTo : currentPatientPage();
     const url = new URL(patientDetailPageHref(route, returnPage, previousRoute), window.location.origin);
-    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-    window.history.replaceState({...previous, patientScrollY:window.scrollY}, "", window.location.href);
-    window.history.pushState({patientPage:"detail",patientScrollY:0}, "", url.pathname + url.search);
+    const previousState = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
+    if (previousState.patientFromKey && previousState.patientFromKey === patientLocationKey({page:"detail", detailRoute:route})) {
+      window.history.back();
+      if (trigger) trigger.removeAttribute("aria-busy");
+      return;
+    }
+    rememberPatientDeparture(trigger);
+    window.history.pushState({patientPage:"detail",patientScrollY:0,patientFromKey:currentPatientLocationKey()}, "", url.pathname + url.search);
     navigatePatientPage("detail", 0, null, null, returnPage, route, previousRoute);
     if (trigger) trigger.removeAttribute("aria-busy");
   }
@@ -772,7 +862,12 @@ const PatientUI = (() => {
       phone: ["M7 3H4c-1 0-1 3-1 4 1 7 7 13 14 14 1 0 4 0 4-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2Z"],
       pulse: ["M3 12h4l3-8 4 16 3-8h4"],
       report: ["M6 3h8l4 4v14H6z", "M14 3v5h4M9 12h6m-6 4h6"], arrow: ["M5 12h14m-5-5 5 5-5 5"], chevron: ["m9 5 7 7-7 7"],
-      info: ["M12 11v6m0-10v.1", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"], care: ["M4 6h5l3 6 3-6h5M4 18h5l3-6 3 6h5", "M4 6v12m16-12v12"],
+      info: ["M12 11v6m0-10v.1", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
+      pathway: ["M6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z", "M18 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z", "M8 5h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7"],
+      book: ["M4 5.5A2.5 2.5 0 0 1 6.5 3H12v16H6.5A2.5 2.5 0 0 0 4 21.5Z", "M20 5.5A2.5 2.5 0 0 0 17.5 3H12v16h5.5a2.5 2.5 0 0 1 2.5 2.5Z"],
+      bell: ["M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z", "M10 20a2 2 0 0 0 4 0"],
+      mail: ["M3 6h18v12H3z", "m3 7 9 6 9-6"],
+      care: ["M4 6h5l3 6 3-6h5M4 18h5l3-6 3 6h5", "M4 6v12m16-12v12"],
     };
     (paths[name] || paths.info).forEach((d) => { const p = document.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); svg.append(p); });
     return svg;
@@ -1362,6 +1457,43 @@ const PatientUI = (() => {
       return single ? [single] : [...new Map(group.map((item) => [JSON.stringify(stableContent(item)), item])).values()];
     });
   }
+  // Learn 页（2026-12-03 按团队 Figma）：两张入口卡——医护给的护理说明、一般健康知识；
+  // 卡片跳到本页对应一节，护理说明内容本身不删减。
+  function learnJump(title, meta, targetId, iconName) {
+    const link = node("a", "patient-learn-card"); link.href = `#${targetId}`;
+    link.addEventListener("click", (event) => {
+      event.preventDefault();
+      const target = document.getElementById(targetId);
+      target?.scrollIntoView({block:"start"});
+      target?.querySelector("h2")?.setAttribute("tabindex", "-1");
+      target?.querySelector("h2")?.focus({preventScroll:true});
+    });
+    const copy = node("span", "patient-learn-card-copy");
+    copy.append(node("strong", "", title), node("span", "", meta));
+    link.append(icon(iconName, 22), copy, icon("chevron", 20));
+    return link;
+  }
+  function renderLearnIntro(hasGeneral) {
+    const intro = node("div", "patient-learn-intro");
+    intro.append(node("p", "patient-learn-subtitle", "For your current care pathway"));
+    const events = publishedPatientEvents() || [];
+    const withActions = events.filter((event) => patientEventItems(event, "actions").length);
+    const latest = withActions[withActions.length - 1];
+    const when = latest ? patientEventTime(latest).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "") : "";
+    intro.append(learnJump("Your care instructions", when && when !== "Date and time not recorded" ? `From your care team · ${when}` : "From your care team",
+      "learn-care-instructions", "report"));
+    if (hasGeneral) intro.append(learnJump("About your condition", "General information", "learn-general", "info"));
+    return intro;
+  }
+  function renderLearnGeneral() {
+    const ids = [...new Set(activeActivities().flatMap((activity) => explanationIds(activity)))];
+    if (!ids.length) return null;
+    const slot = knowledgeSlot({explanation_ids:ids});
+    if (!slot) return null;
+    const section = node("section", "patient-learn-general"); section.id = "learn-general";
+    section.append(node("h2", "patient-learn-heading", "About your condition"), slot);
+    return section;
+  }
   function renderCarePage(summary) {
     const page = node("div", "patient-care-content");
     const home = summary.home || {};
@@ -1891,17 +2023,14 @@ const PatientUI = (() => {
   function renderProfileHub() {
     const section = node("section", "patient-profile-hub");
     const groups = [
-      {title:"Your care", links:[
-        ["My care", "Current care instructions and medicines.", "care", "care"],
+      // Pathway、Learn、Contact 已是底部栏目，这里只放不占栏目的记录和档案。
+      {title:"Your records", links:[
         ["Appointments", "Appointment times, places and preparation.", "appointments", "calendar"],
         ["Test reports", "Results shared by your care team.", "reports", "report"],
-        ["Care history", "Visits, tests and care recorded over time.", "history", "clock"],
+        ["Updates", "Changes shared by your care team.", "updates", "bell"],
       ]},
       {title:"Health information", links:[
         ["Health profile", "Long-term conditions, devices and medicine allergies.", "profile", "info"],
-      ]},
-      {title:"Get help", links:[
-        ["Contact your care team", "Contact details and callback requests.", "contact", "phone"],
       ]},
     ];
     groups.forEach(({title, links}) => {
@@ -2159,7 +2288,11 @@ const PatientUI = (() => {
         ? sourceFromNotificationReport(route, entry.data) : null;
     }
     const matches = state.sources.filter((source) => sourceMatchesRoute(source, route));
-    return matches.length === 1 ? matches[0] : null;
+    if (matches.length !== 1) return null;
+    // 原始记录按版本固定：第一次打开就保存这一版，之后的发布即使不再附带它，
+    // 正在阅读的原文也不会消失或被替换。
+    if (route.documentKey) originalDocuments.set(route.documentKey, JSON.parse(JSON.stringify(matches[0])));
+    return matches[0];
   }
   function notificationReportSource(source, route, trigger, recordKind = "report") {
     const revision = source.revisionId || source.source_revision || source.revision_id || "";
@@ -2379,9 +2512,8 @@ const PatientUI = (() => {
   }
   function navigateToNotificationDetail(notificationId, trigger) {
     const url = new URL(notificationDetailHref(notificationId), window.location.origin);
-    const previous = window.history.state && typeof window.history.state === "object" ? window.history.state : {};
-    window.history.replaceState({...previous, patientScrollY:window.scrollY}, "", window.location.href);
-    window.history.pushState({patientPage:"update-detail",patientScrollY:0}, "", url.pathname + url.search);
+    rememberPatientDeparture(trigger);
+    window.history.pushState({patientPage:"update-detail",patientScrollY:0,patientFromKey:currentPatientLocationKey()}, "", url.pathname + url.search);
     navigatePatientPage("update-detail", 0, null, null, "updates");
     if (trigger) trigger.removeAttribute("aria-busy");
   }
@@ -2521,7 +2653,7 @@ const PatientUI = (() => {
     return patientPages.has(requested) ? requested : "updates";
   }
   function notificationDetailReturnLabel(page) {
-    return ({home:"Back to Home", updates:"Back to updates", care:"Back to My care", history:"Back to care history",
+    return ({home:"Back to Home", updates:"Back to updates", care:"Back to Learn", history:"Back to pathway", contact:"Back to Contact",
       appointments:"Back to appointments", reports:"Back to test reports", profile:"Back to health profile", "my-profile":"Back to profile"}[page]
       || "Back to updates");
   }
@@ -2647,6 +2779,73 @@ const PatientUI = (() => {
     detailRoute = previousRoute;
     return page;
   }
+  function noteDetailPageUpdate(visitKey, heading, body) {
+    const copy = body.cloneNode(true);
+    copy.querySelectorAll(".patient-knowledge-slot,.patient-detail-update").forEach((entry) => entry.remove());
+    const text = `${heading.textContent}
+${copy.textContent}`;
+    let announce = false;
+    if (detailPageReading.visitKey !== visitKey) detailPageReading = {visitKey, text, notice:false};
+    else {
+      if (detailPageReading.text !== text && !suppressDetailUpdateNotice) { detailPageReading.notice = true; announce = true; }
+      detailPageReading.text = text;
+    }
+    if (!detailPageReading.notice) return;
+    const update = node("p", "patient-detail-note patient-detail-update", "The care details you are reading have been updated.");
+    // 只在内容刚变化的那一次播报；之后同一次停留中的重画仍显示提示但不再播报。
+    if (announce) update.setAttribute("role", "status");
+    body.prepend(update);
+  }
+  // 院区资料（虚构机构目录）：预约详情按预约来源系统显示地址、入口、服务点、文字路线和楼层图。
+  // 按产品经理评论 #4、#10、#11：文字在前，楼层图放最后；只看文字也能找到入口。读取失败时不影响页面。
+  let providerSites = null;
+  let providerSitesRequest = null;
+  function loadProviderSites() {
+    if (providerSites) return Promise.resolve(providerSites);
+    if (!providerSitesRequest) {
+      providerSitesRequest = Promise.resolve().then(() => fetch("/api/provider-sites"))
+        .then((response) => response?.ok ? response.json() : {sites_by_system:{}})
+        .then((data) => { providerSites = data?.sites_by_system || {}; return providerSites; })
+        .catch(() => { providerSitesRequest = null; return {}; });
+    }
+    return providerSitesRequest;
+  }
+  function appointmentSite(activity, sites) {
+    const documents = state.view?.source_documents || {};
+    const systems = new Set(list(activity?.facts).filter((fact) => fact.fact_type === "appointment")
+      .map((fact) => list(documents[fact.source_key]?.source_identity)[0]).filter(Boolean));
+    const matches = [...systems].map((system) => sites?.[system]).filter(Boolean);
+    return matches.length === 1 && list(matches[0].sites).length === 1 ? matches[0].sites[0] : null;
+  }
+  function fillAppointmentSite(slot, activity) {
+    loadProviderSites().then((sites) => {
+      if (!slot.isConnected) return;
+      const site = appointmentSite(activity, sites);
+      if (!site) { slot.remove(); return; }
+      const where = node("div", "patient-site-where");
+      where.append(node("p", "patient-info-label", "Address"),
+        node("p", "patient-site-name", site.name || ""),
+        node("p", "patient-body", [site.streetAddress, [site.postalCode, site.city].filter(Boolean).join(" ")].filter(Boolean).join(", ")));
+      slot.replaceChildren(node("h2", "", "Finding the place"), where);
+      const points = list(site.servicePoints).filter((point) => point.directions);
+      if (points.length) {
+        const directions = node("div", "patient-site-directions");
+        directions.append(node("p", "patient-info-label", "How to get there"));
+        points.forEach((point) => directions.append(node("p", "patient-body", `${point.label}: ${point.directions}`)));
+        list(site.entrances).filter((entrance) => entrance.note).forEach((entrance) => directions.append(node("p", "patient-body", entrance.note)));
+        slot.append(directions);
+      }
+      const plan = list(site.floorPlans).find((item) => typeof item.asset === "string" && item.asset.startsWith("/ui/sites/"));
+      if (plan) {
+        const figure = node("figure", "patient-site-plan");
+        const image = node("img"); image.src = plan.asset; image.loading = "lazy";
+        image.alt = `${site.name || "Site"} ${plan.floor || ""} plan. The written directions above describe the same route.`.replace(/\s+/g, " ");
+        figure.append(image, node("figcaption", "", `${plan.floor || "Floor plan"} · tap the image to enlarge`));
+        image.addEventListener("click", () => window.open(plan.asset, "_blank", "noopener"));
+        slot.append(figure);
+      }
+    });
+  }
   function renderPatientDetailPage() {
     const page = detailPage("patient-generic-detail-page");
     const returnPage = patientPages.has(state.patientDetailReturnTo) ? state.patientDetailReturnTo : "home";
@@ -2655,7 +2854,7 @@ const PatientUI = (() => {
       ? patientDetailPageLink("Back to previous details", state.patientDetailReturnRoute, returnPage, "patient-step-back")
       : returnPage === "update-detail" && returnParams.get("return_notification_id")
         ? pageLink("Back to the update", "update-detail")
-      : pageLink(({home:"Back to your care",updates:"Back to updates",care:"Back to My care",history:"Back to care history",
+      : pageLink(({home:"Back to your care",updates:"Back to updates",care:"Back to Learn",history:"Back to pathway",contact:"Back to Contact",
         reports:"Back to test reports",appointments:"Back to appointments",profile:"Back to health profile", "my-profile":"Back to profile"}[returnPage]
         || "Back to your care"), returnPage);
     if (returnPage === "update-detail" && returnParams.get("return_notification_id")) {
@@ -2682,6 +2881,16 @@ const PatientUI = (() => {
     detailRoute = {...cloneRoute(route), patientId:state.patientId};
     renderDetail();
     liftDetailStatus(body, meta);
+    // 设计稿预约详情在标题上方有 “APPOINTMENT DETAILS” 小标签；只在确为预约时加。
+    const routeActivity = route.type === "activity" ? findActivity(route.activityId) : null;
+    if (routeActivity && (returnPage === "appointments" || routeActivity.activity_type === "appointment")) {
+      header.prepend(node("p", "patient-detail-eyebrow", "Appointment details"));
+      const siteSlot = node("section", "patient-site-slot");
+      body.append(siteSlot);
+      fillAppointmentSite(siteSlot, routeActivity);
+    }
+    noteDetailPageUpdate(`${patientPageVisit}:${detailRouteKey(detailRoute)}`, heading, body);
+    detailPageRenderedView = detailViewKey();
     if (detailRoute?.notificationReadError && !body.querySelector(".patient-notification-read-error")) {
       const note = node("p", "patient-detail-note patient-notification-read-error", detailRoute.notificationReadError);
       note.setAttribute("role", "status"); body.prepend(note);
@@ -2891,86 +3100,17 @@ const PatientUI = (() => {
       highlights:list(step.activity_ids).flatMap((id) => list(byId.get(id)?.facts)
         .map((fact) => ({text:fact.text, activity_id:id, fact_ids:[fact.fact_id]}))).slice(0, 2)}));
   }
-  function patientEventTime(event) {
-    const occurred = event.occurred_time?.value;
+  function patientEventTime(event, {compact = false} = {}) {
+    // 尚未发生的预约以预约时间为准；occurred_time 只是“预约是何时订的”，不能当成就诊时间显示。
+    const upcomingAppointment = event.kind === "appointment" && ["planned", "waiting"].includes(event.status) && event.planned_time?.value;
+    const occurred = upcomingAppointment ? null : event.occurred_time?.value;
     const planned = event.planned_time?.value;
     const value = occurred || planned;
     if (!value) return "Date and time not recorded";
-    const label = formatDate(value);
+    const label = compact ? formatCardDate(value) : formatDate(value);
     if (!label) return "Date and time not recorded";
     const precision = occurred ? event.occurred_time?.precision : event.planned_time?.precision;
     return precision === "month" || precision === "year" ? `${label} · time to be confirmed` : label;
-  }
-  function renderHomeTimeline(summary, tracks) {
-    const published = list(state.view?.patient_content?.events);
-    const current = summary.home || {};
-    const currentActivities = new Set([current.activity_id, current.waiting?.activity_id, current.action?.activity_id,
-      current.next_arrangement?.activity_id].filter(Boolean));
-    const currentFacts = new Set([...(current.fact_ids || []), ...(current.selection?.fact_ids || []),
-      ...(current.waiting?.fact_ids || []), ...(current.action?.fact_ids || []),
-      ...(current.next_arrangement?.fact_ids || [])]);
-    const order = (when) => {
-      const time = patientTimeParts(when);
-      return time.day ? `${time.day} ${time.clock}` : /^\d{4}(?:-\d{2})?$/.test(when || "") ? when : "";
-    };
-    let entries = published.map((event) => ({title:event.title,
-      status:event.status === "completed" ? "Completed step" : event.status === "conditional" ? "Conditional" : event.status_label,
-      kind:event.status,
-      when:event.occurred_time?.value || event.planned_time?.value, date:patientEventTime(event),
-      summary:patientEventCardLead(event), route:patientEventRoute(event), patientContentEvent:event,
-      assessmentEvent:assessmentEventForPatientRecord(event, tracks),
-      current:list(event.activity_ids).some((id) => currentActivities.has(id))
-        || list(event.fact_ids).some((id) => currentFacts.has(id))}));
-    if (!entries.length) {
-      entries = tracks.filter((track) => track.id !== "general").flatMap((track) => {
-        const byId = new Map(list(track.activities).map((activity) => [activity.id, activity]));
-        return journeyEvents(track).map((event) => ({title:event.title || event.patient_title,
-          status:event.status_label, kind:event.kind, when:event.clinical_time || event.scheduled_start || event.clinical_date,
-          date:journeyTiming(event), summary:event.highlights?.[0]?.text, route:journeyRoute(event, byId, track.id),
-          assessmentEvent:isAssessmentVisit(event, list(event.activity_ids).map((id) => byId.get(id)).filter(Boolean)) ? event : null,
-          current:list(event.activity_ids).some((id) => currentActivities.has(id))
-            || list(event.fact_ids).some((id) => currentFacts.has(id))}));
-      });
-    }
-    if (!entries.length) {
-      entries = list(summary.recent_completed).map((raw) => {
-        const item = display(raw), activity = findActivity(item.activity_id);
-        return {title:item.patient_title || item.title, status:"Completed step", kind:"completed", when:item.clinical_time,
-          date:formatDate(item.clinical_time), route:list(item.result_lines).length ? reportRoute(item) : activity && activityRoute(activity),
-          current:currentActivities.has(item.activity_id) || list(item.fact_ids).some((id) => currentFacts.has(id))};
-      });
-    }
-    const section = node("section", "patient-home-timeline"); section.id = "patient-journey";
-    if (entries.length) {
-      section.append(node("h2", "", "Your current care pathway"));
-      const timeline = node("ol", "patient-story-list patient-home-timeline-list");
-      const recent = entries.map((entry) => ({...entry, order:order(entry.when)}))
-        .sort((a, b) => b.order.localeCompare(a.order)).slice(0, 6);
-      recent.forEach((entry) => {
-        const li = node("li", "patient-story-event");
-        const marker = node("span", `patient-story-marker${entry.kind === "completed" ? " patient-story-marker-complete" : ""}`);
-        marker.setAttribute("aria-hidden", "true");
-        if (entry.kind === "completed") marker.append(icon("check", 14));
-        const card = entry.assessmentEvent
-          ? assessmentPageLink("", entry.assessmentEvent, "home", `patient-home-timeline-card${entry.current ? " is-current" : ""}`)
-          : entry.patientContentEvent?.event_id
-            ? patientEventPageLink("", entry.patientContentEvent, "home", `patient-home-timeline-card${entry.current ? " is-current" : ""}`)
-            : entry.route ? navigationButton("", entry.route, `patient-home-timeline-card${entry.current ? " is-current" : ""}`)
-          : node("div", `patient-home-timeline-card${entry.current ? " is-current" : ""}`);
-        if (entry.current) card.setAttribute("aria-current", "step");
-        if (entry.status) card.append(node("span", "patient-home-timeline-status", entry.status));
-        const details = node("span", "patient-home-timeline-details");
-        if (entry.date) details.append(node("span", "patient-story-date", entry.date));
-        details.append(node("strong", "patient-home-timeline-title", entry.title || "Care record"));
-        if (entry.summary) details.append(node("span", "patient-home-timeline-copy", entry.summary));
-        card.append(details);
-        if (entry.route || entry.assessmentEvent || entry.patientContentEvent?.event_id) card.append(icon("arrow", 24));
-        li.append(marker, card); timeline.append(li);
-      });
-      section.append(timeline);
-    }
-    section.append(homeHistoryLink());
-    return section;
   }
   function patientEventStatusClass(status) {
     return ["completed", "planned", "waiting", "cancelled", "ended"].includes(status) ? `patient-event-status-${status}` : "";
@@ -2993,114 +3133,136 @@ const PatientUI = (() => {
     if (event?.wording_edited) return [];
     return patientEventItems(event, "claims");
   }
-  // 卡片只显示一句摘要：选和卡片标题说同一件事的那句，避免标题讲预约、摘要却讲检验结果。
-  // 审核改写的摘要始终优先；没有任何内容与标题相关时，退回第一条记录内容，
-  // 不把无关的详细说明借来当摘要。
-  function patientTitleWords(text) {
-    const skip = new Set(["the", "and", "for", "was", "were", "your", "you", "with", "this", "that", "from", "has", "have"]);
-    return new Set(String(text || "").toLowerCase().match(/[a-z0-9]+(?:-[a-z0-9]+)*/g)?.filter((word) => word.length > 2 && !skip.has(word))
-      .map((word) => word.replace(/(?:ed|s)$/, "")) || []);
-  }
-  function patientEventCardLead(event) {
-    const narrative = patientEventNarrative(event);
-    if (event?.summary?.text || event?.wording_edited) return narrative[0]?.text || "";
-    const titleWords = patientTitleWords(event?.title);
-    const overlap = (item) => {
-      const words = patientTitleWords(item.text);
-      return [...titleWords].filter((word) => words.has(word)).length;
-    };
-    // 详细说明只有和标题至少两个词对得上（标题本身更短时要求全部对上）才借来当摘要，
-    // 避免只因一个通用词（例如 test）就选中无关的一句。
-    const borrowFloor = Math.min(2, titleWords.size);
-    let best = null;
-    let bestScore = narrative[0] ? overlap(narrative[0]) : 0;
-    [...narrative, ...patientEventItems(event, "detail_sections"), ...patientEventItems(event, "changes")].forEach((item) => {
-      const score = overlap(item);
-      const floor = narrative.includes(item) ? 1 : borrowFloor;
-      if (score >= floor && score > bestScore) { best = item; bestScore = score; }
-    });
-    return (best || narrative[0])?.text || "";
-  }
   function patientEventListSection(parent, heading, items, className = "patient-event-copy") {
     const values = patientEventItems(items, "items");
     if (!values.length) return;
     const section = node("section", className);
-    section.append(node("h4", "", heading), listText(values.map((item) => item.text)));
+    // 只有一句时按普通段落显示（设计稿 Overview 是段落），多句才用列表。
+    section.append(node("h4", "", heading), values.length === 1 ? node("p", "patient-body", values[0].text) : listText(values.map((item) => item.text)));
     parent.append(section);
+  }
+  // Pathway 页按团队 Figma（ITERATION3）：从早到晚，当前一步在已完成步骤之后；每步只显示状态、日期和标题，点整张卡片进入详情页。
+  // “当前一步”：还有已安排、尚未发生的步骤时取最早的一个；否则取最新的一步。
+  // 设计稿的黄色变化框：这一步有已审核的变化说明（改期、更正、取消）时，在卡片和详情里先说清改了什么。
+  function patientEventChangeBox(event) {
+    const changes = patientEventItems(event, "changes");
+    const schedule = event.schedule_change;
+    if (!changes.length && !schedule?.current_start) return null;
+    const box = node("div", "patient-change-box"); box.setAttribute("role", "note");
+    if (schedule?.current_start && event.status !== "cancelled") {
+      // 设计稿：Appointment time updated / New time 10:00 / Previously 09:20 / Date unchanged。
+      const clock = (value) => textValue(value).slice(11, 16);
+      const date = (value) => formatCardDate(textValue(value).slice(0, 10));
+      const onlyTime = schedule.time_changed && !schedule.date_changed;
+      box.append(node("p", "patient-change-title", onlyTime ? "Appointment time updated" : schedule.time_changed ? "Appointment date and time updated" : "Appointment date updated"));
+      const now = node("p", "patient-change-new");
+      now.append(node("span", "", onlyTime ? "New time" : "New date"), node("strong", "", onlyTime ? clock(schedule.current_start) : patientEventTime({planned_time:{value:schedule.current_start}}, {compact:true})));
+      box.append(now, node("p", "patient-change-text", `Previously ${onlyTime ? clock(schedule.previous_start) : patientEventTime({planned_time:{value:schedule.previous_start}}, {compact:true})}`));
+      if (onlyTime) box.append(node("p", "patient-change-note", `Date unchanged · ${date(schedule.current_start)}`));
+    } else {
+      box.append(node("p", "patient-change-title", event.status === "cancelled" ? "Cancelled" : "Updated"));
+    }
+    changes.forEach((item) => box.append(node("p", "patient-change-text", item.text)));
+    return box;
+  }
+  function currentPatientEventIndex(events) {
+    const upcoming = events.findIndex((event) => ["planned", "waiting"].includes(event.status));
+    return upcoming >= 0 ? upcoming : events.length - 1;
   }
   function renderPatientContentHistory(patientContent) {
     const events = list(patientContent?.events);
     if (!events.length) return null;
     const section = node("section", "patient-journey patient-content-history");
     section.id = "patient-content-history";
-    // 页标题已是 Care history；区域名称留给辅助阅读工具，不在页面上重复显示。
     section.setAttribute("aria-label", "Your care timeline");
-    section.append(node("p", "patient-section-intro", "Select an entry to read its details and see where the information comes from."));
-    const timeline = node("ol", "patient-story-list patient-content-event-list");
-    events.forEach((event, index) => {
-      const li = node("li", "patient-story-event patient-content-event");
+    const currentIndex = currentPatientEventIndex(events);
+    const timeline = node("ol", "patient-story-list patient-content-event-list patient-pathway-list");
+    events.map((event, index) => ({event, index})).forEach(({event, index}) => {
+      const current = index === currentIndex;
       const completed = event.status === "completed";
       const upcoming = ["planned", "waiting"].includes(event.status);
-      const marker = node("span", `patient-story-marker${completed ? " patient-story-marker-complete" : upcoming ? " patient-story-marker-planned" : ""}`);
+      const li = node("li", `patient-story-event patient-content-event${current ? " patient-pathway-current" : ""}${upcoming && !current ? " patient-pathway-upcoming" : ""}`);
+      const marker = node("span", `patient-story-marker${current ? " patient-story-marker-current" : completed ? " patient-story-marker-complete" : upcoming ? " patient-story-marker-planned" : ""}`);
       marker.setAttribute("aria-hidden", "true");
-      marker.append(icon(completed ? "check" : upcoming ? "clock" : "report", 18));
-      const card = node("article", "patient-story-card patient-content-event-card");
-      const disclosure = node("details", "patient-story-disclosure patient-content-event-disclosure");
-      const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "content-history",
-        event.event_id || event.id || `position:${index}`, event.event_revision || ""]);
-      disclosure.dataset.patientSection = stableKey;
-      disclosure.open = expanded.has(stableKey);
-      const heading = node("summary", "patient-story-summary patient-content-event-summary");
+      if (!current) marker.append(icon(completed ? "check" : upcoming ? "clock" : "report", 18));
+      const assessment = assessmentEventForPatientRecord(event);
+      const className = "patient-story-card patient-content-event-card patient-pathway-card";
+      const card = assessment ? assessmentPageLink("", assessment, "history", className)
+        : event.event_id ? patientEventPageLink("", event, "history", className)
+        : navigationButton("", patientEventRoute(event), className);
+      const status = event.status_label || "Status not recorded";
+      const label = current ? (completed ? `Current step · ${status}` : "Current step") : status;
       const top = node("div", "patient-story-top");
-      top.append(node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, event.status_label || "Status not recorded"),
-        node("span", "patient-story-date", patientEventTime(event)));
-      heading.append(top, node("h3", "", event.title || "Care record"));
+      top.append(node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, label),
+        node("span", "patient-story-date", patientEventTime(event, {compact:true})));
+      const copy = node("span", "patient-pathway-card-copy");
+      copy.append(top, node("h3", "", event.title || "Care record"));
       const closureNotice = patientEventClosureNotice(event, events);
-      if (closureNotice) heading.append(node("p", "patient-story-notice", closureNotice));
-      const narrative = patientEventNarrative(event);
-      const lead = patientEventCardLead(event);
-      if (lead) heading.append(node("p", "patient-story-highlight", lead));
-      const actions = patientEventItems(event, "actions");
-      if (actions.length) heading.append(node("p", "patient-story-arrangement", `What you need to do: ${actions[0].text}`));
-      const toggle = node("span", "patient-story-toggle");
-      toggle.append(node("span", "patient-story-show", "Open full details"), node("span", "patient-story-hide", "Hide details"), icon("chevron", 18));
-      heading.append(toggle);
-      disclosure.append(heading);
-      const buildBody = () => {
-        if (disclosure.querySelector(":scope > .patient-content-event-content")) return;
-        const body = node("div", "patient-story-content patient-content-event-content");
-        patientEventListSection(body, "What happened", {items:narrative});
-        patientEventListSection(body, "What you need to do", {items:actions});
-        patientEventListSection(body, "What you are waiting for", {items:patientEventItems(event, "waiting")});
-        patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
-        patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections")});
-        const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
-        if (missing.length) {
-          const missingSection = node("section", "patient-event-copy patient-event-missing");
-          missingSection.append(node("h4", "", "Not recorded in this care record"),
-            listText(missing.map((item) => item.reason || item.field)));
-          body.append(missingSection);
-        }
-        const route = event.legacy_detail_route;
-        if (route) body.append(navigationButton("Open related care details", route));
-        const assessment = assessmentEventForPatientRecord(event);
-        if (assessment) body.append(assessmentPageLink("View the doctor’s assessment", assessment, "history"));
-        else if (event.event_id) body.append(patientEventPageLink("View this care step", event, "history"));
-        else body.append(navigationButton("View this care record", patientEventRoute(event)));
-        if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
-        disclosure.append(body);
-      };
-      disclosure.addEventListener("toggle", () => {
-        if (!disclosure.isConnected) return;
-        if (disclosure.open) {
-          expanded.add(stableKey);
-          buildBody();
-        } else expanded.delete(stableKey);
-      });
-      card.append(disclosure); li.append(marker, card); timeline.append(li);
-      if (disclosure.open) buildBody();
+      if (closureNotice) copy.append(node("p", "patient-story-notice", closureNotice));
+      const change = current ? patientEventChangeBox(event) : null; if (change) copy.append(change);
+      card.append(copy, icon("arrow", 20));
+      li.append(marker, card); timeline.append(li);
     });
-    section.append(timeline); return section;
+    const possible = node("div", "patient-possible-slot");
+    section.append(timeline, possible);
+    fillPossibleNextSteps(possible, events);
+    return section;
+  }
+  // “可能的下一步”（2026-12-03 按 Figma 与评论 #14）：来自维护中的一般就医流程（一般知识，不是个人计划），
+  // 只在记录中已有匹配诊断时显示，且只列在最近一个已记录步骤之后的步骤；单独分组并写明不是为你安排的。
+  let typicalPathways = null;
+  let typicalPathwaysRequest = null;
+  function loadTypicalPathways() {
+    if (typicalPathways) return Promise.resolve(typicalPathways);
+    if (!typicalPathwaysRequest) {
+      typicalPathwaysRequest = Promise.resolve().then(() => fetch("/api/typical-pathways"))
+        .then((response) => response?.ok ? response.json() : {pathways:[]})
+        .then((data) => { typicalPathways = list(data?.pathways); return typicalPathways; })
+        .catch(() => { typicalPathwaysRequest = null; return []; });
+    }
+    return typicalPathwaysRequest;
+  }
+  function possibleNextSteps(pathways, events) {
+    const diagnosisKeys = new Set(activeActivities().flatMap((activity) => list(activity.facts))
+      .filter((fact) => fact.fact_type === "diagnosis" && ["suspected", "confirmed", "reported"].includes(fact.status) && !fact.is_negated)
+      .flatMap((fact) => list(fact.concept_keys)));
+    const pathway = pathways.find((item) => list(item.diagnosisConceptKeys).some((key) => diagnosisKeys.has(key)));
+    if (!pathway) return null;
+    const matches = (step, event) => {
+      const rule = step.doneWhen || {};
+      if (!list(rule.kinds).includes(event.kind)) return false;
+      return !rule.titlePattern || new RegExp(rule.titlePattern, "i").test(textValue(event.title));
+    };
+    const steps = list(pathway.steps);
+    let last = -1;
+    steps.forEach((step, index) => { if (events.some((event) => matches(step, event))) last = index; });
+    const remaining = steps.slice(last + 1);
+    return remaining.length ? {pathway, steps:remaining} : null;
+  }
+  function fillPossibleNextSteps(slot, events) {
+    loadTypicalPathways().then((pathways) => {
+      if (!slot.isConnected) return;
+      const found = possibleNextSteps(pathways, events);
+      if (!found) { slot.remove(); return; }
+      // ITERATION3：时间线下方一张白卡，标题、说明“可能会被建议，尚未确定”，灰底小块只写步骤名。
+      const group = node("section", "patient-possible-steps");
+      group.append(node("h2", "patient-possible-title", "Possible next steps"));
+      group.append(node("p", "patient-possible-note", "These steps may be recommended later. They are not confirmed and are not a plan made for you."));
+      const items = node("ol", "patient-possible-list");
+      found.steps.forEach((step) => {
+        const li = node("li", "patient-possible-item");
+        li.append(node("strong", "", step.title));
+        if (step.description) li.title = step.description;
+        items.append(li);
+      });
+      group.append(items);
+      if (found.pathway.sourceUrl) {
+        const source = node("a", "patient-possible-source", found.pathway.sourceLabel || "Source");
+        source.href = found.pathway.sourceUrl; source.target = "_blank"; source.rel = "noopener noreferrer";
+        const line = node("p", "patient-possible-note"); line.append("General information · ", source); group.append(line);
+      }
+      slot.replaceChildren(group);
+    });
   }
   function appendPatientEventDetails(parent, event, options = {}) {
     if (options.includeMetadata !== false) {
@@ -3127,9 +3289,9 @@ const PatientUI = (() => {
   function renderPatientEventPage() {
     const page = detailPage();
     const requestedReturn = new URLSearchParams(window.location.search).get("return_to");
-    const returnPage = ["history", "home"].includes(requestedReturn)
-      ? requestedReturn : ["history", "home"].includes(state.patientDetailReturnTo) ? state.patientDetailReturnTo : "home";
-    page.append(detailBackLink(pageLink("Back to your care", returnPage)));
+    const returnPage = ["history", "home", "contact"].includes(requestedReturn)
+      ? requestedReturn : ["history", "home", "contact"].includes(state.patientDetailReturnTo) ? state.patientDetailReturnTo : "home";
+    page.append(detailBackLink(pageLink({history:"Back to pathway", contact:"Back to Contact"}[returnPage] || "Back to Home", returnPage)));
     const event = patientContentEvent(state.patientContentEventId);
     if (!event) {
       page.append(emptyState("This care step is no longer available", "Return to your care pathway to choose another step."));
@@ -3142,9 +3304,73 @@ const PatientUI = (() => {
     });
     page.append(header);
     const content = node("div", "patient-step-content patient-detail-content patient-content-event-content");
-    appendPatientEventDetails(content, event, {includeMetadata:false,includeClosureNotice:false});
+    // 尚未发生的预约按设计稿“预约详情”排：小标签、预约时间、地点，再是要做的事；院区与楼层图放在后面。
+    const appointment = event.kind === "appointment" && ["planned", "waiting"].includes(event.status) ? patientEventActivity(event) : null;
+    if (appointment) {
+      header.prepend(node("p", "patient-detail-eyebrow", "Appointment details"));
+      header.querySelector("time.patient-story-date")?.remove();
+      content.append(row("clock", "Appointment time", patientEventTime(event)));
+      const where = textValue(display(appointment).location || appointment.location);
+      if (where) content.append(row("pin", "Where", where));
+    }
+    appendPatientStepSections(content, event);
+    if (appointment) {
+      const siteSlot = node("section", "patient-site-slot");
+      const notes = content.querySelector(":scope > details.patient-clinical-notes");
+      content.insertBefore(siteSlot, notes || null);
+      fillAppointmentSite(siteSlot, appointment);
+    }
     page.append(content);
     return page;
+  }
+  // 一个步骤对应的预约活动：含这一步预约事实的唯一活动；找不到或不唯一时不猜。
+  function patientEventActivity(event) {
+    const ids = new Set(list(event.fact_ids));
+    const matches = activeActivities().filter((activity) => list(activity.facts)
+      .some((fact) => ids.has(fact.fact_id) && fact.fact_type === "appointment"));
+    return matches.length === 1 ? matches[0] : null;
+  }
+  // 步骤详情页（2026-12-03 按团队 Figma）：先 Overview，再本人要做的事和接下来会发生什么；
+  // 其余记录内容收进 “Clinical Notes” 折叠区，来源入口也放在里面。内容本身不删减。
+  function appendPatientStepSections(parent, event) {
+    // Overview 放审核过的概述；没有概述时取前两句记录（设计稿 Overview 为两三句），
+    // 连记录句也没有时取第一条细节。用过的句子不在 Clinical Notes 里重复，其余内容不丢。
+    let narrative = patientEventNarrative(event).slice(0, event?.summary?.text ? 1 : 2);
+    // 已完成的步骤优先用依据“已执行”事实的那条细节，避免用“已预约”的旧句概括一件已经做完的事。
+    const factStatus = new Map(activeActivities().flatMap((activity) => list(activity.facts)).map((fact) => [fact.fact_id, fact.status]));
+    const details = patientEventItems(event, "detail_sections");
+    const performed = event.status === "completed"
+      ? details.find((item) => list(item.fact_ids).some((id) => ["performed", "completed", "final"].includes(factStatus.get(id)))) : null;
+    const detailLead = !narrative.length && !event.wording_edited ? (performed ? [performed] : details.slice(0, 1)) : [];
+    narrative = narrative.length ? narrative : detailLead;
+    const change = patientEventChangeBox(event); if (change) parent.append(change);
+    patientEventListSection(parent, "Overview", {items:narrative.length > 1
+      ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative});
+    patientEventListSection(parent, "What you need to do", {items:patientEventItems(event, "actions")});
+    patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
+    const notes = node("details", "patient-clinical-notes");
+    const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "clinical-notes", event.event_id, event.event_revision || ""]);
+    notes.dataset.patientSection = stableKey;
+    notes.open = expanded.has(stableKey);
+    notes.addEventListener("toggle", () => { if (notes.open) expanded.add(stableKey); else expanded.delete(stableKey); });
+    const summary = node("summary", "patient-clinical-notes-summary");
+    summary.append(node("span", "", "Clinical Notes"), icon("chevron", 20));
+    notes.append(summary);
+    const body = node("div", "patient-clinical-notes-body");
+    const shown = new Set(narrative.map((item) => textValue(item?.text)));
+    // 人工清空过说明时，旧自动文字不能从这里回来。
+    // 审核过的概述取代自动生成的记录句，二者不并列显示。
+    const recorded = event.wording_edited || event.summary?.text ? []
+      : patientEventItems(event, "claims").filter((item) => !shown.has(textValue(item.text)));
+    patientEventListSection(body, "What was recorded", {items:recorded});
+    patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections").filter((item) => !shown.has(textValue(item.text)))});
+    patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
+    const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
+    if (missing.length) patientEventListSection(body, "Not recorded in this care record", {items:missing.map((item) => ({text:item.reason || item.field}))}, "patient-event-copy patient-event-missing");
+    if (event.legacy_detail_route) body.append(navigationButton("Open related care details", event.legacy_detail_route));
+    if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
+    if (body.childNodes.length) { notes.append(body); parent.append(notes); }
+    const explanation = knowledgeSlot(event); if (explanation) parent.append(explanation);
   }
   function renderJourney(tracks) {
     const section = node("section", "patient-journey"); section.id = "patient-journey";
@@ -3557,32 +3783,56 @@ const PatientUI = (() => {
     }
     return JSON.stringify(scope);
   }
+  function sectionTitle(details) {
+    return details?.querySelector(":scope > summary")?.textContent?.trim() || "";
+  }
   function capturePageReading(content) {
     const active = document.activeElement;
     const focus = content.contains(active) && active.matches(pageControls) ? active : null;
     const key = focus ? pageControlKey(focus) : null;
     const scope = focus ? pageControlScope(focus, content) : null;
     const matches = key ? [...content.querySelectorAll(pageControls)].filter((entry) => pageControlKey(entry) === key) : [];
+    const sectionList = [...content.querySelectorAll("details[data-patient-section]")];
+    const titles = sectionList.map(sectionTitle);
+    const uniqueTitle = (title) => Boolean(title) && titles.filter((other) => other === title).length === 1;
+    const focusSummaryTitle = focus?.tagName === "SUMMARY" ? sectionTitle(focus.parentElement) : "";
     return {context:content.firstElementChild?.dataset.patientReadingContext,
-      sections:[...content.querySelectorAll("details[data-patient-section]")].map((entry) => ({key:entry.dataset.patientSection, open:entry.open})),
+      sections:sectionList.map((entry, index) => ({key:entry.dataset.patientSection, open:entry.open,
+        title:titles[index], uniqueTitle:uniqueTitle(titles[index])})),
       focus:focus ? {key, scope, scoped:matches.length !== 1,
+        summaryTitle:uniqueTitle(focusSummaryTitle) ? focusSummaryTitle : "",
         unique:matches.length === 1 || matches.filter((entry) => pageControlScope(entry, content) === scope).length === 1,
         selection:typeof focus.selectionStart === "number" ? [focus.selectionStart, focus.selectionEnd, focus.selectionDirection] : null} : null};
   }
   function restorePageReading(content, reading) {
     if (!reading.context) return;
     const sameContext = reading.context === content.firstElementChild?.dataset.patientReadingContext;
+    const sections = [...content.querySelectorAll("details[data-patient-section]")];
+    const newTitles = sections.map(sectionTitle);
+    // 内容更正会换掉折叠区的版本编号；编号对不上时，只在前后都唯一的同名折叠区之间沿用展开状态。
+    const titleMatch = (entry, index) => {
+      const title = newTitles[index];
+      if (!title || newTitles.filter((other) => other === title).length !== 1) return null;
+      if (reading.sections.some((saved) => saved.key === entry.dataset.patientSection)) return null;
+      const saved = reading.sections.filter((item) => item.uniqueTitle && item.title === title);
+      return saved.length === 1 ? saved[0] : null;
+    };
     if (sameContext) {
-      const sections = [...content.querySelectorAll("details[data-patient-section]")];
-      sections.forEach((entry) => {
+      sections.forEach((entry, index) => {
         const matches = reading.sections.filter((saved) => saved.key === entry.dataset.patientSection);
         if (matches.length === 1 && sections.filter((other) => other.dataset.patientSection === entry.dataset.patientSection).length === 1) entry.open = matches[0].open;
+        else if (!matches.length) { const byTitle = titleMatch(entry, index); if (byTitle) entry.open = byTitle.open; }
       });
     }
     if (!reading.focus) return;
     const saved = reading.focus;
-    const matches = sameContext && saved.unique ? [...content.querySelectorAll(pageControls)]
+    let matches = sameContext && saved.unique ? [...content.querySelectorAll(pageControls)]
       .filter((entry) => pageControlKey(entry) === saved.key && (!saved.scoped || pageControlScope(entry, content) === saved.scope)) : [];
+    if (!matches.length && sameContext && saved.summaryTitle) {
+      const index = sections.findIndex((entry, position) => newTitles[position] === saved.summaryTitle && titleMatch(entry, position));
+      const summary = index >= 0 ? sections[index].querySelector(":scope > summary") : null;
+      if (summary) matches = [summary];
+    }
     if (matches.length === 1 && !matches[0].disabled && !matches[0].closest("[hidden],[inert]")) {
       const target = matches[0];
       for (let parent = target.parentElement; parent && parent !== content; parent = parent.parentElement) {
@@ -3645,9 +3895,80 @@ const PatientUI = (() => {
     }
     return records;
   }
+  // 首页当前情况卡（2026-12-03 按团队 Figma）：有已发布步骤时，卡片就是 Pathway 标出的“当前一步”，
+  // 两处不会说法不一。尚未发生的预约显示时间与地点；都已发生时显示当前处境和何时联系（评论 #16）。
+  function publishedPatientEvents() {
+    const events = list(state.view?.patient_content?.events);
+    return state.view?.patient_content?.schema_version && events.length && events.every((event) => event?.event_id) ? events : null;
+  }
+  function homeStepRow(iconName, label, value) {
+    const row = node("div", "patient-now-row");
+    row.append(icon(iconName, 20));
+    const copy = node("div", "patient-now-row-copy");
+    copy.append(node("p", "patient-now-row-label", label));
+    if (value instanceof Node) copy.append(value); else copy.append(node("p", "patient-now-row-value", value));
+    row.append(copy); return row;
+  }
+  function renderHomeStepCard(summary, events) {
+    const event = events[currentPatientEventIndex(events)];
+    const upcoming = ["planned", "waiting"].includes(event.status);
+    const panel = node("section", "patient-now patient-now-step");
+    panel.append(node("p", "patient-now-label", upcoming ? "What’s next" : "Current situation"), node("h2", "", event.title || "Your care"));
+    const contents = node("div", "patient-now-content");
+    const change = patientEventChangeBox(event); if (change) contents.append(change);
+    if (upcoming) {
+      const planned = event.planned_time?.value;
+      if (planned) contents.append(homeStepRow("clock", event.kind === "appointment" ? "Appointment time" : "When", patientEventTime({planned_time:event.planned_time})));
+      const next = summary.next_arrangement;
+      const sameTime = next && planned && textValue(next.scheduled_start).slice(0, 16) === textValue(planned).slice(0, 16);
+      const own = patientEventActivity(event);
+      const where = own ? textValue(display(own).location || own.location)
+        : sameTime ? textValue(display(next).location || next.location) : "";
+      if (where) contents.append(homeStepRow("pin", "Where", where));
+      const waiting = patientEventItems(event, "waiting")[0];
+      if (!planned && waiting) contents.append(node("p", "patient-now-description", waiting.text));
+    } else {
+      const lead = textValue(event.summary?.text) || patientEventItems(event, "claims").map((item) => item.text)[0];
+      if (lead) contents.append(node("p", "patient-now-description", lead));
+      const actions = patientEventItems(event, "actions");
+      if (actions.length) {
+        const help = node("ul", "patient-now-alerts");
+        actions.forEach((item) => { const li = node("li", "", ""); li.append(node("span", "patient-now-alert-mark", "!"), node("span", "", item.text)); help.append(li); });
+        contents.append(help);
+      }
+    }
+    const assessment = assessmentEventForPatientRecord(event);
+    const label = upcoming && event.kind === "appointment" ? "View appointment details" : "View details";
+    const link = assessment ? assessmentPageLink(label, assessment, "home", "patient-next-details")
+      : patientEventPageLink(label, event, "home", "patient-next-details");
+    link.querySelector("svg")?.remove();
+    contents.append(link);
+    panel.append(contents); return panel;
+  }
+  function finishHomePage(pageContent, summary) {
+    // 首页按团队 Figma 只保留当前情况卡、这次的变化和去往 Pathway、Learn 的入口；
+    // 时间线在 Pathway 页，通知列表在页头 Updates，联系在 Contact 栏目，不在首页重复堆放。
+    if (state.view?.review_pending || state.view?.update_status === "under_review") pageContent.append(node("p", "patient-pending", state.view?.review_kind === "wording"
+      ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
+      : "Your care team is checking new information. Follow the confirmed plan shown here."));
+    // “这次改了什么”属于当前情况（设计稿在首页卡片里标出变化），继续留在首页。未读提示和“没查到更新状态”
+    // 的说明也保留文字入口：页头铃铛的数字容易被看漏，查不到时不能让人以为没有更新。
+    const notificationSummary = renderNotificationSummary(); if (notificationSummary) pageContent.append(notificationSummary);
+    const updates = renderUpdates(summary); if (updates) pageContent.append(updates);
+    const entries = node("nav", "patient-home-entries"); entries.setAttribute("aria-label", "More about your care");
+    entries.append(homeEntryLink("View current pathway", "history"), homeEntryLink("Read care instructions", "care"));
+    pageContent.append(entries);
+    return pageContent;
+  }
   function renderHomePage(summary, tracks) {
     const pageContent = node("div", "patient-page-content patient-page-home");
     const overview = node("div", "patient-overview patient-home-next"); overview.id = "patient-overview";
+    const stepEvents = publishedPatientEvents();
+    if (stepEvents) {
+      overview.append(renderHomeStepCard(summary, stepEvents));
+      pageContent.append(overview);
+      return finishHomePage(pageContent, summary);
+    }
     overview.append(renderHome(summary, tracks));
     pageContent.append(overview);
     const priorities = renderHomePriorities(summary); if (priorities) overview.append(priorities);
@@ -3681,21 +4002,21 @@ const PatientUI = (() => {
         else overview.append(patientDetailPageLink("View details", activityRoute(activity), "home", "patient-next-details"));
       }
     }
-    pageContent.append(renderHomeTimeline(summary, tracks));
+    finishHomePage(pageContent, summary);
     if (appointmentLinks.childNodes.length) pageContent.append(appointmentLinks);
-    if (state.view?.review_pending || state.view?.update_status === "under_review") pageContent.append(node("p", "patient-pending", state.view?.review_kind === "wording"
-      ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
-      : "Your care team is checking new information. Follow the confirmed plan shown here."));
-    const notificationSummary = renderNotificationSummary(); if (notificationSummary) pageContent.append(notificationSummary);
-    const updates = renderUpdates(summary); if (updates) pageContent.append(updates);
-    const contact = node("div", "patient-home-contact"); contact.append(pageLink("Questions about your care?", "contact")); pageContent.append(contact);
     return pageContent;
+  }
+  function homeEntryLink(label, page) {
+    const link = pageLink(label, page);
+    link.className = "patient-home-entry";
+    link.querySelector("svg")?.remove();
+    link.append(icon("chevron", 20));
+    return link;
   }
   function renderHistoryPage(summary, tracks) {
     const pageContent = node("div", "patient-page-content patient-page-history");
     const historyLinks = node("div", "patient-page-links");
     historyLinks.append(pageLink("View test reports", "reports"), pageLink("View appointments", "appointments"));
-    pageContent.append(historyLinks);
     const patientContent = state.view?.patient_content?.schema_version && list(state.view?.patient_content?.events).length
       ? state.view.patient_content : null;
     if (patientContent) pageContent.append(renderPatientContentHistory(patientContent));
@@ -3704,6 +4025,8 @@ const PatientUI = (() => {
       const records = renderPatientRecords(summary);
       if (records.children.length > 2) pageContent.append(records);
     }
+    // 报告和预约列表是次要入口，放在时间线之后，不挤占设计稿中路径的首屏。
+    pageContent.append(historyLinks);
     return pageContent;
   }
   function assessmentFactText(activity, fact) {
@@ -3891,7 +4214,13 @@ const PatientUI = (() => {
       else if (page === "detail") wrapper.append(renderPatientDetailPage());
       else if (page === "care") {
         const pageContent = node("div", "patient-page-content patient-page-care");
-        pageContent.append(renderCarePage(summary)); wrapper.append(pageContent);
+        const general = renderLearnGeneral();
+        pageContent.append(renderLearnIntro(Boolean(general)));
+        const instructions = node("section", "patient-learn-instructions"); instructions.id = "learn-care-instructions";
+        instructions.append(node("h2", "patient-learn-heading", "Your care instructions"), renderCarePage(summary));
+        pageContent.append(instructions);
+        if (general) pageContent.append(general);
+        wrapper.append(pageContent);
       } else if (page === "reports") {
         const pageContent = node("div", "patient-page-content patient-page-reports");
         pageContent.append(renderReportsPage(summary)); wrapper.append(pageContent);
@@ -3902,7 +4231,7 @@ const PatientUI = (() => {
         const pageContent = node("div", "patient-page-content patient-page-profile");
         pageContent.append(renderProfilePage(summary)); wrapper.append(pageContent);
       } else if (page === "updates") wrapper.append(renderNotificationsPage());
-      else if (page === "contact") wrapper.append(contactSection());
+      else if (page === "contact") { const messages = renderContactMessages(); if (messages) wrapper.append(messages); wrapper.append(contactSection()); }
       content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
       attachInlineCallbackActions();
       if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
@@ -3937,14 +4266,13 @@ const PatientUI = (() => {
   // 详情页属于打开它的主栏目：从 Home 来标 Home，从 Updates 来标 Updates，从 Profile 下各页来标 Profile。
   // 从另一份详情进入时沿用上一层的主栏目；直接打开地址且无来源时退回 Home。
   let lastPrimarySection = null;
+  // 页面归属的底部栏目；报告和预约从 Pathway 进入，健康档案从 Profile 进入，Updates 不属于底部栏目。
+  const primarySectionOfPage = {home:"home", history:"history", reports:"history", appointments:"history",
+    care:"care", contact:"contact", "my-profile":"my-profile", profile:"my-profile", updates:null, "update-detail":null};
   function primarySectionForPage(page) {
-    if (page === "home") return "home";
-    if (["updates", "update-detail"].includes(page)) return "updates";
-    if (!["assessment", "step", "detail"].includes(page)) return "my-profile";
+    if (Object.hasOwn(primarySectionOfPage, page)) return primarySectionOfPage[page];
     const origin = new URLSearchParams(window.location.search).get("return_to");
-    if (origin === "home") return "home";
-    if (["updates", "update-detail"].includes(origin)) return "updates";
-    if (patientPages.has(origin) && !["assessment", "step", "detail"].includes(origin)) return "my-profile";
+    if (Object.hasOwn(primarySectionOfPage, origin)) return primarySectionOfPage[origin];
     return lastPrimarySection?.patientId === state.patientId ? lastPrimarySection.section : "home";
   }
   function updatePageNavigation() {
@@ -3954,9 +4282,10 @@ const PatientUI = (() => {
     lastPrimarySection = {patientId:state.patientId, section:activePage};
     const brand = document.querySelector(".patient-brand-inner .brand");
     if (brand && state.patientId) brand.href = patientPageHref("home");
-    document.querySelectorAll(".patient-page-nav a").forEach((a) => {
+    document.querySelectorAll(".patient-page-nav a, .patient-updates-link").forEach((a) => {
       a.href = patientPageHref(a.dataset.patientPage);
-      if (a.dataset.patientPage === activePage) a.setAttribute("aria-current", activePage === page ? "page" : "location");
+      const current = a.dataset.patientPage === "updates" ? ["updates", "update-detail"].includes(page) && "page" : a.dataset.patientPage === activePage && (activePage === page ? "page" : "location");
+      if (current) a.setAttribute("aria-current", current);
       else a.removeAttribute("aria-current");
       if (a.dataset.patientPage === "updates") {
         const badge = a.querySelector(".patient-nav-badge");
@@ -3967,10 +4296,16 @@ const PatientUI = (() => {
       }
     });
   }
+  function backToReportControl(result) {
+    // 整页详情已有页头“返回”，不再在正文重复；旧弹窗流程仍保留回到报告的按钮。
+    if (document.body.dataset.presentation === "patient" && currentPatientPage() === "detail") return null;
+    return button("Back to test report", () => openReport(result));
+  }
   function renderReportCareDetails(item, result, trigger) {
     showDrawer(item.patient_title || "Care instructions", "Related care", trigger);
     const body = elements["drawer-body"];
-    if (detailFrames.length < 2) body.append(button("Back to test report", () => openReport(result)));
+    const back = detailFrames.length < 2 ? backToReportControl(result) : null;
+    if (back) body.append(back);
     if (item.kind === "conditional") body.append(node("span", "patient-status", "Only if needed"));
     if (item.scope_text) body.append(node("p", "patient-record-context", item.scope_text));
     if (result.care_context?.track_title) body.append(node("p", "patient-record-context", result.care_context.track_title));
@@ -3992,7 +4327,8 @@ const PatientUI = (() => {
     if (items.length === 1) { reportCareDetails(items[0], result, trigger); return; }
     showDrawer(title, "Related care", trigger);
     const body = elements["drawer-body"];
-    if (detailFrames.length < 2) body.append(button("Back to test report", () => openReport(result)));
+    const back = detailFrames.length < 2 ? backToReportControl(result) : null;
+    if (back) body.append(back);
     items.forEach((item) => {
       const section = drawerSection(item.patient_title || "Care instructions");
       if (item.kind === "conditional") section.append(node("span", "patient-status", "Only if needed"));
@@ -4221,7 +4557,8 @@ const PatientUI = (() => {
     const activity = findActivity(message.activity_id);
     if (activity) body.append(button(isMessage ? "View the full message record" : "View the full care note", (b) => openActivity(activity, b)));
     body.append(sourceDisclosure(message.source_keys, () => openReportMessage(message, result)));
-    if (detailFrames.length < 2) body.append(button("Back to test result", () => openReport(result)));
+    // 整页详情已有页头“返回”和上方“View the test report”，不再重复第三个入口。
+    if (detailFrames.length < 2 && currentPatientPage() !== "detail") body.append(button("Back to test result", () => openReport(result)));
   }
   function renderCareNoteDate(raw, trigger) {
     const activity = findActivity(raw.activity_id || raw.id);
@@ -4335,7 +4672,7 @@ const PatientUI = (() => {
     if (item.preparation.length && !historicalArrangement && !earlierInstructions && !unconfirmedScope && !["completed", "performed", "final", "stopped", "cancelled", "refuted"].includes(activity.status)) { const s = drawerSection("How to prepare"); s.append(listText(item.preparation)); body.append(s); }
     if (list(item.historical_preparation).length) {
       const earlier = node("div", "patient-appointment-preparation-history-body");
-      earlier.append(node("p", "patient-record-context", "Recorded for this appointment · kept as history"), listText(item.historical_preparation));
+      earlier.append(node("p", "patient-record-context", "Recorded for this appointment · kept as history, not as a new task"), listText(item.historical_preparation));
       body.append(rememberedDetails(`arrangement-preparation-${entityKey(activity)}`, "Earlier preparation instructions", earlier, "patient-more patient-appointment-preparation-history"));
     }
     const responsibility = responsibleFor(item); if (responsibility && !historicalArrangement && !earlierInstructions && !unconfirmedScope && !["completed", "performed", "final", "stopped", "cancelled", "refuted"].includes(activity.status)) body.append(responsibility);
@@ -4494,6 +4831,38 @@ const PatientUI = (() => {
       body.append(detailGrid(values.map(([key, value]) => [human(key), value])));
     }
   }
+  // Contact 页（2026-12-03 按团队 Figma）：先列医护发来的消息（已发布的消息类步骤，新的在上），
+  // 点开是这条消息的详情页；下面是联系方式和紧急求助。
+  function messageHeader(event) {
+    const documents = list(event.source_keys).map((key) => state.view?.source_documents?.[key]).filter(Boolean);
+    const message = documents.find((doc) => /\b(?:message|letter)\b/i.test(textValue(doc.documentType)));
+    const content = textValue(message?.content);
+    const from = content.match(/^From:\s*(.+)$/m)?.[1]?.trim() || "";
+    const subject = content.match(/^Subject:\s*(.+)$/m)?.[1]?.trim() || "";
+    return {from, subject, role: documents.map((doc) => doc.author_role).find(Boolean) || ""};
+  }
+  function renderContactMessages() {
+    const messages = (publishedPatientEvents() || []).filter((event) => event.kind === "message").reverse();
+    if (!messages.length) return null;
+    const section = node("section", "patient-contact-messages");
+    section.append(node("h2", "", "Messages"));
+    const listNode = node("ul", "patient-message-list");
+    messages.forEach((event) => {
+      const link = patientEventPageLink("", event, "contact", "patient-message-card");
+      if (!link) return;
+      const copy = node("span", "patient-message-copy");
+      // 设计稿消息卡：发信人、日期、主题。只从消息类原文自带的 “From:” “Subject:” 行读取，读不到时用作者角色，不猜姓名。
+      const header = messageHeader(event);
+      const date = patientEventTime(event, {compact:true}).replace(/ · .*$/, "");
+      copy.append(node("strong", "", header.from || event.title || "Message from your care team"),
+        node("span", "patient-message-date", header.from ? date : header.role ? `From: ${header.role} · ${date}` : date));
+      if (header.subject) copy.append(node("span", "patient-message-subject", header.subject));
+      link.append(icon("mail", 22), copy, icon("chevron", 20));
+      const li = node("li"); li.append(link); listNode.append(li);
+    });
+    section.append(listNode);
+    return section;
+  }
   function contactSection() {
     const section = node("section", "patient-contact"); section.id = "patient-contact";
     section.append(icon("phone", 26), node("h2", "", "Questions about your care?"));
@@ -4542,10 +4911,15 @@ const PatientUI = (() => {
     });
     const urgent = list(contactData.urgent_contacts);
     if (urgent.length) {
+      // 设计稿：每行左边是名称和用途说明，右边是可直接拨打的号码按钮。
       const box = node("div", "patient-urgent"); box.append(node("strong", "", "Need urgent help?"));
       urgent.forEach((c) => {
-        const line = node("p", "", c.label || c.text || c.description || "");
-        if (c.number) { const a = node("a", "", c.number); a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; line.append(document.createTextNode(" "), a); }
+        const line = node("div", "patient-urgent-row");
+        const copy = node("div", "patient-urgent-copy");
+        copy.append(node("p", "patient-urgent-label", c.label || c.text || "Urgent help"));
+        if (c.description && c.description !== c.label) copy.append(node("p", "patient-urgent-description", c.description));
+        line.append(copy);
+        if (c.number) { const a = node("a", "patient-urgent-call", c.number); a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; a.setAttribute("aria-label", `Call ${c.number}`); line.append(a); }
         box.append(line);
       }); slot.append(box);
     }
@@ -4639,11 +5013,13 @@ const PatientUI = (() => {
     service ||= contactServiceFor(activity);
     if (!service) return;
     const address = contactAddress(activity, service, report, medicationGap);
-    let session = [...contactSessions.values()].find((entry) => entry.active && entry.address === address);
+    let session = [...contactSessions.values()].find((entry) => entry.active && entry.address === address
+      && entry.pageVisit === patientPageVisit);
     if (!session) {
       // This is the fixed question context, not a second clinical projection.
       // A later publication must not silently retarget an unsent question.
       session = {id:`contact-${++contactSequence}`, active:true, patientId:state.patientId, address,
+        pageVisit:patientPageVisit, overDetailPage:currentPatientPage() === "detail",
         activityId:activity?.id || null, activityTitle:activity ? display(activity).patient_title || activity.title : null,
         service:JSON.parse(JSON.stringify(service)),
         report:report ? Object.fromEntries(["report_id","report_revision","revision","patient_title","title","report_time","clinical_time","report_time_label"]
@@ -4687,6 +5063,9 @@ const PatientUI = (() => {
     input.value = session.message;
     if (session.selection) input.setSelectionRange(...session.selection);
     input.addEventListener("input", () => {session.message = input.value;});
+    // 记住患者最后是否在输入框里，关闭后再打开时把光标放回去接着写。
+    input.addEventListener("focus", () => {session.lastFocus = "input";});
+    form.addEventListener("focusin", (event) => {if (event.target !== input) session.lastFocus = "other";});
     const helper = node("p", "patient-form-hint", report || medicationGap
       ? "You can change the question below."
       : "For example, an appointment or care instructions.");
@@ -4697,7 +5076,10 @@ const PatientUI = (() => {
     feedback.textContent = session.feedback;
     form.append(label, helper, input, submit, feedback); body.append(form);
     if (report || medicationGap) {
-      if (medicationGap || detailFrames.length < 2) body.append(button(medicationGap ? "Back to current instructions" : "Back to test report", async () => {
+      if (!medicationGap && currentPatientPage() === "detail") {
+        // 表单叠在整页报告上：关闭表单就回到下面的报告（草稿保留），不在弹窗里再开一份报告。
+        body.append(button("Back to test report", () => elements["detail-dialog"].close(), "patient-link"));
+      } else if (medicationGap || detailFrames.length < 2) body.append(button(medicationGap ? "Back to current instructions" : "Back to test report", async () => {
         if (!medicationGap) { openDetail(reportRoute(report)); return; }
         await refreshPatient({quiet:true, automatic:true});
         if (!ownsForm()) return;

@@ -229,6 +229,43 @@
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "flu-src001-fact-staff-01",
+          "fact": "The booked physician assessment is with Dr Matti Korhonen.",
+          "exactQuote": "Clinician booked: General practitioner Dr Matti Korhonen.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001",
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Names the clinician for the booked assessment so the appointment details can show who the patient will see."
+        },
+        {
+          "factId": "flu-src001-fact-phone-01",
+          "fact": "The health-centre nurse line is 014 555 0100 on weekdays 08:00-15:00.",
+          "exactQuote": "Health-centre phone: The North Health Centre nurse line is 014 555 0100 on weekdays 08:00-15:00.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001"
+          ],
+          "disposition": "projected",
+          "reason": "Ordinary non-urgent contact route shown alongside the urgent numbers."
+        },
+        {
+          "factId": "flu-src001-fact-signed-01",
+          "fact": "The triage note was written by registered nurse Laura Korhonen.",
+          "exactQuote": "Signed: Laura Korhonen, registered nurse.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001"
+          ],
+          "disposition": "projected",
+          "reason": "Author identity for the contact record."
         }
       ],
       "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
@@ -456,6 +493,18 @@
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "flu-src002-fact-signed-01",
+          "fact": "The assessment note was written by Dr Matti Korhonen.",
+          "exactQuote": "Signed: Dr Matti Korhonen, general practitioner.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-assessment-001"
+          ],
+          "disposition": "projected",
+          "reason": "Author identity for the assessment."
         }
       ],
       "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
@@ -536,6 +585,18 @@
           ],
           "disposition": "projected",
           "reason": "Specimen handling transition is included in the testing step."
+        },
+        {
+          "factId": "flu-src003-fact-signed-01",
+          "fact": "The sample was collected by laboratory nurse Sanna Virtanen.",
+          "exactQuote": "Collected by: Sanna Virtanen, laboratory nurse.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-specimen-001"
+          ],
+          "disposition": "projected",
+          "reason": "Who performed the sample collection."
         }
       ],
       "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
@@ -825,6 +886,30 @@
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "flu-src005-fact-two-weeks-01",
+          "fact": "Contact the health centre if symptoms have not clearly improved within two weeks.",
+          "exactQuote": "Slow recovery: If the cough or other symptoms have not clearly improved within two weeks, contact the health centre.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Physician-recorded threshold for contacting the health centre about slow recovery."
+        },
+        {
+          "factId": "flu-src005-fact-signed-01",
+          "fact": "The result note was written by Dr Matti Korhonen.",
+          "exactQuote": "Signed: Dr Matti Korhonen, general practitioner.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001"
+          ],
+          "disposition": "projected",
+          "reason": "Author identity for the result review and care plan."
         }
       ],
       "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",
@@ -844,7 +929,7 @@
         {
           "factId": "flu-src006-fact-001",
           "fact": "A secure message is sent to the patient.",
-          "exactQuote": "A secure message was sent to the patient after the physician reviewed the final report and authorized the result and care plan.",
+          "exactQuote": "Dr Matti Korhonen has reviewed your final test result and approved this message to you.",
           "assertionIds": [
             "assert-flu-message-sent-001"
           ],
@@ -861,7 +946,7 @@
         {
           "factId": "flu-src006-fact-002",
           "fact": "The message tells the patient that influenza A RNA was detected and influenza B and SARS-CoV-2 RNA were not detected.",
-          "exactQuote": "It states that the sample detected influenza A RNA and did not detect influenza B or SARS-CoV-2 RNA.",
+          "exactQuote": "Your nose and throat sample showed influenza A. Influenza B and SARS-CoV-2, the virus that causes COVID-19, were not found.",
           "assertionIds": [
             "assert-flu-message-result-001"
           ],
@@ -877,7 +962,7 @@
         {
           "factId": "flu-src006-fact-003",
           "fact": "The message repeats that no antiviral or antibiotic was prescribed and restates home-care advice.",
-          "exactQuote": "The message summarizes the physician's plan: no antiviral or antibiotic was prescribed; rest, fluids, and symptom relief as discussed with the clinician.",
+          "exactQuote": "You do not need antiviral medicine or antibiotics. Rest, drink plenty of fluids and use symptom relief as discussed with the clinician.",
           "assertionIds": [
             "assert-flu-message-plan-001"
           ],
@@ -893,7 +978,7 @@
         {
           "factId": "flu-src006-fact-004",
           "fact": "The message repeats the warning to contact the health centre if condition worsens or symptoms return after improving.",
-          "exactQuote": "The message repeats the advice to contact the health centre if the general condition worsens or symptoms return after improving.",
+          "exactQuote": "Contact the health centre if your general condition gets worse, if you develop breathing difficulty, or if your symptoms improve and then get worse or come back.",
           "assertionIds": [
             "assert-flu-message-warning-001"
           ],
@@ -909,7 +994,7 @@
         {
           "factId": "flu-src006-fact-005",
           "fact": "The message confirms that a nurse follow-up call is arranged for 10 February 2026.",
-          "exactQuote": "It confirms that a nurse follow-up call is arranged for 10 February 2026.",
+          "exactQuote": "A nurse will call you on 10 February 2026 between 10:00 and 11:00.",
           "assertionIds": [
             "assert-flu-message-warning-001"
           ],
@@ -927,7 +1012,7 @@
         {
           "factId": "fact-flu-006-logistics-01",
           "fact": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
-          "exactQuote": "The sent message includes the booked 10 February 10:00-11:00 nurse-call window and the nurse-callback action if that call is missed.",
+          "exactQuote": "A nurse will call you on 10 February 2026 between 10:00 and 11:00.\nIf no call has come by 11:00, request a nurse callback in this care record.",
           "assertionIds": [
             "assert-flu-006-logistics-01"
           ],
@@ -939,6 +1024,54 @@
           ],
           "disposition": "projected",
           "reason": "New fictional operational source detail, preserved in the instruction communication and in the patient view once its source is delivered."
+        },
+        {
+          "factId": "flu-src006-fact-sender-01",
+          "fact": "The message was sent by registered nurse Laura Korhonen at North Health Centre.",
+          "exactQuote": "From: Laura Korhonen, registered nurse, North Health Centre",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Sender shown in the patient's message list."
+        },
+        {
+          "factId": "flu-src006-fact-subject-01",
+          "fact": "The message subject is 'Your test result and home care instructions'.",
+          "exactQuote": "Subject: Your test result and home care instructions",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Subject shown in the patient's message list."
+        },
+        {
+          "factId": "flu-src006-fact-two-weeks-01",
+          "fact": "The message tells the patient to contact the health centre if symptoms have not clearly improved within two weeks.",
+          "exactQuote": "Also contact us if your symptoms have not clearly improved within two weeks.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Repeats the physician's slow-recovery threshold to the patient."
+        },
+        {
+          "factId": "flu-src006-fact-urgent-01",
+          "fact": "The message gives 116117 for urgent advice outside opening hours and 112 for a life-threatening emergency, including severe breathing difficulty.",
+          "exactQuote": "Outside opening hours, call the Medical Helpline 116117 for urgent advice. In a life-threatening emergency, including severe breathing difficulty, call 112.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-communication-001"
+          ],
+          "disposition": "projected",
+          "reason": "Urgent-help routes communicated in the message."
         }
       ],
       "reviewStatus": "AI quote-to-assertion and pathway links checked; clinical review pending",

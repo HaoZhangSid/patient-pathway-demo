@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 from copy import deepcopy
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -952,6 +953,31 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def mark_all_patient_notifications_read(patient_id: str):
         updated = service.store.mark_all_notifications_read(patient_id)
         return {"updated": updated, "unread_count": service.store.unread_notification_count(patient_id)}
+
+    @app.get("/api/provider-sites")
+    def provider_sites():
+        """虚构机构目录中的院区（地址、入口、服务点、楼层图），按来源系统编号索引；只读、不含患者资料。"""
+        directory_path = Path(__file__).resolve().parents[1] / "data" / "synthetic" / "lifecycle" / "provider-directory.json"
+        try:
+            directory = json.loads(directory_path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"sites_by_system": {}}
+        organizations = {item.get("organizationId"): item for item in directory.get("organizations", [])}
+        sites = {}
+        for system in directory.get("systems", []):
+            organization = organizations.get(system.get("organizationId")) or {}
+            if organization.get("sites"):
+                sites[system.get("systemId")] = {"organization_name": organization.get("name"), "sites": organization["sites"]}
+        return {"sites_by_system": sites}
+
+    @app.get("/api/typical-pathways")
+    def typical_pathways():
+        """维护中的一般就医流程（一般知识，非个人计划）；页面只在有匹配诊断时显示其后的可能步骤。"""
+        path = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "typical-pathways-v1.json"
+        try:
+            return json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"pathways": []}
 
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):

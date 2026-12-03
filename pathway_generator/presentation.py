@@ -737,9 +737,12 @@ def patient_display(activity: dict, activities: list[dict] | None = None) -> dic
                 continue
             instruction = fact.get("text", "")
             if fact.get("fact_type") == "instruction" and re.search(r"fasting|fast\b|no solid food|clear water|bring|identification|reception|arriv|travel|prepare|preparation|metal|implant|transfer|walk on|wear|clothing", instruction, re.I):
-                non_action_preparation = bool(re.search(
-                    r"\b(?:no|without|not)\s+fast(?:ing)?\b|\bfasting\s+(?:was|is)\s+not\s+requested\b|"
-                    r"\bno\s+special\s+preparation\b", instruction, re.I))
+                # 只有整条说明都只是“无需空腹／无需特别准备”这类告知时才算非行动说明；
+                # 混有“带上药物清单”等要求的说明仍按原有核实规则处理，不能借此变成当前准备。
+                non_action_pattern = (r"\b(?:no|without|not)\s+fast(?:ing)?\b|\bfasting\s+(?:was|is)\s+not\s+requested\b|"
+                                      r"\bno\s+special\s+preparation\b")
+                sentences = [part.strip() for part in re.split(r"(?<=[.!?;])\s+", instruction) if part.strip()]
+                non_action_preparation = bool(sentences) and all(re.search(non_action_pattern, part, re.I) for part in sentences)
                 # Conditional contact instructions are a different component,
                 # not preparation for attending the appointment.
                 if not re.search(r"if no call|if .*call.*(?:miss|arriv)|callback", instruction, re.I):
@@ -2173,6 +2176,24 @@ def _is_earlier_plan(start: str | None, end: str | None, view: dict) -> bool:
     return False
 
 
+def _only_restated_in_messages(activity: dict, view: dict) -> bool:
+    """预约只出现在给患者的消息或信件里时，是对已有安排的转述，不是另一个预约。
+
+    与步骤层 ``patient_events._is_message_source`` 同一规则：按原文档类型判断，
+    预约记录（HospitalArrangement）本身不算消息。
+    """
+    documents = view.get("source_documents") or {}
+    keys = {fact.get("source_key") for fact in activity.get("facts", []) if fact.get("fact_type") == "appointment"}
+    if not keys:
+        return False
+
+    def is_message(key):
+        heading = str((documents.get(key) or {}).get("documentType") or "")
+        return bool(heading) and heading != "HospitalArrangement" and bool(re.search(r"\b(?:message|letter)\b", heading, re.I))
+
+    return all(is_message(key) for key in keys)
+
+
 def _arrangement_context(activity: dict, view: dict) -> dict | None:
     """One display decision for an arrangement's home, history and details.
 
@@ -2182,6 +2203,8 @@ def _arrangement_context(activity: dict, view: dict) -> dict | None:
     identity link in the clinical projection.
     """
     if not _is_arrangement({}, activity) or activity.get("schedule_role") == "care_note_date":
+        return None
+    if _only_restated_in_messages(activity, view):
         return None
     status = activity.get("status")
     if status in _ACTUAL_STATUSES:

@@ -323,6 +323,56 @@ class ReportNotificationTests(unittest.TestCase):
         self.assertIn("laboratory", notice["body"])
 
 
+
+class NotificationWordingTests(unittest.TestCase):
+    """一条通知只说一件主要的事；结构化预约记录的改动能被看见。"""
+
+    def arrangement(self, status="booked"):
+        content = "Nurse call is booked for 10 February at 10:00.\nNo travel or fasting is needed."
+        row = source(key="arr-1", kind=None, texts=content.splitlines())
+        row["sourcePayload"] = {"recordType": "HospitalArrangement", "kind": "appointment", "status": status,
+                                "content": content, "unknowns": []}
+        values = facts(row, fact_type="instruction", activity_type="care", status=status)
+        values[0].update(fact_type="appointment", activity_type="contact", patient_title="Nurse call")
+        values[0]["details"] = [{"name": "unknowns", "value": "[]", "evidence_quote": "[]"}]
+        values[1]["patient_title"] = "Before the call"
+        return row, values
+
+    def test_structured_empty_field_quote_is_certified(self):
+        from pathway_generator.report_notifications import certified_notification_facts
+        row, values = self.arrangement()
+        approved = certified_notification_facts(view([row], values), [row])
+        self.assertIn(values[0]["fact_id"], approved)
+        # 只接受字段完整取值，不能借整份记录的序列化文本拼出片段。
+        values[0]["details"][0]["evidence_quote"] = '"kind":"appointment"'
+        self.assertNotIn(values[0]["fact_id"], certified_notification_facts(view([row], values), [row]))
+
+    def test_arrangement_preparation_joins_its_appointment_notice(self):
+        row, values = self.arrangement()
+        notices = _notification_candidates(None, view([row], values), {}, [row])
+        self.assertEqual(len(notices), 1)
+        self.assertEqual(notices[0]["kind"], "appointment")
+        self.assertEqual(notices[0]["title"], "New appointment: Nurse call")
+        self.assertNotIn(";", notices[0]["title"])
+
+    def test_cancelled_arrangement_says_cancelled(self):
+        row, values = self.arrangement()
+        cancelled_row, cancelled = self.arrangement("cancelled")
+        notices = _notification_candidates(view([row], values), view([cancelled_row], cancelled), {}, [cancelled_row])
+        self.assertEqual([notice["title"] for notice in notices], ["Appointment cancelled: Nurse call"])
+
+    def test_care_notice_names_one_main_item_and_counts_the_rest(self):
+        row = source(kind="Physician note", texts=[
+            "Call 112 for a life-threatening emergency.", "Influenza A is confirmed.", "Rest and drink fluids."])
+        values = facts(row, fact_type="instruction", activity_type="care", status="active")
+        values[0].update(status="conditional", patient_title="Emergency help")
+        values[1].update(fact_type="diagnosis", status="confirmed", patient_title="Influenza A")
+        values[2]["patient_title"] = "Rest at home"
+        notice = next(item for item in _notification_candidates(None, view([row], values), {}, [row])
+                      if item["kind"] == "care")
+        self.assertEqual(notice["title"], "Care information updated: Influenza A and 2 other updates")
+        self.assertEqual(notice["body"], "Influenza A is confirmed.")
+
 class PersistentReportNotificationTests(unittest.TestCase):
     def setUp(self):
         self.store = Store(":memory:")

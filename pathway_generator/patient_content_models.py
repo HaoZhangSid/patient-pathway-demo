@@ -156,3 +156,5 @@ class PatientContent(ContentModel):
     profile_items: list[dict] = Field(default_factory=list)
     page_refs: dict[str, list[str]] = Field(default_factory=dict)
     generation_versions: dict[str, str] = Field(default_factory=dict)
+    # 发布时与上一版已发布内容逐项比较得出的预约时间变化（按事件编号）；只来自结构化计划时间，不由模型生成。
+    schedule_changes: dict[str, dict] = Field(default_factory=dict)

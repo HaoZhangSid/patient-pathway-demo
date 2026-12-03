@@ -10,6 +10,22 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
+// 页面上的“返回”指向上一条历史时会真正后退；jsdom 稍后才触发 popstate，settle 时等它完成。
+function trackHistoryBack(window) {
+  const original = window.history.back.bind(window.history);
+  const tracker = {pending:null};
+  window.history.back = () => {
+    tracker.pending = new Promise((resolve) => {
+      // 后退若被紧接着的新跳转取消，popstate 不会触发；最多等 200 毫秒。
+      const timer = setTimeout(resolve, 200);
+      window.addEventListener("popstate", () => { clearTimeout(timer); setTimeout(resolve, 0); }, {once:true});
+    });
+    original();
+  };
+  tracker.wait = async () => { while (tracker.pending) { const pending = tracker.pending; tracker.pending = null; await pending; } };
+  return tracker;
+}
+
 const web = path.join(__dirname, "..", "pathway_generator", "web");
 const read = (name) => fs.readFileSync(path.join(web, name), "utf8");
 const originalApp = read("app.js");
@@ -22,6 +38,7 @@ async function runtime(items, { playback = false } = {}) {
     ? "/patient/profile-patient/playback?step=3&mode=source&playback_id=profile-history&section=profile&review_session=profile-review"
     : "/patient/profile-patient/profile";
   const dom = new JSDOM(read("patient.html"), { url: `http://localhost${route}`, runScripts: "outside-only", pretendToBeVisual: true });
+  const historyBack = trackHistoryBack(dom.window);
   const { window } = dom, context = dom.getInternalVMContext();
   const errors = [], writes = [];
   window.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
@@ -66,7 +83,7 @@ async function runtime(items, { playback = false } = {}) {
     state.view=__profileView; state.sources=__profileSources;
     if(state.playbackMode) {state.playbackReadOnly=true;state.playbackStep=3;state.playbackKind="source";state.playbackManifest={playback_id:"profile-history"};}
     PatientUI.render();`);
-  const settle = async () => { await new Promise((resolve) => setTimeout(resolve, 15)); assert.deepEqual(errors, []); };
+  const settle = async () => { await historyBack.wait(); await new Promise((resolve) => setTimeout(resolve, 15)); assert.deepEqual(errors, []); };
   await settle();
   return { window, document: window.document, run, writes, settle,
     page: () => window.document.querySelector(".patient-profile-page"), close: () => window.close() };
@@ -102,18 +119,20 @@ test("每条事实的全部原始来源可以独立打开，不混入另一条�
     { category: "condition", title: "Shared condition", patient_text: "Condition fact.", source_keys: ["first", "second"] },
     { category: "device", title: "Shared device", patient_text: "Device fact.", source_keys: ["third"] },
   ]); t.after(r.close);
-  const cards = [...r.page().querySelectorAll("article")];
-  assert.deepEqual(cards.map((card) => card.querySelectorAll(".patient-source-links button").length), [2, 1]);
+  // 原始来源已改为整页阅读：每个来源是一条独立链接，打开后只显示这份记录，返回后回到健康档案。
+  const cards = () => [...r.page().querySelectorAll("article")];
+  assert.deepEqual(cards().map((card) => card.querySelectorAll(".patient-source-links a,.patient-source-links button").length), [2, 1]);
   for (const [index, key] of ["first", "second", "third"].entries()) {
-    const card = cards[index < 2 ? 0 : 1], disclosure = card.querySelector("details");
+    const card = cards()[index < 2 ? 0 : 1], disclosure = card.querySelector("details");
     assert.match(disclosure.querySelector("summary").textContent, /Where this information comes from/);
     disclosure.open = true;
-    const buttons = [...card.querySelectorAll(".patient-source-links button")];
-    buttons[index < 2 ? index : 0].click(); await r.settle();
-    const body = r.document.getElementById("drawer-body").textContent;
+    const links = [...card.querySelectorAll(".patient-source-links a,.patient-source-links button")];
+    links[index < 2 ? index : 0].click(); await r.settle();
+    const body = r.document.querySelector(".patient-step-page").textContent;
     assert.ok(body.includes(`ORIGINAL CONTENT ONLY FOR ${key}.`));
     for (const other of ["first", "second", "third"].filter((entry) => entry !== key)) assert.ok(!body.includes(`ORIGINAL CONTENT ONLY FOR ${other}.`));
-    r.document.getElementById("close-drawer").click(); await r.settle();
+    r.document.querySelector(".patient-step-page .patient-step-back").click(); await r.settle();
+    assert.ok(r.page(), "返回后应回到健康档案");
   }
   assert.deepEqual(r.writes, []);
 });

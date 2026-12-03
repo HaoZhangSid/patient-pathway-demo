@@ -90,17 +90,6 @@
 .patient-home-additional-appointments { display: grid; gap: 1rem; }
 .patient-next-details { display: inline-flex; align-items: center; justify-content: center; max-width: 100%; gap: .75rem; min-height: 3rem; margin-top: .5rem; padding: .625rem 1rem; border: 1px solid var(--color-action); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-action); font: 600 1rem/1.5 var(--font-body); cursor: pointer; }
 .patient-next-details:hover { background: var(--color-info-surface); }
-.patient-home-timeline > h2 { font: var(--type-patient-section); margin: 0 0 1rem; }
-.patient-home-timeline-card { position: relative; display: grid; gap: 8px; min-width: 0; padding: 8px 2.5rem 8px 8px; border: 1px solid var(--color-grayscale-400); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-ink); text-align: start; text-decoration: none; }
-.patient-home-timeline-card.is-current { padding: 8px 2.5rem 8px 8px; border: 0; box-shadow: 0 0 0 2px var(--color-brand); }
-.patient-home-timeline-card:hover:not(.is-current) { border-color: var(--color-action); background: var(--color-info-surface); }
-.patient-home-timeline-card > svg { position: absolute; inset-inline-end: .75rem; top: 50%; transform: translateY(-50%); color: var(--color-action); }
-.patient-home-timeline-status { font: 600 14px/16px var(--font-body); text-transform: uppercase; color: var(--color-grayscale-400); letter-spacing: .6px; }
-.patient-home-timeline-details { display: grid; gap: 4px; min-width: 0; }
-.patient-home-timeline-details > .patient-story-date { display: block; font: 300 14px/20px var(--font-body); color: var(--color-grayscale-800); letter-spacing: 0; }
-.patient-home-timeline-title { font: var(--type-patient-item); color: var(--color-ink); overflow-wrap: anywhere; }
-.patient-home-timeline-copy { font: 300 14px/20px var(--font-body); color: var(--color-grayscale-800); letter-spacing: 0; overflow-wrap: anywhere; }
-.patient-home-timeline-card .patient-home-timeline-copy { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .patient-home-contact { border-top: 1px solid var(--color-line); padding-top: 1rem; }
 .patient-home-contact a { display: inline-flex; align-items: center; min-height: 2.75rem; font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .patient-records { margin-top: 2.5rem; }
@@ -112,3 +101,19 @@
   .patient-home-arrangement .patient-arrangement-facts { grid-template-columns: minmax(0, 1fr); gap: .875rem; }
   .patient-overview, .patient-journey, .patient-contact, .patient-records, #patient-next-arrangement { scroll-margin-top: 7.25rem; }
 }
+/* 首页入口（2026-12-03 按 Figma）：当前情况卡下方的整行白色入口。 */
+.patient-home-entries { display: grid; gap: .75rem; margin-top: 1.5rem; }
+.patient-home-entry { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3.25rem; padding: .875rem 1rem; border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-action); font-weight: var(--font-weight-semibold); text-decoration: none; }
+.patient-home-entry:hover { background: var(--color-info-surface); }
+.patient-home-entry svg { flex: none; }
+/* 按步骤生成的首页卡（2026-12-03 按 Figma）：图标＋小号大写标签＋数值；何时联系用感叹号行；按钮整宽浅色。 */
+.patient-now-step .patient-now-content { display: grid; gap: 1rem; margin-top: 1rem; }
+.patient-now-row { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .5rem; align-items: start; }
+.patient-now-row > svg { margin-top: 0; color: var(--color-on-dark); }
+.patient-now-row-label { margin: 0 0 .25rem; color: var(--color-on-dark-muted); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-now-row-value { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
+.patient-now-alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+.patient-now-alerts li { display: grid; grid-template-columns: 1.25rem minmax(0, 1fr); gap: .5rem; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
+.patient-now-alert-mark { font-weight: 700; font-size: 1.25rem; line-height: var(--line-height-patient-body); text-align: center; }
+.patient-now-step .patient-next-details { width: 100%; margin-top: .25rem; border-color: transparent; background: var(--color-info-surface); color: var(--color-action-deep); }
+.patient-now-step .patient-next-details:hover { background: var(--color-surface); }

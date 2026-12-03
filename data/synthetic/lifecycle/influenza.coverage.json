@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "cf40afa8ed49f02da198fad869b1ba73874ec67afc868d47b2693ee996efd1ad",
+  "inputsSha256": "7c1c9b1b1c226e6c4b04f05b0c69ea430d5b96854f5b21c1911cebdc417d012c",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [

@@ -28,15 +28,19 @@ class PatientContentIntegrationTests(unittest.TestCase):
 
         self.assertEqual(candidate["status"], "draft")
         content = candidate["patient_content"]
-        self.assertEqual(candidate["summary"]["event_count"], 1)
-        self.assertEqual(len(metrics), 1)
-        copy = next(iter(content["copy_by_event_id"].values()))
+        # 分诊记录本身是一次接触；其中约好的评估是另一项安排（两项各自成事件）。
+        self.assertEqual(candidate["summary"]["event_count"], 2)
+        self.assertEqual(len(metrics), 2)
+        contact_id = next(event_id for event_id, event in content["events_by_id"].items()
+                          if "reason" in event["fact_ids"])
+        self.assertNotIn("arrangement", content["events_by_id"][contact_id]["fact_ids"])
+        copy = content["copy_by_event_id"][contact_id]
         covered = {fact_id for item in [*copy["claims"], *copy["actions"], *copy["detail_sections"]]
                    for fact_id in item["fact_ids"]}
         self.assertIn("reason", covered)
         self.assertIn("preparation", covered)
         self.assertNotIn("background", covered)
-        self.assertIn("background", next(iter(content["events_by_id"].values()))["fact_ids"])
+        self.assertIn("background", content["events_by_id"][contact_id]["fact_ids"])
         self.assertIn("source_only", {
             use for row in content["fact_uses"] if row["fact_id"] == "background" for use in row["uses"]
         })

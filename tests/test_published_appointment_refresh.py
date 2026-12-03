@@ -36,6 +36,10 @@ class PublishedStore:
     def proposal_edits(self, patient_id):
         return deepcopy(self.edits)
 
+    def approved_relation_facts(self, patient_id, view):
+        # 本组用例的已批准提案不含关系证据；真实存储此时同样返回空列表。
+        return []
+
     def approved_proposal_edits(self, patient_id):
         approved = {row["proposal_id"] for row in self.proposals if row.get("status") == "approved"}
         return deepcopy([row for row in self.edits if row.get("proposal_id") in approved])

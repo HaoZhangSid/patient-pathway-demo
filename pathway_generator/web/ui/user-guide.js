@@ -1,7 +1,7 @@
 /* 中英使用说明的唯一内容来源。流程或按钮变化时，两种语言同次更新。 */
 (() => {
   "use strict";
-  const updated = "2026-11-30";
+  const updated = "2026-12-03";
   const routes = {
     clinician: "/clinician",
     knowledge: "/knowledge",
@@ -37,7 +37,7 @@
           details: [
             { title: "第一次开始，或想重新演示？", body: "<p>先看 <code>Simulation status</code>。已有进度可以继续；页面要求重开时，点 <code>Start step-by-step simulation</code> 并确认清空。空病例可能显示 <code>Start the care journey</code>。</p><p>启动后若已有待审核内容，直接核对，不必再点生成。</p>" },
             { title: "想改文字，或不发布这次内容？", body: "<p>展开 <code>Edit patient wording</code>，改好文字、填写修改原因，再点 <code>Save wording</code>。保存文案不等于发布。</p><p>不想发布就选 <code>Do not publish</code>，患者页保留原来的内容。</p>" },
-            { title: "旧护理说明的适用时间不清楚？", body: "<p>没有待审核内容时，点 <code>Review instruction context</code> 核对原记录。顶部三个入口可直达背景对照、<code>My care</code> 预览和发布决定。需要时展开完整原文；没核查成功的记录会单独列出，保留原内容。</p><p>这不是重新制定治疗。核对后再发布；失败、没有变化或选 <code>Do not publish</code> 都保留原患者页。</p>" },
+            { title: "旧护理说明的适用时间不清楚？", body: "<p>没有待审核内容时，点 <code>Review instruction context</code> 核对原记录。顶部三个入口可直达背景对照、<code>Learn</code> 页预览和发布决定。需要时展开完整原文；没核查成功的记录会单独列出，保留原内容。</p><p>这不是重新制定治疗。核对后再发布；失败、没有变化或选 <code>Do not publish</code> 都保留原患者页。</p>" },
             { title: "想演示医院系统里的改动？", body: "<p>假设病例数据来自医院系统：医院那边改了记录，这里会跟着更新。患者页至少发布过一次后，用侧栏 <code>Hospital system sends a change</code>。在 <code>Change</code> 选择：<code>Change an appointment time or place</code>（改时间或地点）、<code>Cancel an appointment</code>（取消）、<code>Book a new appointment</code>（新增预约）或 <code>Correct an error in a record</code>（用预先准备好的更正修正记录错误）。按提示填写后点发送按钮，系统会像收到医院推送一样自动开始处理，不用再点生成。</p><p>默认生成待审核提案，核对后点 <code>Publish update</code> 才会改变患者页；勾选 <code>Publish automatically after processing</code> 则处理成功后直接发布，并在发布记录中写明是自动发布。只能改当前仍有效、已发布的预约；有待审核内容时要先发布或拒绝。患者页只把新信息当作当前内容，改期和取消会写明原来的安排已不再有效，更正不再显示原来的错误值；医院原始记录全部保留。</p><p>发出医院变化后，原剧本剩下的记录不再发送，避免和新情况矛盾；可以继续发其它医院变化。想重新走完原剧本，点 <code>Reset this case</code>。每次处理都会调用大模型，重置后从头重放会多次调用，演示前请留意额度。</p>" },
             { title: "想一次导入全部历史？", body: "<p>用 <code>Import baseline history</code>，之后仍须审核、发布。它导入整段基础历史，不使用所选的改期或更正场景。</p>" },
           ],
@@ -62,12 +62,15 @@
         },
         {
           id: "patient", title: "3. 患者页面去哪里找信息", nav: "患者页面",
-          intro: "手机从底部切换 Home、Updates、Profile，电脑的三个入口在顶部。回看时，切换页面会保留当前步骤。回看不包含已读和未读通知，可在 Care history 查看当步记录。",
+          intro: "手机从底部切换 Home、Pathway、Learn、Contact、Profile 五个栏目，电脑的五个入口在顶部。页面右上角的铃铛是 Updates，数字是未读条数。回看时，切换页面会保留当前步骤；回看不包含已读和未读通知，可在 Pathway 查看当步记录。",
           links: [["flu", "打开流感患者页"], ["diabetes", "打开糖尿病患者页"]],
           rows: [
-            ["Home", "深蓝卡片说明现在做什么、要等谁或下一次预约。下方按时间列出近期事项，可以点开详情；详情会进入独立页面，底部导航仍可用。点 <code>View your full care pathway</code> 查看完整经历。"],
-            ["Updates", "看新报告、预约变更、护理更新和医护消息。数字是未读条数。点 <code>Mark all as read</code> 后，已读通知仍可在 <code>Read updates</code> 中查看，没有未读时这一组会直接展开；列表只显示每条通知的开头，点通知会进入独立详情页。报告后来有更正时，点 <code>View current report</code> 查看最新版。"],
-            ["Profile", "从这里打开 <code>My care</code> 查看当前用药和护理，或查 <code>Appointments</code>、<code>Test reports</code>、<code>Care history</code>、<code>Health profile</code>。这些页面里的护理、预约和报告详情都会进入独立详情页。用 <code>Contact your care team</code> 找联系方式或申请回电。回看时不能提交申请。"],
+            ["Home", "深蓝卡片就是当前这一步：还没发生的预约显示时间、地点和 <code>View appointment details</code>；都已发生时显示 <code>Current situation</code> 和何时联系医护。改期、取消等变化在卡片里的黄色框说明。下方用 <code>View current pathway</code> 进入 Pathway，用 <code>Read care instructions</code> 进入 Learn。"],
+            ["Pathway", "完整就医经历，从早到晚排列。标着 <code>Current step</code> 的一张是当前这一步。点任意一张卡片进入这一步的独立详情页：先看 <code>Overview</code>，原记录的其余内容和来源在 <code>Clinical Notes</code> 中展开；用 <code>Back to pathway</code> 返回。记录中有相关诊断时，时间线下方的 <code>Possible next steps</code> 列出这类就医的一般后续步骤，仅作一般信息，不是为患者安排的计划。页面底部有 <code>View test reports</code> 和 <code>View appointments</code>；预约详情的 <code>Finding the place</code> 显示地址、文字路线和楼层图（楼层图可点开放大）。"],
+            ["Learn", "顶部两张卡：<code>Your care instructions</code> 跳到下方医护给的当前用药和护理说明，<code>About your condition</code> 跳到一般健康知识。"],
+            ["Contact", "<code>Messages</code> 列出医护发来的消息，点开阅读，用 <code>Back to Contact</code> 返回。下面是申请回电和紧急求助电话（116117、112 的按钮可直接拨打）。回看时不能提交申请。"],
+            ["Updates（右上角铃铛）", "看新报告、预约变更、护理更新和医护消息。数字是未读条数。点 <code>Mark all as read</code> 后，已读通知仍可在 <code>Read updates</code> 中查看，没有未读时这一组会直接展开；列表只显示每条通知的开头，点通知会进入独立详情页。报告后来有更正时，点 <code>View current report</code> 查看最新版。"],
+            ["Profile", "从这里打开 <code>Appointments</code>、<code>Test reports</code>、<code>Updates</code> 和 <code>Health profile</code>。这些页面里的详情都会进入独立详情页。"],
           ],
           notes: [{ text: "时间为芬兰本地时间。“待定”表示还没有确切时间。演示中的回电申请不会联系真实医院。" }],
         },
@@ -128,7 +131,7 @@
           details: [
             { title: "Starting for the first time, or starting again?", body: "<p>Check <code>Simulation status</code>. Continue existing progress, or follow the prompt to <code>Start step-by-step simulation</code> and confirm clearing it. An empty case may show <code>Start the care journey</code>.</p><p>If starting already creates a proposal, check it before generating another.</p>" },
             { title: "Need to edit the text, or leave it unpublished?", body: "<p>Expand <code>Edit patient wording</code>, edit the text, enter a reason, then select <code>Save wording</code>. Saving is not publishing.</p><p>Select <code>Do not publish</code> to keep the patient's existing page.</p>" },
-            { title: "Unclear when earlier instructions apply?", body: "<p>With no review waiting, select <code>Review instruction context</code>. The three links at the top go to the context comparison, the <code>My care</code> preview and the publication decision. Expand the complete original paragraphs when needed. Unchecked records are listed separately; their existing content is kept.</p><p>This does not create a new treatment plan. Check before publishing; failure, no proposed change, or <code>Do not publish</code> keeps the patient's existing page.</p>" },
+            { title: "Unclear when earlier instructions apply?", body: "<p>With no review waiting, select <code>Review instruction context</code>. The three links at the top go to the context comparison, the <code>Learn</code> page preview and the publication decision. Expand the complete original paragraphs when needed. Unchecked records are listed separately; their existing content is kept.</p><p>This does not create a new treatment plan. Check before publishing; failure, no proposed change, or <code>Do not publish</code> keeps the patient's existing page.</p>" },
             { title: "Want to demonstrate a change made in the hospital system?", body: "<p>The case data is treated as coming from a hospital system: when the hospital changes a record, this pathway follows. After the patient page has been published at least once, use <code>Hospital system sends a change</code> in the sidebar. Under <code>Change</code>, choose <code>Change an appointment time or place</code>, <code>Cancel an appointment</code>, <code>Book a new appointment</code> or <code>Correct an error in a record</code> (a prepared, checked correction). Fill in the fields and select the send button. Processing starts automatically, like a hospital update; you do not need to generate it.</p><p>By default a proposal waits for review, and the patient page changes only after <code>Publish update</code>. If <code>Publish automatically after processing</code> is ticked, a successful update is published straight away and recorded as an automatic publication. Only a current, published appointment can be changed, and any waiting review must be published or rejected first. The patient page treats the new information as current; reschedules and cancellations say the earlier arrangement no longer applies, and corrections do not repeat the wrong value. Every original hospital record is kept.</p><p>After a hospital change, the remaining story records are no longer sent, so they cannot contradict the new situation. You can still send further hospital changes. To replay the original story, select <code>Reset this case</code>. Each update calls the AI model, and replaying from the start calls it many times, so keep an eye on the model budget before a demo.</p>" },
             { title: "Want to import the whole history at once?", body: "<p>Use <code>Import baseline history</code>, then review and publish. It imports the baseline history, not the selected reschedule or correction scenario.</p>" },
           ],
@@ -153,12 +156,15 @@
         },
         {
           id: "patient", title: "3. Find information on the patient pages", nav: "Patient pages",
-          intro: "Switch between Home, Updates and Profile at the bottom on a phone or at the top on a computer. In journey review, switching pages keeps you on the same step. To see what was recorded at that step, open Care history. The Updates inbox is only available in the live patient view.",
+          intro: "Switch between the five sections Home, Pathway, Learn, Contact and Profile at the bottom on a phone or at the top on a computer. The bell at the top right is Updates; its number shows unread updates. In journey review, switching pages keeps you on the same step. To see what was recorded at that step, open Pathway. The Updates inbox is only available in the live patient view.",
           links: [["flu", "Open influenza patient page"], ["diabetes", "Open diabetes patient page"]],
           rows: [
-            ["Home", "The dark blue card shows what to do or wait for and your next arrangement. Select a recent step to open its own detail page, or choose <code>View your full care pathway</code> for the complete history. The bottom navigation stays available."],
-            ["Updates", "See new reports, appointment changes, care updates and messages. The number shows unread updates. After selecting <code>Mark all as read</code>, you can still open them under <code>Read updates</code>, which opens automatically when nothing is unread. The list shows the start of each update; select one to read it in full on its own detail page. If a report was corrected, select <code>View current report</code> for the latest version."],
-            ["Profile", "Open <code>My care</code> for current medicines and instructions. You can also find <code>Appointments</code>, <code>Test reports</code>, <code>Care history</code> and <code>Health profile</code>. Care, appointment and report details open as their own pages. Use <code>Contact your care team</code> for contact details or to request a callback. Requests are disabled in journey review."],
+            ["Home", "The dark blue card is your current step: an appointment that has not happened yet shows its time, place and <code>View appointment details</code>; when everything has happened it shows <code>Current situation</code> and when to contact your care team. A yellow box in the card explains changes such as a new time or a cancellation. Below it, <code>View current pathway</code> opens Pathway and <code>Read care instructions</code> opens Learn."],
+            ["Pathway", "Your complete care journey, from earliest to latest. The card marked <code>Current step</code> is where you are now. Select any card to open that step on its own page: read the <code>Overview</code> first; the rest of the record and its sources are under <code>Clinical Notes</code>. Use <code>Back to pathway</code> to return. When a related diagnosis is recorded, <code>Possible next steps</code> below the timeline lists the usual later steps for this kind of care; it is general information, not a plan made for the patient. <code>View test reports</code> and <code>View appointments</code> are at the bottom of the page; in appointment details, <code>Finding the place</code> shows the address, written directions and a floor plan you can enlarge."],
+            ["Learn", "Two cards at the top: <code>Your care instructions</code> jumps to the current medicines and care instructions from your care team below, and <code>About your condition</code> jumps to general health information."],
+            ["Contact", "<code>Messages</code> lists messages from your care team; select one to read it and use <code>Back to Contact</code> to return. Below are callback requests and urgent help numbers (the 116117 and 112 buttons can be dialled directly). Requests are disabled in journey review."],
+            ["Updates (bell, top right)", "See new reports, appointment changes, care updates and messages. The number shows unread updates. After selecting <code>Mark all as read</code>, you can still open them under <code>Read updates</code>, which opens automatically when nothing is unread. The list shows the start of each update; select one to read it in full on its own detail page. If a report was corrected, select <code>View current report</code> for the latest version."],
+            ["Profile", "Open <code>Appointments</code>, <code>Test reports</code>, <code>Updates</code> and <code>Health profile</code>. Their details open as their own pages."],
           ],
           notes: [{ text: "Times are local to Finland. “Unconfirmed” means there is no exact time yet. Demo callback requests do not contact a real hospital." }],
         },

@@ -1,0 +1,26 @@
+{
+  "catalogId": "typical-care-pathways",
+  "version": "1.0.0",
+  "status": "draft_general_information_pending_clinical_review",
+  "maintainedIn": "repository",
+  "createdAt": "2026-12-03",
+  "policy": "General information about the usual course of care, written for patients. It is not a plan for an individual patient and never creates appointments, tasks or treatment. Shown only after a matching diagnosis is recorded, and only for steps after the latest recorded step. Pending clinical review.",
+  "pathways": [
+    {
+      "pathwayId": "typical-adult-influenza-outpatient-fi",
+      "title": "Usual course of influenza care at a Finnish health centre",
+      "diagnosisConceptKeys": ["influenza", "influenza_a", "influenza_b", "influenza_like_illness"],
+      "sourceId": "source-flu-terveyskirjasto-fi",
+      "sourceUrl": "https://www.terveyskirjasto.fi/dlk00570",
+      "sourceLabel": "Terveyskirjasto: Influenssa (Finnish)",
+      "steps": [
+        {"stepId": "contact", "title": "Contact about symptoms", "description": "A nurse asks about your symptoms and decides whether you need to be seen.", "doneWhen": {"kinds": ["contact", "assessment"]}},
+        {"stepId": "assessment", "title": "Doctor's assessment", "description": "A doctor examines you and decides whether a test is needed.", "doneWhen": {"kinds": ["assessment", "encounter"]}},
+        {"stepId": "test", "title": "Test sample", "description": "If a test is needed, a sample is taken from your nose or throat.", "doneWhen": {"kinds": ["procedure", "test", "care", "appointment"], "titlePattern": "sample|swab|test"}},
+        {"stepId": "result", "title": "Test result", "description": "The laboratory reports the result to your care team.", "doneWhen": {"kinds": ["result"]}},
+        {"stepId": "plan", "title": "Care instructions and treatment", "description": "Your care team tells you the result and how to look after yourself at home.", "doneWhen": {"kinds": ["message", "medication", "diagnosis"]}},
+        {"stepId": "follow-up", "title": "Follow-up if needed", "description": "Some people have a follow-up call or visit. Contact the health centre if your symptoms get worse or do not improve.", "doneWhen": {"kinds": ["follow_up", "contact", "appointment"], "titlePattern": "follow-up|follow up"}}
+      ]
+    }
+  ]
+}

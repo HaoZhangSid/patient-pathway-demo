@@ -7,6 +7,22 @@ const vm = require("node:vm");
 const { test } = require("node:test");
 const { JSDOM } = require("jsdom");
 
+// 页面上的“返回”指向上一条历史时会真正后退；jsdom 稍后才触发 popstate，settle 时等它完成。
+function trackHistoryBack(window) {
+  const original = window.history.back.bind(window.history);
+  const tracker = {pending:null};
+  window.history.back = () => {
+    tracker.pending = new Promise((resolve) => {
+      // 后退若被紧接着的新跳转取消，popstate 不会触发；最多等 200 毫秒。
+      const timer = setTimeout(resolve, 200);
+      window.addEventListener("popstate", () => { clearTimeout(timer); setTimeout(resolve, 0); }, {once:true});
+    });
+    original();
+  };
+  tracker.wait = async () => { while (tracker.pending) { const pending = tracker.pending; tracker.pending = null; await pending; } };
+  return tracker;
+}
+
 const web = path.join(__dirname, "..", "pathway_generator", "web");
 const read = (file) => fs.readFileSync(path.join(web, file), "utf8");
 const appSource = read("app.js").replace(/\binitialize\(\);\s*$/, "");
@@ -66,6 +82,7 @@ function makeLegacyView() {
 
 async function runtime({view = makeView()} = {}) {
   const dom = new JSDOM(read("patient.html"), {url: "http://localhost/patient/history-patient/history", runScripts: "outside-only", pretendToBeVisual: true});
+  const historyBack = trackHistoryBack(dom.window);
   const {window} = dom, context = dom.getInternalVMContext();
   const errors = [];
   window.matchMedia = () => ({matches: true, addEventListener() {}, removeEventListener() {}});
@@ -92,55 +109,47 @@ async function runtime({view = makeView()} = {}) {
     state.sources=[]; state.view=(${JSON.stringify(view)}); PatientUI.render();`, context);
   await new Promise((resolve) => setTimeout(resolve, 20));
   assert.deepEqual(errors, []);
-  return {window, context, document: window.document, close: () => window.close()};
+  return {window, context, document: window.document, historyBack, close: () => window.close()};
 }
 
-test("历史页初始只创建摘要，展开后创建完整记录并保留全部事件", async (t) => {
+// 2026-12-03 按 Figma：Pathway 卡片是进入这一步详情页的链接，新的在上；完整内容只在详情页创建。
+function cardFor(r, eventId) {
+  return [...r.document.querySelectorAll("a.patient-pathway-card")]
+    .find((card) => new URL(card.href).searchParams.get("event_id") === String(eventId));
+}
+function openStep(r, eventId) {
+  vm.runInContext(`state.patientPage="step"; state.patientContentEventId=${JSON.stringify(eventId)}; PatientUI.render()`, r.context);
+  return r.document.querySelector(".patient-step-page");
+}
+
+test("Pathway 页只创建卡片，不预先构建完整记录，并保留全部事件", async (t) => {
   const r = await runtime(); t.after(r.close);
-  const cards = [...r.document.querySelectorAll(".patient-content-event-card")];
+  const cards = [...r.document.querySelectorAll(".patient-pathway-card")];
   assert.equal(cards.length, 40);
   assert.equal(r.document.querySelectorAll(".patient-content-event-content").length, 0);
-  assert.equal(r.document.querySelectorAll(".patient-content-event-card .patient-source-links").length, 0);
-  const first = cards[0].querySelector("details");
-  assert.equal(first.open, false);
-  first.querySelector("summary").click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.equal(first.open, true);
-  assert.equal(cards[0].querySelector(".patient-content-event-content").textContent.includes("full detail"), true);
-  assert.equal(cards[0].querySelector(".patient-source-links") !== null, true);
-  assert.equal(r.document.querySelectorAll(".patient-content-event-card").length, 40);
-  vm.runInContext("PatientUI.render()", r.context);
-  const reopened = r.document.querySelector('.patient-content-event-card details[data-patient-section*="history-1"]');
-  assert.ok(reopened?.open, "重新渲染后仍保留打开的记录");
-  assert.match(reopened.textContent, /full detail/);
+  assert.equal(r.document.querySelectorAll(".patient-pathway-card .patient-source-links").length, 0);
+  assert.ok(cards.every((card) => card.dataset.patientPage === "step"), "每张卡片进入独立详情页");
+  const event = JSON.parse(vm.runInContext("JSON.stringify(state.view.patient_content.events[0])", r.context));
+  const page = openStep(r, event.event_id);
+  assert.match(page.textContent, /full detail/);
+  assert.ok(page.querySelector(".patient-source-links"), "详情页保留来源入口");
 });
-
-test("人工审核的事件摘要在患者卡片和详情中取代旧生成文案", async (t) => {
+test("人工审核的事件摘要在详情中取代旧生成文案，卡片不显示旧文案", async (t) => {
   const view = makeView();
   const event = view.patient_content.events[0];
   event.title = "Your foot scan result";
   event.summary = {text:"The scan did not show a bone infection.", fact_ids:["fact-1"], source_revision_refs:[], visibility:"summary"};
   event.claims = [{text:"Old generated wording that must not remain beside the reviewed summary."}];
   const r = await runtime({view}); t.after(r.close);
-  const card = r.document.querySelector(".patient-content-event-card");
+  const card = cardFor(r, event.event_id);
   assert.match(card.textContent, /Your foot scan result/);
-  assert.match(card.textContent, /The scan did not show a bone infection\./);
   assert.doesNotMatch(card.textContent, /Old generated wording/);
-  card.querySelector("summary").click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const body = card.querySelector(".patient-content-event-content");
-  assert.match(body.textContent, /The scan did not show a bone infection\./);
-  assert.doesNotMatch(body.textContent, /Old generated wording/);
-  const pageLink = card.querySelector('a[data-patient-page="step"]');
-  assert.ok(pageLink);
-  assert.equal(new URL(pageLink.href).searchParams.get("event_id"),event.event_id);
-  vm.runInContext(`state.patientPage="step"; state.patientContentEventId=${JSON.stringify(event.event_id)}; PatientUI.render()`,r.context);
+  const page = openStep(r, event.event_id);
   assert.equal(r.document.getElementById("detail-dialog").open, false);
-  assert.match(r.document.querySelector(".patient-step-page").textContent, /The scan did not show a bone infection\./);
-  assert.doesNotMatch(r.document.querySelector(".patient-step-page").textContent, /Old generated wording/);
+  assert.match(page.textContent, /The scan did not show a bone infection\./);
+  assert.doesNotMatch(page.textContent, /Old generated wording/);
 });
-
-test("展开患者就诊记录不会显示被过滤的同住和职业背景", async (t) => {
+test("患者就诊记录卡片和详情都不显示被过滤的同住和职业背景", async (t) => {
   const view = makeView();
   view.patient_content.events = [{
     event_id: "foot-triage", event_revision: 1, kind: "contact", status: "recorded",
@@ -156,30 +165,17 @@ test("展开患者就诊记录不会显示被过滤的同住和职业背景", as
     legacy_detail_route: null,
   }];
   const r = await runtime({view}); t.after(r.close);
-  const card = r.document.querySelector(".patient-content-event-card");
-  assert.match(card.textContent, /A new foot wound was reported/);
-  assert.match(card.textContent, /Attend the urgent foot assessment today/);
+  const card = cardFor(r, "foot-triage");
+  assert.match(card.textContent, /Foot assessment/);
   assert.doesNotMatch(card.textContent, /lives with her spouse|school catering/i);
-
-  card.querySelector("summary").click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const detail = card.querySelector(".patient-content-event-content");
-  assert.match(detail.textContent, /What happened/);
-  assert.match(detail.textContent, /A new foot wound was reported/);
-  assert.match(detail.textContent, /What you need to do/);
-  assert.match(detail.textContent, /Attend the urgent foot assessment today/);
-  assert.match(detail.textContent, /Bring your medicine list and glucose meter/);
-  assert.doesNotMatch(detail.textContent, /lives with her spouse|school catering/i);
-
-  const pageLink = card.querySelector('a[data-patient-page="step"]');
-  assert.ok(pageLink);
-  vm.runInContext('state.patientPage="step"; state.patientContentEventId="foot-triage"; PatientUI.render()',r.context);
-  const page = r.document.querySelector(".patient-step-page");
+  const page = openStep(r, "foot-triage");
+  assert.match(page.textContent, /Overview/);
   assert.match(page.textContent, /A new foot wound was reported/);
+  assert.match(page.textContent, /What you need to do/);
   assert.match(page.textContent, /Attend the urgent foot assessment today/);
+  assert.match(page.textContent, /Bring your medicine list and glucose meter/);
   assert.doesNotMatch(page.textContent, /lives with her spouse|school catering/i);
 });
-
 test("医护审核预览使用人工审核的摘要而不再显示旧自动摘要", async (t) => {
   const r = await runtime(); t.after(r.close);
   const candidate = {patient_content:{
@@ -248,18 +244,13 @@ test("人工清空说明后患者页不回退到旧自动文案", async (t) => {
   event.wording_edited = true;
   event.claims = [{text:"Old generated wording that was intentionally removed."}];
   const r = await runtime({view}); t.after(r.close);
-  const card = r.document.querySelector(".patient-content-event-card");
+  const card = cardFor(r, event.event_id);
   assert.match(card.textContent, /Foot scan/);
   assert.doesNotMatch(card.textContent, /Old generated wording/);
-  card.querySelector("summary").click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  const pageLink = card.querySelector('a[data-patient-page="step"]');
-  assert.ok(pageLink);
-  vm.runInContext(`state.patientPage="step"; state.patientContentEventId=${JSON.stringify(view.patient_content.events[0].event_id)}; PatientUI.render()`,r.context);
+  const page = openStep(r, event.event_id);
   assert.equal(r.document.getElementById("detail-dialog").open,false);
-  assert.doesNotMatch(r.document.querySelector(".patient-step-page").textContent, /Old generated wording/);
+  assert.doesNotMatch(page.textContent, /Old generated wording/);
 });
-
 test("旧格式历史卡片只在展开后创建完整详情并保留护理团队入口", async (t) => {
   const r = await runtime({view: makeLegacyView()}); t.after(r.close);
   const card = r.document.querySelector(".patient-story-card");
@@ -276,22 +267,28 @@ test("旧格式历史卡片只在展开后创建完整详情并保留护理团�
   await new Promise((resolve) => setTimeout(resolve, 0));
   assert.equal(disclosure.open, true);
   assert.equal(card.querySelector(".patient-story-highlights") !== null, true);
-  assert.equal([...card.querySelectorAll("button")].some((button) => button.textContent === "View details"), true);
+  // “View details”现为进入整页详情的链接。
+  assert.equal([...card.querySelectorAll("a,button")].some((entry) => entry.textContent === "View details"), true);
   assert.equal([...card.querySelectorAll("button")].filter((button) => button.textContent === "View care-team record").length, 2);
   const knowledge = card.querySelector(".patient-story-content .patient-knowledge-slot");
   assert.equal(knowledge?.dataset.explanationIds, "legacy-explanation", "知识入口只在展开后创建");
+  // 医护记录现与其它只读详情一样整页打开；返回历史后卡片仍展开，可继续打开另一条记录。
   [...card.querySelectorAll("button")].find((button) => button.textContent === "View care-team record").click();
-  assert.equal(r.document.getElementById("detail-dialog").open, true, "医护记录来源仍在详情层中查看");
-  assert.match(r.document.querySelector("#drawer-body").textContent, /Recorded instruction 2/, "内部执行记录在对应的只读详情中显示");
-  assert.equal(r.document.querySelector("#drawer-body .patient-source-links") !== null, true, "详情中仍可查看来源入口");
-  vm.runInContext("PatientUI.render()", r.context);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.equal(r.document.getElementById("detail-dialog").open, false, "医护记录使用整页阅读");
+  const detail = () => r.document.querySelector(".patient-step-page .patient-detail-content");
+  assert.match(detail().textContent, /Recorded instruction 2/, "内部执行记录在对应的只读详情中显示");
+  assert.equal(detail().querySelector(".patient-source-links") !== null, true, "详情中仍可查看来源入口");
+  r.document.querySelector(".patient-step-page .patient-step-back").click();
+  await r.historyBack.wait();
   const reopened = r.document.querySelector('.patient-story-card details[data-patient-section*="legacy-event"]');
-  assert.ok(reopened?.open, "旧格式卡片重绘后仍保持展开");
+  assert.ok(reopened?.open, "返回历史后旧格式卡片仍保持展开");
   [...reopened.querySelectorAll("button")].filter((button) => button.textContent === "View care-team record")[1].click();
-  assert.match(r.document.querySelector("#drawer-body").textContent, /Recorded instruction 3/);
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  assert.match(detail().textContent, /Recorded instruction 3/);
 });
 
-test("已结束事项不再显示当前行动，旧安排在展开详情中保留", async (t) => {
+test("已结束事项不再显示当前行动，旧安排在详情中保留", async (t) => {
   const view = makeView();
   const target = view.patient_content.events[0];
   target.status = "ended";
@@ -301,13 +298,12 @@ test("已结束事项不再显示当前行动，旧安排在展开详情中保�
   view.patient_content.events[1].relations = [{kind: "closes-plan", target_event_id: target.event_id,
     target_event_revision: target.event_revision, evidence_fact_ids: ["closure-fact"]}];
   const r = await runtime({view}); t.after(r.close);
-  const first = r.document.querySelector(".patient-content-event-card");
-  assert.match(first.textContent, /Ended/);
-  assert.match(first.textContent, /not as a task to do now/);
-  assert.doesNotMatch(first.textContent, /What you need to do:/);
-  first.querySelector("summary").click();
-  await new Promise((resolve) => setTimeout(resolve, 0));
-  assert.match(first.textContent, /Earlier plan details/);
-  assert.match(first.textContent, /former dressing plan applied at that time/);
-  assert.doesNotMatch(first.textContent, /What you need to do/);
+  const card = cardFor(r, target.event_id);
+  assert.match(card.textContent, /Ended/);
+  assert.match(card.textContent, /not as a task to do now/);
+  assert.doesNotMatch(card.textContent, /What you need to do/);
+  const page = openStep(r, target.event_id);
+  assert.match(page.textContent, /Earlier plan details/);
+  assert.match(page.textContent, /former dressing plan applied at that time/);
+  assert.doesNotMatch(page.textContent, /What you need to do/);
 });

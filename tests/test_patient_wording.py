@@ -237,7 +237,10 @@ class PatientWordingTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(reused["status"], "partial")
         self.assertEqual(reused["remaining_fact_count"], 1)
         self.assertEqual(reused["model_calls"], 0)
-        self.assertEqual(len(self.calls), 1)
+        # 第一次处理时对仍无可用文字的事实重试一次（共两次调用）；之后的记录复用缓存，不再调用。
+        self.assertEqual(metrics["model_calls"], 2)
+        self.assertEqual(len(self.calls), 2)
+        self.assertIn("previous_attempt_problems", self.calls[1]["messages"][1]["content"])
 
     async def test_model_failure_keeps_nonempty_hard_wording_and_existing_state(self):
         original, src = self.single("ABPI performed.", "Your circulation check")

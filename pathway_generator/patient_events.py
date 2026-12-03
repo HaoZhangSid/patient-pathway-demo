@@ -20,7 +20,7 @@ from .patient_content_models import (
 
 
 PATIENT_CONTENT_SCHEMA_VERSION = "patient-content-0.5"
-EVENT_BUILDER_VERSION = "patient-events-0.8"
+EVENT_BUILDER_VERSION = "patient-events-0.9"
 
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _ACTUAL = {"performed", "final", "completed"}
@@ -80,11 +80,27 @@ def _fact_source_paragraphs(fact: BoundFact, sources: Mapping[str, SourceEnvelop
 def _requires_appointment_identity(fact: BoundFact) -> bool:
     if fact.fact_type == "appointment" or fact.patient_use is not None:
         return True
+    # 带到达时间或预约时间的说明（如“09:50 到达”）属于该次预约本身。
+    if fact.arrival_time or (fact.fact_type == "instruction" and fact.scheduled_start):
+        return True
     scope = fact.instruction_scope
     if scope and (scope.kind in {"event", "time_window"} or scope.reference_id):
         return True
     activity_name = " ".join(fact.activity_name.casefold().replace("_", " ").split())
     return any(term in activity_name for term in ("appointment", "booking", "arrival", "preparation"))
+
+
+def _is_arrangement_source(source: SourceEnvelope | None) -> bool:
+    """A structured booking record, as opposed to a clinical note that mentions a booking."""
+    return bool(source) and (source.sourcePayload or {}).get("recordType") == "HospitalArrangement"
+
+
+def _is_message_source(source: SourceEnvelope | None) -> bool:
+    """A message or letter to the patient that restates care already arranged elsewhere."""
+    if not source or _is_arrangement_source(source):
+        return False
+    heading = (source.sourcePayload or {}).get("documentType") or ""
+    return bool(re.search(r"\b(?:message|letter)\b", str(heading), re.I))
 
 
 def _preparation_appointment_matches(fact: BoundFact, group: list[BoundFact]) -> bool:
@@ -276,6 +292,11 @@ def _status(facts: list[BoundFact], kind: str) -> str:
 
 def _uses(fact: BoundFact, event_id: str, event_kind: str) -> FactUse:
     uses: list[str] = []
+    if event_kind == "message" and fact.fact_type == "appointment":
+        # 消息里转述的预约只是告知内容；当前安排、等待和行动由预约记录本身决定。
+        return FactUse(fact_id=fact.fact_id, event_id=event_id, uses=["detail"],
+                       reason="A message restating an arrangement is information, not the arrangement itself.",
+                       evidence_fact_ids=[fact.fact_id])
     if fact.patient_use is not None:
         # Structured preparation clauses carry an explicit, source-validated
         # audience role. Do not re-derive an action or waiting item from their
@@ -362,7 +383,8 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
         encounter_only: dict[str, list[BoundFact]] = defaultdict(list)
         source_only: list[BoundFact] = []
         for fact in rows:
-            if fact.explicit_id:
+            # 编号就是本记录自己的就诊编号时，它说明的是“这次接触”，不是另一件独立事项。
+            if fact.explicit_id and fact.explicit_id != fact.encounter_id:
                 explicit[fact.explicit_id].append(fact)
             elif fact.encounter_id:
                 encounter_only[fact.encounter_id].append(fact)
@@ -428,6 +450,21 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
 
         remaining_encounter: dict[str, list[BoundFact]] = defaultdict(list)
         remaining_source_only: list[BoundFact] = []
+        # 只有专门的预约记录才把同一来源的原因、准备等无编号内容并入其中唯一的预约。
+        # 分诊、就诊、结果审阅等临床文档以文档本身这次接触为事件；文档里提到的另一个
+        # 预约只带走与预约有关的事实（到达、准备、地点等），不把整份记录归到那个预约下。
+        booking_source = _is_arrangement_source(sources.get(source_key[0]))
+
+        # 患者消息、信件只是转述已有安排，其中提到的预约是消息内容，不另成一项预约。
+        message_source = _is_message_source(sources.get(source_key[0]))
+
+        def split_for_appointment(group: list[BoundFact], values: list[BoundFact]) -> list[BoundFact]:
+            """Return the facts that stay outside the single appointment group."""
+            if booking_source or message_source or not any(fact.fact_type == "appointment" for fact in group):
+                group.extend(values)
+                return []
+            group.extend(fact for fact in values if _requires_appointment_identity(fact))
+            return [fact for fact in values if not _requires_appointment_identity(fact)]
         for fact in [*source_only, *(item for values in encounter_only.values() for item in values)]:
             if fact.fact_id in anchored_fact_ids or fact.fact_type == "appointment" and not fact.explicit_id:
                 continue
@@ -469,7 +506,9 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
             ordinary_facts = [fact for fact in values if fact.fact_id not in review_ids]
             if ordinary_facts:
                 if len(candidates) == 1:
-                    candidates[0].extend(ordinary_facts)
+                    document_facts = split_for_appointment(candidates[0], ordinary_facts)
+                    if document_facts:
+                        candidate_groups.append(document_facts)
                 else:
                     candidate_groups.append(ordinary_facts)
             candidate_groups.extend([[fact] for fact in review_facts])
@@ -484,7 +523,9 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
             ordinary_facts = [fact for fact in remaining_source_only if fact.fact_id not in review_ids]
             if ordinary_facts:
                 if len(candidate_groups) == 1:
-                    candidate_groups[0].extend(ordinary_facts)
+                    document_facts = split_for_appointment(candidate_groups[0], ordinary_facts)
+                    if document_facts:
+                        candidate_groups.append(document_facts)
                 else:
                     candidate_groups.append(ordinary_facts)
             candidate_groups.extend([[fact] for fact in review_facts])
@@ -504,7 +545,8 @@ def _source_event_index(events: list[PatientEvent], facts_by_event: Mapping[str,
 
 
 def _attach_link_candidates(events: list[PatientEvent], facts_by_event: Mapping[str, list[BoundFact]],
-                            sources: Mapping[str, SourceEnvelope]) -> None:
+                            sources: Mapping[str, SourceEnvelope],
+                            reference_sources: Mapping[str, SourceEnvelope] | None = None) -> None:
     """Attach only uniquely resolvable, explicitly typed source-link relations."""
     source_events = _source_event_index(events, facts_by_event)
     by_event = {event.event_id: event for event in events}
@@ -633,20 +675,35 @@ def _attach_link_candidates(events: list[PatientEvent], facts_by_event: Mapping[
             if not isinstance(completion_source_key, str) or not completion_source_key:
                 continue
 
-            completion_source = sources.get(completion_source_key)
+            # 完成来源可能已被同一记录的新版本取代而不在当前来源里；历史版本只用来确认记录身份。
+            completion_source = sources.get(completion_source_key) or (reference_sources or {}).get(completion_source_key)
             completion_revision = payload.get("completionRevisionId")
+            # 完成记录后来可能被同一记录的新版本（补充、更正）取代，事实挂在新版本下。
+            # 按记录身份找当前版本；指定了 completionRevisionId 时仍只认那一版。
+            completion_keys = {completion_source_key}
+            if completion_source and not completion_revision:
+                completion_keys |= {key for key, other in sources.items()
+                                    if other.identity.token() == completion_source.identity.token()}
+
+            def supports_completion(quote: str) -> bool:
+                # 抽取的引文可以省去“Reason for visit:”之类的小标题，只要它是完成引文里连续的一段。
+                return isinstance(completion_quote, str) and (
+                    quote == completion_quote or (len(quote.strip()) >= 15 and quote.strip() in completion_quote))
+
             completion_events = []
-            for candidate_id in source_events.get(completion_source_key, []):
+            candidate_ids = list(dict.fromkeys(candidate_id for key in sorted(completion_keys)
+                                               for candidate_id in source_events.get(key, [])))
+            for candidate_id in candidate_ids:
                 candidate = by_event[candidate_id]
                 refs = [ref for ref in candidate.source_refs
-                        if ref.source_key == completion_source_key
+                        if ref.source_key in completion_keys
                         and (not completion_revision or ref.source_revision == completion_revision)]
+                # 完成证据由医院预约记录的 completionSourceId＋completionQuote 指定；被引用的
+                # 可以是就诊原因、测量等任何本次记录的事实，不要求该事实自身状态为“已执行”。
                 evidence_ids = [fact.fact_id for fact in facts_by_event[candidate_id]
-                                if fact.source_key == completion_source_key
-                                and fact.status in _ACTUAL
+                                if fact.source_key in completion_keys
                                 and not fact.is_negated and not fact.is_historical
-                                and isinstance(completion_quote, str)
-                                and completion_quote in fact.evidence_quotes]
+                                and any(supports_completion(quote) for quote in fact.evidence_quotes)]
                 if refs and evidence_ids:
                     completion_events.append((candidate, evidence_ids))
 
@@ -751,7 +808,8 @@ def _attach_link_candidates(events: list[PatientEvent], facts_by_event: Mapping[
 
 
 def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
-                                sources: Iterable[SourceEnvelope] = (), *, cutoff: str | None = None) -> PatientContent:
+                                sources: Iterable[SourceEnvelope] = (), *, cutoff: str | None = None,
+                                reference_sources: Iterable[SourceEnvelope] = ()) -> PatientContent:
     """Build an unapproved, source-bound PatientContent candidate."""
     rows = list(facts)
     source_map = {source.key: source for source in sources}
@@ -762,7 +820,12 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
         event_id = _event_id(patient_id, group, source_map)
         facts_by_event[event_id] = group
         kind = _kind(group)
-        occurred, occurred_ids = _first_time(group, "occurred_at")
+        if all(_is_message_source(source_map.get(fact.source_key)) for fact in group):
+            kind = "message"
+        # 症状开始、既往情况的时间不是这次接触发生的时间；这类事实不决定事件时间，
+        # 没有其它实际发生时间时用记录本身的临床时间（如分诊电话的时刻）。
+        occurred, occurred_ids = _first_time(
+            [fact for fact in group if fact.fact_type not in {"symptom", "context"}], "occurred_at")
         planned, planned_ids = _planned_time(group)
         clinical, clinical_ids = _first_time(group, "clinical_time")
         if occurred is None:
@@ -804,7 +867,8 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
             clinical_status=_status(group, kind), responsibilities=responsibilities,
             care_context_refs=care_context_refs, validation_issues=issues,
         ))
-    _attach_link_candidates(events, facts_by_event, source_map)
+    _attach_link_candidates(events, facts_by_event, source_map,
+                            {source.key: source for source in reference_sources})
     fact_uses = [_uses(fact, event.event_id, event.kind)
                  for event in events for fact in facts_by_event[event.event_id]]
     return PatientContent(

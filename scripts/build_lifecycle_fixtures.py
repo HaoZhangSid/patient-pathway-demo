@@ -104,7 +104,9 @@ def main():
     directory = {
         "formatVersion": "1.0", "identityOrigin": "authored_fictional_directory_not_named_hospital_identifiers",
         "availabilityScope": "Baseline deliveries only; isolated scenarios may receive additional sources.",
-        "organizations": [{"organizationId": x["groupId"], "name": x["name"], "kind": "public_care_or_associated_service", "synthetic": True} for x in orgs],
+        "organizations": [{"organizationId": x["groupId"], "name": x["name"], "kind": "public_care_or_associated_service", "synthetic": True,
+                           # 院区地址、入口、服务点和楼层图是虚构目录资料，供预约详情显示“在哪里”。
+                           **({"sites": x["sites"]} if x.get("sites") else {})} for x in orgs],
         "systems": [{"systemId": "system-" + x["groupId"][9:], "organizationId": x["groupId"]} for x in orgs],
         "units": [{"unitId": "unit-" + x["groupId"][9:], "organizationId": x["groupId"], "name": x["name"] + " source unit"} for x in orgs],
         "sourceAvailability": [],

@@ -6,8 +6,11 @@
 """
 from __future__ import annotations
 
+from datetime import datetime, timezone
+
 from collections import defaultdict
 from copy import deepcopy
+import json
 import re
 from typing import Any, Iterable
 
@@ -67,6 +70,45 @@ def _fact_index(view: dict[str, Any]) -> dict[str, dict[str, Any]]:
     }
 
 
+def _appointment_identities(event: dict[str, Any], fact_index: dict[str, dict[str, Any]]) -> set[str]:
+    return {json.dumps(list(fact_index[fact_id].get("source_identity") or []))
+            for fact_id in event.get("fact_ids", [])
+            if fact_id in fact_index and fact_index[fact_id].get("fact_type") == "appointment"
+            and fact_index[fact_id].get("source_identity")}
+
+
+def schedule_changes(previous_view: dict[str, Any] | None, view: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    """同一预约（按预约事实的来源记录身份匹配）在两次发布之间的计划时间变化。
+
+    只比较结构化的计划时间，不解析文字；两边身份不唯一对应或缺时间时不写，避免把两个预约当成一个。
+    """
+    current = ((view or {}).get("patient_content") or {}).get("events_by_id") or {}
+    previous = ((previous_view or {}).get("patient_content") or {}).get("events_by_id") or {}
+    if not current or not previous:
+        return {}
+    current_facts, previous_facts = _fact_index(view), _fact_index(previous_view)
+    previous_by_identity: dict[str, list[dict[str, Any]]] = {}
+    for event in previous.values():
+        for identity in _appointment_identities(event, previous_facts):
+            previous_by_identity.setdefault(identity, []).append(event)
+    changes = {}
+    for event_id, event in current.items():
+        if event.get("kind") != "appointment" or event.get("clinical_status") in {"cancelled", "completed", "ended"}:
+            continue
+        now = ((event.get("planned_time") or {}).get("value"))
+        candidates = {id(item): item for identity in _appointment_identities(event, current_facts)
+                      for item in previous_by_identity.get(identity, [])}
+        if not now or len(candidates) != 1:
+            continue
+        before = ((next(iter(candidates.values())).get("planned_time") or {}).get("value"))
+        if not before or before == now:
+            continue
+        changes[event_id] = {"previous_start": before, "current_start": now,
+                             "date_changed": before[:10] != now[:10],
+                             "time_changed": before[11:16] != now[11:16]}
+    return changes
+
+
 def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tuple[dict[tuple[str, int], str], dict[str, list[dict[str, Any]]]]:
     """Resolve only current, terminal relations with evidence in the event.
 
@@ -110,7 +152,9 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
                 continue
             row = relation_rows.setdefault(relation_key, relation.model_dump(mode="json"))
             row["evidence_fact_ids"] = sorted(set(row.get("evidence_fact_ids", [])) | valid_evidence_ids)
-            target_status = "cancelled" if relation.kind in {"cancels", "replaces"} else "ended"
+            # 医院以 closes-plan 关闭安排时，证据本身是“已取消”就按取消显示，不能写成“已结束”。
+            cancelled_evidence = all(fact_index[fact_id].get("status") == "cancelled" for fact_id in valid_evidence_ids)
+            target_status = "cancelled" if relation.kind in {"cancels", "replaces"} or cancelled_evidence else "ended"
             closed_targets[(relation.target_event_id, relation.target_event_revision)] = target_status
         valid_by_event[event.event_id] = list(relation_rows.values())
 
@@ -170,6 +214,13 @@ def _patient_missing_fields(items: list[Any], hidden_ids: set[str]) -> list[dict
     return visible
 
 
+_GENERIC_STEP_TITLES = {
+    "doctor's appointment", "nurse assessment", "first contact about your symptoms",
+    "doctor reviewed your test result", "contact with your care team", "care visit",
+    "appointment information", "clinical assessment", "test result",
+}
+
+
 def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict[str, dict[str, Any]],
                    fallback: str, lead_fact_ids: Iterable[str] = ()) -> str:
     """Choose a card title when part of the event is hidden from the patient.
@@ -188,6 +239,9 @@ def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict
         if name
     }
     if fallback and fallback.strip().casefold() in names:
+        return fallback.strip()
+    # 只说“哪类就诊”的通用名称不含任何事实内容，不会泄露被隐藏的事实，可以保留。
+    if fallback and fallback.strip().casefold() in _GENERIC_STEP_TITLES:
         return fallback.strip()
     ordered = [fact_id for fact_id in dict.fromkeys(lead_fact_ids) if fact_id in visible]
     ordered += [fact_id for fact_id in visible_ids if fact_id not in ordered]
@@ -244,6 +298,7 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
         if left != right:
             parent[right] = left
 
+    fulfilled_roots: set[str] = set()
     for event in events:
         for relation in event.get("relations", []):
             target_id = relation.get("target_event_id")
@@ -251,17 +306,20 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
             if relation.get("kind") == "corroborates-same-arrangement" and target:
                 union(event["event_id"], relation["target_event_id"])
             elif relation.get("kind") == "fulfills" and target:
+                # fulfills 只在医院预约记录用 completionSourceId＋completionQuote 指明这份临床
+                # 记录时建立（patient_events）。就诊记录本身是“已记录”，被引用的可以是就诊原因
+                # 等任何本次事实；这里只排除否定和既往史，不再要求事实自身是“已执行”。
                 evidence_ids = set(relation.get("evidence_fact_ids", []))
                 evidence = [fact_index.get(fact_id) for fact_id in evidence_ids]
                 if (event.get("kind") != "appointment" and target.get("kind") == "appointment"
-                        and event.get("status") == "completed"
+                        and event.get("status") in {"completed", "recorded"}
                         and target.get("status") in {"ended", "completed"}
                         and evidence_ids and all(
-                            fact and fact.get("status") in _CLOSURE_EVIDENCE_STATUSES
-                            and not fact.get("is_negated") and not fact.get("is_historical")
+                            fact and not fact.get("is_negated") and not fact.get("is_historical")
                             for fact in evidence
                         )):
                     union(event["event_id"], target_id)
+                    fulfilled_roots.add(event["event_id"])
 
     components: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for event in events:
@@ -276,17 +334,34 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
         if len(rows) == 1:
             result.append(rows[0])
             continue
-        primary = max(rows, key=lambda row: (
+        clinical = [row for row in rows if row["event_id"] in fulfilled_roots]
+        # 同一预约的多个版本以最新收到的记录为准：后来的取消、改期不能被较早的“已约／已结束”盖过。
+        latest_recorded = max((row.get("recorded_at") or "" for row in rows), default="")
+        latest_cancelled = [row for row in rows if row.get("status") == "cancelled"
+                            and (row.get("recorded_at") or "") == latest_recorded and latest_recorded]
+        primary = clinical[0] if len(clinical) == 1 else latest_cancelled[0] if latest_cancelled else max(rows, key=lambda row: (
             status_rank.get(row.get("status"), 0),
             1 if re.search(r"completed|collected|performed", row.get("title", ""), re.I) else 0,
             len(row.get("claims", [])) + len(row.get("actions", [])) + len(row.get("detail_sections", [])),
             row.get("event_id", ""),
         ))
         merged = deepcopy(primary)
+        # 底层事件身份不变；这里只是患者看到的一步，记录由哪些事件组成。
+        merged["member_event_ids"] = [row["event_id"] for row in rows]
+        if len(clinical) == 1:
+            merged["status"] = "completed"
+            merged["status_label"] = _STATUS_LABELS["completed"]
         merged["fact_ids"] = list(dict.fromkeys(fact_id for row in rows for fact_id in row.get("fact_ids", [])))
         merged["source_keys"] = list(dict.fromkeys(source for row in rows for source in row.get("source_keys", [])))
         for field in ("claims", "actions", "historical_plan_details", "waiting", "changes", "detail_sections", "missing_fields"):
             merged[field] = _merge_copy_items([item for row in rows for item in row.get(field, [])])
+        if merged.get("summary"):
+            # 主体概述是这一步的总述；其它成员（如预约记录）的概述并入详情，而不是消失。
+            merged["claims"] = []
+            merged["detail_sections"] = _merge_copy_items([
+                *(row["summary"] for row in rows if row is not primary and row.get("summary")),
+                *(item for row in rows if row is not primary and not row.get("summary") for item in row.get("claims", [])),
+                *merged["detail_sections"]])
         relation_rows = [relation for row in rows for relation in row.get("relations", [])]
         merged["relations"] = [relation for relation in relation_rows
                                if relation.get("kind") != "corroborates-same-arrangement"
@@ -392,6 +467,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             "historical_plan_details": historical_plan_details,
             "waiting": waiting,
             "changes": changes,
+            "schedule_change": content.schedule_changes.get(event.event_id),
             "detail_sections": details,
             "missing_fields": missing_fields,
             "source_keys": source_keys,
@@ -400,6 +476,20 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             "legacy_detail_route": _activity_route(view, safe_event),
         })
     events = _collapse_same_arrangement_events(events, fact_index)
+    # 合并后的步骤以主体记录的时间重新排序；只到日期的时间按当天排在有时刻的记录之后。
+    def step_time(event):
+        value = (event.get("occurred_time") or {}).get("value") or (event.get("planned_time") or {}).get("value")
+        if not value:
+            return (1, "", event["event_id"])
+        if "T" not in value:
+            return (0, value + "T23:59:59", event["event_id"])
+        try:
+            instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
+            key = instant.astimezone(timezone.utc).isoformat() if instant.tzinfo else instant.isoformat()
+        except ValueError:
+            key = value + "T23:59:59"
+        return (0, key, event["event_id"])
+    events.sort(key=step_time)
     return {
         "schema_version": PATIENT_HISTORY_SCHEMA_VERSION,
         "patient_id": content.patient_id,

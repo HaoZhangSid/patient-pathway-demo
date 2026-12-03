@@ -576,8 +576,12 @@ class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         from pathway_generator.patient_events import build_patient_content_draft
         bound = bind_source_facts(extraction, src, src.authoredAt)
         content = build_patient_content_draft("patient-1", bound, [src], cutoff=src.authoredAt)
-        self.assertEqual(len(content.events_by_id), 1)
-        event = next(iter(content.events_by_id.values()))
+        # 预约及到达说明是一项安排；分诊电话里的 116117 求助建议属于这次电话本身。
+        self.assertEqual(len(content.events_by_id), 2)
+        event = next(event for event in content.events_by_id.values()
+                     if any(fact.fact_type == "appointment" for fact in bound if fact.fact_id in event.fact_ids))
+        urgent_fact = next(fact for fact in bound if "116117" in fact.text)
+        self.assertNotIn(urgent_fact.fact_id, event.fact_ids)
         use_by_fact = {row.fact_id: set(row.uses) for row in content.fact_uses}
         booking_fact = next(fact for fact in bound if fact.fact_type == "appointment")
         patient_actions = [fact for fact in bound if fact.fact_type == "instruction"]
@@ -592,7 +596,7 @@ class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         copy = build_patient_copy_draft(event, bound, content.fact_uses)
         self.assertTrue(any(arrival_fact.fact_id in action.fact_ids for action in copy.actions))
         self.assertIn(arrival_fact.fact_id, copy.required_slots["arrival_time"].fact_ids)
-        self.assertEqual(set(event.fact_ids), {fact.fact_id for fact in bound})
+        self.assertEqual(set(event.fact_ids), {fact.fact_id for fact in bound} - {urgent_fact.fact_id})
 
     async def test_role_conflict_in_older_generic_cache_is_reextracted(self):
         text = "The nurse booked the assessment and told the patient to arrive at 09:50."

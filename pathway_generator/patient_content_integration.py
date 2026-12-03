@@ -25,6 +25,7 @@ async def build_patient_content_candidate(
     publication_base: dict | None = None,
     source_manifest_digest: str | None = None,
     event_wording: EventWording | None = None,
+    reference_sources: Iterable[SourceEnvelope] = (),
 ) -> tuple[dict, list[dict]]:
     """Build one unapproved candidate for the current source revision.
 
@@ -33,7 +34,8 @@ async def build_patient_content_candidate(
     changes a clinical fact.
     """
     rows = list(facts)
-    content = build_patient_content_draft(patient_id, rows, list(sources), cutoff=cutoff)
+    content = build_patient_content_draft(patient_id, rows, list(sources), cutoff=cutoff,
+                                          reference_sources=list(reference_sources))
     # Bind the candidate to the same confirmed publication and source manifest
     # used by the legacy proposal. Without these two values an event draft
     # could look valid while belonging to a different review baseline.

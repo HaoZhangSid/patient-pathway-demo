@@ -164,7 +164,8 @@ async function runtime(initial = makeView(), { playback = false } = {}) {
   return {
     window, document: window.document, run, requests, settle,
     page: () => window.document.querySelector(".patient-page-care"),
-    body: () => window.document.getElementById("drawer-body"),
+    // 详情已改为整页阅读；仍兼容少数保留弹窗的入口。
+    body: () => window.document.querySelector(".patient-step-page .patient-detail-content") || window.document.getElementById("drawer-body"),
     close: () => window.close(),
   };
 }
@@ -198,12 +199,12 @@ function openInstructions(runtime, card) {
   assert.ok(runtime.document.querySelector(".patient-generic-detail-page, .patient-step-page"));
 }
 
-test("护理页只有一个My care主标题，待确认信息优先，当前护理和药物各用h2", async (t) => {
+test("Learn 页只有一个主标题，待确认信息优先，当前护理和药物各用h2", async (t) => {
   const r = await runtime(); t.after(r.close);
   assert.equal(r.document.querySelectorAll("h1").length, 1);
-  assert.equal(r.document.querySelector("h1").textContent, "My care");
+  assert.equal(r.document.querySelector("h1").textContent, "Learn");
   const page = r.page(); assert.ok(page);
-  assert.equal([...page.querySelectorAll("h2,h3")].some((title) => ["My care", "What you need to do"].includes(title.textContent.trim())), false);
+  assert.equal([...page.querySelectorAll("h2,h3")].some((title) => ["Learn", "My care", "What you need to do"].includes(title.textContent.trim())), false);
   const check = section(page, "Instructions to check"), medicines = section(page, "Current medicines"), care = section(page, "Current care");
   assert.ok(check.compareDocumentPosition(medicines) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(check.compareDocumentPosition(care) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -306,7 +307,9 @@ test("派生unknown优先于旧conditional、分区和scope_not_recorded，保�
   assert.match(check.textContent,/record does not confirm when/);assert.match(entry.textContent,/Check with your care team/);
   assert.doesNotMatch(section(r.page(),"Current care").textContent,/Unclear earlier hospital/);
   assert.equal(heading(r.page(),"Only in these situations"),null);
-  openInstructions(r,entry);await r.settle();assert.match(r.body().textContent,/Needs checking/);
+  openInstructions(r,entry);await r.settle();
+  // 整页详情把状态标签放在标题行，仍在患者第一眼能看到的位置。
+  assert.match(r.document.querySelector(".patient-step-page .patient-step-meta").textContent,/Needs checking/);
   assert.match(r.body().textContent,/Use this method only in the recorded situation/);assert.doesNotMatch(r.body().textContent,/For you to do/);
 });
 
@@ -487,12 +490,12 @@ test("同名Read full instructions重绘后留在第二条事实，点击不会�
   const r = await runtime(sameNamedConditionalView()); t.after(r.close);
   const second = conditionDisclosures(r)[1], key = second.dataset.patientSection;
   second.open = true;
-  second.querySelector("button").focus();
+  second.querySelector("a,button").focus();
   r.run("state.view.patient_summary.sections.conditional.reverse(); PatientUI.render();");
   await r.settle();
   const current = conditionDisclosures(r).find((entry) => entry.dataset.patientSection === key);
   assert.equal(current.open, true);
-  assert.equal(r.document.activeElement, current.querySelector("button"));
+  assert.equal(r.document.activeElement, current.querySelector("a,button"));
   r.document.activeElement.click(); await r.settle();
   assert.match(r.body().textContent, /Specific second condition instruction/);
   assert.doesNotMatch(r.body().textContent, /Specific first condition instruction/);

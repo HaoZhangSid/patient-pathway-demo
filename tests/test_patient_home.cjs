@@ -84,6 +84,7 @@ async function runtime(initial = makeView(), { routes = [route] } = {}) {
     else if (endpoint.includes("patient-explanations")) payload = { entries: [], sources: [], snapshotId: "empty-knowledge" };
     else if (endpoint.endsWith("/published-sources") || endpoint.endsWith("/sources")) payload = { sources };
     else if (/\/pathway(?:\?|$)/.test(endpoint)) payload = serverView;
+    else if (endpoint.endsWith("/api/typical-pathways")) payload = window.__typicalPathways || { pathways: [] };
     else throw new Error(`Unexpected mocked request: ${endpoint}`);
     return { ok: true, status: 200, json: async () => clone(payload) };
   };
@@ -149,19 +150,20 @@ test("首页在当前情况旁解释同次评估原因和检测目的", async (t
     "显示原因不应取代原有的下一步安排");
 });
 
-test("首页总能找到完整就医路径，并能直接进入历史页", async (t) => {
+test("首页总能找到完整就医路径，并能直接进入 Pathway 页", async (t) => {
   const r = await runtime(); t.after(r.close);
-  const section = r.document.querySelector(".patient-home-history-link");
-  const link = section?.querySelector('a[data-patient-page="history"]');
-  assert.ok(section, "首页应把完整路径入口放在当前情况和行动之后");
-  assert.equal(link?.textContent.trim(), "View your full care pathway");
+  const entries = r.document.querySelector(".patient-home-entries");
+  const link = entries?.querySelector('a[data-patient-page="history"]');
+  assert.ok(entries, "首页应把完整路径入口放在当前情况和行动之后");
+  assert.ok(r.home().querySelector(".patient-home-next").compareDocumentPosition(entries) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
+  assert.equal(link?.textContent.trim(), "View current pathway");
   assert.equal(new URL(link.href).pathname, "/patient/home-patient/history");
+  assert.ok(entries.querySelector('a[data-patient-page="care"]'), "首页可直接进入 Learn 的护理说明");
   link.click(); await r.settle();
-  assert.equal(r.document.getElementById("page-title").textContent, "Care history");
+  assert.equal(r.document.getElementById("page-title").textContent, "Your current care pathway");
   assert.ok(r.document.querySelector(".patient-page-history .patient-journey"));
 });
-
-test("首页把当前行动和安排放在同一张卡，下面直接显示近期记录", async (t) => {
+test("有已发布步骤时首页卡片显示当前一步，完整记录在 Pathway 页从早到晚列出", async (t) => {
   const view = makeView();
   const events = Array.from({length:8}, (_, index) => ({event_id:`event-${index}`, event_revision:"v1",
     title:`Patient record ${index}`, status:"completed", status_label:"Completed",
@@ -171,21 +173,25 @@ test("首页把当前行动和安排放在同一张卡，下面直接显示近�
     events_by_id:Object.fromEntries(events.map(event => [event.event_id,event]))};
   const r = await runtime(view); t.after(r.close);
   const focus = r.home().querySelector(".patient-home-next");
-  assert.ok(focus.contains(r.priorities()));
-  assert.ok(focus.contains(r.next()));
-  const timeline = focus.nextElementSibling;
-  assert.equal(timeline.querySelector("h2").textContent,"Your current care pathway");
-  const cards = [...timeline.querySelectorAll("a.patient-home-timeline-card")];
-  assert.deepEqual(cards.map(card => card.querySelector("strong").textContent),
-    [7,6,5,4,3,2].map(index => `Patient record ${index}`));
-  cards[0].click();
+  // 有已发布步骤时，首页卡片就是 Pathway 标出的当前一步（都已完成时为最新一步）。
+  const card = focus.querySelector(".patient-now-step");
+  assert.ok(card);
+  assert.equal(card.querySelector(".patient-now-label").textContent, "Current situation");
+  assert.equal(card.querySelector("h2").textContent, "Patient record 7");
+  assert.match(card.textContent, /Approved summary 7/);
+  assert.equal(new URL(card.querySelector("a.patient-next-details").href).searchParams.get("event_id"), "event-7");
+  assert.equal(r.home().querySelector(".patient-pathway-card"), null, "首页不再堆放时间线（2026-12-03 按 Figma）");
+  r.home().querySelector('.patient-home-entries a[data-patient-page="history"]').click(); await r.settle();
+  const cards = [...r.document.querySelectorAll("a.patient-pathway-card")];
+  assert.deepEqual(cards.map(card => card.querySelector("h3").textContent),
+    [0,1,2,3,4,5,6,7].map(index => `Patient record ${index}`), "Pathway 保留全部事件，按 Figma ITERATION3 从早到晚");
+  cards[7].click(); await r.settle();
   assert.equal(r.window.location.pathname,"/patient/home-patient/step");
   assert.equal(new URL(r.window.location.href).searchParams.get("event_id"),"event-7");
   assert.equal(r.document.getElementById("detail-dialog").open,false);
   assert.equal(r.document.querySelector(".patient-step-page h1").textContent,"Patient record 7");
   assert.match(r.document.querySelector(".patient-step-content").textContent,/Approved summary 7/);
 });
-
 test("取消预约的变化说明写明是哪项安排和原来的时间，并标明已不再有效", async (t) => {
   const view = makeView();
   const cancelled = {activity_id:"doctor-call", kind:"cancelled", patient_title:"Arrangement cancelled",
@@ -222,53 +228,58 @@ test("“Who is arranging this”只回答由谁安排，不把给患者的指�
   }
 });
 
-test("时间线卡片摘要与标题说同一件事，审核改写的摘要仍优先", async (t) => {
+test("Pathway 卡片只显示状态、日期和标题，不把其它事实摘作卡片正文；审核改写的摘要在详情中优先", async (t) => {
   const view = makeView();
   view.patient_content = {schema_version:"patient-history-test", events:[
     {event_id:"booking", event_revision:"v1", title:"Nurse follow-up call booked", status:"cancelled", status_label:"Cancelled",
       occurred_time:{value:"2026-02-04T11:00:00+02:00",precision:"instant"},
       claims:[{text:"The laboratory PCR detected influenza A RNA."}],
-      detail_sections:[{text:"Your nurse follow-up appointment was cancelled. No new time has been recorded."}],
-      historical_plan_details:[{text:"A nurse follow-up call is arranged for 10 February."}]},
-    {event_id:"plan-only", event_revision:"v1", title:"Physician assessment booked", status:"ended", status_label:"Ended",
-      occurred_time:{value:"2026-02-04T10:00:00+02:00",precision:"instant"},
-      detail_sections:[{text:"You denied shortness of breath."}, {text:"A physician assessment was booked for 4 February."}]},
+      detail_sections:[{text:"Your nurse follow-up appointment was cancelled. No new time has been recorded."}]},
     {event_id:"reviewed", event_revision:"v1", title:"Nose sample collected", status:"completed", status_label:"Completed",
       occurred_time:{value:"2026-02-04T09:00:00+02:00",precision:"instant"},
-      summary:{text:"Reviewed wording chosen by the care team."}},
-    {event_id:"unrelated-detail", event_revision:"v1", title:"Blood and urine test booking", status:"planned", status_label:"Planned",
-      occurred_time:{value:"2026-02-04T08:00:00+02:00",precision:"instant"},
-      detail_sections:[{text:"No fasting was requested for these ordered tests."}], actions:[{text:"Check in at 09:40."}]},
+      claims:[{text:"Earlier generated wording."}], summary:{text:"Reviewed wording chosen by the care team."}},
   ]};
   const r = await runtime(view); t.after(r.close);
-  const cards = [...r.home().querySelectorAll(".patient-home-timeline-card")];
-  assert.match(cards[0].textContent, /nurse follow-up appointment was cancelled/);
-  assert.doesNotMatch(cards[0].textContent, /PCR detected/);
-  assert.match(cards[1].textContent, /physician assessment was booked/);
-  assert.doesNotMatch(cards[1].textContent, /shortness of breath/);
-  assert.match(cards[2].textContent, /Reviewed wording chosen by the care team/);
-  assert.doesNotMatch(cards[3].textContent, /No fasting/);
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  const cards = [...r.document.querySelectorAll(".patient-pathway-card")];
+  assert.equal(cards.length, 2);
+  const booking = cards.find((card) => card.textContent.includes("Nurse follow-up call booked"));
+  assert.doesNotMatch(booking.textContent, /PCR detected/, "取消的预约卡片不显示同一记录中别的事实");
+  assert.match(booking.textContent, /Cancelled/);
+  cards.find((card) => card.textContent.includes("Nose sample collected")).click(); await r.settle();
+  assert.match(r.document.querySelector(".patient-step-content").textContent, /Reviewed wording chosen by the care team/);
 });
-
-test("首页按当前事实高亮对应时间线卡", async (t) => {
-  const view = makeView();
-  view.patient_content = {schema_version:"patient-history-test", events:[
-    {event_id:"latest-care", event_revision:"v1", title:"Latest care event", status:"completed", activity_ids:["home-care"],
-      occurred_time:{value:"2026-02-04T09:47:00+02:00",precision:"instant"}, fact_ids:["rest-fact"],
-      summary:{text:"This is the current care event."}},
+test("Pathway 标出当前一步：有已安排未发生的步骤时取最早一个，否则取最新一步", async (t) => {
+  const completedOnly = makeView();
+  completedOnly.patient_content = {schema_version:"patient-history-test", events:[
     {event_id:"earlier-care", event_revision:"v1", title:"Earlier care event", status:"recorded",
-      occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"}, fact_ids:["earlier-fact"],
-      summary:{text:"This is an earlier event."}},
+      occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"}},
+    {event_id:"latest-care", event_revision:"v1", title:"Latest care event", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T09:47:00+02:00",precision:"instant"}},
   ]};
-  const r = await runtime(view); t.after(r.close);
-  const cards = [...r.home().querySelectorAll(".patient-home-timeline-card")];
-  assert.equal(cards[0].querySelector("strong").textContent, "Latest care event");
-  assert.equal(cards[0].classList.contains("is-current"), true);
-  assert.equal(cards[0].getAttribute("aria-current"), "step");
-  assert.equal(cards[1].classList.contains("is-current"), false);
-  assert.equal(cards[0].querySelector("svg").getAttribute("width"), "24");
-});
+  let r = await runtime(completedOnly); t.after(r.close);
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  let current = r.document.querySelectorAll(".patient-pathway-current");
+  assert.equal(current.length, 1);
+  assert.equal(current[0].querySelector("h3").textContent, "Latest care event");
+  assert.match(current[0].textContent, /Current step · Completed/);
 
+  const withPlanned = makeView();
+  withPlanned.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"done", event_revision:"v1", title:"First contact", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T08:15:00+02:00",precision:"instant"}},
+    {event_id:"next", event_revision:"v1", title:"Doctor's appointment", status:"planned", status_label:"Booked",
+      planned_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"}},
+    {event_id:"later", event_revision:"v1", title:"Nurse call", status:"planned", status_label:"Booked",
+      planned_time:{value:"2026-02-10T10:00:00+02:00",precision:"instant"}},
+  ]};
+  r = await runtime(withPlanned); t.after(r.close);
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  current = r.document.querySelectorAll(".patient-pathway-current");
+  assert.equal(current.length, 1);
+  assert.equal(current[0].querySelector("h3").textContent, "Doctor's appointment");
+  assert.equal(r.document.querySelectorAll(".patient-pathway-upcoming").length, 1, "更晚的已安排步骤显示为以后");
+});
 test("所有当前状态共用当前情况和下一安排骨架，顺序不随状态改变", async (t) => {
   for (const kind of ["waiting", "result", "assessment", "care", "home_care", "arranged", "corrected"]) {
     await t.test(kind, async (subtest) => {
@@ -332,7 +343,7 @@ test("当前情况明确没有下一安排时，不从旧字段复活预约", as
   assert.equal(r.next(), null, "没有安排时不再创建占位预约卡");
   assert.equal(r.home().querySelector(".patient-arrangement"), null);
   assert.doesNotMatch(r.home().textContent, /12:00|14:00|The doctor will call you/);
-  assert.ok(r.home().querySelector('a[href$="/contact"]'), "结束后仍能找到联系入口");
+  assert.ok(r.document.querySelector('#patient-navigation a[href$="/contact"]'), "结束后仍能从底部 Contact 栏目找到联系入口");
 });
 
 test("预约目录使用明确的预约身份，采样标题无需包含 appointment 一词", async (t) => {
@@ -574,4 +585,131 @@ test("首页渲染和联系信息到达不修改传入的医疗事实、当前�
   const view = makeView(), before = clone(view), r = await runtime(view); t.after(r.close);
   assert.deepEqual(view, before);
   assert.deepEqual(r.stateView(), before);
+});
+
+test("Figma 对齐：变化框、步骤详情 Clinical Notes、Contact 消息和 Learn 入口卡", async (t) => {
+  const view = makeView();
+  const events = [
+    {event_id:"first", event_revision:"v1", kind:"assessment", title:"First contact", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T08:15:00+02:00",precision:"instant"},
+      claims:[{text:"You contacted the health centre."},{text:"A same-day appointment was arranged."}],
+      detail_sections:[{text:"Your highest temperature at home was 39.1 C."}]},
+    {event_id:"message", event_revision:"v1", kind:"message", title:"Your test result and home care instructions", status:"recorded",
+      status_label:"Recorded by your care team", occurred_time:{value:"2026-02-04T12:42:00+02:00",precision:"instant"},
+      summary:{text:"Your care team sent your result."}},
+    {event_id:"doctor", event_revision:"v2", kind:"appointment", title:"Doctor's appointment", status:"planned", status_label:"Booked",
+      planned_time:{value:"2026-02-05T10:00:00+02:00",precision:"instant"},
+      changes:[{text:"Your appointment moved from 09:20 to 10:00. The date and place are unchanged."}],
+      schedule_change:{previous_start:"2026-02-05T09:20:00+02:00", current_start:"2026-02-05T10:00:00+02:00", date_changed:false, time_changed:true},
+      actions:[{text:"Bring identification."}]},
+  ];
+  view.patient_content = {schema_version:"patient-history-test", events};
+  const r = await runtime(view); t.after(r.close);
+  const card = r.home().querySelector(".patient-now-step");
+  assert.equal(card.querySelector(".patient-now-label").textContent, "What’s next");
+  const changeBox = card.querySelector(".patient-change-box");
+  assert.match(changeBox.textContent, /moved from 09:20 to 10:00/);
+  assert.equal(changeBox.querySelector(".patient-change-title").textContent, "Appointment time updated");
+  assert.equal(changeBox.querySelector(".patient-change-new strong").textContent, "10:00");
+  assert.match(changeBox.textContent, /Previously 09:20/);
+  assert.match(changeBox.textContent, /Date unchanged · 5\.2\.2026/);
+  assert.equal(card.querySelector("a.patient-next-details").textContent.trim(), "View appointment details");
+
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  assert.match(r.document.querySelector(".patient-pathway-current .patient-change-box").textContent, /moved from 09:20 to 10:00/);
+  [...r.document.querySelectorAll("a.patient-pathway-card")].find((item) => item.textContent.includes("First contact")).click(); await r.settle();
+  const step = r.document.querySelector(".patient-step-content");
+  const sections = [...step.querySelectorAll(":scope > .patient-event-copy h4")].map((h) => h.textContent);
+  assert.deepEqual(sections, ["Overview"], "没有概述时用前两句记录做 Overview");
+  assert.equal(step.querySelector(":scope > .patient-event-copy p").textContent, "You contacted the health centre. A same-day appointment was arranged.");
+  const notes = step.querySelector("details.patient-clinical-notes");
+  assert.ok(notes && !notes.open, "其余记录收进默认收起的 Clinical Notes");
+  assert.doesNotMatch(notes.textContent, /same-day appointment was arranged/, "Overview 用过的句子不在 Clinical Notes 重复");
+  assert.match(notes.textContent, /39\.1 C/);
+
+  r.document.querySelector('#patient-navigation a[data-patient-page="contact"]').click(); await r.settle();
+  const messages = [...r.document.querySelectorAll(".patient-message-card")];
+  assert.equal(messages.length, 1);
+  assert.match(messages[0].textContent, /Your test result and home care instructions/);
+  assert.equal(new URL(messages[0].href).searchParams.get("return_to"), "contact");
+
+  r.document.querySelector('#patient-navigation a[data-patient-page="care"]').click(); await r.settle();
+  const learnCards = [...r.document.querySelectorAll(".patient-learn-card")];
+  assert.ok(learnCards.length >= 1);
+  assert.match(learnCards[0].textContent, /Your care instructions/);
+  assert.equal(learnCards[0].getAttribute("href"), "#learn-care-instructions");
+  assert.ok(r.document.getElementById("learn-care-instructions"));
+});
+
+test("Pathway 的可能下一步：只在有匹配诊断时显示，只列最近已记录步骤之后的一般步骤，并写明不是个人计划", async (t) => {
+  const view = makeView();
+  view.tracks[0].activities[0].facts.push({fact_id:"flu-dx", fact_type:"diagnosis", status:"suspected", concept_keys:["influenza_a"], text:"Influenza A is suspected.", source_key:"call-source"});
+  view.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"contact", event_revision:"v1", kind:"contact", title:"First contact", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T08:15:00+02:00",precision:"instant"}, summary:{text:"You called."}},
+    {event_id:"visit", event_revision:"v1", kind:"assessment", title:"Doctor's appointment", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"}, summary:{text:"A doctor examined you."}},
+  ]};
+  const pathways = {pathways:[{pathwayId:"flu", diagnosisConceptKeys:["influenza_a"], sourceUrl:"https://www.terveyskirjasto.fi/dlk00570", sourceLabel:"Terveyskirjasto",
+    steps:[{stepId:"contact", title:"Contact about symptoms", doneWhen:{kinds:["contact","assessment"]}},
+           {stepId:"assessment", title:"Doctor's assessment", doneWhen:{kinds:["assessment"]}},
+           {stepId:"result", title:"Test result", doneWhen:{kinds:["result"]}},
+           {stepId:"follow-up", title:"Follow-up if needed", doneWhen:{kinds:["contact"], titlePattern:"follow-up"}}]}]};
+  const r = await runtime(view); t.after(r.close);
+  r.window.__typicalPathways = pathways;
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  const group = r.document.querySelector(".patient-possible-steps");
+  assert.ok(group, "有匹配诊断时显示可能的下一步");
+  assert.deepEqual([...group.querySelectorAll(".patient-possible-item strong")].map((item) => item.textContent), ["Test result", "Follow-up if needed"]);
+  assert.match(group.textContent, /not a plan made for you/);
+  assert.equal(group.querySelector("a").getAttribute("href"), "https://www.terveyskirjasto.fi/dlk00570");
+  assert.equal(r.document.querySelectorAll(".patient-pathway-card").length, 2, "一般步骤不混入已记录的经历卡片");
+
+  const withoutDiagnosis = makeView();
+  withoutDiagnosis.patient_content = view.patient_content;
+  const plain = await runtime(withoutDiagnosis); t.after(plain.close);
+  plain.window.__typicalPathways = pathways;
+  plain.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await plain.settle();
+  assert.equal(plain.document.querySelector(".patient-possible-steps"), null, "没有匹配诊断时不显示一般流程");
+});
+
+test("已完成且没有概述的步骤，Overview 优先用依据已执行事实的细节，不用“已预约”旧句", async (t) => {
+  const view = makeView();
+  view.tracks[0].activities[0].facts.push(
+    {fact_id:"sample-booked", fact_type:"appointment", status:"booked", text:"Sample booked.", source_key:"call-source"},
+    {fact_id:"sample-done", fact_type:"appointment", status:"completed", text:"Sample collected.", source_key:"call-source"});
+  view.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"sample", event_revision:"v1", kind:"care", title:"Sample collected for testing", status:"completed", status_label:"Completed",
+      occurred_time:{value:"2026-02-04T09:47:00+02:00",precision:"instant"},
+      detail_sections:[{text:"Your sample collection is booked for 09:45.", fact_ids:["sample-booked"]},
+                       {text:"A sample was collected at 09:47.", fact_ids:["sample-done"]}]},
+  ]};
+  const r = await runtime(view); t.after(r.close);
+  r.document.querySelector('#patient-navigation a[data-patient-page="history"]').click(); await r.settle();
+  r.document.querySelector("a.patient-pathway-card").click(); await r.settle();
+  const step = r.document.querySelector(".patient-step-content");
+  assert.equal(step.querySelector(":scope > .patient-event-copy p").textContent, "A sample was collected at 09:47.");
+  assert.match(step.querySelector("details.patient-clinical-notes").textContent, /booked for 09:45/, "预约原句仍保留在 Clinical Notes");
+});
+
+test("尚未发生的预约：首页卡与预约详情用预约时间和该预约自己的地点，不用订约时间", async (t) => {
+  const view = makeView();
+  view.tracks[0].activities.push({id:"physician-booking", activity_type:"contact", title:"Physician assessment", location:"North Health Centre, main entrance A",
+    facts:[{fact_id:"booking-fact", fact_type:"appointment", status:"booked", text:"Physician assessment booked.", source_key:"call-source"}], source_keys:["call-source"]});
+  view.patient_content = {schema_version:"patient-history-test", events:[
+    {event_id:"booking", event_revision:"v1", kind:"appointment", title:"Physician assessment booked", status:"planned", status_label:"Planned",
+      occurred_time:{value:"2026-02-04T08:15:00+02:00",precision:"instant"}, planned_time:{value:"2026-02-04T09:20:00+02:00",precision:"instant"},
+      fact_ids:["booking-fact"], summary:{text:"The nurse booked a doctor's appointment."}},
+  ]};
+  const r = await runtime(view); t.after(r.close);
+  const card = r.home().querySelector(".patient-now-step");
+  assert.match(card.textContent, /09:20/);
+  assert.doesNotMatch(card.textContent, /08:15/);
+  assert.match(card.textContent, /North Health Centre, main entrance A/);
+  card.querySelector("a.patient-next-details").click(); await r.settle();
+  const page = r.document.querySelector(".patient-step-page");
+  assert.equal(page.querySelector(".patient-detail-eyebrow").textContent, "Appointment details");
+  assert.match(page.textContent, /Appointment time/i);
+  assert.match(page.textContent, /09:20/);
+  assert.doesNotMatch(page.textContent, /08:15/, "订约时间不当作就诊时间");
 });

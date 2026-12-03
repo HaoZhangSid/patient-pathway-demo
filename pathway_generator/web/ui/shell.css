@@ -29,7 +29,7 @@
 .sidebar-footer { margin-top: auto; display: flex; align-items: flex-start; gap: .5rem; color: var(--color-on-dark-muted); font-size: .875rem; line-height: 1.5; }
 .professional-sidebar-note { margin-top: auto; color: var(--color-on-dark-muted); font-size: .875rem; }
 .service-indicator { width: .5rem; height: .5rem; margin-top: .375rem; border-radius: 50%; background: var(--color-warning-surface); flex: none; }
-.service-indicator.ready { background: #88c6aa; }
+.service-indicator.ready { background: var(--color-teal-200); }
 .service-indicator.unavailable { background: var(--color-warning-surface); }
 .professional-sidebar .button { width: 100%; }
 .professional-sidebar .text-button { color: var(--color-on-dark-muted); }
@@ -55,7 +55,10 @@
 .patient-nav-label { display: block; }
 .patient-page-nav a[aria-current] { color: var(--color-action); border-color: var(--color-action); background: var(--color-info-surface); }
 .patient-page-nav a:hover { color: var(--color-action); background: var(--color-info-surface); }
-.patient-page-nav a[data-patient-page="updates"] { position: relative; }
+/* Updates 是页头带未读数的入口，不占底部栏目。 */
+.patient-updates-link { position: relative; text-decoration: none; }
+.patient-updates-link .patient-nav-badge { inset-block-start: -.375rem; inset-inline-start: auto; inset-inline-end: -.375rem; }
+.patient-updates-link[aria-current] { background: var(--color-info-surface); border-color: var(--color-action); }
 .patient-nav-badge { position: absolute; inset-block-start: .25rem; inset-inline-start: calc(50% + .5rem); display: inline-grid; place-items: center; min-width: 1.125rem; height: 1.125rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-info-surface); color: var(--color-brand-ink); font-size: .75rem; line-height: 1; font-weight: 700; }
 .patient-nav-badge.has-unread { background: var(--color-action); color: var(--color-on-dark); }
 .patient-identity { display: flex; align-items: center; gap: .625rem; color: var(--color-ink); font-size: .875rem; font-weight: 600; }
@@ -103,7 +106,8 @@
   .patient-shell:has(#patient-navigation nav) .main-content { padding-bottom: calc(var(--patient-nav-height) + 1rem); }
   .patient-shell .main-content :focus-visible { scroll-margin-bottom: calc(var(--patient-nav-height) + var(--playback-review-height, 0px) + 1rem); }
   #patient-navigation:has(nav) { position: fixed; z-index: 30; inset: auto 0 0; margin: 0; padding: .5rem max(.5rem, env(safe-area-inset-right)) calc(.5rem + env(safe-area-inset-bottom)) max(.5rem, env(safe-area-inset-left)); border-top: 1px solid var(--color-line); background: var(--color-surface); }
-  .patient-page-nav { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .25rem; width: 100%; }
+  .patient-page-nav { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: .125rem; width: 100%; }
+  .patient-page-nav a { font-size: .8125rem; }
   .patient-page-nav a { position: relative; isolation: isolate; min-width: 0; min-height: 3.5rem; padding: .375rem .25rem; border: 0; border-radius: var(--radius-control); }
   /* 选中底色按画板只包住图标和文字，不铺满整格。 */
   .patient-page-nav a[aria-current], .patient-page-nav a:hover { background: transparent; }

@@ -414,7 +414,9 @@ class GeneratorService:
                 patient_id, selection.facts, all_envelopes, cutoff=as_of,
                 publication_base=processing.get("baseline_publication"),
                 source_manifest_digest=manifest_digest(selection.manifest),
-                event_wording=self.event_wording)
+                event_wording=self.event_wording,
+                reference_sources=[SourceEnvelope.model_validate({k: row[k] for k in SourceEnvelope.model_fields if k in row})
+                                   for row in history])
             # This is review material only. The patient response and published
             # snapshot remove it at their boundaries.
             view["patient_content_candidate"] = event_candidate
