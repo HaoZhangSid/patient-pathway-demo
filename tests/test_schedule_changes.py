@@ -43,5 +43,32 @@ class ScheduleChangeTests(unittest.TestCase):
                                                   view("2026-02-04T10:00:00+02:00", status=status)), {})
 
 
+
+class CollapsedRescheduleTests(unittest.TestCase):
+    """同一预约合并成一步时，改期后以最新版的时间为准，旧版的待办只作早先安排保留。"""
+
+    def test_latest_version_sets_time_and_old_actions_become_earlier_plan(self):
+        from pathway_generator.patient_content import _collapse_same_arrangement_events
+        triage = {"event_id": "triage", "kind": "appointment", "status": "planned", "title": "Doctor's appointment",
+                  "recorded_at": "2026-02-04T08:19:00+02:00", "planned_time": {"value": "2026-02-04T09:20:00+02:00"},
+                  "actions": [{"text": "Arrive at 09:10.", "fact_ids": ["a"]}, {"text": "Bring identification.", "fact_ids": ["b"]}],
+                  "claims": [], "waiting": [], "changes": [], "detail_sections": [], "historical_plan_details": [],
+                  "missing_fields": [], "fact_ids": ["a", "b"], "source_keys": ["triage"], "relations": []}
+        change = {"event_id": "change", "kind": "appointment", "status": "planned", "title": "Physician assessment appointment",
+                  "recorded_at": "2026-02-04T08:24:00+02:00", "planned_time": {"value": "2026-02-04T10:00:00+02:00"},
+                  "schedule_change": {"previous_start": "2026-02-04T09:20:00+02:00", "current_start": "2026-02-04T10:00:00+02:00",
+                                      "date_changed": False, "time_changed": True},
+                  "actions": [{"text": "Bring identification.", "fact_ids": ["c"]}],
+                  "claims": [], "waiting": [], "changes": [], "detail_sections": [], "historical_plan_details": [],
+                  "missing_fields": [], "fact_ids": ["c"], "source_keys": ["change"],
+                  "relations": [{"kind": "corroborates-same-arrangement", "target_event_id": "triage"}]}
+        [step] = _collapse_same_arrangement_events([triage, change], {})
+        self.assertEqual(step["title"], "Doctor's appointment")
+        self.assertEqual(step["planned_time"]["value"], "2026-02-04T10:00:00+02:00")
+        self.assertEqual(step["schedule_change"]["previous_start"], "2026-02-04T09:20:00+02:00")
+        self.assertEqual([item["text"] for item in step["actions"]], ["Bring identification."])
+        self.assertIn("Arrive at 09:10.", [item["text"] for item in step["historical_plan_details"]])
+
+
 if __name__ == "__main__":
     unittest.main()

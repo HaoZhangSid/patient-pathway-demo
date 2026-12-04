@@ -121,3 +121,7 @@
 /* 设计稿楼层图右下角的放大标记。 */
 .patient-site-plan { position: relative; max-width: 32rem; }
 .patient-site-plan::after { content: ""; position: absolute; right: .5rem; bottom: 2.1rem; width: 1rem; height: 1rem; border-right: 2px solid var(--color-action-deep); border-bottom: 2px solid var(--color-action-deep); pointer-events: none; }
+/* “日期未变”在黄框里是普通一行字（设计稿），不沿用卡片里提示块的底色和左边线。 */
+.patient-change-box .patient-change-note, .patient-change-box p { margin: 0; padding: 0; border: 0; background: none; color: var(--color-ink); max-width: none; }
+.patient-change-box .patient-change-title { margin-bottom: .125rem; }
+.patient-change-box .patient-change-note { margin-top: .25rem; font-size: var(--font-size-body); line-height: var(--line-height-body); }

@@ -2469,6 +2469,12 @@ test("缺失用药询问无需打字，携带具体说明而不是整项诊断",
   assert.ok(!Object.hasOwn(r.posts[0], "report_id"));
   assert.match(r.body().textContent, /Your request has been received/);
   assert.match(r.body().textContent, /does not mean the medicine instructions have been clarified/);
+  // 2026-12-03：询问的是哪条说明单独成框放在按钮之前，返回按钮单独一行放最后，不与正文挤在同一行。
+  const about = r.body().querySelector(".patient-contact-received-about");
+  assert.ok(about && /Doctor's medicine instructions/.test(about.textContent));
+  const back = r.body().querySelector(".patient-contact-received-actions button");
+  assert.ok(back && about.compareDocumentPosition(back) & r.window.Node.DOCUMENT_POSITION_FOLLOWING, "返回按钮在询问内容之后");
+  assert.equal(r.body().lastElementChild.classList.contains("patient-contact-received-actions"), true);
 });
 
 test("仅缺剂量的说明不声称药名也缺失", async (t) => {

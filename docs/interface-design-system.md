@@ -1272,3 +1272,13 @@ doc025后续麻醉记录虽有11:30醒来／泵交回和12:00用餐，但两来�
 - **楼层图：**经用户同意，取用 Figma 中的原图（`image.png`，1536×1024），保存为 800×533 的 PNG 替换临时 SVG；页面右下角加放大标记。
 - **已完成步骤的 Overview：**没有审核概述时优先用依据“已执行”事实的细节（采样一步显示“09:47 已采样”）。
 - **Contact 消息卡发信人与主题：**只对消息类原文，读取其自带的 “From:” “Subject:” 行（与邮件信头相同，不经模型）：显示 “Laura Korhonen, registered nurse, North Health Centre”、日期和主题 “Your test result and home care instructions”；读不到时退回作者角色，不猜姓名。
+
+### 预约改期演示（2026-12-04，对照 Figma “Appointment time changed” 四张图）
+
+后台早已有“医院系统发来变化”（`hospital_changes.py`，医护端侧栏 `Hospital system sends a change`）。本次补齐患者端，并在 8782 完整演练：流感推进到第 2 份记录后，把医生预约从 09:20 改到 10:00、请 09:50 到达，自动发布。
+- **模拟推送：**患者页开着时新发布带来未读更新，顶部弹出通知卡（应用名、标题、正文，15 秒收起，点开即该更新详情）。网页无法发送真正的手机系统推送，这是演示替代。
+- **通知文字：**同一预约新旧两版计划时间不同时，由程序写成 “Appointment time changed — Your physician assessment on Wednesday 4 February 2026 has moved from 09:20 to 10:00.”，名称去掉 “booking changed” 等字样，不经模型。
+- **首页、Pathway、预约详情：**黄框 “Appointment time updated／New time 10:00／Previously 09:20／Date unchanged”；预约详情加 “PLEASE ARRIVE 09:50”。
+- **修正的共用问题：**同一预约的多个版本合并成一步时，计划时间改取最新版本（原来取了分诊记录里的 09:20）；改期后较早版本的待办（如“09:10 到达”）移到 `Earlier plan details`，当前待办只保留最新版本的准备事项。
+- **预约名称：**同一预约的多个版本合并成一步时，名称沿用患者最早看到的那一版（分诊记录里的 “Doctor's appointment”），不随改期记录的措辞变成 “Physician assessment appointment”；首页、Pathway、预约详情已实看。
+- **限制：**演示改期后原剧本剩余记录不再发送，要继续完整病程需先 `Reset this case`；改期通知正文里的名称取自预约事实（“physician assessment”）。

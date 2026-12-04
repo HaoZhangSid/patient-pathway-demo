@@ -355,6 +355,15 @@ class NotificationWordingTests(unittest.TestCase):
         self.assertEqual(notices[0]["title"], "New appointment: Nurse call")
         self.assertNotIn(";", notices[0]["title"])
 
+    def test_rescheduled_arrangement_says_old_and_new_time(self):
+        row, values = self.arrangement()
+        values[0]["scheduled_start"] = "2026-02-04T09:20:00+02:00"
+        moved_row, moved = self.arrangement()
+        moved[0]["scheduled_start"] = "2026-02-04T10:00:00+02:00"
+        notices = _notification_candidates(view([row], values), view([moved_row], moved), {}, [moved_row])
+        self.assertEqual([(notice["title"], notice["body"]) for notice in notices],
+                         [("Appointment time changed", "Your nurse call on Wednesday 4 February 2026 has moved from 09:20 to 10:00.")])
+
     def test_cancelled_arrangement_says_cancelled(self):
         row, values = self.arrangement()
         cancelled_row, cancelled = self.arrangement("cancelled")

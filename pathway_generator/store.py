@@ -11,6 +11,7 @@ from datetime import datetime, timezone
 import hashlib
 import json
 from pathlib import Path
+import re
 import sqlite3
 import uuid
 
@@ -257,6 +258,36 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     return title, str(body)
 
 
+def _appointment_moved(old: dict | None, new: dict | None) -> tuple[str, str] | None:
+    """同一预约两次发布之间只改了时间时，按设计稿写成“原来几点，现在几点”（结构化时间，不经模型）。"""
+    def appointment(group):
+        rows = [fact for fact in (group or {}).get("facts", []) if fact.get("fact_type") == "appointment"
+                and fact.get("status") not in {"cancelled", "completed", "performed"}]
+        return rows[0] if len(rows) == 1 else None
+    before, after = appointment(old), appointment(new)
+    if not before or not after:
+        return None
+    start_before, start_after = str(before.get("scheduled_start") or ""), str(after.get("scheduled_start") or "")
+    if len(start_before) < 16 or len(start_after) < 16 or start_before == start_after:
+        return None
+    try:
+        from zoneinfo import ZoneInfo
+        zone = ZoneInfo("Europe/Helsinki")
+        old_at = datetime.fromisoformat(start_before).astimezone(zone)
+        new_at = datetime.fromisoformat(start_after).astimezone(zone)
+    except ValueError:
+        return None
+    name = (after.get("patient_title") or after.get("activity_name") or "appointment").strip()
+    # 记录标题常带“已约／已改期”字样（如 “Physician assessment booking changed”），只保留预约本身的名称。
+    name = re.sub(r"(?:\s+(?:booking|booked|changed|rescheduled|moved|updated|time))+\s*$", "", name, flags=re.I).strip() or "appointment"
+    day = lambda value: f"{value:%A} {value.day} {value:%B %Y}"
+    if old_at.date() == new_at.date():
+        return ("Appointment time changed",
+                f"Your {name[0].lower() + name[1:]} on {day(new_at)} has moved from {old_at:%H:%M} to {new_at:%H:%M}.")
+    return ("Appointment date changed",
+            f"Your {name[0].lower() + name[1:]} has moved from {day(old_at)} at {old_at:%H:%M} to {day(new_at)} at {new_at:%H:%M}.")
+
+
 def _notification_requires_patient_action(group: dict) -> bool:
     """Return true only for a still-current, source-backed patient task.
 
@@ -414,6 +445,9 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             target = ("history", "source-history:" + _digest(source_refs)[:24])
             action_label = "View care history"
         title, body = _notification_text(detail, activity, kind)
+        moved = _appointment_moved(old, new) if group["category"] == "appointment" else None
+        if moved:
+            title, body = moved
         priority = "action_needed" if _notification_requires_patient_action(group) else "routine"
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")

@@ -2338,7 +2338,10 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     if (document.body.dataset.presentation === "patient" && typeof PatientUI !== "undefined") PatientUI.refreshDetails();
     updateControls();
     if (automatic && state.lastPublishedVersion && previousVersion !== state.lastPublishedVersion) {
-      if (state.role === "patient") elements["page-meta"].append(node("strong", "patient-new-information", " · New update"));
+      if (state.role === "patient") {
+        elements["page-meta"].append(node("strong", "patient-new-information", " · New update"));
+        if (typeof PatientUI !== "undefined") PatientUI.showPushBanner?.(previousVersion);
+      }
       else notice("Your care pathway has just been updated.");
       announce("Your care pathway has just been updated.");
     }

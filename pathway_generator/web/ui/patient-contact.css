@@ -50,3 +50,9 @@
 .patient-urgent .patient-urgent-call:hover { background: var(--color-brand-ink); }
 .patient-urgent > strong { display: block; font: var(--type-patient-item); margin-bottom: .25rem; }
 .patient-message-subject { color: var(--color-ink); font-size: var(--font-size-body); line-height: var(--line-height-body); overflow-wrap: anywhere; }
+/* 回电申请“已收到”：询问内容单独成框，返回按钮单独一行放最后（2026-12-03 修正按钮与正文挤在一行）。 */
+.patient-contact-received-about { margin: 1rem 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-canvas); }
+.patient-contact-received-about .patient-info-label { margin: 0 0 .5rem; color: var(--color-muted); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-contact-received-about > :last-child { margin-bottom: 0; }
+.patient-contact-received-actions { display: block; margin-top: 1.5rem; }
+.patient-contact-received-about > strong { display: block; margin-bottom: .25rem; font: var(--type-patient-item); }

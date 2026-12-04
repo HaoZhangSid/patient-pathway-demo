@@ -2510,6 +2510,25 @@ const PatientUI = (() => {
     url.searchParams.set("return_to", patientPages.has(returnPage) ? returnPage : "updates");
     return `${url.pathname}${url.search}`;
   }
+  // 页面开着时新发布带来的更新，用顶部通知卡模拟手机推送（设计稿 “Push notification · Appointment time changed”）。
+  // 点开与列表中的通知相同：标记已读并进入详情。15 秒后或点 × 自动收起；只显示，不改任何资料。
+  function showPushBanner(previousVersion) {
+    const items = patientNotifications().filter((item) => !(item.read_at || item.read || item.is_read)
+      && (!previousVersion || Number(item.publication_version) > Number(previousVersion)));
+    const item = items.sort((a, b) => String(b.available_at || "").localeCompare(String(a.available_at || "")))[0];
+    if (!item || state.playbackReadOnly) return;
+    document.querySelector(".patient-push-banner")?.remove();
+    const banner = node("div", "patient-push-banner"); banner.setAttribute("role", "status");
+    const open = node("button", "patient-push-open"); open.type = "button";
+    const head = node("span", "patient-push-app"); head.append(icon("bell", 16), node("span", "", "Pathway · now"));
+    open.append(head, node("strong", "", item.title || "New update"), node("span", "patient-push-body", item.body || ""));
+    open.addEventListener("click", () => { banner.remove(); openNotification(item, open); });
+    const close = node("button", "patient-push-close", "×"); close.type = "button"; close.setAttribute("aria-label", "Dismiss notification");
+    close.addEventListener("click", () => banner.remove());
+    banner.append(open, close);
+    document.body.append(banner);
+    setTimeout(() => banner.remove(), 15000);
+  }
   function navigateToNotificationDetail(notificationId, trigger) {
     const url = new URL(notificationDetailHref(notificationId), window.location.origin);
     rememberPatientDeparture(trigger);
@@ -3310,6 +3329,11 @@ ${copy.textContent}`;
       header.prepend(node("p", "patient-detail-eyebrow", "Appointment details"));
       header.querySelector("time.patient-story-date")?.remove();
       content.append(row("clock", "Appointment time", patientEventTime(event)));
+      // 到达时间取这一步最新那版预约事实自己的到达时间；旧版本的到达时间不当作现在的安排。
+      const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
+      const latestFact = list(appointment.facts).filter((fact) => fact.fact_type === "appointment" && list(event.fact_ids).includes(fact.fact_id))
+        .find((fact) => textValue(fact.scheduled_start).slice(0, 16) === plannedStart);
+      if (latestFact?.arrival_time) content.append(row("clock", "Please arrive", formatDate(latestFact.arrival_time).replace(/^.* at /, "")));
       const where = textValue(display(appointment).location || appointment.location);
       if (where) content.append(row("pin", "Where", where));
     }
@@ -5042,11 +5066,17 @@ ${copy.textContent}`;
     showDrawer(medicationGap ? "Check your medicine instructions" : report ? "Ask about your result" : "Ask your care team to call", "Non-urgent contact");
     const body = elements["drawer-body"];
     if (session.phase === "received") {
-      body.append(icon("check", 36), node("h3", "", "Your request has been received"), node("p", "patient-body", "Your care team can now see your request. You can check its status under Contact on your care page."), button("Back to your care", () => elements["detail-dialog"].close(), "patient-primary"));
+      // 顺序：已收到 → 询问的是哪条说明（带框单独一块）→ 尚未澄清的提醒 → 返回按钮单独一行放最后。
+      body.append(icon("check", 36), node("h3", "", "Your request has been received"), node("p", "patient-body", "Your care team can now see your request. You can check its status under Contact on your care page."));
       if (medicineContext) {
-        appendMedicineQuestionContext(body, medicineContext);
-        body.append(node("p", "patient-body", "This confirms your question was received. It does not mean the medicine instructions have been clarified yet."));
+        const about = node("section", "patient-contact-received-about");
+        about.append(node("p", "patient-info-label", "Your question is about"));
+        appendMedicineQuestionContext(about, medicineContext);
+        body.append(about, node("p", "patient-body", "This confirms your question was received. It does not mean the medicine instructions have been clarified yet."));
       }
+      const actions = node("div", "patient-contact-received-actions");
+      actions.append(button("Back to your care", () => elements["detail-dialog"].close(), "patient-primary"));
+      body.append(actions);
       return;
     }
     body.append(node("h3", "patient-contact-service", service.service_name || service.label || "Your care team"));
@@ -5144,7 +5174,7 @@ ${copy.textContent}`;
     window.addEventListener("popstate", handlePatientPagePopState);
   }
   return {render, openActivity, openSource, loadContacts, refreshExplanations, renderKnowledgePreview, renderKnowledgeLinkPreview,
-    refreshDetails, closeDetails, resetDetails, releaseDetails, backDetails, restoreDetailsOrigin};
+    refreshDetails, closeDetails, resetDetails, releaseDetails, backDetails, restoreDetailsOrigin, showPushBanner};
 })();
 
 window.PatientUI = PatientUI;

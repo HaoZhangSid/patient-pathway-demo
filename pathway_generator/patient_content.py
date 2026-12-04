@@ -348,6 +348,29 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
         merged = deepcopy(primary)
         # 底层事件身份不变；这里只是患者看到的一步，记录由哪些事件组成。
         merged["member_event_ids"] = [row["event_id"] for row in rows]
+        # 同一预约的计划时间以最新收到的那一版为准（医院改期后不能仍显示原分诊记录里的旧时间），
+        # 改期前后的对比也随之带上。已有执行记录的一步保持主体时间不变。
+        if not clinical:
+            # 同一预约改期、确认后仍是患者最早认识的那个名字：名称不随后来记录的措辞变化。
+            titled = [row for row in rows if row.get("title")]
+            if titled:
+                merged["title"] = min(titled, key=lambda row: (row.get("recorded_at") or "", row.get("event_id", "")))["title"]
+            planned = [row for row in rows if (row.get("planned_time") or {}).get("value")]
+            if planned:
+                newest = max(planned, key=lambda row: (row.get("recorded_at") or "", row.get("event_id", "")))
+                merged["planned_time"] = deepcopy(newest["planned_time"])
+            changed = [row for row in rows if row.get("schedule_change")]
+            if changed:
+                latest_change = max(changed, key=lambda row: row.get("recorded_at") or "")
+                merged["schedule_change"] = deepcopy(latest_change["schedule_change"])
+                # 改期后，较早版本里的待办（如旧到达时间）只作当时的安排保留，不再当成现在要做的事；
+                # 最新版本自己的准备事项仍是当前待办。
+                older = [row for row in rows if (row.get("recorded_at") or "") < (latest_change.get("recorded_at") or "")]
+                if older:
+                    stale = _merge_copy_items([item for row in older for item in row.get("actions", [])])
+                    keep = _merge_copy_items([item for row in rows if row not in older for item in row.get("actions", [])])
+                    merged["_stale_actions"] = stale
+                    merged["_current_actions"] = keep
         if len(clinical) == 1:
             merged["status"] = "completed"
             merged["status_label"] = _STATUS_LABELS["completed"]
@@ -355,6 +378,13 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
         merged["source_keys"] = list(dict.fromkeys(source for row in rows for source in row.get("source_keys", [])))
         for field in ("claims", "actions", "historical_plan_details", "waiting", "changes", "detail_sections", "missing_fields"):
             merged[field] = _merge_copy_items([item for row in rows for item in row.get(field, [])])
+        stale_actions, current_actions = merged.pop("_stale_actions", None), merged.pop("_current_actions", None)
+        if stale_actions is not None:
+            current_texts = {str(item.get("text") or "").strip() for item in current_actions}
+            merged["actions"] = current_actions
+            merged["historical_plan_details"] = _merge_copy_items([
+                *merged["historical_plan_details"],
+                *(item for item in stale_actions if str(item.get("text") or "").strip() not in current_texts)])
         if merged.get("summary"):
             # 主体概述是这一步的总述；其它成员（如预约记录）的概述并入详情，而不是消失。
             merged["claims"] = []

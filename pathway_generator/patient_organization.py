@@ -164,6 +164,9 @@ def current_gaps(items, current_items, activities, eligible_fact_ids=(), documen
         facts = [f for key in item.get("activity_ids") or [item.get("activity_id")] for f in activities.get(key, {}).get("facts", [])
                  if f.get("fact_id") in item.get("fact_ids", [])]
         values = [details(f) for f in facts]
+        # 后来的书面说明已明确替代这句用药说明并给出药名剂量时，不再提示“缺药名剂量”。
+        if any(_medicine_supplied_later(f, documents) for f in facts):
+            continue
         missing = []
         if not any(value.get("medication") or value.get("medicinename") for value in values):
             missing.append("medicine_name")
@@ -197,6 +200,24 @@ def current_gaps(items, current_items, activities, eligible_fact_ids=(), documen
     return decorate_medication_gaps(merged, activities, documents)
 
 
+def _medicine_supplied_later(fact, documents):
+    """同一发布快照中，另一份来源以 replaces-instruction 明确替代这条说明里关于药物的那一句。
+
+    只认准确的来源身份、版本和被替代原句；这说明缺的药名和剂量已由后来的书面说明给出，
+    不改变这条事实里其它行动（休息、喝水等）的状态。
+    """
+    identity = list(fact.get("source_identity") or [])
+    texts = [fact.get("text") or "", *fact.get("evidence_quotes", [])]
+    for document in (documents or {}).values():
+        for link in document.get("links") or []:
+            if (link.get("relation") == "replaces-instruction" and link.get("replacementQuote")
+                    and [link.get("targetSystemId"), link.get("targetSourcePatientId"), link.get("targetRecordId")] == identity
+                    and link.get("revisionId") == fact.get("source_revision")
+                    and link.get("targetText") and any(link["targetText"] in text for text in texts)):
+                return True
+    return False
+
+
 def unresolved_medication_gaps(items, activities, documents=None):
     """Expose an explicit incomplete medicine note without making it current."""
     gaps, seen = [], set()
@@ -228,7 +249,7 @@ def unresolved_medication_gaps(items, activities, documents=None):
                     absent.discard("medicine_name")
                 if values.get("dose") or values.get("dosage") or values.get("doserouteandfrequency"):
                     absent.discard("dose")
-                if not absent:
+                if not absent or _medicine_supplied_later(fact, documents):
                     continue
                 missing = [field for field in ("medicine_name", "dose") if field in absent]
                 missing_text = "a medicine name or dose" if len(missing) == 2 else "a dose" if missing == ["dose"] else "a medicine name"
