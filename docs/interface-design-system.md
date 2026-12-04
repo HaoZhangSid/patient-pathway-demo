@@ -1281,4 +1281,5 @@ doc025后续麻醉记录虽有11:30醒来／泵交回和12:00用餐，但两来�
 - **首页、Pathway、预约详情：**黄框 “Appointment time updated／New time 10:00／Previously 09:20／Date unchanged”；预约详情加 “PLEASE ARRIVE 09:50”。
 - **修正的共用问题：**同一预约的多个版本合并成一步时，计划时间改取最新版本（原来取了分诊记录里的 09:20）；改期后较早版本的待办（如“09:10 到达”）移到 `Earlier plan details`，当前待办只保留最新版本的准备事项。
 - **预约名称：**同一预约的多个版本合并成一步时，名称沿用患者最早看到的那一版（分诊记录里的 “Doctor's appointment”），不随改期记录的措辞变成 “Physician assessment appointment”；首页、Pathway、预约详情已实看。
+- **样式检查同步（12-04）：**Pathway 卡片顶部小标题改用独立的 `patient-pathway-eyebrow`，不再覆盖共用状态胶囊；首页提示符号和黄框新时间的字号改用 `font` 简写和令牌；`test_interface_routes` 的首页检查改为核对 ITERATION3 首页卡（旧版首页时间线已移到 Pathway 页）。全量 Python 测试中其余 41 项失败与本次样式无关，在上一提交上同样存在，属测试预期过时，待逐项确认。
 - **限制：**演示改期后原剧本剩余记录不再发送，要继续完整病程需先 `Reset this case`；改期通知正文里的名称取自预约事实（“physician assessment”）。

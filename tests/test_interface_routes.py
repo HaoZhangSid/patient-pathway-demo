@@ -136,7 +136,7 @@ class InterfaceRouteTests(unittest.TestCase):
         self.assertNotIn('"Manrope"', stylesheet)
         self.assertNotIn('"DM Sans"', stylesheet)
 
-    def test_patient_home_typography_and_timeline_match_figma(self):
+    def test_patient_home_card_matches_figma(self):
         tokens = self.client.get("/ui/tokens.css").text
         home_styles = self.client.get("/ui/patient-home.css").text
         patient_script = self.client.get("/patient-ui.js").text
@@ -145,21 +145,18 @@ class InterfaceRouteTests(unittest.TestCase):
         self.assertIn("--color-teal-200: #9dcac8", tokens)
         # 用途令牌：条目标题18/28、600、Noto Sans，与 Figma 首页时间线一致。
         self.assertIn("--type-patient-item: var(--font-weight-semibold) var(--font-size-heading-4)/var(--line-height-heading-4) var(--font-body);", tokens)
+        # 首页按 Figma ITERATION3 只放一张“What's next／Current situation”卡（旧版时间线已移到 Pathway 页）：
+        # 青色小标题 14/16 大写、卡内详情按钮占满一行、箭头图标 18。
         for value in (
-            "border: 1px solid var(--color-grayscale-400)",
-            "box-shadow: 0 0 0 2px var(--color-brand)",
-            "gap: 8px; min-width: 0; padding: 8px 2.5rem 8px 8px",
-            ".patient-home-timeline-details { display: grid; gap: 4px",
-            "14px/16px var(--font-body); text-transform: uppercase",
-            "color: var(--color-teal-200)",
-            "font: 300 14px/20px var(--font-body)",
-            ".patient-home-timeline-title { font: var(--type-patient-item);",
+            ".patient-now-label, .patient-home-next .patient-card-eyebrow { margin: 0 0 .5rem; color: var(--color-teal-200); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase",
+            ".patient-now-step .patient-next-details { width: 100%;",
         ):
             with self.subTest(value=value):
                 self.assertIn(value, home_styles)
         # 本地 Noto 子集没有小型大写字形且禁止合成，不能再依赖 small-caps。
         self.assertNotIn("small-caps", home_styles)
-        self.assertIn('icon("arrow", 24)', patient_script)
+        self.assertIn('navigationButton("View appointment details"', patient_script)
+        self.assertIn('icon("arrow", 18)', patient_script)
 
     def test_patient_styles_use_shared_type_and_card_tokens(self):
         import re

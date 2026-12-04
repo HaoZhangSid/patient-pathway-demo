@@ -3212,7 +3212,7 @@ ${copy.textContent}`;
       const status = event.status_label || "Status not recorded";
       const label = current ? (completed ? `Current step · ${status}` : "Current step") : status;
       const top = node("div", "patient-story-top");
-      top.append(node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, label),
+      top.append(node("span", "patient-pathway-eyebrow", label),
         node("span", "patient-story-date", patientEventTime(event, {compact:true})));
       const copy = node("span", "patient-pathway-card-copy");
       copy.append(top, node("h3", "", event.title || "Care record"));

@@ -116,7 +116,7 @@
 .patient-site-plan img { display: block; width: 100%; max-width: 32rem; height: auto; border: 1px solid var(--color-line); border-radius: var(--radius-card); cursor: zoom-in; }
 .patient-site-plan figcaption { margin-top: .375rem; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 .patient-change-new { display: flex; align-items: baseline; gap: .75rem; margin: .25rem 0 0; }
-.patient-change-new strong { font-size: 1.5rem; line-height: 1.2; font-weight: 700; }
+.patient-change-new strong { font: var(--font-weight-bold) var(--font-size-heading-3)/1.2 var(--font-body); }
 .patient-change-note { margin: .25rem 0 0; color: var(--color-ink); font-size: var(--font-size-body); line-height: var(--line-height-body); }
 /* 设计稿楼层图右下角的放大标记。 */
 .patient-site-plan { position: relative; max-width: 32rem; }

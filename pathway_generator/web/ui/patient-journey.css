@@ -80,8 +80,9 @@
 .patient-pathway-upcoming .patient-pathway-card { border-style: dashed; }
 /* Pathway 卡片状态按 Figma 用小号大写文字（不是胶囊标签），日期另起一行；当前一步用操作蓝。 */
 .patient-pathway-card .patient-story-top { flex-direction: column; align-items: flex-start; gap: .25rem; }
-.patient-pathway-card .patient-story-status { padding: 0; border: 0; background: none; color: var(--color-muted); font: var(--font-weight-semibold) 12px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
-.patient-pathway-current .patient-pathway-card .patient-story-status { color: var(--color-action); }
+/* 卡片顶部的小标题（Figma ITERATION3：RECORDED BY…／CURRENT STEP），不是状态胶囊。 */
+.patient-pathway-eyebrow { color: var(--color-muted); font: var(--font-weight-semibold) 12px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-pathway-current .patient-pathway-eyebrow { color: var(--color-action); }
 .patient-pathway-card .patient-story-date { color: var(--color-grayscale-800); }
 /* 可能的下一步（Figma ITERATION3）：时间线下方白色卡片，灰底小块只写步骤名，与已记录的经历分开（评论 #14）。 */
 .patient-possible-slot:empty { display: none; }
