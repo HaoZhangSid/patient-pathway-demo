@@ -221,6 +221,26 @@ _GENERIC_STEP_TITLES = {
 }
 
 
+# 只说“谁＋哪类就诊／联系”的词；全部由这些词组成的标题不含诊断或检查内容。
+_GENERIC_TITLE_WORDS = {
+    "a", "an", "the", "your", "you", "with", "about", "for", "from", "to", "of", "and",
+    "doctor", "doctor's", "doctors", "physician", "physician's", "gp", "nurse", "nurse's", "care", "team",
+    "health", "centre", "center", "clinic", "laboratory", "lab",
+    "appointment", "assessment", "visit", "call", "phone", "follow-up", "follow", "up", "review", "reviewed",
+    "message", "consultation", "contact", "first", "symptoms", "information", "clinical",
+    "test", "tests", "result", "results", "sample", "collection", "collected", "testing",
+    "booked", "completed", "planned", "updated", "medicine", "instructions",
+}
+
+
+def _is_generic_step_title(title: str) -> bool:
+    text = (title or "").strip().casefold()
+    if text in _GENERIC_STEP_TITLES:
+        return True
+    words = re.findall(r"[a-z][a-z'’-]*", text.replace("’", "'"))
+    return bool(words) and all(word in _GENERIC_TITLE_WORDS for word in words)
+
+
 def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict[str, dict[str, Any]],
                    fallback: str, lead_fact_ids: Iterable[str] = ()) -> str:
     """Choose a card title when part of the event is hidden from the patient.
@@ -241,7 +261,7 @@ def _visible_title(event: PatientEvent, visible_ids: list[str], fact_index: dict
     if fallback and fallback.strip().casefold() in names:
         return fallback.strip()
     # 只说“哪类就诊”的通用名称不含任何事实内容，不会泄露被隐藏的事实，可以保留。
-    if fallback and fallback.strip().casefold() in _GENERIC_STEP_TITLES:
+    if fallback and _is_generic_step_title(fallback):
         return fallback.strip()
     ordered = [fact_id for fact_id in dict.fromkeys(lead_fact_ids) if fact_id in visible]
     ordered += [fact_id for fact_id in visible_ids if fact_id not in ordered]

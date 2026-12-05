@@ -175,6 +175,15 @@ class InterfaceRouteTests(unittest.TestCase):
                 self.assertNotIn("var(--shadow-card)", styles)
                 self.assertIsNone(re.search(r"border-radius:\s*(\.75rem|1rem|8px)\b", styles))
 
+    def test_term_help_lists_sourced_explanations_including_flu_terms(self):
+        terms = self.client.get("/api/term-help").json()["terms"]
+        ids = {term["term_id"] for term in terms}
+        self.assertTrue({"pcr-test", "rna", "sars-cov-2", "antiviral", "influenza-a", "hba1c"} <= ids)
+        for term in terms:
+            with self.subTest(term=term["term_id"]):
+                self.assertTrue(term["explanation"])
+                self.assertTrue(term["source"]["url"].startswith("https://"))
+
     def test_patient_status_pill_has_one_shared_shape(self):
         content = self.client.get("/ui/patient-content.css").text
         self.assertIn(".patient-status, .patient-story-status { display: inline-flex;", content)

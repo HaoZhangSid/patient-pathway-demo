@@ -3,7 +3,7 @@
 .patient-completed ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
 .patient-completed li { display: flex; align-items: flex-start; gap: .625rem; min-width: 0; }
 .patient-completed li > svg { flex: none; color: var(--color-success); margin-top: .625rem; }
-.patient-completed .patient-link { color: var(--color-ink); font-size: var(--font-size-body); min-height: 2.75rem; text-align: left; line-height: var(--line-height-body); }
+.patient-completed .patient-link { color: var(--color-ink); font-size: var(--font-size-body); min-height: 2.75rem; text-align: start; line-height: var(--line-height-body); }
 .patient-completed-date { display: block; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 .patient-recorded-information { margin: 0; }
 .patient-recorded-information > h3 { font: var(--type-patient-item); margin: 0 0 .75rem; }
@@ -12,10 +12,10 @@
 .patient-original-record-group { padding: 1.25rem 0; border-top: 1px solid var(--color-line); }
 .patient-original-record-group:first-child { border-top: 0; padding-top: 0; }
 .patient-original-record-group h4 { font: var(--type-patient-item); margin: 0 0 .625rem; }
-.patient-original-record-group .patient-link { display: block; min-height: 3rem; text-align: left; overflow-wrap: anywhere; }
+.patient-original-record-group .patient-link { display: block; min-height: 3rem; text-align: start; overflow-wrap: anywhere; }
 .patient-team-record-entry { padding: 1rem 0; border-top: 1px solid var(--color-line); }
 .patient-team-record-entry:first-child { padding-top: 0; border-top: 0; }
-.patient-team-record-entry > .patient-link { display: block; min-height: 3rem; text-align: left; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
+.patient-team-record-entry > .patient-link { display: block; min-height: 3rem; text-align: start; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
 .patient-team-record-entry > .patient-status { margin-top: .25rem; }
 .patient-team-record-entry > .patient-recorded-date { margin-bottom: 0; }
 .patient-result-conversations { margin-bottom: 1rem; }

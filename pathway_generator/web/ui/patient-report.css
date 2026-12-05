@@ -13,7 +13,7 @@
 .patient-report-entry-meta > p { margin: 0; font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 .patient-report-entry .patient-result-copy { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
 .patient-report-entry .patient-report-card-notice { margin-bottom: .5rem; }
-.patient-report-entry-link { justify-self: start; max-width: 100%; min-height: 3rem; text-align: left; white-space: normal; overflow-wrap: anywhere; }
+.patient-report-entry-link { justify-self: start; max-width: 100%; min-height: 3rem; text-align: start; white-space: normal; overflow-wrap: anywhere; }
 .patient-result {
   min-width: 0;
   padding: 1.5rem;

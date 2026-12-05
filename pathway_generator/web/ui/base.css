@@ -19,7 +19,7 @@ button, a, select, summary, input, textarea { outline-offset: 3px; }
 summary:focus-visible { outline-offset: -3px; border-radius: var(--radius-control); }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
-.skip-link { position: fixed; left: 1rem; top: -6rem; z-index: 100; padding: .75rem 1rem; background: var(--color-surface); color: var(--color-action); border-radius: var(--radius-control); box-shadow: var(--shadow-dialog); }
+.skip-link { position: fixed; inset-inline-start: 1rem; top: -6rem; z-index: 100; padding: .75rem 1rem; background: var(--color-surface); color: var(--color-action); border-radius: var(--radius-control); box-shadow: var(--shadow-dialog); }
 .skip-link:focus { top: 1rem; }
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
   max-width: 100%; min-height: 3rem; padding: .625rem .875rem; color: var(--color-ink);
@@ -44,7 +44,7 @@ input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: 
 .button-outline span:empty { display: none; }
 .icon-button { display: inline-grid; place-items: center; flex-shrink: 0; width: 2.75rem; height: 2.75rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-surface); color: var(--color-action); }
 .icon-button:hover:not(:disabled) { background: var(--color-info-surface); border-color: var(--color-action); }
-.text-button, .patient-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 0; border: 0; background: transparent; color: var(--color-action); font: 600 1rem/1.4 var(--font-body); text-align: left; text-decoration: underline; text-underline-offset: .2em; }
+.text-button, .patient-link { display: inline-flex; align-items: center; min-height: 2.75rem; padding: .5rem 0; border: 0; background: transparent; color: var(--color-action); font: 600 1rem/1.4 var(--font-body); text-align: start; text-decoration: underline; text-underline-offset: .2em; }
 .text-button:hover, .patient-link:hover { color: var(--color-action-hover); text-decoration-thickness: 2px; }
 .segmented { display: inline-flex; flex-wrap: wrap; gap: .25rem; padding: .25rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-canvas); }
 .segmented button { min-height: 2.75rem; padding: .5rem .875rem; border: 0; border-radius: .5rem; color: var(--color-muted); background: transparent; }
@@ -60,7 +60,7 @@ input::placeholder, textarea::placeholder { color: var(--color-muted); opacity: 
 .job-copy p { color: var(--color-muted); }
 .job-spinner { flex-shrink: 0; width: 1.25rem; height: 1.25rem; border: 2px solid var(--color-line); border-top-color: var(--color-action); border-radius: 50%; animation: ui-spin 1s linear infinite; }
 progress { max-width: 100%; width: 8rem; height: .5rem; accent-color: var(--color-action); }
-.toast { position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 50; max-width: min(32rem, calc(100vw - 3rem)); padding: 1rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-ink); color: var(--color-on-dark); box-shadow: var(--shadow-dialog); font-size: 1rem; }
+.toast { position: fixed; inset-inline-end: 1.5rem; bottom: 1.5rem; z-index: 50; max-width: min(32rem, calc(100vw - 3rem)); padding: 1rem 1.25rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-ink); color: var(--color-on-dark); box-shadow: var(--shadow-dialog); font-size: 1rem; }
 .toast-error { color: var(--color-danger); background: var(--color-danger-surface); border-color: var(--color-danger); }
 .empty-state { display: grid; justify-items: start; align-content: center; min-height: 15rem; padding: 2rem; background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); }
 .empty-state h2 { font-size: 1.5rem; }
@@ -117,7 +117,7 @@ body.has-flow-playback-review :focus-visible { scroll-margin-bottom: 1rem; }
 .patient-playback-select { width: 100%; min-width: 0; min-height: 3rem; padding: .5rem 1.75rem .5rem .625rem; font-size: .875rem; font-weight: 600; text-overflow: ellipsis; }
 .playback-review-help { border-top: 1px solid var(--color-line); padding-top: .625rem; font-size: .875rem; line-height: 1.5; overflow-wrap: anywhere; }
 .playback-review-help p { margin: 0 0 .5rem; }
-.playback-archive-link { text-align: left; min-height: 2.75rem; padding: .25rem 0; font-size: .875rem; }
+.playback-archive-link { text-align: start; min-height: 2.75rem; padding: .25rem 0; font-size: .875rem; }
 @container review-tool (max-width: 18rem) {
   .patient-playback-controls { grid-template-columns: minmax(0, 1fr); }
 }

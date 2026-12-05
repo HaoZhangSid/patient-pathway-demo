@@ -4,21 +4,21 @@
 /* 没有事件阅读模型的旧已发布事项仍可读，不借此复制就诊或改变事实。 */
 .patient-event-list { list-style: none; margin: 0; padding: 0; }
 .patient-event { border-top: 1px solid var(--color-line); }
-.patient-event-button { display: block; width: 100%; position: relative; padding: 1rem 2rem 1rem 0; min-height: 4rem; border: 0; background: transparent; text-align: left; font: inherit; color: var(--color-ink); }
-.patient-event-button > svg { position: absolute; right: 0; top: 1.5rem; color: var(--color-action); }
+.patient-event-button { display: block; width: 100%; position: relative; padding: 1rem 2rem 1rem 0; min-height: 4rem; border: 0; background: transparent; text-align: start; font: inherit; color: var(--color-ink); }
+.patient-event-button > svg { position: absolute; inset-inline-end: 0; top: 1.5rem; color: var(--color-action); }
 .patient-event-heading { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .5rem 1rem; }
 .patient-event-heading > strong { font: var(--type-patient-item); }
 .patient-event-time { display: block; font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-muted); margin-top: .375rem; }
 .patient-journey > .patient-card-eyebrow { margin: 0 0 .5rem; }
 .patient-care-tabs { display: flex; flex-wrap: wrap; gap: .5rem; margin: 1.5rem 0; padding-bottom: 1rem; border-bottom: 1px solid var(--color-line); }
-.patient-care-tab { min-height: 3rem; padding: .625rem 1rem; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-muted); font: var(--type-patient-support); font-weight: var(--font-weight-semibold); text-align: left; cursor: pointer; }
+.patient-care-tab { min-height: 3rem; padding: .625rem 1rem; border: 1px solid transparent; border-radius: var(--radius-control); background: transparent; color: var(--color-muted); font: var(--type-patient-support); font-weight: var(--font-weight-semibold); text-align: start; cursor: pointer; }
 .patient-care-tab:hover { color: var(--color-action); background: var(--color-info-surface); }
 .patient-care-tab[aria-selected="true"] { background: var(--color-info-surface); border-color: var(--color-line); color: var(--color-action-hover); font-weight: var(--font-weight-semibold); }
 .patient-journey-panel { min-width: 0; }
 .patient-story-list { list-style: none; padding: 0; margin: 0; }
 /* 首页与 Care history 共用同一时间线：按 Figma 首页画板的小圆点、虚线、青绿完成标记和8px卡片。 */
 .patient-story-event { position: relative; display: grid; grid-template-columns: 1.375rem minmax(0, 1fr); gap: .5rem; padding-bottom: 1.25rem; }
-.patient-story-event:not(:last-child)::before { content: ""; position: absolute; left: calc(.6875rem - 1px); top: 1.375rem; bottom: 0; border-left: 1px dashed var(--color-input); }
+.patient-story-event:not(:last-child)::before { content: ""; position: absolute; inset-inline-start: calc(.6875rem - 1px); top: 1.375rem; bottom: 0; border-inline-start: 1px dashed var(--color-input); }
 .patient-story-marker { width: 1.375rem; height: 1.375rem; display: grid; place-items: center; position: relative; margin-top: .25rem; border-radius: 50%; background: var(--color-surface); color: var(--color-muted); border: 1px solid var(--color-input); }
 .patient-story-marker svg { width: .875rem; height: .875rem; }
 .patient-story-marker-complete { color: var(--color-on-dark); background: var(--color-brand); border-color: var(--color-brand); }
@@ -36,7 +36,7 @@
 .patient-story-item-status { display: block; font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-muted); margin-top: .375rem; }
 .patient-story-item-status:first-child { margin: 0 0 .375rem; }
 .patient-story-item-status-history { font-weight: var(--font-weight-semibold); color: var(--color-brand-ink); }
-.patient-story-notice { margin: 0 0 .875rem; padding: .625rem .75rem; border-left: 2px solid var(--color-brand); background: var(--color-canvas); color: var(--color-muted); font-size: var(--font-size-body); line-height: var(--line-height-body); overflow-wrap: anywhere; }
+.patient-story-notice { margin: 0 0 .875rem; padding: .625rem .75rem; border-inline-start: 2px solid var(--color-brand); background: var(--color-canvas); color: var(--color-muted); font-size: var(--font-size-body); line-height: var(--line-height-body); overflow-wrap: anywhere; }
 .patient-story-timing-note, .patient-story-arrangement { margin: .625rem 0 0; color: var(--color-muted); font-size: var(--font-size-body); line-height: var(--line-height-body); overflow-wrap: anywhere; }
 .patient-story-toggle { display: block; margin-top: 1rem; font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-action); font-weight: 600; }
 .patient-story-toggle svg { position: absolute; top: 1.375rem; right: 1rem; transform: rotate(90deg); transition: transform .15s; }
@@ -57,13 +57,13 @@
 .patient-event-copy { margin: 0; }
 .patient-event-copy h4 { font: var(--type-patient-item); margin: 0 0 .35rem; }
 .patient-event-copy .patient-bullets { margin-top: .25rem; }
-.patient-event-missing { padding: .75rem; border-left: 3px solid var(--color-warning); background: var(--color-canvas); }
+.patient-event-missing { padding: .75rem; border-inline-start: 3px solid var(--color-warning); background: var(--color-canvas); }
 .patient-story-content > .patient-knowledge-slot { margin-top: 1rem; }
 .patient-story-card > .patient-word-help-toggle { margin: 0 1rem 1rem; }
 @media (max-width: 540px) {
   .patient-care-tabs { margin: 1.25rem 0; gap: .375rem; }
   .patient-care-tab { padding: .625rem .75rem; }
-  .patient-story-top { display: grid; justify-items: start; margin-right: 1rem; gap: .5rem; }
+  .patient-story-top { display: grid; justify-items: start; margin-inline-end: 1rem; gap: .5rem; }
 }
 @media (prefers-reduced-motion: reduce) { .patient-story-toggle svg { transition: none; } }
 /* Pathway 页（2026-12-03 按 Figma）：整张卡片是进入这一步详情的链接；当前一步用底色和实心圆环标出。 */

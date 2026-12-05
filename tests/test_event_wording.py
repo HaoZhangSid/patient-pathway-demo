@@ -310,10 +310,17 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.answer = EventModelCopy(
             title="Your urgent foot assessment",
             summary=EventSentenceModel(text="You reported a new foot wound.", fact_ids=["reason"]),
-            claims=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
         )
         _, rejected = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
         self.assertEqual(rejected["status"], "rejected")
+        # 写在概述旁“要点”里的事实不会丢：改放进详情，患者仍看得到。
+        self.answer = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="You reported a new foot wound.", fact_ids=["reason"]),
+            claims=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])],
+        )
+        kept, _ = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+        self.assertIn("Bring the insulin pump.", [item.text for item in kept.detail_sections + kept.actions])
 
         self.answer = EventModelCopy(
             title="Your urgent foot assessment",
@@ -340,6 +347,23 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         content = build_patient_content_draft("patient-1", rows, [src])
         event = next(event for event in content.events_by_id.values() if "booking" in event.fact_ids)
         return event, rows, content.fact_uses
+
+    async def test_claims_written_beside_a_summary_move_to_details_instead_of_disappearing(self):
+        event, rows, uses = self.appointment_fixture()
+        candidate = EventModelCopy(
+            title="Blood and urine collection",
+            summary=EventSentenceModel(text="You have a blood and urine collection appointment.", fact_ids=["booking"]),
+            claims=[EventSentenceModel(text="It is booked for 4 March at 09:50 at the sampling centre.",
+                                       fact_ids=["booking"])],
+            actions=[EventSentenceModel(text="Check in at 09:40, bring identification and your glucose meter; you do not need to fast.",
+                                        fact_ids=["preparation"])],
+        )
+        from pathway_generator.event_wording import _copy_from_model
+        copy = _copy_from_model(candidate, event, rows, build_patient_copy_draft(event, rows, uses))
+        self.assertEqual(copy.claims, [])
+        self.assertEqual([item.text for item in copy.detail_sections],
+                         ["It is booked for 4 March at 09:50 at the sampling centre."])
+        self.assertEqual(_model_copy_issues(copy, event, rows, uses), [])
 
     async def test_split_appointment_summary_and_detail_keep_same_fact_numbers(self):
         event, rows, uses = self.appointment_fixture()
@@ -379,6 +403,7 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
                 issues = _model_copy_issues(_copy_from_model(candidate, event, rows, base), event, rows, uses)
                 self.assertTrue(issues)
                 self.assertTrue(any("claim_drops_recorded_number" in issue or
+                                    "claim_adds_unrecorded_number" in issue or
                                     "model_drops_patient_action_detail" in issue or
                                     "model_drops_negated_action_subject" in issue for issue in issues))
 
@@ -434,7 +459,7 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metrics["status"], "completed")
         self.assertEqual([item.fact_ids for item in copy.waiting], [["call"]])
         prompt = self.calls[0]["messages"][0]["content"]
-        self.assertIn("A care_team task may appear in waiting", prompt)
+        self.assertIn("A care-team task goes in waiting only when the patient is\n   explicitly waiting for it", prompt)
         self.assertNotIn("Never place a care_team", prompt)
 
     async def test_model_failure_returns_fallback_without_cache(self):

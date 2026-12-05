@@ -2,7 +2,7 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"]);
+const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"]);
 const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
 function readPatientDetailRoute(value) {
   try {
@@ -71,7 +71,7 @@ let confirmationReturnFocus = null;
 function node(tag, className, text) {
   const element = document.createElement(tag);
   if (className) element.className = className;
-  if (text !== undefined && text !== null) element.textContent = String(text);
+  if (text !== undefined && text !== null) element.textContent = globalThis.PathwayI18n ? globalThis.PathwayI18n.t(String(text)) : String(text);
   return element;
 }
 
@@ -2299,6 +2299,15 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     }
     if (results[0].status === "rejected") throw results[0].reason;
     state.view = results[0].value;
+    // 界面语言不是英文时，取回已核对通过的病历内容译文（只读，不触发翻译）。
+    const i18n = globalThis.PathwayI18n;
+    if (state.role === "patient" && i18n && !i18n.isDefault) {
+      try {
+        const translated = await api(`/api/patients/${id}/translations?lang=${encodeURIComponent(i18n.lang)}`);
+        i18n.setContent(translated?.translations);
+      } catch { i18n.setContent({}); }
+      if (token !== state.loadToken || refreshingId !== state.patientId) return;
+    }
     if (state.journeyResetContext?.patientId === refreshingId) {
       const reset = state.journeyResetContext;
       const samePublication = state.view?.version === reset.version && state.view?.publication_id === reset.publicationId;
@@ -2327,7 +2336,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     state.review = state.role !== "patient" && results[2]?.status === "fulfilled" ? results[2].value : null;
     state.reviewError = state.role !== "patient" && results[2]?.status === "rejected" ? results[2].reason : null;
     state.lastPublishedVersion = state.view?.version || state.lastPublishedVersion;
-    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, list(state.review?.edits).length, state.patientId, state.notifications?.patient_id, state.notifications?.status, state.notifications?.error, state.notifications?.publication_ref, state.notifications?.unread_count, list(state.notifications?.items).map((item) => [item.notification_id, item.read_at, item.publication_version]), state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature]);
+    const renderSignature = JSON.stringify([state.view?.version, state.view?.publication_id, state.view?.summary?.presentation_version, state.lastKnowledgeVersion, state.view?.status, state.view?.review_pending, state.view?.update_status, state.review?.proposal?.proposal_id, list(state.review?.edits).length, state.patientId, state.notifications?.patient_id, state.notifications?.status, state.notifications?.error, state.notifications?.publication_ref, state.notifications?.unread_count, list(state.notifications?.items).map((item) => [item.notification_id, item.read_at, item.publication_version]), state.demoReady, state.demo?.run_id, state.demo?.status, state.demo?.review?.status, state.demo?.scenario_catalog?.signature, globalThis.PathwayI18n?.contentCount?.()]);
     if (!automatic || state.renderSignature !== renderSignature) {
       renderPathway();
       state.renderSignature = renderSignature;

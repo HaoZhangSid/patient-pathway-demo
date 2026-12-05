@@ -448,6 +448,18 @@ class ContactRequest(BaseModel):
     message: str = Field(default="", max_length=1000)
 
 
+class AssistantMessage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    role: Literal["user", "assistant"]
+    content: str = Field(min_length=1, max_length=2000)
+
+
+class AssistantRequest(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    messages: list[AssistantMessage] = Field(min_length=1, max_length=20)
+    lang: str = Field(default="en", max_length=5)
+
+
 def create_app(settings: Settings | None = None, service: GeneratorService | None = None, *, case_catalog: dict | None = None, knowledge_store: DraftStore | None = None):
     settings = settings or Settings.load()
     service = service or GeneratorService(settings)
@@ -979,6 +991,65 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         except (OSError, ValueError):
             return {"pathways": []}
 
+    @app.get("/api/term-help")
+    def term_help():
+        """页面“解释这些词”用的词条：维护中的患者词汇加补充词条，每条带公开来源；一般解释，不是个人医疗建议。"""
+        knowledge = Path(__file__).resolve().parents[1] / "data" / "knowledge"
+        terms = []
+        for name in ("patient-language-v1.json", "patient-term-help-v1.json"):
+            try:
+                catalog = json.loads((knowledge / name).read_text(encoding="utf-8"))
+            except (OSError, ValueError):
+                continue
+            sources = {item["sourceId"]: item for item in catalog.get("sources", [])}
+            for entry in catalog.get("terms", []):
+                source = sources.get(entry.get("sourceId"))
+                if not source or not entry.get("explanation"):
+                    continue
+                terms.append({"term_id": entry["termId"], "pattern": entry["pattern"],
+                              "context_pattern": entry.get("contextPattern"), "explanation": entry["explanation"],
+                              "source": {"title": source.get("title"), "publisher": source.get("publisher"),
+                                         "url": source.get("url")}})
+        return {"terms": terms}
+
+    def published_patient_view(patient_id: str) -> dict:
+        """与患者页完全相同的已发布内容（内容接口返回的是打包好的响应，这里解开成数据）。"""
+        response = pathway(patient_id, "patient")
+        return json.loads(response.body) if hasattr(response, "body") else response
+
+    @app.get("/api/patients/{patient_id}/translations")
+    def patient_translations(patient_id: str, lang: str):
+        """已发布内容的译文（只读缓存，不调用模型）：只返回通过数字、否定和不确定说法检查的句子。"""
+        from .content_translation import LANGUAGES, cached_translations, collect_texts
+        if lang not in LANGUAGES:
+            return {"language": lang, "translations": {}}
+        texts = collect_texts(published_patient_view(patient_id))
+        return {"language": lang, "translations": cached_translations(service.store, texts, lang, settings.model),
+                "sentences": len(texts)}
+
+    @app.post("/api/patients/{patient_id}/translations")
+    async def prepare_patient_translations(patient_id: str, lang: str):
+        """翻译已发布内容里还没有译文的句子（会调用模型）；未通过检查的句子页面上继续显示英文。"""
+        from .content_translation import LANGUAGES, collect_texts, translate_missing
+        if lang not in LANGUAGES:
+            raise HTTPException(422, "Unsupported language")
+        texts = collect_texts(published_patient_view(patient_id))
+        try:
+            return await translate_missing(service.store, settings, texts, lang, patient_id)
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from None
+
+    @app.post("/api/patients/{patient_id}/assistant")
+    async def patient_assistant(patient_id: str, body: AssistantRequest):
+        """智能助手：只依据患者能看到的已发布内容回答；危险信号固定回复；聊天内容不存储。"""
+        from .assistant import answer as assistant_answer
+        try:
+            return await assistant_answer(settings, published_patient_view(patient_id),
+                                          [item.model_dump() for item in body.messages], body.lang,
+                                          store=service.store, patient_id=patient_id)
+        except RuntimeError as exc:
+            raise HTTPException(503, str(exc)) from None
+
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):
         snapshot = service.store.published_snapshot(patient_id)
@@ -1373,7 +1444,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback")
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
-    patient_sections = {"care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"}
+    patient_sections = {"care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"}
 
     @app.get("/patient/{patient_id}/playback/{section}")
     def patient_playback_section_page(patient_id: str, section: str):

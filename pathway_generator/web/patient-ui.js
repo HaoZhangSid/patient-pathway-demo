@@ -4,10 +4,12 @@
 
 const PatientUI = (() => {
   const {patientTimeParts, formatPatientDate:formatDate, formatCardDate, formatSystemTime} = window.PathwayFormat;
+  // 界面文字统一经过语言表；病历内容不在表里，保持原文。
+  const t = (text) => globalThis.PathwayI18n ? globalThis.PathwayI18n.t(text) : text;
   const node = (tag, className = "", content = null) => {
     const element = document.createElement(tag);
     if (className) element.className = className;
-    if (content !== null && content !== undefined) element.textContent = String(content);
+    if (content !== null && content !== undefined) element.textContent = t(String(content));
     return element;
   };
   const list = (value) => Array.isArray(value) ? value : [];
@@ -30,7 +32,7 @@ const PatientUI = (() => {
   // 没有未读时已读列表默认展开；记住患者主动收起的选择。
   let collapsedReadNotificationsPatient = null;
 
-  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step"]);
+  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"]);
   const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
   // 底部五个主栏目按团队 Figma；网址路径沿用原页面名，旧链接继续可用。
   // Updates 不占底部栏目，改为页头带未读数的入口。
@@ -231,8 +233,8 @@ const PatientUI = (() => {
     return text;
   }
   function pageTitle(page, patientName) {
-    return page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName.trim().split(/\s+/)[0]}`)
-      : ({care:"Learn", history:"Your current care pathway", contact:"Contact", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details"}[page] || "Your care");
+    return t(page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName.trim().split(/\s+/)[0]}`)
+      : ({care:"Learn", history:"Your current care pathway", contact:"Contact", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details", assistant:"Ask about your care"}[page] || "Your care"));
   }
 
   // Current details keep an address into the published view, never a second
@@ -870,6 +872,8 @@ const PatientUI = (() => {
       care: ["M4 6h5l3 6 3-6h5M4 18h5l3-6 3 6h5", "M4 6v12m16-12v12"],
     };
     (paths[name] || paths.info).forEach((d) => { const p = document.createElementNS(svg.namespaceURI, "path"); p.setAttribute("d", d); svg.append(p); });
+    // 指向“前进／返回”的图标在从右往左的语言里需要镜像。
+    if (["arrow", "chevron"].includes(name)) svg.classList.add("patient-icon-directional");
     return svg;
   }
   function button(label, handler, className = "patient-link") {
@@ -1016,7 +1020,7 @@ const PatientUI = (() => {
     if (!start) return "";
     const from = patientTimeParts(start, compact), to = patientTimeParts(end, compact);
     const startClock = from.clock || item.local_start_time, endClock = to.clock || item.local_end_time;
-    const separator = compact ? " · " : " at ";
+    const separator = compact || (globalThis.PathwayI18n && !globalThis.PathwayI18n.isDefault) ? " · " : " at ";
     let label = from.date + (startClock ? separator + startClock : "");
     const sameDay = !end || (from.day && from.day === to.day);
     if (endClock && (!sameDay || endClock !== startClock)) label += sameDay
@@ -1071,6 +1075,48 @@ const PatientUI = (() => {
       ...list(value?.patient_display?.explanation_ids_by_audience?.[audience]),
       ...(audience === "patient" ? [...list(value?.explanation_ids), ...list(value?.patient_display?.explanation_ids)] : [])];
     return [...new Set([...ids(item), ...activities.flatMap(ids)])];
+  }
+  // “解释这些词”：保留医学原词，对本页可见文字匹配维护中的词条，逐条给出一般解释和公开来源。
+  let termHelpTerms = null;
+  let termHelpRequest = null;
+  function loadTermHelp() {
+    if (!termHelpRequest) {
+      termHelpRequest = api("/api/term-help").then((data) => { termHelpTerms = list(data?.terms); })
+        .catch(() => { termHelpTerms = []; termHelpRequest = null; });
+    }
+    return termHelpRequest;
+  }
+  function termHelpSlot(scope, key) {
+    const slot = node("div", "patient-term-help-slot");
+    loadTermHelp().then(() => {
+      if (!slot.isConnected) return;
+      const text = scope.textContent || "";
+      const found = [];
+      list(termHelpTerms).forEach((term) => {
+        try {
+          const match = text.match(new RegExp(`(?<![\\w-])(?:${term.pattern})(?![\\w-])`, "i"));
+          if (!match || (term.context_pattern && !new RegExp(term.context_pattern, "i").test(text))) return;
+          if (!found.some((item) => item.term.term_id === term.term_id)) found.push({term, word: match[0]});
+        } catch { /* 词条格式不对时跳过 */ }
+      });
+      if (!found.length) { slot.remove(); return; }
+      const listNode = node("dl", "patient-term-help-list");
+      found.forEach(({term, word}) => {
+        const definition = node("dd", "");
+        definition.append(node("p", "", term.explanation));
+        if (term.source?.url) {
+          const link = document.createElement("a");
+          link.href = term.source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
+          link.className = "patient-term-help-source";
+          link.textContent = [term.source.publisher, term.source.title].filter(Boolean).join(" · ");
+          definition.append(link);
+        }
+        listNode.append(node("dt", "", word), definition);
+      });
+      listNode.append(node("p", "patient-term-help-note", "General explanations from public health sources. They are not advice about your own care."));
+      slot.replaceWith(rememberedDetails(`term-help-${key}`, "Explain these words", listNode, "patient-more patient-word-help-toggle patient-term-help"));
+    });
+    return slot;
   }
   function knowledgeSlot(item, compact = false, shown = null, supportOnly = false) {
     const byAudience = {};
@@ -2050,7 +2096,31 @@ const PatientUI = (() => {
       group.append(listNode);
       section.append(group);
     });
+    section.append(renderLanguageChoice());
     return section;
+  }
+  // 界面语言：每种语言用它自己的写法显示名字，选中后整页按新语言重新打开。
+  function renderLanguageChoice() {
+    const i18n = globalThis.PathwayI18n;
+    const group = node("section", "patient-profile-hub-group patient-language-choice");
+    group.append(node("h2", "", "Language"));
+    if (!i18n) return group;
+    const options = node("div", "patient-language-options");
+    options.setAttribute("role", "group");
+    Object.entries(i18n.languages).forEach(([code, info]) => {
+      const choice = document.createElement("button");
+      choice.type = "button";
+      choice.className = `patient-language-option${code === i18n.lang ? " is-current" : ""}`;
+      choice.textContent = info.name;
+      choice.lang = code;
+      choice.dir = info.dir;
+      choice.setAttribute("aria-pressed", String(code === i18n.lang));
+      choice.addEventListener("click", () => { if (code !== i18n.lang) i18n.setLanguage(code); });
+      options.append(choice);
+    });
+    group.append(options);
+    group.append(node("p", "patient-language-note", "Page text and care information are translated automatically. Sentences that could not be checked stay in English."));
+    return group;
   }
   function resultReviewText(result) {
     return result.review_summary_text || "Whether this result was discussed with you is not recorded here.";
@@ -3394,6 +3464,7 @@ ${copy.textContent}`;
     if (event.legacy_detail_route) body.append(navigationButton("Open related care details", event.legacy_detail_route));
     if (list(event.source_keys).length) body.append(sourceDisclosure(event.source_keys, () => openPatientEvent(event)));
     if (body.childNodes.length) { notes.append(body); parent.append(notes); }
+    parent.append(termHelpSlot(parent, event.event_id || event.title || "step"));
     const explanation = knowledgeSlot(event); if (explanation) parent.append(explanation);
   }
   function renderJourney(tracks) {
@@ -4187,6 +4258,7 @@ ${copy.textContent}`;
     if (summary.primary_next_action?.text) nextItems.push({text:summary.primary_next_action.text});
     appendAssessmentCopy(page, "What happens next?", nextItems);
 
+    page.append(termHelpSlot(page, event.id || event.event_id || "assessment"));
     const explanation = knowledgeSlot(event);
     if (explanation) page.append(explanation);
 
@@ -4194,7 +4266,23 @@ ${copy.textContent}`;
     if (sources.length) page.append(sourceDisclosure(sources, () => openActivity(activities[0])));
     return page;
   }
+  // 页面用了病历内容译文时，说明这是自动翻译、以英文原文为准，并可随时切换查看原文。
+  function machineTranslationNote() {
+    const i18n = globalThis.PathwayI18n;
+    if (!i18n || i18n.isDefault || !i18n.contentCount()) return null;
+    const original = i18n.showingOriginal();
+    if (!original && !i18n.contentWasUsed()) return null;
+    const note = node("div", "patient-translation-note");
+    note.append(node("p", "", original ? "Care information on this page is shown in the original English."
+      : "Care information on this page was translated automatically from English. The English original is the official record."));
+    const toggle = node("button", "patient-link", original ? "Show translation" : "Show original");
+    toggle.type = "button";
+    toggle.addEventListener("click", () => { i18n.toggleOriginal(); render(); });
+    note.append(toggle);
+    return note;
+  }
   function render() {
+    globalThis.PathwayI18n?.resetContentUse?.();
     if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
     if (contactPatient !== state.patientId) { contactData = null; contactVersion = null; }
     if (state.playbackReadOnly) contactData = {routes: [], requests: [], urgent_contacts: []};
@@ -4223,7 +4311,7 @@ ${copy.textContent}`;
     if (identity) identity.textContent = patientName;
     const initials = document.getElementById("patient-initials");
     if (initials) initials.textContent = patientName === "Your care" ? "" : patientName.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
-    elements["page-meta"].textContent = state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information";
+    elements["page-meta"].textContent = t(state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information");
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     ensurePatientNavigation(wrapper);
@@ -4255,7 +4343,9 @@ ${copy.textContent}`;
         const pageContent = node("div", "patient-page-content patient-page-profile");
         pageContent.append(renderProfilePage(summary)); wrapper.append(pageContent);
       } else if (page === "updates") wrapper.append(renderNotificationsPage());
-      else if (page === "contact") { const messages = renderContactMessages(); if (messages) wrapper.append(messages); wrapper.append(contactSection()); }
+      else if (page === "contact") { if (!state.playbackReadOnly) wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); wrapper.append(contactSection()); }
+      else if (page === "assistant") wrapper.append(renderAssistantPage());
+      const translationNote = machineTranslationNote(); if (translationNote) wrapper.prepend(translationNote);
       content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
       attachInlineCallbackActions();
       if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
@@ -4292,7 +4382,7 @@ ${copy.textContent}`;
   let lastPrimarySection = null;
   // 页面归属的底部栏目；报告和预约从 Pathway 进入，健康档案从 Profile 进入，Updates 不属于底部栏目。
   const primarySectionOfPage = {home:"home", history:"history", reports:"history", appointments:"history",
-    care:"care", contact:"contact", "my-profile":"my-profile", profile:"my-profile", updates:null, "update-detail":null};
+    care:"care", contact:"contact", assistant:"contact", "my-profile":"my-profile", profile:"my-profile", updates:null, "update-detail":null};
   function primarySectionForPage(page) {
     if (Object.hasOwn(primarySectionOfPage, page)) return primarySectionOfPage[page];
     const origin = new URLSearchParams(window.location.search).get("return_to");
@@ -4886,6 +4976,119 @@ ${copy.textContent}`;
     });
     section.append(listNode);
     return section;
+  }
+  // 智能助手：讲解已发布病历、回答一般健康问题；不给医疗建议。聊天只存在本标签页，不传到服务器保存。
+  const assistantStorageKey = () => `pathway-assistant:${state.patientId}`;
+  function assistantMessages() {
+    try { return JSON.parse(sessionStorage.getItem(assistantStorageKey()) || "[]"); } catch { return []; }
+  }
+  function saveAssistantMessages(messages) {
+    try { sessionStorage.setItem(assistantStorageKey(), JSON.stringify(messages.slice(-30))); } catch { /* 隐私模式 */ }
+  }
+  let assistantBusy = false;
+  function assistantEntryCard() {
+    const card = node("a", "patient-assistant-entry");
+    card.href = patientPageHref("assistant"); card.dataset.patientPage = "assistant";
+    const copy = node("span", "patient-assistant-entry-copy");
+    copy.append(node("strong", "", "Ask about your care"), node("span", "", "Get your care record explained in plain words."));
+    card.append(icon("message", 24), copy, icon("chevron", 20));
+    return card;
+  }
+  function renderAssistantPage() {
+    const section = node("section", "patient-assistant");
+    section.append(node("p", "patient-assistant-intro", "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112."));
+    const log = node("div", "patient-assistant-log"); log.setAttribute("aria-live", "polite");
+    const messages = assistantMessages();
+    if (!messages.length) {
+      const chips = node("div", "patient-assistant-suggestions");
+      ["What does my test result mean?", "What happens next in my care?", "What is a PCR test?"].forEach((text) => {
+        const chip = node("button", "patient-assistant-suggestion", text); chip.type = "button";
+        chip.addEventListener("click", () => sendAssistantMessage(chip.textContent));
+        chips.append(chip);
+      });
+      log.append(chips);
+    }
+    messages.forEach((message) => log.append(assistantBubble(message)));
+    if (assistantBusy) log.append(node("p", "patient-assistant-thinking", "Looking at your care record…"));
+    const form = node("form", "patient-assistant-form");
+    const input = node("textarea", "patient-assistant-input"); input.rows = 2; input.maxLength = 1500;
+    input.placeholder = t("Type your question");
+    input.setAttribute("aria-label", t("Your question"));
+    const send = node("button", "patient-primary", "Send"); send.type = "submit"; send.disabled = assistantBusy;
+    form.append(input, send);
+    form.addEventListener("submit", (event) => { event.preventDefault(); sendAssistantMessage(input.value); });
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendAssistantMessage(input.value); } });
+    section.append(log, form);
+    return section;
+  }
+  function assistantBubble(message) {
+    const bubble = node("div", `patient-assistant-message patient-assistant-${message.role}${message.kind ? ` patient-assistant-kind-${message.kind}` : ""}`);
+    if (message.role === "assistant" && message.kind === "general") bubble.append(node("span", "patient-assistant-tag", "General information"));
+    if (message.role === "assistant" && message.kind === "mixed") bubble.append(node("span", "patient-assistant-tag", "From your record and general information"));
+    const text = document.createElement("p"); text.textContent = message.content; bubble.append(text);
+    if (message.kind === "urgent") {
+      const actions = node("div", "patient-assistant-urgent-actions");
+      [["112", "Call 112"], ["116117", "Call 116117"]].forEach(([number, label]) => {
+        const link = node("a", "patient-primary", label); link.href = `tel:${number}`; actions.append(link);
+      });
+      bubble.append(actions);
+    }
+    if (list(message.sources).length) {
+      const sources = node("div", "patient-assistant-sources");
+      sources.append(node("span", "", "From your record:"));
+      message.sources.forEach((source) => {
+        const event = list(state.view?.patient_content?.events).find((item) => item.event_id === source.step_id);
+        if (event) sources.append(patientEventPageLink(event.title || source.title || "Care step", event, "assistant", "patient-assistant-source"));
+      });
+      bubble.append(sources);
+    }
+    if (message.offer_forward && list(message.questions).length && !message.forwarded) bubble.append(assistantForwardBox(message));
+    if (message.forwarded) bubble.append(node("p", "patient-assistant-forwarded", "Sent to your care team. They will call you back."));
+    return bubble;
+  }
+  function assistantForwardBox(message) {
+    const box = node("div", "patient-assistant-forward");
+    box.append(node("p", "", "I can send these questions to your care team. They will see only these questions, not this chat."));
+    const listNode = node("ul", ""); message.questions.forEach((question) => { const item = document.createElement("li"); item.textContent = question; listNode.append(item); });
+    box.append(listNode);
+    const route = list(contactData?.routes)[0];
+    const sendButton = node("button", "patient-primary", "Send to my care team"); sendButton.type = "button";
+    sendButton.disabled = !route || state.playbackReadOnly;
+    sendButton.addEventListener("click", async () => {
+      if (!window.confirm(t("Send these questions to your care team? They will call you back."))) return;
+      sendButton.disabled = true;
+      try {
+        await api(`/api/patients/${encodeURIComponent(state.patientId)}/contacts`, {method:"POST",
+          body:JSON.stringify({route_id:route.route_id, message:message.questions.join("\n").slice(0, 1000)})});
+        message.forwarded = true;
+        const stored = assistantMessages().map((item) => item.id === message.id ? {...item, forwarded:true} : item);
+        saveAssistantMessages(stored); render();
+      } catch {
+        sendButton.disabled = false;
+        window.alert(t("The questions could not be sent. Please try again or use Request a nurse callback."));
+      }
+    });
+    box.append(sendButton);
+    if (!route) box.append(node("p", "patient-detail-note", "Loading contact options…"));
+    return box;
+  }
+  async function sendAssistantMessage(raw) {
+    const text = String(raw || "").trim();
+    if (!text || assistantBusy || state.playbackReadOnly) return;
+    const messages = [...assistantMessages(), {id:`u-${Date.now()}`, role:"user", content:text}];
+    saveAssistantMessages(messages); assistantBusy = true; render();
+    try {
+      const lang = globalThis.PathwayI18n?.lang || "en";
+      const reply = await api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant`, {method:"POST",
+        body:JSON.stringify({lang, messages:messages.slice(-8).map(({role, content}) => ({role, content}))})});
+      messages.push({id:`a-${Date.now()}`, role:"assistant", content:reply.reply, kind:reply.kind,
+        sources:list(reply.sources), questions:list(reply.questions), offer_forward:Boolean(reply.offer_forward)});
+    } catch {
+      messages.push({id:`a-${Date.now()}`, role:"assistant", kind:"error",
+        content:t("The assistant is not available right now. You can still request a nurse callback.")});
+    }
+    assistantBusy = false; saveAssistantMessages(messages); render();
+    requestAnimationFrame(() => document.querySelector(".patient-assistant-form textarea")?.focus());
   }
   function contactSection() {
     const section = node("section", "patient-contact"); section.id = "patient-contact";

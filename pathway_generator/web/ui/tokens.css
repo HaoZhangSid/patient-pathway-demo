@@ -98,3 +98,9 @@
   --space-12: 3rem;
   --sidebar-width: 14rem;
 }
+
+/* 其他界面语言的字体：本地 Noto 只含拉丁字母，其余文字交给系统字体。 */
+html[lang="ar"] { --font-body: "Noto Sans", "Segoe UI", "Noto Sans Arabic", Tahoma, sans-serif; --font-heading: var(--font-body); }
+html[lang="uk"] { --font-body: "Segoe UI", "Noto Sans", sans-serif; --font-heading: var(--font-body); }
+html[lang="zh-Hans"] { --font-body: "Noto Sans", "Microsoft YaHei", "PingFang SC", "Noto Sans SC", sans-serif; --font-heading: var(--font-body); }
+html[lang="bn"] { --font-body: "Noto Sans", "Nirmala UI", "Noto Sans Bengali", "Vrinda", sans-serif; --font-heading: var(--font-body); }

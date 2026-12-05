@@ -32,3 +32,10 @@
   .patient-profile-card-heading { display: grid; gap: .5rem; }
   .patient-profile-hub { gap: 1.5rem; }
 }
+
+/* 界面语言选择 */
+.patient-language-options { display: flex; flex-wrap: wrap; gap: .5rem; }
+.patient-language-option { min-height: 2.75rem; padding: .5rem 1rem; border: 1px solid var(--color-line); border-radius: 2rem; background: var(--color-surface, #fff); color: var(--color-ink); font: var(--type-patient-support); cursor: pointer; }
+.patient-language-option:hover { background: var(--color-info-surface); }
+.patient-language-option.is-current { border-color: var(--color-action); background: var(--color-action); color: #fff; font-weight: var(--font-weight-semibold); }
+.patient-language-note { margin: 0; color: var(--color-muted); font: var(--type-patient-caption); }

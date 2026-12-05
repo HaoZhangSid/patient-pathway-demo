@@ -33,7 +33,7 @@
   color: var(--color-action);
   background: var(--color-surface);
 }
-.patient-reader-close { margin-left: auto; color: var(--color-ink); background: var(--color-canvas); }
+.patient-reader-close { margin-inline-start: auto; color: var(--color-ink); background: var(--color-canvas); }
 .patient-reader-back:hover, .patient-reader-close:hover { background: var(--color-info-surface); }
 .patient-reader .drawer-body {
   flex: 1 1 auto;

@@ -48,7 +48,7 @@
 .patient-shell .page-header { align-items: center; margin-bottom: 1.5rem; }
 .patient-shell .page-header h1 { font: var(--font-weight-semibold) var(--font-size-heading-2)/var(--line-height-heading-2) var(--font-body); color: var(--color-ink); letter-spacing: 0; margin-bottom: .375rem; overflow-wrap: anywhere; }
 .patient-shell .page-meta { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
-#patient-navigation { margin-left: auto; }
+#patient-navigation { margin-inline-start: auto; }
 .patient-page-nav { display: flex; align-items: stretch; gap: .5rem; }
 .patient-page-nav a { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 5.5rem; min-height: 4.75rem; padding: .5rem .625rem; border-bottom: 3px solid transparent; color: var(--color-muted); font-size: .875rem; font-weight: 600; line-height: 1.25; text-decoration: none; overflow-wrap: anywhere; }
 .patient-page-nav a svg { flex: none; }
@@ -123,3 +123,14 @@
 .patient-push-close:hover { background: var(--color-canvas); }
 @keyframes patient-push-in { from { transform: translate(-50%, -1rem); opacity: 0; } to { transform: translate(-50%, 0); opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .patient-push-banner { animation: none; } }
+
+/* 从右往左的语言（阿拉伯语）：箭头类图标镜像。布局方向由 html[dir] 决定。 */
+[dir="rtl"] .patient-icon-directional { transform: scaleX(-1); }
+/* 品牌名是固定的拉丁文字，任何语言下都按原样从左往右显示。 */
+[dir="rtl"] .product-brand > span { direction: ltr; }
+/* 底部导航文字不在词中间断开；孟加拉文较宽，字号略小。 */
+.patient-nav-label { white-space: nowrap; }
+html[lang="bn"] .patient-nav-label { font-size: .6875rem; }
+/* 自动翻译说明 */
+.patient-translation-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0 0 1rem; padding: .625rem .875rem; border-radius: .5rem; background: var(--color-info-surface); color: var(--color-ink); font: var(--type-patient-caption); }
+.patient-translation-note p { margin: 0; flex: 1 1 14rem; }

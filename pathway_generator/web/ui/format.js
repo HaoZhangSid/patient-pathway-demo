@@ -28,7 +28,14 @@ globalThis.PathwayFormat = (() => {
     if (day) options.day = "numeric";
     if (hour) options.weekday = compact ? "short" : "long";
     const parts = Object.fromEntries(new Intl.DateTimeFormat("en-GB", options).formatToParts(date).map((part) => [part.type, part.value]));
-    const label = [parts.weekday, parts.day, parts.month, (!compact || !day) ? parts.year : ""].filter(Boolean).join(" ");
+    let label = [parts.weekday, parts.day, parts.month, (!compact || !day) ? parts.year : ""].filter(Boolean).join(" ");
+    // 其他界面语言用该语言自己的日期写法（数字仍用 0–9，和病历内容一致）。
+    const i18n = globalThis.PathwayI18n;
+    if (i18n && !i18n.isDefault) {
+      const localOptions = {...options};
+      if (compact && day) delete localOptions.year;
+      label = new Intl.DateTimeFormat(i18n.locale, localOptions).format(date);
+    }
     let clock = "";
     if (hour) {
       const showSeconds = includeSeconds && (Number(second || 0) !== 0 || Number(fraction || 0) !== 0);
@@ -39,14 +46,16 @@ globalThis.PathwayFormat = (() => {
     const localDay = new Intl.DateTimeFormat("en-CA", {year:"numeric", month:"2-digit", day:"2-digit", timeZone}).format(date);
     return {date:label, day:day ? localDay : "", clock};
   }
+  // 英文写“… at 09:20”，其他语言统一用“ · ”连接日期和时间，避免逐语言处理介词。
+  const joiner = (compact) => compact || (globalThis.PathwayI18n && !globalThis.PathwayI18n.isDefault) ? " · " : " at ";
   function formatDate(value, compact = false) {
     const parts = patientTimeParts(value, compact, {includeSeconds:true});
-    return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
+    return parts.clock ? `${parts.date}${joiner(compact)}${parts.clock}` : parts.date;
   }
   // 患者不需要来源记录的秒级精度；日期字段和原始时间值保持不变。
   function formatPatientDate(value, compact = false) {
     const parts = patientTimeParts(value, compact);
-    return parts.clock ? `${parts.date}${compact ? " · " : " at "}${parts.clock}` : parts.date;
+    return parts.clock ? `${parts.date}${joiner(compact)}${parts.clock}` : parts.date;
   }
   // 紧凑历史卡片按界面规范显示“11 Feb 2026 · 10:00”：不带星期、保留年份；详情页仍用完整形式。
   function formatCardDate(value) {
@@ -77,7 +86,7 @@ globalThis.PathwayFormat = (() => {
     if (style === "readable") {
       const clock = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Helsinki",hour:"2-digit",
         minute:"2-digit",hourCycle:"h23"}).format(new Date(instant));
-      return `${prefix}${parts.date} at ${clock}${suffix}`;
+      return `${prefix}${parts.date}${joiner(false)}${clock}${suffix}`;
     }
     const shown = new Intl.DateTimeFormat("en-GB", {timeZone:"Europe/Helsinki",
       ...(includeYear ? {year:"numeric"} : {}), month:"2-digit", day:"2-digit",

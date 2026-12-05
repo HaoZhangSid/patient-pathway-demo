@@ -52,7 +52,7 @@
 .patient-care-content .patient-task > h3 { color: var(--color-ink); }
 .patient-care-content .patient-task:first-of-type { border-top: 0; padding-top: 0; }
 .patient-care-intro { max-width: 65ch; }
-.patient-care-ended { padding: 1rem 1.25rem; border-left: .25rem solid var(--color-success); background: var(--color-success-surface); }
+.patient-care-ended { padding: 1rem 1.25rem; border-inline-start: .25rem solid var(--color-success); background: var(--color-success-surface); }
 .patient-care-ended > :last-child { margin-bottom: 0; }
 .patient-care-jump { display: flex; flex-wrap: wrap; gap: .375rem 1.25rem; padding: .75rem 0; border-block: 1px solid var(--color-line); }
 .patient-care-jump a { min-height: 2.75rem; display: inline-flex; align-items: center; }
@@ -69,7 +69,7 @@
 .patient-condition-open { display: block; font-size: var(--font-size-body); margin-top: .75rem; text-decoration: underline; line-height: var(--line-height-body); }
 .patient-conditional-details { font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }
 .patient-conditional-details > :last-child { margin-bottom: 0; }
-.patient-instruction-safety { margin: 1rem 0; padding: 1rem; border-left: 3px solid var(--color-brand); background: var(--color-info-surface); }
+.patient-instruction-safety { margin: 1rem 0; padding: 1rem; border-inline-start: 3px solid var(--color-brand); background: var(--color-info-surface); }
 .patient-instruction-safety h4 { font: var(--type-patient-item); margin: 0 0 .5rem; }
 .patient-care-earlier, .patient-care-related { border-top: 1px solid var(--color-line); padding-top: 1.25rem; }
 .patient-next-card { border-top: .25rem solid var(--color-brand); }

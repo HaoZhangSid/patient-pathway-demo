@@ -12,7 +12,7 @@
 .patient-current-time { color: var(--color-brand-ink); }
 .patient-old-time { color: var(--color-muted); font-size: var(--font-size-body); line-height: var(--line-height-body); }
 .patient-change-comparison { display: grid; gap: .75rem; }
-.patient-change-comparison > p { border-left: 3px solid var(--color-line); padding: .75rem 1rem; }
+.patient-change-comparison > p { border-inline-start: 3px solid var(--color-line); padding: .75rem 1rem; }
 .patient-change-comparison > .patient-change-current { border-color: var(--color-brand); background: var(--color-brand-surface); }
 .patient-change-previous { color: var(--color-muted); }
 .patient-message-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem 1rem; margin: -.5rem 0 1.5rem; }
@@ -37,7 +37,7 @@
 .patient-notification-body { margin: 0; line-height: var(--line-height-patient-body); overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
 .patient-notification-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
 .patient-notification-kind { color: var(--color-brand-ink); font-weight: var(--font-weight-semibold); }
-.patient-notification-read-error, .patient-notification-load-error { padding: .875rem 1rem; border-left: 3px solid var(--color-warning); color: var(--color-ink); background: var(--color-warning-surface); overflow-wrap: anywhere; }
+.patient-notification-read-error, .patient-notification-load-error { padding: .875rem 1rem; border-inline-start: 3px solid var(--color-warning); color: var(--color-ink); background: var(--color-warning-surface); overflow-wrap: anywhere; }
 .patient-notification-read-error p, .patient-notification-load-error p { margin: 0 0 .5rem; line-height: var(--line-height-patient-body); }
 .patient-notification-action { width: fit-content; gap: .375rem; }
 .patient-notification-action svg { flex: none; }

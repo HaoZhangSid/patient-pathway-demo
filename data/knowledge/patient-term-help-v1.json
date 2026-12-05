@@ -1,0 +1,106 @@
+{
+  "catalogId": "patient-term-help",
+  "version": "patient-term-help-1.0.0",
+  "language": "en",
+  "maintainerNotes": "页面上“解释这些词”用的补充词条，格式与 patient-language-v1.json 相同。为不改动生成管线里的患者词汇版本（会使已生成文字的缓存失效），流感相关词条先放在这里，只在页面上按可见文字匹配显示；下次整体重新生成时再并入主词汇表。",
+  "reviewType": "AI 根据所列公开来源整理；未经具备资质的临床审核，不代表临床验证。",
+  "reviewedAt": "2026-12-05",
+  "sources": [
+    {
+      "sourceId": "cdc-flu-diagnosis",
+      "title": "Diagnosis for Flu",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/flu/testing/index.html",
+      "evidenceExcerpts": ["Other flu tests called \"rapid molecular assays\" detect genetic material of the influenza virus."],
+      "supportNote": "页面把 RT-PCR 列为实验室流感检测，并说明分子检测是查病毒的遗传物质，也描述了用拭子在鼻内或喉咙后部取样；没有给出 PCR 或 nasopharyngeal 的正式定义，属间接依据。",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "sourceId": "nhgri-rna",
+      "title": "Ribonucleic Acid (RNA)",
+      "publisher": "National Human Genome Research Institute (NIH)",
+      "url": "https://www.genome.gov/genetics-glossary/RNA-Ribonucleic-Acid",
+      "evidenceExcerpts": ["Ribonucleic acid (abbreviated RNA) is a nucleic acid present in all living cells that has structural similarities to DNA."],
+      "supportNote": "只说明 RNA 是什么；“查到流感病毒 RNA 即样本中找到了流感病毒”的说法来自 CDC 流感检测页对分子检测的描述。",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "sourceId": "cdc-about-covid",
+      "title": "About COVID-19",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/covid/about/index.html",
+      "evidenceExcerpts": ["COVID-19 (coronavirus disease 2019) is a disease caused by the SARS-CoV-2 virus."],
+      "supportNote": "只说明 SARS-CoV-2 与 COVID-19 的关系。",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "sourceId": "cdc-flu-treatment",
+      "title": "Treatment of Flu",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/flu/treatment/index.html",
+      "evidenceExcerpts": ["Antiviral drugs can make illness milder and shorten the time you are sick."],
+      "supportNote": "只说明抗病毒药的一般作用；是否需要由医生个别决定，不作个人用药建议。",
+      "checkedAt": "2026-12-05"
+    },
+    {
+      "sourceId": "cdc-flu-types",
+      "title": "Types of Influenza Viruses",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/flu/about/viruses-types.html",
+      "evidenceExcerpts": ["There are four types of influenza viruses: A, B, C, and D."],
+      "supportNote": "页面说明 A、B 型会引起人类季节性流感流行。",
+      "checkedAt": "2026-12-05"
+    }
+  ],
+  "terms": [
+    {
+      "termId": "pcr-test",
+      "pattern": "(?:RT-)?PCR(?: test| panel| testing)?",
+      "mode": "explain",
+      "plainHints": ["genetic material"],
+      "explanation": "PCR is a laboratory test. For flu, it looks for the genetic material of the virus in a sample.",
+      "sourceId": "cdc-flu-diagnosis"
+    },
+    {
+      "termId": "rna",
+      "pattern": "RNA",
+      "mode": "explain",
+      "plainHints": ["genetic material"],
+      "explanation": "RNA is a type of genetic material. When a flu test reports influenza RNA as detected, it means the test found the flu virus in the sample.",
+      "sourceId": "nhgri-rna"
+    },
+    {
+      "termId": "nasopharyngeal",
+      "pattern": "nasopharyngeal(?: swab| secretion| sample| specimen)?",
+      "mode": "explain",
+      "plainHints": ["back of your nose", "back of the nose"],
+      "explanation": "Nasopharyngeal means from the back of the nose. A nasopharyngeal sample is taken with a swab.",
+      "sourceId": "cdc-flu-diagnosis"
+    },
+    {
+      "termId": "sars-cov-2",
+      "pattern": "SARS-CoV-2",
+      "mode": "explain",
+      "plainHints": ["virus that causes COVID-19"],
+      "explanation": "SARS-CoV-2 is the virus that causes COVID-19.",
+      "sourceId": "cdc-about-covid"
+    },
+    {
+      "termId": "antiviral",
+      "pattern": "antivirals?(?: medicines?| drugs?| treatment)?",
+      "mode": "explain",
+      "plainHints": [],
+      "explanation": "An antiviral is a medicine that works against a virus. For flu, it can make the illness milder and shorter. Your doctor decides whether you need one.",
+      "sourceId": "cdc-flu-treatment"
+    },
+    {
+      "termId": "influenza-a",
+      "pattern": "influenza (?:A|B)(?: virus)?",
+      "contextPattern": "influenza (?:A|B)\\b",
+      "mode": "explain",
+      "plainHints": [],
+      "explanation": "Influenza A and influenza B are the two types of flu virus that cause the usual seasonal flu in people.",
+      "sourceId": "cdc-flu-types"
+    }
+  ]
+}

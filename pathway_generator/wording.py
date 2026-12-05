@@ -216,7 +216,8 @@ class PatientWording:
         self.settings, self.cache = settings, cache_store
         self.client = AsyncOpenAI(api_key=settings.api_key or "not-configured",
             base_url=settings.api_base_url or "https://not-configured.invalid/v1",
-            timeout=settings.api_timeout, max_retries=0)
+            # 模型服务偶发 500／连接错误时由 SDK 自动重试两次。
+            timeout=settings.api_timeout, max_retries=2)
         self.semaphore = asyncio.Semaphore(settings.max_concurrency)
         self._inflight: dict[str, asyncio.Task] = {}
 
