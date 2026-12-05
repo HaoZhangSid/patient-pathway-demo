@@ -24,16 +24,23 @@ globalThis.PathwayI18n = (() => {
       return requested;
     }
     const stored = storedLanguage();
-    return LANGUAGES[stored] ? stored : "en";
+    if (LANGUAGES[stored]) return stored;
+    // 第一次打开：按手机或浏览器的语言选；不支持的语言用英文。之后以患者账号上保存的语言为准。
+    const device = (globalThis.navigator?.languages || [globalThis.navigator?.language || ""])
+      .map((value) => String(value || "").toLowerCase().split("-")[0]).find((code) => LANGUAGES[code]);
+    return device || "en";
   }
 
+  const requestedInUrl = Boolean(LANGUAGES[new URLSearchParams(globalThis.location?.search || "").get("lang")]);
   const lang = chooseLanguage();
   const info = LANGUAGES[lang];
   const strings = () => (globalThis.PathwayI18nStrings || {})[lang] || {};
   const patterns = () => ((globalThis.PathwayI18nStrings || {}).patterns || {})[lang] || [];
 
   let content = {};
+  let onDemand = {};
   let contentUsed = false;
+  let renderMisses = new Set();
   const ORIGINAL_KEY = "pathway-show-original";
   function showOriginal() {
     try { return sessionStorage.getItem(ORIGINAL_KEY) === "1"; } catch { return false; }
@@ -63,14 +70,15 @@ globalThis.PathwayI18n = (() => {
     for (const [pattern, replacement] of patterns()) {
       const match = trimmed.match(pattern instanceof RegExp ? pattern : new RegExp(pattern));
       if (match) {
-        // $1… 填回原句里的变量（日期、数量、病历名称）；{t:…} 表示这一段再按界面词表翻译。
+        // $1… 填回原句里的变量（日期、数量、病历名称）；{t:…} 表示这一段再整体翻译一次：
+        // 先查界面词表、核对过的病历译文和句式，都没有时记为未翻译，交给页面按需补翻。
         const filled = replacement.replace(/\$(\d)/g, (_, index) => match[Number(index)] ?? "");
-        const result = filled.replace(/\{t:([^}]*)\}/g, (_, inner) =>
-          Object.prototype.hasOwnProperty.call(table, inner) ? table[inner] : inner);
+        const result = filled.replace(/\{t:([^}]*)\}/g, (_, inner) => translate(inner));
         return text.replace(trimmed, result);
       }
     }
     recordMissing(trimmed);
+    renderMisses.add(trimmed);
     return text;
   }
 
@@ -84,10 +92,19 @@ globalThis.PathwayI18n = (() => {
   return Object.freeze({
     lang, locale: info.locale, dir: info.dir, languages: LANGUAGES,
     isDefault: lang === "en",
+    requestedInUrl,
     t: translate,
-    setContent(map) { content = map && typeof map === "object" ? map : {}; },
+    // 页面重新加载已发布内容的译文时，保留按需补翻得到的句子（通知、消息等不在已发布内容清单里），
+    // 否则刚补上的译文会被整表替换掉，同一句又不会再请求，页面就一直停在英文。
+    setContent(map) { content = {...onDemand, ...(map && typeof map === "object" ? map : {})}; },
+    mergeContent(map) {
+      if (!map || typeof map !== "object") return;
+      onDemand = {...onDemand, ...map};
+      content = {...content, ...map};
+    },
+    takeRenderMisses() { const misses = [...renderMisses]; renderMisses = new Set(); return misses; },
     contentCount() { return Object.keys(content).length; },
-    resetContentUse() { contentUsed = false; },
+    resetContentUse() { contentUsed = false; renderMisses = new Set(); },
     contentWasUsed() { return contentUsed; },
     showingOriginal: showOriginal,
     toggleOriginal() {

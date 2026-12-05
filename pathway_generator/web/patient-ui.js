@@ -1202,7 +1202,7 @@ const PatientUI = (() => {
             if (url) {
               const link = document.createElement("a"); link.className = "patient-knowledge-source"; link.href = url;
               link.target = "_blank"; link.rel = "noopener noreferrer";
-              link.textContent = type === "video" && /youtube/i.test(url) ? "Open on YouTube ↗" : block.title || "Open the audio";
+              link.textContent = t(type === "video" && /youtube/i.test(url) ? "Open on YouTube ↗" : block.title || "Open the audio");
               content.append(link);
             }
             return;
@@ -1210,7 +1210,7 @@ const PatientUI = (() => {
           if (type === "document" && url) {
             const link = document.createElement("a"); link.className = "patient-knowledge-source"; link.href = url;
             link.target = "_blank"; link.rel = "noopener noreferrer";
-            link.textContent = block.title || "Open the information sheet"; content.append(link);
+            link.textContent = t(block.title || "Open the information sheet"); content.append(link);
           }
         });
       } else if (!compact && entry.body) content.append(node("p", "", entry.body));
@@ -1222,7 +1222,7 @@ const PatientUI = (() => {
         const a = node("a", "patient-knowledge-source"); a.href = url; a.target = "_blank"; a.rel = "noopener noreferrer";
         const uk = /^(GB|GBR|UK)$|United Kingdom|Great Britain/i.test(source.jurisdiction || "") && !/\bUK\b/.test(source.publisherDisplay || "") ? " (UK)" : "";
         const language = String(source.sourceLanguage || "").split(/[-_]/)[0];
-        a.textContent = `Read more: ${sources.length > 1 && source.title ? `${source.title} · ` : ""}${source.publisherDisplay || source.title || "Source"}${uk}${language && language !== "en" ? ` · ${{fi:"Finnish", sv:"Swedish"}[language] || source.sourceLanguage}` : ""} ↗`;
+        a.textContent = t(`Read more: ${sources.length > 1 && source.title ? `${source.title} · ` : ""}${source.publisherDisplay || source.title || "Source"}${uk}${language && language !== "en" ? ` · ${{fi:"Finnish", sv:"Swedish"}[language] || source.sourceLanguage}` : ""} ↗`);
         a.setAttribute("aria-label", `${a.textContent.replace(" ↗", "")} (opens in a new tab)`); content.append(a);
       });
       if (compact && content.childNodes.length) { const more = node("details", "patient-knowledge-more"); more.append(node("summary", "", blocks.some((b) => b.type === "video") ? "Learn more or watch a video" : "Learn more"), content); article.append(more); }
@@ -2115,7 +2115,11 @@ const PatientUI = (() => {
       choice.lang = code;
       choice.dir = info.dir;
       choice.setAttribute("aria-pressed", String(code === i18n.lang));
-      choice.addEventListener("click", () => { if (code !== i18n.lang) i18n.setLanguage(code); });
+      choice.addEventListener("click", () => {
+        if (code === i18n.lang) return;
+        choice.setAttribute("aria-busy", "true");
+        if (typeof savePatientLanguage === "function") savePatientLanguage(code); else i18n.setLanguage(code);
+      });
       options.append(choice);
     });
     group.append(options);
@@ -3946,7 +3950,7 @@ ${copy.textContent}`;
     if (sameContext) {
       const message = "The page has updated. Check the current information below.";
       content.firstElementChild?.prepend(node("p", "patient-detail-note patient-focus-update", message));
-      elements["live-status"].textContent = message;
+      elements["live-status"].textContent = globalThis.PathwayI18n?.t?.(message) ?? message;
     }
   }
   function renderPatientRecords(summary) {
@@ -4266,6 +4270,28 @@ ${copy.textContent}`;
     if (sources.length) page.append(sourceDisclosure(sources, () => openActivity(activities[0])));
     return page;
   }
+  // 页面上仍是英文的病历内容句子：交给服务器核对（必须出自该患者已发布内容）后翻译，回来再显示一次。
+  const requestedTranslations = new Set();
+  let translationRequestActive = false;
+  function requestPageTranslations() {
+    const i18n = globalThis.PathwayI18n;
+    const misses = i18n?.takeRenderMisses?.() || [];
+    if (!i18n || i18n.isDefault || i18n.showingOriginal() || state.playbackReadOnly || translationRequestActive || !state.patientId) return;
+    const texts = misses.filter((text) => !requestedTranslations.has(text) && text.length > 1).slice(0, 120);
+    if (!texts.length) return;
+    texts.forEach((text) => requestedTranslations.add(text));
+    translationRequestActive = true;
+    const progress = node("p", "patient-translation-progress", "Translating the rest of this page…");
+    elements["pathway-content"].querySelector(".patient-page")?.prepend(progress);
+    api(`/api/patients/${encodeURIComponent(state.patientId)}/translations/on-demand`, {method:"POST",
+      body:JSON.stringify({lang:i18n.lang, texts})})
+      .then((result) => {
+        translationRequestActive = false;
+        if (Object.keys(result?.translations || {}).length) { i18n.mergeContent(result.translations); render(); }
+        else progress.remove();
+      })
+      .catch(() => { translationRequestActive = false; progress.remove(); });
+  }
   // 页面用了病历内容译文时，说明这是自动翻译、以英文原文为准，并可随时切换查看原文。
   function machineTranslationNote() {
     const i18n = globalThis.PathwayI18n;
@@ -4346,12 +4372,20 @@ ${copy.textContent}`;
       else if (page === "contact") { if (!state.playbackReadOnly) wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); wrapper.append(contactSection()); }
       else if (page === "assistant") wrapper.append(renderAssistantPage());
       const translationNote = machineTranslationNote(); if (translationNote) wrapper.prepend(translationNote);
+      if (state.translationPreparing && !state.playbackReadOnly) {
+        // 已有部分译文时只说“其余部分正在翻译”，避免和已经显示的译文矛盾。
+        wrapper.prepend(node("p", "patient-translation-note patient-translation-preparing",
+          globalThis.PathwayI18n?.contentWasUsed?.()
+            ? "Some care information is still being translated. It will appear in your language in about a minute."
+            : "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English."));
+      }
       content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
       attachInlineCallbackActions();
       if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
       restorePageReading(content, reading);
       updatePageNavigation();
       if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
+      requestPageTranslations();
       return;
     }
     const pending = state.view?.review_pending || state.view?.status === "awaiting_review";

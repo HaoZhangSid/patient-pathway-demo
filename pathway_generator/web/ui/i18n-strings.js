@@ -35,6 +35,9 @@ globalThis.PathwayI18nStrings = {
   "Appointment time updated": "预约时间已更改",
   "Appointment time changed": "预约时间已更改",
   "New time": "新时间",
+  "Appointment date and time updated": "预约日期和时间已更改",
+  "Appointment date updated": "预约日期已更改",
+  "New date": "新日期",
   "Date unchanged": "日期不变",
   "Recorded by your care team": "由医护团队记录",
   "Completed": "已完成",
@@ -69,6 +72,13 @@ globalThis.PathwayI18nStrings = {
   "Back to Learn": "返回“了解”",
   "Explain these words": "解释这些词",
   "Correction": "更正",
+  "The page has updated. Check the current information below.": "页面已更新，请查看下面的最新信息。",
+  "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English.": "正在为你准备中文版本的护理信息，通常需要大约 1 分钟。在此之前先显示英文。",
+  "Some care information is still being translated. It will appear in your language in about a minute.": "部分护理信息还在翻译中，大约 1 分钟后会显示为中文。",
+  "Open on YouTube ↗": "在 YouTube 上打开 ↗",
+  "Open the information sheet": "打开资料页",
+  "Open the audio": "打开音频",
+  "Translating the rest of this page…": "正在翻译本页其余内容…",
   "How it happens": "发生的经过",
   "Ask about your care": "问问我的护理",
   "Get your care record explained in plain words.": "用简单的话讲解你的病历。",
@@ -235,6 +245,9 @@ globalThis.PathwayI18nStrings = {
   "Appointment time updated": "تم تحديث موعد الزيارة",
   "Appointment time changed": "تم تغيير موعد الزيارة",
   "New time": "الموعد الجديد",
+  "Appointment date and time updated": "تم تغيير تاريخ الموعد ووقته",
+  "Appointment date updated": "تم تغيير تاريخ الموعد",
+  "New date": "التاريخ الجديد",
   "Date unchanged": "التاريخ لم يتغيّر",
   "Recorded by your care team": "سجّله فريق رعايتك",
   "Completed": "مكتمل",
@@ -269,6 +282,13 @@ globalThis.PathwayI18nStrings = {
   "Back to Learn": "العودة إلى تعلّم",
   "Explain these words": "اشرح هذه الكلمات",
   "Correction": "تصحيح",
+  "The page has updated. Check the current information below.": "تم تحديث الصفحة. راجع المعلومات الحالية أدناه.",
+  "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English.": "جارٍ تجهيز معلومات رعايتك بلغتك. يستغرق ذلك عادةً دقيقة تقريبًا. حتى ذلك الحين تُعرض بالإنجليزية.",
+  "Some care information is still being translated. It will appear in your language in about a minute.": "لا تزال بعض معلومات الرعاية قيد الترجمة. ستظهر بلغتك خلال دقيقة تقريبًا.",
+  "Open on YouTube ↗": "فتح على YouTube ↗",
+  "Open the information sheet": "فتح ورقة المعلومات",
+  "Open the audio": "فتح الملف الصوتي",
+  "Translating the rest of this page…": "جارٍ ترجمة بقية هذه الصفحة…",
   "How it happens": "كيف يحدث ذلك",
   "Ask about your care": "اسأل عن رعايتك",
   "Get your care record explained in plain words.": "احصل على شرح سجل رعايتك بكلمات بسيطة.",
@@ -435,6 +455,9 @@ globalThis.PathwayI18nStrings = {
   "Appointment time updated": "Час прийому змінено",
   "Appointment time changed": "Час прийому змінено",
   "New time": "Новий час",
+  "Appointment date and time updated": "Дату й час прийому змінено",
+  "Appointment date updated": "Дату прийому змінено",
+  "New date": "Нова дата",
   "Date unchanged": "Дата не змінилася",
   "Recorded by your care team": "Записано вашою командою лікарів",
   "Completed": "Завершено",
@@ -469,6 +492,13 @@ globalThis.PathwayI18nStrings = {
   "Back to Learn": "Назад до довідки",
   "Explain these words": "Пояснити ці слова",
   "Correction": "Виправлення",
+  "The page has updated. Check the current information below.": "Сторінку оновлено. Перегляньте актуальну інформацію нижче.",
+  "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English.": "Готуємо інформацію про ваше лікування вашою мовою. Зазвичай це займає близько хвилини. Доти вона показана англійською.",
+  "Some care information is still being translated. It will appear in your language in about a minute.": "Частину інформації ще перекладаємо. Приблизно за хвилину вона з’явиться вашою мовою.",
+  "Open on YouTube ↗": "Відкрити на YouTube ↗",
+  "Open the information sheet": "Відкрити інформаційний листок",
+  "Open the audio": "Відкрити аудіо",
+  "Translating the rest of this page…": "Перекладаємо решту сторінки…",
   "How it happens": "Як це відбувається",
   "Ask about your care": "Запитати про лікування",
   "Get your care record explained in plain words.": "Пояснення вашого медичного запису простими словами.",
@@ -635,6 +665,9 @@ globalThis.PathwayI18nStrings = {
   "Appointment time updated": "অ্যাপয়েন্টমেন্টের সময় পরিবর্তিত হয়েছে",
   "Appointment time changed": "অ্যাপয়েন্টমেন্টের সময় পরিবর্তিত হয়েছে",
   "New time": "নতুন সময়",
+  "Appointment date and time updated": "অ্যাপয়েন্টমেন্টের তারিখ ও সময় পরিবর্তিত হয়েছে",
+  "Appointment date updated": "অ্যাপয়েন্টমেন্টের তারিখ পরিবর্তিত হয়েছে",
+  "New date": "নতুন তারিখ",
   "Date unchanged": "তারিখ অপরিবর্তিত",
   "Recorded by your care team": "আপনার চিকিৎসা দল লিপিবদ্ধ করেছে",
   "Completed": "সম্পন্ন",
@@ -669,6 +702,13 @@ globalThis.PathwayI18nStrings = {
   "Back to Learn": "জানুন-এ ফিরে যান",
   "Explain these words": "এই শব্দগুলোর ব্যাখ্যা",
   "Correction": "সংশোধন",
+  "The page has updated. Check the current information below.": "পৃষ্ঠাটি হালনাগাদ হয়েছে। নিচে বর্তমান তথ্য দেখুন।",
+  "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English.": "আপনার ভাষায় আপনার চিকিৎসার তথ্য প্রস্তুত করা হচ্ছে। সাধারণত প্রায় এক মিনিট লাগে। ততক্ষণ ইংরেজিতে দেখানো হচ্ছে।",
+  "Some care information is still being translated. It will appear in your language in about a minute.": "চিকিৎসার কিছু তথ্য এখনও অনুবাদ করা হচ্ছে। প্রায় এক মিনিটের মধ্যে তা আপনার ভাষায় দেখা যাবে।",
+  "Open on YouTube ↗": "YouTube-এ খুলুন ↗",
+  "Open the information sheet": "তথ্যপত্র খুলুন",
+  "Open the audio": "অডিও খুলুন",
+  "Translating the rest of this page…": "এই পৃষ্ঠার বাকি অংশ অনুবাদ করা হচ্ছে…",
   "How it happens": "এটি কীভাবে ঘটে",
   "Ask about your care": "আপনার চিকিৎসা নিয়ে জিজ্ঞেস করুন",
   "Get your care record explained in plain words.": "সহজ ভাষায় আপনার চিকিৎসার রেকর্ডের ব্যাখ্যা পান।",
@@ -852,35 +892,63 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Care information updated: (.+?) and (\\d+) other updates?$",
-    "护理信息更新：$1 等 $2 项"
+    "护理信息更新：{t:$1} 等 $2 项"
+   ],
+   [
+    "^Care information corrected: (.+?) and (\\d+) other updates?$",
+    "护理信息已更正：{t:$1} 等 $2 项"
+   ],
+   [
+    "^Care information corrected: (.+)$",
+    "护理信息已更正：{t:$1}"
    ],
    [
     "^Care information updated: (.+)$",
-    "护理信息更新：$1"
+    "护理信息更新：{t:$1}"
    ],
    [
     "^New appointment: (.+)$",
-    "新预约：$1"
+    "新预约：{t:$1}"
    ],
    [
     "^Appointment updated: (.+)$",
-    "预约更新：$1"
+    "预约更新：{t:$1}"
    ],
    [
     "^Appointment completed: (.+)$",
-    "预约已完成：$1"
+    "预约已完成：{t:$1}"
    ],
    [
     "^Appointment cancelled: (.+)$",
-    "预约已取消：$1"
+    "预约已取消：{t:$1}"
    ],
    [
     "^Message from your care team: (.+)$",
-    "医护团队消息：$1"
+    "医护团队消息：{t:$1}"
    ],
    [
     "^New test result: (.+)$",
-    "新的化验结果：$1"
+    "新的化验结果：{t:$1}"
+   ],
+   [
+    "^Read more: (.+) ↗$",
+    "延伸阅读：$1 ↗"
+   ],
+   [
+    "^Now: (.+)$",
+    "现在：$1"
+   ],
+   [
+    "^Previous — no longer the booked time: (.+)$",
+    "原时间（已不再有效）：$1"
+   ],
+   [
+    "^New information: (.+)$",
+    "新信息：{t:$1}"
+   ],
+   [
+    "^(.+?) and (\\d+) other updates?$",
+    "{t:$1} 等 $2 项"
    ],
    [
     "^Have a question\\? You can ask the (.+)\\.$",
@@ -934,35 +1002,63 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Care information updated: (.+?) and (\\d+) other updates?$",
-    "تحديث معلومات الرعاية: $1 و$2 تحديثات أخرى"
+    "تحديث معلومات الرعاية: {t:$1} و$2 تحديثات أخرى"
+   ],
+   [
+    "^Care information corrected: (.+?) and (\\d+) other updates?$",
+    "تصحيح معلومات الرعاية: {t:$1} و$2 تحديثات أخرى"
+   ],
+   [
+    "^Care information corrected: (.+)$",
+    "تصحيح معلومات الرعاية: {t:$1}"
    ],
    [
     "^Care information updated: (.+)$",
-    "تحديث معلومات الرعاية: $1"
+    "تحديث معلومات الرعاية: {t:$1}"
    ],
    [
     "^New appointment: (.+)$",
-    "موعد جديد: $1"
+    "موعد جديد: {t:$1}"
    ],
    [
     "^Appointment updated: (.+)$",
-    "تحديث الموعد: $1"
+    "تحديث الموعد: {t:$1}"
    ],
    [
     "^Appointment completed: (.+)$",
-    "اكتمل الموعد: $1"
+    "اكتمل الموعد: {t:$1}"
    ],
    [
     "^Appointment cancelled: (.+)$",
-    "أُلغي الموعد: $1"
+    "أُلغي الموعد: {t:$1}"
    ],
    [
     "^Message from your care team: (.+)$",
-    "رسالة من فريق رعايتك: $1"
+    "رسالة من فريق رعايتك: {t:$1}"
    ],
    [
     "^New test result: (.+)$",
-    "نتيجة فحص جديدة: $1"
+    "نتيجة فحص جديدة: {t:$1}"
+   ],
+   [
+    "^Read more: (.+) ↗$",
+    "اقرأ المزيد: $1 ↗"
+   ],
+   [
+    "^Now: (.+)$",
+    "الآن: $1"
+   ],
+   [
+    "^Previous — no longer the booked time: (.+)$",
+    "الموعد السابق (لم يعد ساريًا): $1"
+   ],
+   [
+    "^New information: (.+)$",
+    "معلومات جديدة: {t:$1}"
+   ],
+   [
+    "^(.+?) and (\\d+) other updates?$",
+    "{t:$1} و$2 تحديثات أخرى"
    ],
    [
     "^Have a question\\? You can ask the (.+)\\.$",
@@ -1016,35 +1112,63 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Care information updated: (.+?) and (\\d+) other updates?$",
-    "Оновлено інформацію: $1 та ще $2"
+    "Оновлено інформацію: {t:$1} та ще $2"
+   ],
+   [
+    "^Care information corrected: (.+?) and (\\d+) other updates?$",
+    "Інформацію виправлено: {t:$1} та ще $2"
+   ],
+   [
+    "^Care information corrected: (.+)$",
+    "Інформацію виправлено: {t:$1}"
    ],
    [
     "^Care information updated: (.+)$",
-    "Оновлено інформацію: $1"
+    "Оновлено інформацію: {t:$1}"
    ],
    [
     "^New appointment: (.+)$",
-    "Новий прийом: $1"
+    "Новий прийом: {t:$1}"
    ],
    [
     "^Appointment updated: (.+)$",
-    "Прийом оновлено: $1"
+    "Прийом оновлено: {t:$1}"
    ],
    [
     "^Appointment completed: (.+)$",
-    "Прийом завершено: $1"
+    "Прийом завершено: {t:$1}"
    ],
    [
     "^Appointment cancelled: (.+)$",
-    "Прийом скасовано: $1"
+    "Прийом скасовано: {t:$1}"
    ],
    [
     "^Message from your care team: (.+)$",
-    "Повідомлення від команди лікарів: $1"
+    "Повідомлення від команди лікарів: {t:$1}"
    ],
    [
     "^New test result: (.+)$",
-    "Новий результат аналізу: $1"
+    "Новий результат аналізу: {t:$1}"
+   ],
+   [
+    "^Read more: (.+) ↗$",
+    "Докладніше: $1 ↗"
+   ],
+   [
+    "^Now: (.+)$",
+    "Тепер: $1"
+   ],
+   [
+    "^Previous — no longer the booked time: (.+)$",
+    "Попередній час (більше не дійсний): $1"
+   ],
+   [
+    "^New information: (.+)$",
+    "Нова інформація: {t:$1}"
+   ],
+   [
+    "^(.+?) and (\\d+) other updates?$",
+    "{t:$1} та ще $2"
    ],
    [
     "^Have a question\\? You can ask the (.+)\\.$",
@@ -1098,35 +1222,63 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Care information updated: (.+?) and (\\d+) other updates?$",
-    "চিকিৎসার তথ্য আপডেট: $1 ও আরও $2টি"
+    "চিকিৎসার তথ্য আপডেট: {t:$1} ও আরও $2টি"
+   ],
+   [
+    "^Care information corrected: (.+?) and (\\d+) other updates?$",
+    "চিকিৎসার তথ্য সংশোধিত: {t:$1} ও আরও $2টি"
+   ],
+   [
+    "^Care information corrected: (.+)$",
+    "চিকিৎসার তথ্য সংশোধিত: {t:$1}"
    ],
    [
     "^Care information updated: (.+)$",
-    "চিকিৎসার তথ্য আপডেট: $1"
+    "চিকিৎসার তথ্য আপডেট: {t:$1}"
    ],
    [
     "^New appointment: (.+)$",
-    "নতুন অ্যাপয়েন্টমেন্ট: $1"
+    "নতুন অ্যাপয়েন্টমেন্ট: {t:$1}"
    ],
    [
     "^Appointment updated: (.+)$",
-    "অ্যাপয়েন্টমেন্ট আপডেট: $1"
+    "অ্যাপয়েন্টমেন্ট আপডেট: {t:$1}"
    ],
    [
     "^Appointment completed: (.+)$",
-    "অ্যাপয়েন্টমেন্ট সম্পন্ন: $1"
+    "অ্যাপয়েন্টমেন্ট সম্পন্ন: {t:$1}"
    ],
    [
     "^Appointment cancelled: (.+)$",
-    "অ্যাপয়েন্টমেন্ট বাতিল: $1"
+    "অ্যাপয়েন্টমেন্ট বাতিল: {t:$1}"
    ],
    [
     "^Message from your care team: (.+)$",
-    "চিকিৎসা দলের বার্তা: $1"
+    "চিকিৎসা দলের বার্তা: {t:$1}"
    ],
    [
     "^New test result: (.+)$",
-    "নতুন পরীক্ষার ফলাফল: $1"
+    "নতুন পরীক্ষার ফলাফল: {t:$1}"
+   ],
+   [
+    "^Read more: (.+) ↗$",
+    "আরও পড়ুন: $1 ↗"
+   ],
+   [
+    "^Now: (.+)$",
+    "এখন: $1"
+   ],
+   [
+    "^Previous — no longer the booked time: (.+)$",
+    "আগের সময় (আর বহাল নেই): $1"
+   ],
+   [
+    "^New information: (.+)$",
+    "নতুন তথ্য: {t:$1}"
+   ],
+   [
+    "^(.+?) and (\\d+) other updates?$",
+    "{t:$1} ও আরও $2টি"
    ],
    [
     "^Have a question\\? You can ask the (.+)\\.$",

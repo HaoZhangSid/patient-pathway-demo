@@ -2249,6 +2249,29 @@ function notificationSnapshotProblem(view, snapshot, patient) {
     && listRef.view_digest === viewRef.view_digest ? null : problem;
 }
 
+// 患者语言记在账号上：地址里明确选了语言就保存它；否则账号上已有的语言优先（换设备也一样）；
+// 账号上还没有时，保存本设备第一次自动选出的语言。保存非英文语言后，服务器在后台准备译文。
+async function syncPatientLanguage(patientId) {
+  const i18n = globalThis.PathwayI18n;
+  if (!i18n || previewRequested || state.playbackReadOnly || state.languageSyncedFor === patientId) return;
+  state.languageSyncedFor = patientId;
+  const path = `/api/patients/${encodeURIComponent(patientId)}/language`;
+  try {
+    const saved = (await api(path))?.language;
+    if (saved && saved !== i18n.lang && !i18n.requestedInUrl && i18n.languages[saved]) { i18n.setLanguage(saved); return; }
+    if (saved !== i18n.lang) await api(path, {method:"PUT", body:JSON.stringify({language:i18n.lang})});
+  } catch { /* 账号语言暂时读不到时，先按本设备的选择显示。 */ }
+}
+async function savePatientLanguage(code) {
+  const i18n = globalThis.PathwayI18n;
+  if (state.patientId && !previewRequested && !state.playbackReadOnly) {
+    try {
+      await api(`/api/patients/${encodeURIComponent(state.patientId)}/language`, {method:"PUT", body:JSON.stringify({language:code})});
+    } catch { /* 保存失败时仍在本设备切换。 */ }
+  }
+  i18n?.setLanguage(code);
+}
+
 async function refreshPatient({ quiet = false, automatic = false } = {}) {
   if (!state.patientId) return;
   if (automatic && state.refreshingPatient === state.patientId) return;
@@ -2356,6 +2379,7 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     }
     if (state.view?.status === "partial") notice(state.role === "patient" ? "Some care information is not available yet. The information shown here is still available." : "Some records could not be read. Select Generate next patient update to retry; the available evidence is shown below.", true);
     if (results[1].status === "rejected") notice(state.role === "patient" ? "Your care pathway is available, but original records cannot be opened right now. Please try Refresh." : `The pathway is available, but its source library could not be loaded. ${results[1].reason.message}`, true);
+    if (state.role === "patient") syncPatientLanguage(refreshingId);
     if (!quiet) announce("Care pathway refreshed.");
     return true;
   } catch (error) {
@@ -2864,8 +2888,25 @@ function startPatientPolling() {
       state.pollInProgress = true;
       const id = state.patientId;
       try {
-        const status = await api(`/api/patients/${encodeURIComponent(id)}/pathway-status`);
+        const i18n = globalThis.PathwayI18n;
+        const translating = i18n && !i18n.isDefault && !previewRequested && !state.playbackReadOnly;
+        const status = await api(`/api/patients/${encodeURIComponent(id)}/pathway-status${translating ? `?lang=${encodeURIComponent(i18n.lang)}` : ""}`);
         if (id !== state.patientId) return;
+        // 新发布要等患者语言的译文准备好再显示和推送（最多等 90 秒，之后先显示英文，页面再补翻）。
+        const translationReady = !status.translation || status.translation.ready;
+        const newPublication = state.view && status.version !== state.view?.version;
+        if (newPublication && !translationReady) {
+          state.translationWaitSince ??= Date.now();
+          if (Date.now() - state.translationWaitSince < 90000) return;
+        }
+        state.translationWaitSince = null;
+        // 当前内容还没有这种语言的译文（例如刚切换语言）：先显示英文并提示正在准备，好了自动刷新。
+        const preparing = translating && !translationReady && !newPublication;
+        if (preparing !== Boolean(state.translationPreparing)) {
+          state.translationPreparing = preparing;
+          if (!preparing) { state.renderSignature = null; await refreshPatient({ quiet: true, automatic: true }); return; }
+          if (typeof PatientUI !== "undefined") PatientUI.render?.();
+        }
         const knowledgeVersion = status.knowledge_version || status.patient_explanations_version;
         const knowledgeChanged = state.lastKnowledgeVersion !== knowledgeVersion;
         const contactRequestVersion = status.contact_request_version;

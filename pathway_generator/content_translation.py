@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import hashlib
 import json
 import re
@@ -18,9 +19,10 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .event_wording import _UNCERTAIN_OUTPUT, _UNCERTAIN_SOURCE, _number_key, _spelled_numbers, _standalone_numbers
 
-TRANSLATION_PROMPT_VERSION = "content-translation-0.2"
+TRANSLATION_PROMPT_VERSION = "content-translation-0.5"
 LANGUAGES = {"zh": "Simplified Chinese", "ar": "Arabic", "uk": "Ukrainian", "bn": "Bengali"}
-_BATCH = 20
+_BATCH = 12
+_PARALLEL = 5
 _NEGATION = re.compile(r"\b(?:not|no|never|without|negative|denied|absent|cannot|none|nothing)\b|n't\b", re.I)
 
 SYSTEM_PROMPT = """You translate sentences from a patient's published care record in Finland
@@ -33,10 +35,17 @@ Rules (an automatic check rejects any translation that breaks them):
   using Western digits 0-9 (for example 09:20, 500 mg, 116117).
 - Write dates the way {language} normally writes them, keeping the same day,
   month and year (for example 10 February 2026 becomes 2026年2月10日 in Chinese).
+  Never add a year, weekday or any other number that the English does not
+  contain: 4 February stays without a year (2月4日 in Chinese).
 - Keep negations ("not", "no") and uncertainty ("suspected", "not yet confirmed").
-- Translate the names of illnesses (for example influenza A). Keep names of
-  people, places, medicines and tests (such as PCR, SARS-CoV-2) in Latin letters;
+- Translate illness and virus names that have an everyday name in {language}
+  (for example influenza A becomes 甲型流感 in Chinese). Keep names of people,
+  places and medicines, and codes such as PCR, SARS-CoV-2 and COVID-19, exactly
+  as written in Latin letters; never swap one name or code for another;
   you may add the everyday meaning in brackets after a medical term.
+- Translate every ordinary English word, including short labels such as
+  "Telephone". Never leave a common English word (for example "preferred")
+  inside the {language} sentence.
 - Use plain, polite everyday language.
 For each sentence also give back_translation: your {language} translation
 translated back INTO ENGLISH as literally as possible. back_translation must be
@@ -79,6 +88,61 @@ def collect_texts(view: dict[str, Any]) -> list[str]:
     return unique
 
 
+def collect_display_texts(view: dict[str, Any]) -> list[str]:
+    """页面上来自病历、但不在步骤文字里的短内容：预约地点，以及消息卡上原文自带的发信人和主题。"""
+    texts: list[str] = []
+
+    def walk(value, key=None):
+        if isinstance(value, dict):
+            for name, item in value.items():
+                walk(item, name)
+        elif isinstance(value, list):
+            for item in value:
+                walk(item, key)
+        elif isinstance(value, str) and key and key.lower().endswith("location"):
+            texts.append(value)
+
+    walk({key: value for key, value in (view or {}).items() if key != "source_documents"})
+    for document in ((view or {}).get("source_documents") or {}).values():
+        if not isinstance(document, dict) or not re.search(r"\b(?:message|letter)\b", str(document.get("documentType") or ""), re.I):
+            continue
+        content = str(document.get("content") or "")
+        for label in ("From", "Subject"):
+            match = re.search(rf"^{label}:\s*(.+)$", content, re.M)
+            if match:
+                texts.append(match.group(1))
+        if document.get("author_role"):
+            texts.append(str(document["author_role"]))
+    seen, unique = set(), []
+    for text in (text.strip() for text in texts):
+        if text and re.search(r"[A-Za-z]", text) and text not in seen:
+            seen.add(text)
+            unique.append(text)
+    return unique
+
+
+_NOTIFICATION_TITLE = re.compile(
+    r"^(?:New test result|Appointment updated|Appointment completed|Appointment cancelled|New appointment|"
+    r"Care information updated|Care information corrected|Message from your care team|New information): "
+    r"(.+?)(?: and \d+ other updates?)?$")
+
+
+def collect_notification_texts(notifications: Iterable[dict]) -> list[str]:
+    """通知里来自病历的文字：标题冒号后的名称（前缀由界面句式翻译）和正文。"""
+    texts: list[str] = []
+    for item in notifications or []:
+        title = str(item.get("title") or "").strip()
+        match = _NOTIFICATION_TITLE.match(title)
+        texts.append(match.group(1) if match else title)
+        texts.append(str(item.get("body") or ""))
+    seen, unique = set(), []
+    for text in (text.strip() for text in texts):
+        if text and re.search(r"[A-Za-z]", text) and text not in seen:
+            seen.add(text)
+            unique.append(text)
+    return unique
+
+
 _MONTHS = {name: str(index) for index, name in enumerate(
     ("january", "february", "march", "april", "may", "june", "july", "august",
      "september", "october", "november", "december"), start=1)}
@@ -115,13 +179,39 @@ def cache_key(text: str, lang: str, model: str) -> str:
     return "content-translation:" + hashlib.sha256(material.encode("utf-8")).hexdigest()
 
 
+_MONTH_NAMES = {
+    "uk": ("січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня",
+           "жовтня", "листопада", "грудня"),
+    "ar": ("يناير", "فبراير", "مارس", "أبريل", "مايو", "يونيو", "يوليو", "أغسطس", "سبتمبر", "أكتوبر",
+           "نوفمبر", "ديسمبر"),
+    "bn": ("জানুয়ারি", "ফেব্রুয়ারি", "মার্চ", "এপ্রিল", "মে", "জুন", "জুলাই", "আগস্ট", "সেপ্টেম্বর",
+           "অক্টোবর", "নভেম্বর", "ডিসেম্বর"),
+}
+_ENGLISH_DATE = re.compile(
+    r"(?<!\d)(\d{1,2}) (January|February|March|April|May|June|July|August|September|October|November|December)(?![A-Za-z])"
+    r"(?: (\d{4}))?(?!\d)")
+
+
+def localize_english_dates(translation: str, lang: str) -> str:
+    """模型偶尔把“17 February 2026”原样留在译文里：只换月份名和语序，日、月、年的数字不变。"""
+    def replace(match):
+        day, month, year = match.group(1), int(_MONTHS[match.group(2).lower()]), match.group(3)
+        if lang == "zh":
+            return f"{year}年{month}月{day}日" if year else f"{month}月{day}日"
+        names = _MONTH_NAMES.get(lang)
+        if not names:
+            return match.group(0)
+        return f"{day} {names[month - 1]}" + (f" {year}" if year else "")
+    return _ENGLISH_DATE.sub(replace, translation)
+
+
 def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> dict[str, str]:
     """只读缓存：通过检查的译文，按英文原句索引。"""
     result = {}
     for text in texts:
         cached = store.get_cached(cache_key(text, lang, model))
         if cached and not cached["extraction"].get("issues"):
-            result[text] = cached["extraction"]["translation"]
+            result[text] = localize_english_dates(cached["extraction"]["translation"], lang)
     return result
 
 
@@ -134,37 +224,44 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
     todo = [text for text in texts if store.get_cached(cache_key(text, lang, settings.model)) is None]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
                          timeout=settings.api_timeout, max_retries=2)
-    accepted = rejected = 0
-    try:
-        for start in range(0, len(todo), _BATCH):
-            batch = todo[start:start + _BATCH]
-            payload = {"sentences": [{"index": index, "text": text} for index, text in enumerate(batch)]}
+    counts = {"accepted": 0, "rejected": 0}
+    # 几批同时发给模型（最多 _PARALLEL 批），一次发布有几十句新内容时也能在半分钟左右译完。
+    limit = asyncio.Semaphore(_PARALLEL)
+
+    async def translate_batch(batch: list[str]) -> None:
+        payload = {"sentences": [{"index": index, "text": text} for index, text in enumerate(batch)]}
+        async with limit:
             response = await client.chat.completions.parse(
                 model=settings.model,
                 messages=[{"role": "system", "content": SYSTEM_PROMPT.format(language=LANGUAGES[lang])},
                           {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
                 response_format=TranslationBatch, max_completion_tokens=12000, reasoning_effort="low")
-            parsed = response.choices[0].message.parsed
-            by_index = {item.index: item for item in (parsed.items if parsed else [])}
-            store.add_call(patient_id=patient_id, metrics={
-                "mode": "content_translation", "model": settings.model, "language": lang,
-                "prompt_version": TRANSLATION_PROMPT_VERSION, "sentences": len(batch), "model_calls": 1,
-                **(response.usage.model_dump() if response.usage else {})})
-            for index, text in enumerate(batch):
-                item = by_index.get(index)
-                if item is None:
-                    rejected += 1
-                    continue
-                issues = check_translation(text, item.translation, item.back_translation)
-                store.put_cached(cache_key(text, lang, settings.model),
-                                 {"translation": item.translation, "back_translation": item.back_translation,
-                                  "issues": issues},
-                                 {"mode": "content_translation", "language": lang, "issues": issues})
-                if issues:
-                    rejected += 1
-                else:
-                    accepted += 1
+        parsed = response.choices[0].message.parsed
+        by_index = {item.index: item for item in (parsed.items if parsed else [])}
+        store.add_call(patient_id=patient_id, metrics={
+            "mode": "content_translation", "model": settings.model, "language": lang,
+            "prompt_version": TRANSLATION_PROMPT_VERSION, "sentences": len(batch), "model_calls": 1,
+            **(response.usage.model_dump() if response.usage else {})})
+        for index, text in enumerate(batch):
+            item = by_index.get(index)
+            if item is None:
+                counts["rejected"] += 1
+                continue
+            issues = check_translation(text, item.translation, item.back_translation)
+            store.put_cached(cache_key(text, lang, settings.model),
+                             {"translation": item.translation, "back_translation": item.back_translation,
+                              "issues": issues},
+                             {"mode": "content_translation", "language": lang, "issues": issues})
+            counts["rejected" if issues else "accepted"] += 1
+
+    try:
+        results = await asyncio.gather(*(translate_batch(todo[start:start + _BATCH])
+                                         for start in range(0, len(todo), _BATCH)), return_exceptions=True)
     finally:
         await client.close()
+    failures = [result for result in results if isinstance(result, BaseException)]
+    if failures and len(failures) == len(results):
+        raise failures[0]
+    accepted, rejected = counts["accepted"], counts["rejected"]
     return {"language": lang, "sentences": len(texts), "newly_translated": accepted,
             "rejected": rejected, "already_cached": len(texts) - len(todo)}

@@ -699,6 +699,11 @@ class Store:
                     read_at TEXT NOT NULL,
                     PRIMARY KEY(patient_id, notification_id)
                 );
+                CREATE TABLE IF NOT EXISTS patient_preferences (
+                    patient_id TEXT PRIMARY KEY,
+                    language TEXT NOT NULL,
+                    updated_at TEXT NOT NULL
+                );
                 CREATE INDEX IF NOT EXISTS source_patient ON sources(patient_id);
                 CREATE INDEX IF NOT EXISTS call_patient ON calls(patient_id);
                 CREATE INDEX IF NOT EXISTS contact_patient ON patient_contact_requests(patient_id, created_at);
@@ -2525,6 +2530,22 @@ class Store:
         except BaseException:
             destination.close()
             raise
+
+    def patient_language(self, patient_id: str) -> str | None:
+        """患者在账号上保存的界面语言；没有保存过时返回 None。"""
+        with self._read() as db:
+            row = db.execute("SELECT language FROM patient_preferences WHERE patient_id=?", (patient_id,)).fetchone()
+            return row[0] if row else None
+
+    def set_patient_language(self, patient_id: str, language: str) -> None:
+        with self._transaction() as db:
+            db.execute("""INSERT INTO patient_preferences(patient_id,language,updated_at) VALUES(?,?,?)
+                ON CONFLICT(patient_id) DO UPDATE SET language=excluded.language, updated_at=excluded.updated_at""",
+                       (patient_id, language, _now()))
+
+    def patient_languages(self) -> dict[str, str]:
+        with self._read() as db:
+            return {row[0]: row[1] for row in db.execute("SELECT patient_id,language FROM patient_preferences")}
 
     def list_patients(self) -> list[dict]:
         with self._read() as db:

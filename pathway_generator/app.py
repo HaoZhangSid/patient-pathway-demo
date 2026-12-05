@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import re
 from copy import deepcopy
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -454,6 +455,17 @@ class AssistantMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
 
+class PatientLanguage(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    language: str = Field(max_length=5)
+
+
+class OnDemandTranslation(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    lang: str = Field(max_length=5)
+    texts: list[str] = Field(max_length=120)
+
+
 class AssistantRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[AssistantMessage] = Field(min_length=1, max_length=20)
@@ -467,8 +479,72 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     jobs, busy, tasks = {}, set(), set()
     published_display_cache = PublishedDisplayCache()
 
+    # 发布后按患者账号上的语言在后台翻译新内容；译好之前页面不把这次更新当作“新推送”。
+    # 记录每位患者每种语言已经译好的发布版本（重启后重新核对，已译句子都在缓存里，很快）。
+    translation_ready: dict[tuple[str, str], object] = {}
+    translation_inflight: set[tuple[str, str]] = set()
+    translation_retry_after: dict[tuple[str, str], float] = {}
+
+    def publication_translation_texts(patient_id: str) -> list[str]:
+        """需要译文的已发布句子：就诊路径内容加通知（推送卡和更新页）。后台翻译和页面取译文共用这一份清单。"""
+        from .content_translation import collect_display_texts, collect_notification_texts, collect_texts
+        view = published_patient_view(patient_id)
+        notifications = service.store.notification_snapshot(patient_id)["notifications"]
+        texts: list[str] = []
+        for text in collect_texts(view) + collect_display_texts(view) + collect_notification_texts(notifications):
+            if text not in texts:
+                texts.append(text)
+        return texts
+
+    async def translate_publication(patient_id: str, lang: str) -> None:
+        from .content_translation import translate_missing
+        key = (patient_id, lang)
+        if key in translation_inflight:
+            return
+        translation_inflight.add(key)
+        try:
+            version = service.store.publication_state(patient_id)["version"]
+            if version is None:
+                return
+            texts = publication_translation_texts(patient_id)
+            await translate_missing(service.store, settings, texts, lang, patient_id)
+            translation_ready[key] = version
+            translation_retry_after.pop(key, None)
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # 模型暂时不可用：一分钟后再试；页面最多等一会儿就先显示英文
+            translation_retry_after[key] = asyncio.get_running_loop().time() + 60
+        finally:
+            translation_inflight.discard(key)
+
+    def schedule_publication_translation(patient_id: str, lang: str) -> None:
+        task = asyncio.create_task(translate_publication(patient_id, lang))
+        tasks.add(task)
+        task.add_done_callback(tasks.discard)
+
+    async def watch_publication_translations() -> None:
+        from .content_translation import LANGUAGES
+        while True:
+            await asyncio.sleep(3)
+            try:
+                now = asyncio.get_running_loop().time()
+                for patient_id, lang in service.store.patient_languages().items():
+                    key = (patient_id, lang)
+                    if lang not in LANGUAGES or key in translation_inflight or translation_retry_after.get(key, 0) > now:
+                        continue
+                    version = service.store.publication_state(patient_id)["version"]
+                    if version is not None and translation_ready.get(key) != version:
+                        schedule_publication_translation(patient_id, lang)
+            except asyncio.CancelledError:
+                raise
+            except Exception:  # 读库偶尔失败时下一轮再查
+                continue
+
     @asynccontextmanager
     async def lifespan(app):
+        watcher = asyncio.create_task(watch_publication_translations())
+        tasks.add(watcher)
+        watcher.add_done_callback(tasks.discard)
         yield
         for task in list(tasks): task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
@@ -666,8 +742,13 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return {"patients": [dict(p, name=record_patient_name(p["patient_id"]), review_pending=service.store.publication_state(p["patient_id"])["review_pending"]) for p in service.store.list_patients()]}
 
     @app.get("/api/patients/{patient_id}/pathway-status")
-    def pathway_status(patient_id: str):
+    def pathway_status(patient_id: str, lang: str | None = None):
         state = service.store.publication_state(patient_id)
+        translation = None
+        if lang and lang != "en":
+            translation = {"language": lang,
+                           "ready": state["version"] is None or translation_ready.get((patient_id, lang)) == state["version"],
+                           "preparing": (patient_id, lang) in translation_inflight}
         pending = state["review_pending"]
         knowledge_snapshot = load_published_knowledge_snapshot(knowledge_drafts.snapshots)
         return {"patient_id": patient_id, "version": state["version"],
@@ -678,7 +759,23 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 "presentation_version": PRESENTATION_VERSION,
                 "contact_request_version": service.store.contact_request_version(patient_id),
                 "patient_explanations_version": patient_explanations_version(knowledge_drafts.snapshots),
-                "knowledge_version": knowledge_snapshot["snapshot_id"]}
+                "knowledge_version": knowledge_snapshot["snapshot_id"],
+                "translation": translation}
+
+    @app.get("/api/patients/{patient_id}/language")
+    def patient_language(patient_id: str):
+        return {"language": service.store.patient_language(patient_id)}
+
+    @app.put("/api/patients/{patient_id}/language")
+    def save_patient_language(patient_id: str, body: PatientLanguage):
+        """把界面语言记在患者账号上；不是英文时立即在后台准备这位患者已发布内容的译文。"""
+        from .content_translation import LANGUAGES
+        if body.language != "en" and body.language not in LANGUAGES:
+            raise HTTPException(422, "Unsupported language")
+        service.store.set_patient_language(patient_id, body.language)
+        if body.language != "en":
+            schedule_publication_translation(patient_id, body.language)
+        return {"language": body.language}
 
     @app.get("/api/patients/{patient_id}/pathway")
     def pathway(patient_id: str, audience: Literal["patient", "clinician"] | None = None):
@@ -1023,9 +1120,55 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         from .content_translation import LANGUAGES, cached_translations, collect_texts
         if lang not in LANGUAGES:
             return {"language": lang, "translations": {}}
-        texts = collect_texts(published_patient_view(patient_id))
+        texts = publication_translation_texts(patient_id)
         return {"language": lang, "translations": cached_translations(service.store, texts, lang, settings.model),
                 "sentences": len(texts)}
+
+    def patient_visible_strings(patient_id: str) -> set[str]:
+        """患者能看到的全部已发布文字（就诊路径、通知、消息），用来核对页面送来的句子确实出自其病历。"""
+        strings: set[str] = set()
+
+        def walk(value):
+            if isinstance(value, str):
+                if re.search(r"[A-Za-z]", value):
+                    strings.add(value.strip())
+            elif isinstance(value, dict):
+                for item in value.values():
+                    walk(item)
+            elif isinstance(value, list):
+                for item in value:
+                    walk(item)
+        walk(published_patient_view(patient_id))
+        # “了解”页显示的是已发布的知识库讲解（所有患者共用），同样允许按需翻译。
+        for loader in (lambda: patient_notifications(patient_id), lambda: patient_contacts(patient_id),
+                       lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots)):
+            try:
+                result = loader()
+                walk(json.loads(result.body) if hasattr(result, "body") else result)
+            except Exception:  # 通知或消息暂时读不到时，只用就诊路径核对
+                continue
+        return strings
+
+    @app.post("/api/patients/{patient_id}/translations/on-demand")
+    async def translate_visible_content(patient_id: str, body: OnDemandTranslation):
+        """翻译页面上实际显示、但还没有译文的病历内容句子（会调用模型）。
+        只接受出自该患者已发布内容的句子；译文照样过数字、否定、不确定说法和回译检查。"""
+        from .content_translation import LANGUAGES, cached_translations, translate_missing
+        if body.lang not in LANGUAGES:
+            raise HTTPException(422, "Unsupported language")
+        visible = patient_visible_strings(patient_id)
+        corpus = "\n".join(visible)
+        texts = []
+        for text in dict.fromkeys(item.strip() for item in body.texts):
+            if 2 <= len(text) <= 1500 and re.search(r"[A-Za-z]", text) and (text in visible or text in corpus):
+                texts.append(text)
+        if texts:
+            try:
+                await translate_missing(service.store, settings, texts, body.lang, patient_id)
+            except RuntimeError as exc:
+                raise HTTPException(503, str(exc)) from None
+        return {"language": body.lang, "accepted": len(texts), "rejected": len(body.texts) - len(texts),
+                "translations": cached_translations(service.store, texts, body.lang, settings.model)}
 
     @app.post("/api/patients/{patient_id}/translations")
     async def prepare_patient_translations(patient_id: str, lang: str):

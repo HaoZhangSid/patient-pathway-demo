@@ -134,3 +134,4 @@ html[lang="bn"] .patient-nav-label { font-size: .6875rem; }
 /* 自动翻译说明 */
 .patient-translation-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0 0 1rem; padding: .625rem .875rem; border-radius: .5rem; background: var(--color-info-surface); color: var(--color-ink); font: var(--type-patient-caption); }
 .patient-translation-note p { margin: 0; flex: 1 1 14rem; }
+.patient-translation-progress { margin: 0 0 .75rem; color: var(--color-muted); font: var(--type-patient-caption); }
