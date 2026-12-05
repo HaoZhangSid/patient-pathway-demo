@@ -54,10 +54,13 @@ globalThis.PathwayI18n = (() => {
     } catch { /* 无法记录时忽略 */ }
   }
 
+  // 已经是目标语言文字的片段（中文、阿拉伯文、乌克兰文、孟加拉文）：只在整句里还夹着英文时才再查一次句式，不记为漏译。
+  const OTHER_SCRIPT = /[Ѐ-ӿ؀-ۿঀ-৿぀-ヿ㐀-鿿＀-￯]/;
   function translate(text) {
     if (lang === "en" || typeof text !== "string") return text;
     const trimmed = text.trim();
     if (!trimmed || !/[A-Za-z]/.test(trimmed)) return text;
+    const mixed = OTHER_SCRIPT.test(trimmed);
     const table = strings();
     if (Object.prototype.hasOwnProperty.call(table, trimmed)) {
       return text.replace(trimmed, table[trimmed]);
@@ -77,9 +80,47 @@ globalThis.PathwayI18n = (() => {
         return text.replace(trimmed, result);
       }
     }
+    if (mixed) return text;
+    // 页面有时把几句病历内容拼成一段显示：整段没有译文时逐句翻译再拼回，缺的句子各自补翻。
+    const sentences = trimmed.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/);
+    if (sentences.length > 1) {
+      const translated = sentences.map((sentence) => translate(sentence));
+      if (translated.some((value, index) => value !== sentences[index])) {
+        return text.replace(trimmed, translated.join(lang === "zh" ? "" : " "));
+      }
+      // 一句都没有译文：整段也交给页面补翻（界面上写死的多句提示只认整段）。
+      recordMissing(trimmed);
+      renderMisses.add(trimmed);
+      return text;
+    }
     recordMissing(trimmed);
     renderMisses.add(trimmed);
     return text;
+  }
+
+  // 页面画完后再扫一遍：直接写进页面、没经过 t() 的文字，以及读屏用的 aria-label、输入框提示等，
+  // 仍是英文的就换成译文；没有译文的记下来交给页面按需补翻。人名、地名等由服务器译文规则保留原样。
+  const SKIP_SWEEP = "script,style,textarea,input,select,code,pre,[data-no-translate],[contenteditable='true']";
+  const SWEEP_ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
+  function translateTree(root) {
+    if (lang === "en" || !root || !globalThis.document) return;
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
+    for (let current = root; current; current = walker.nextNode()) {
+      if (current.nodeType === 3) {
+        const value = current.nodeValue;
+        if (!value || !/[A-Za-z]{2}/.test(value) || current.parentElement?.closest(SKIP_SWEEP)) continue;
+        const result = translate(value);
+        if (result !== value) current.nodeValue = result;
+      } else if (current.nodeType === 1) {
+        if (current.matches?.(SKIP_SWEEP)) continue;
+        for (const name of SWEEP_ATTRIBUTES) {
+          const value = current.getAttribute(name);
+          if (!value || !/[A-Za-z]{2}/.test(value)) continue;
+          const result = translate(value);
+          if (result !== value) current.setAttribute(name, result);
+        }
+      }
+    }
   }
 
   function applyDocumentLanguage() {
@@ -94,6 +135,7 @@ globalThis.PathwayI18n = (() => {
     isDefault: lang === "en",
     requestedInUrl,
     t: translate,
+    translateTree,
     // 页面重新加载已发布内容的译文时，保留按需补翻得到的句子（通知、消息等不在已发布内容清单里），
     // 否则刚补上的译文会被整表替换掉，同一句又不会再请求，页面就一直停在英文。
     setContent(map) { content = {...onDemand, ...(map && typeof map === "object" ? map : {})}; },

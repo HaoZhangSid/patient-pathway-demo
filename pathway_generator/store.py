@@ -2573,6 +2573,17 @@ class Store:
             db.execute("INSERT OR REPLACE INTO extraction_cache VALUES(?,?,?,?)",
                        (cache_key, _json(extraction), _json(self._safe_metrics(metrics or {})), _now()))
 
+    def replace_failed_translation(self, cache_key: str, extraction: dict, metrics: dict | None = None) -> None:
+        """只允许覆盖没通过检查的患者内容译文（重试结果）；已通过的译文和医疗提取仍不可覆盖。"""
+        if not cache_key.startswith("content-translation:"):
+            raise ValueError("Only content translations may be retried")
+        with self._transaction() as db:
+            row = db.execute("SELECT extraction_json FROM extraction_cache WHERE cache_key=?", (cache_key,)).fetchone()
+            if row is not None and not json.loads(row[0]).get("issues"):
+                return
+            db.execute("INSERT OR REPLACE INTO extraction_cache VALUES(?,?,?,?)",
+                       (cache_key, _json(extraction), _json(self._safe_metrics(metrics or {})), _now()))
+
     def save_extraction(self, patient_id: str, source_key: str, cache_key: str,
                         extraction: dict | None = None, metrics: dict | None = None) -> None:
         if extraction is not None:

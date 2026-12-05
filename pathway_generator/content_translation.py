@@ -12,6 +12,8 @@ import hashlib
 import json
 import re
 from collections import Counter
+from functools import lru_cache
+from pathlib import Path
 from typing import Any, Iterable
 
 from openai import AsyncOpenAI
@@ -19,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .event_wording import _UNCERTAIN_OUTPUT, _UNCERTAIN_SOURCE, _number_key, _spelled_numbers, _standalone_numbers
 
-TRANSLATION_PROMPT_VERSION = "content-translation-0.5"
+TRANSLATION_PROMPT_VERSION = "content-translation-0.7"
 LANGUAGES = {"zh": "Simplified Chinese", "ar": "Arabic", "uk": "Ukrainian", "bn": "Bengali"}
 _BATCH = 12
 _PARALLEL = 5
@@ -39,10 +41,22 @@ Rules (an automatic check rejects any translation that breaks them):
   contain: 4 February stays without a year (2月4日 in Chinese).
 - Keep negations ("not", "no") and uncertainty ("suspected", "not yet confirmed").
 - Translate illness and virus names that have an everyday name in {language}
-  (for example influenza A becomes 甲型流感 in Chinese). Keep names of people,
-  places and medicines, and codes such as PCR, SARS-CoV-2 and COVID-19, exactly
-  as written in Latin letters; never swap one name or code for another;
-  you may add the everyday meaning in brackets after a medical term.
+  (for example influenza A becomes 甲型流感 in Chinese).
+- Keep these exactly as written in Latin letters, because the patient must match
+  them with signs, packages, phone calls or other systems: people's names; street
+  addresses, postcodes and towns; proper names of care places, services and
+  organisations (for example North Health Centre, Medical Helpline; the
+  application adds their translated name itself); names of apps and digital
+  services (for example OmaKanta, Terveyskylä, Health Village); medicine and
+  product names; codes such as PCR, RNA, HbA1c, SARS-CoV-2 and COVID-19;
+  record, appointment and reference numbers; web and email addresses; and the
+  letters or numbers on signs (in "Main Entrance A" and "Desk R" translate
+  "Main Entrance" and "Desk" but keep A and R).
+- Translate ordinary descriptions of places and services that are not proper
+  names (for example "the health centre", "the laboratory", "Finnish public
+  health centre").
+- Never swap one name or code for another; you may add the everyday meaning in
+  brackets after a medical term.
 - Translate every ordinary English word, including short labels such as
   "Telephone". Never leave a common English word (for example "preferred")
   inside the {language} sentence.
@@ -89,7 +103,7 @@ def collect_texts(view: dict[str, Any]) -> list[str]:
 
 
 def collect_display_texts(view: dict[str, Any]) -> list[str]:
-    """页面上来自病历、但不在步骤文字里的短内容：预约地点，以及消息卡上原文自带的发信人和主题。"""
+    """页面上来自病历、但不在步骤文字里的短内容：预约地点、更新卡里收起的医院更正原话，以及消息卡上原文自带的发信人和主题。"""
     texts: list[str] = []
 
     def walk(value, key=None):
@@ -99,7 +113,7 @@ def collect_display_texts(view: dict[str, Any]) -> list[str]:
         elif isinstance(value, list):
             for item in value:
                 walk(item, key)
-        elif isinstance(value, str) and key and key.lower().endswith("location"):
+        elif isinstance(value, str) and key and (key.lower().endswith("location") or key == "hospital_note"):
             texts.append(value)
 
     walk({key: value for key, value in (view or {}).items() if key != "source_documents"})
@@ -202,7 +216,71 @@ def localize_english_dates(translation: str, lang: str) -> str:
         if not names:
             return match.group(0)
         return f"{day} {names[month - 1]}" + (f" {year}" if year else "")
-    return _ENGLISH_DATE.sub(replace, translation)
+    translation = _ENGLISH_DATE.sub(replace, translation)
+    # 日期后面残留的英文 “at 10:00”：去掉 “at”，时间数字不变。
+    translation = _LEFTOVER_AT.sub(" ", translation)
+    # 数字范围里残留的英文 “2 to 3”：中文写成“2到3”，其他语言写成“2–3”，两端数字不变。
+    return _LEFTOVER_RANGE.sub("到" if lang == "zh" else "–", translation)
+
+
+_LEFTOVER_AT = re.compile(r"(?<=[\d日])\s+at\s+(?=\d{1,2}:\d{2})")
+_LEFTOVER_RANGE = re.compile(r"(?<=\d)\s+to\s+(?=\d)")
+
+
+_NAME_TRANSLATIONS = Path(__file__).resolve().parents[1] / "data" / "synthetic" / "lifecycle" / "provider-name-translations.json"
+
+
+@lru_cache(maxsize=1)
+def _name_table() -> dict[str, dict[str, str]]:
+    try:
+        return json.loads(_NAME_TRANSLATIONS.read_text(encoding="utf-8")).get("names", {})
+    except (OSError, ValueError):
+        return {}
+
+
+def place_names() -> tuple[str, ...]:
+    """有固定译名的机构和服务名称（长名称在前，避免短名称截断长名称）。"""
+    return tuple(sorted(_name_table(), key=len, reverse=True))
+
+
+def apply_place_glossary(translation: str, lang: str) -> str:
+    """机构和服务名称统一写成“译名（原名）”：患者看得懂，也能和标识牌、电话里的名称对上。
+    模型按规则保留英文原名；万一它只写了译名或已自己配对，也整理成同一种写法，不会重复。"""
+    pairs = []
+    for name in place_names():
+        entry = _name_table()[name]
+        localized = entry.get(lang)
+        if not localized:
+            continue
+        token = f"\x00{len(pairs)}\x00"
+        if entry.get("pair") is False:
+            # 入口、服务台这类标识：只把残留的英文换成统一译法，字母和编号本来就保留。
+            if name in translation:
+                translation = translation.replace(name, token)
+                pairs.append((token, localized))
+            continue
+        paired = f"{localized}（{name}）" if lang == "zh" else f"{localized} ({name})"
+        found = False
+        for variant in (f"{localized}（{name}）", f"{localized} （{name}）", f"{localized} ({name})", f"{localized}({name})",
+                        f"{name}（{localized}）", f"{name} （{localized}）", f"{name} ({localized})", f"{name}({localized})"):
+            if variant in translation:
+                translation, found = translation.replace(variant, token), True
+        if name in translation:
+            translation, found = translation.replace(name, token), True
+        # 模型偶尔用的其他译法（例如把 Diabetes Clinic 译成“糖尿病诊所”）也统一成同一个译名。
+        for alias in [localized, *entry.get("aliases", {}).get(lang, [])]:
+            if alias in translation:
+                translation, found = translation.replace(alias, token), True
+        if found:
+            pairs.append((token, paired))
+    for token, paired in pairs:
+        translation = translation.replace(token, paired)
+        if lang == "zh":
+            # 模型常在英文名称两边加空格；换成中文译名后，紧挨中文的空格去掉（“在 北部健康中心（…） 进行”）。
+            cjk = "[㐀-鿿＀-￯　-〿]"
+            translation = re.sub(rf"(?<={cjk})\s+(?={re.escape(paired)})", "", translation)
+            translation = re.sub(rf"(?<={re.escape(paired)})\s+(?={cjk})", "", translation)
+    return translation
 
 
 def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> dict[str, str]:
@@ -211,7 +289,8 @@ def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> d
     for text in texts:
         cached = store.get_cached(cache_key(text, lang, model))
         if cached and not cached["extraction"].get("issues"):
-            result[text] = localize_english_dates(cached["extraction"]["translation"], lang)
+            translation = localize_english_dates(cached["extraction"]["translation"], lang)
+            result[text] = apply_place_glossary(translation, lang)
     return result
 
 
@@ -221,14 +300,22 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         raise ValueError("unsupported language")
     if not settings.api_key or not settings.api_base_url:
         raise RuntimeError("model_not_configured")
-    todo = [text for text in texts if store.get_cached(cache_key(text, lang, settings.model)) is None]
+    def needs_work(text: str) -> bool:
+        # 没译过的句子要译；没通过检查的句子再给一次机会（模型偶尔把回译写成目标语言，
+        # 或批量里漏掉一句），重试后仍不通过才长期保留为“显示英文”。
+        cached = store.get_cached(cache_key(text, lang, settings.model))
+        return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
+
+    todo = [text for text in dict.fromkeys(texts) if needs_work(text)]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
                          timeout=settings.api_timeout, max_retries=2)
     counts = {"accepted": 0, "rejected": 0}
     # 几批同时发给模型（最多 _PARALLEL 批），一次发布有几十句新内容时也能在半分钟左右译完。
     limit = asyncio.Semaphore(_PARALLEL)
 
-    async def translate_batch(batch: list[str]) -> None:
+    failed: list[str] = []
+
+    async def translate_batch(batch: list[str], retry: bool = False) -> None:
         payload = {"sentences": [{"index": index, "text": text} for index, text in enumerate(batch)]}
         async with limit:
             response = await client.chat.completions.parse(
@@ -245,18 +332,29 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         for index, text in enumerate(batch):
             item = by_index.get(index)
             if item is None:
-                counts["rejected"] += 1
+                if retry:
+                    counts["rejected"] += 1
+                else:
+                    failed.append(text)
                 continue
             issues = check_translation(text, item.translation, item.back_translation)
-            store.put_cached(cache_key(text, lang, settings.model),
+            if issues and not retry:
+                failed.append(text)
+                continue
+            store.replace_failed_translation(cache_key(text, lang, settings.model),
                              {"translation": item.translation, "back_translation": item.back_translation,
-                              "issues": issues},
+                              "issues": issues, "retried": bool(issues)},
                              {"mode": "content_translation", "language": lang, "issues": issues})
             counts["rejected" if issues else "accepted"] += 1
 
     try:
         results = await asyncio.gather(*(translate_batch(todo[start:start + _BATCH])
                                          for start in range(0, len(todo), _BATCH)), return_exceptions=True)
+        if failed:
+            # 没通过的句子用小批量重试一次。
+            retry_batch = 4
+            await asyncio.gather(*(translate_batch(failed[start:start + retry_batch], retry=True)
+                                   for start in range(0, len(failed), retry_batch)), return_exceptions=True)
     finally:
         await client.close()
     failures = [result for result in results if isinstance(result, BaseException)]

@@ -3113,6 +3113,12 @@ ${copy.textContent}`;
         comparison.append(node("p", "patient-change-current", `Current record: ${item.current_text}`), node("p", "patient-change-previous", `Earlier record: ${item.previous_text}`));
         copy.append(rememberedDetails(`change-comparison-${entityKey(item)}-${item.previous_start || item.previous_source_key || ""}`, "Read the earlier and current information", comparison));
       }
+      // 医护写给同事的更正原因：保留可追溯，但收起并标明是医院原话，不当作给患者的说明。
+      if (item.hospital_note) {
+        const note = node("div", "patient-hospital-note");
+        note.append(node("p", "patient-hospital-note-label", "The hospital's own wording:"), node("p", "", item.hospital_note));
+        copy.append(rememberedDetails(`hospital-note-${entityKey(item)}`, "Read the hospital's note about this change", note));
+      }
       const activity = findActivity(item.activity_id);
       const report = item.kind === "corrected" ? reportForActivity(item.activity_id, item.report_id) : null;
       if (report) copy.append(navigationButton("View this report", reportRoute(report)));
@@ -4275,6 +4281,8 @@ ${copy.textContent}`;
   let translationRequestActive = false;
   function requestPageTranslations() {
     const i18n = globalThis.PathwayI18n;
+    // 上一轮还没回来时先不取走漏译句子，等这一轮结束再一起补。
+    if (translationRequestActive) return;
     const misses = i18n?.takeRenderMisses?.() || [];
     if (!i18n || i18n.isDefault || i18n.showingOriginal() || state.playbackReadOnly || translationRequestActive || !state.patientId) return;
     const texts = misses.filter((text) => !requestedTranslations.has(text) && text.length > 1).slice(0, 120);
@@ -4287,11 +4295,39 @@ ${copy.textContent}`;
       body:JSON.stringify({lang:i18n.lang, texts})})
       .then((result) => {
         translationRequestActive = false;
-        if (Object.keys(result?.translations || {}).length) { i18n.mergeContent(result.translations); render(); }
+        if (Object.keys(result?.translations || {}).length) {
+          i18n.mergeContent(result.translations);
+          // 弹出的详情框不随 render() 重画，先就地换掉已显示的英文。
+          i18n.translateTree(document.body);
+          render();
+        }
         else progress.remove();
+        // 请求进行中新出现的漏译句子，等这一轮结束后再补。
+        scheduleTranslationSweep();
       })
       .catch(() => { translationRequestActive = false; progress.remove(); });
   }
+  // 页面任何地方出现新内容（重画、详情框、异步载入的消息和知识讲解）后统一扫一遍，
+  // 不依赖每段文字都记得经过 t()。
+  let translationSweepQueued = false;
+  function scheduleTranslationSweep() {
+    const i18n = globalThis.PathwayI18n;
+    if (!i18n || i18n.isDefault || translationSweepQueued) return;
+    translationSweepQueued = true;
+    setTimeout(() => {
+      translationSweepQueued = false;
+      i18n.translateTree(document.body);
+      requestPageTranslations();
+    }, 60);
+  }
+  function watchUntranslatedText() {
+    if (!globalThis.PathwayI18n || globalThis.PathwayI18n.isDefault || !document.body || typeof MutationObserver !== "function") return;
+    new MutationObserver(scheduleTranslationSweep).observe(document.body, {
+      childList:true, subtree:true, characterData:true, attributes:true, attributeFilter:["aria-label", "placeholder", "title", "alt"]});
+    scheduleTranslationSweep();
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", watchUntranslatedText, {once:true});
+  else watchUntranslatedText();
   // 页面用了病历内容译文时，说明这是自动翻译、以英文原文为准，并可随时切换查看原文。
   function machineTranslationNote() {
     const i18n = globalThis.PathwayI18n;
@@ -4336,7 +4372,9 @@ ${copy.textContent}`;
     const identity = document.getElementById("patient-name");
     if (identity) identity.textContent = patientName;
     const initials = document.getElementById("patient-initials");
-    if (initials) initials.textContent = patientName === "Your care" ? "" : patientName.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
+    // 只用真实姓名的首字母；还没读到姓名时留空，不用占位文字（否则会出现 “Yc” 这样的英文缩写）。
+    const realName = state.view?.patient_name || (knownPatientId === state.patientId ? state.selectedCase?.name : "") || "";
+    if (initials) initials.textContent = realName.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
     elements["page-meta"].textContent = t(state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information");
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
@@ -4972,7 +5010,15 @@ ${copy.textContent}`;
       body.append(row("calendar", "Completion evidence dated", formatDate(payload.completionEvidenceClinicalTime)));
     }
     const text = payload.content || payload.text || payload.body || payload.note;
-    if (typeof text === "string") body.append(node("div", "patient-original-note", text));
+    if (typeof text === "string") {
+      // 逐行放进页面：每行单独翻译和核对；版面仍按原文换行显示。
+      const note = node("div", "patient-original-note");
+      text.split("\n").forEach((line, index) => {
+        if (index) note.append("\n");
+        if (line.trim()) note.append(node("span", "", line)); else note.append(line);
+      });
+      body.append(note);
+    }
     else if (Array.isArray(text)) text.forEach((part) => body.append(node("p", "patient-body", textValue(part))));
     else {
       const values = Object.entries(payload).filter(([name, value]) => typeof value === "string" && !/id$|hash|resource|schema|endpoint|url|key|version/i.test(name));

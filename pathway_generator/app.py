@@ -496,6 +496,111 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 texts.append(text)
         return texts
 
+    extended_inflight: set[tuple[str, str]] = set()
+    extended_ready: dict[tuple[str, str], object] = {}
+    ui_literals_holder: dict[str, frozenset] = {}
+
+    def translatable_text(value) -> bool:
+        """值得翻译的显示文字：有英文字母，不是编号、网址、日期或代码。"""
+        if not isinstance(value, str):
+            return False
+        text = value.strip()
+        if not (2 <= len(text) <= 1500) or not re.search(r"[A-Za-z]{2}", text):
+            return False
+        if re.match(r"^(?:https?:|/|data:|#)", text) or re.fullmatch(r"[\w.:/#-]+", text) and not re.fullmatch(r"[A-Z][a-z]+", text):
+            return False
+        return not re.fullmatch(r"\d{4}-\d{2}-\d{2}[T ][\d:.+-Z]*", text)
+
+    def display_strings(value, out: list[str], skip=re.compile(r"(?:^|_)(?:id|ids|key|keys|hash|url|href|image|src|pattern|schema|version|resource|endpoint)$|Id$|Key$|Hash$|Url$", re.I), name: str = "") -> None:
+        if isinstance(value, dict):
+            for key, item in value.items():
+                if not skip.search(str(key)):
+                    display_strings(item, out, skip, str(key))
+        elif isinstance(value, list):
+            for item in value:
+                display_strings(item, out, skip, name)
+        elif isinstance(value, str):
+            # 原始病历按行显示和翻译：整篇太长，也无法逐句核对数字和否定。
+            for line in value.splitlines() if "\n" in value else [value]:
+                if translatable_text(line) and line.strip() not in out:
+                    out.append(line.strip())
+
+    extended_memo: dict[str, tuple] = {}
+
+    def content_marker(patient_id: str):
+        """同一版发布、同一批通知时，患者能看到的内容不变。"""
+        try:
+            notifications = service.store.notification_snapshot(patient_id)["notifications"]
+            return (patient_id, service.store.publication_state(patient_id)["version"],
+                    tuple(item.get("notification_id") for item in notifications))
+        except Exception:
+            return None
+
+    def extended_translation_texts(patient_id: str) -> list[str]:
+        marker = content_marker(patient_id)
+        if marker is not None and extended_memo.get(patient_id, (None,))[0] == marker:
+            return list(extended_memo[patient_id][1])
+        texts = build_extended_translation_texts(patient_id)
+        if marker is not None:
+            extended_memo[patient_id] = (marker, tuple(texts))
+        return texts
+
+    def build_extended_translation_texts(patient_id: str) -> list[str]:
+        """推送卡和首页以外、患者点开才看到的内容：原始病历（逐行）、院区路线、词条讲解、一般流程、知识库讲解，
+        以及每条通知当时分享的步骤或报告。"""
+        texts: list[str] = []
+        from .content_translation import place_names
+        # 机构和院区名称单独翻译，供各句译文统一替换名称。
+        texts.extend(place_names())
+        view = published_patient_view(patient_id)
+        # 已发布内容里的全部显示文字（含服务器生成的状态、角色、报告标签），以及原始病历。
+        display_strings({key: value for key, value in view.items() if key != "source_documents"}, texts)
+        display_strings(view.get("source_documents") or {}, texts)
+        for loader in (lambda: published_sources(patient_id), provider_sites, term_help, typical_pathways,
+                       lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots)):
+            try:
+                result = loader()
+                display_strings(json.loads(result.body) if hasattr(result, "body") else result, texts)
+            except Exception:  # 某一类暂时读不到时，其余照常翻译
+                continue
+        # 每条通知点开后显示的是当时分享的那一版步骤或报告（可能和现在不同），一起翻译。
+        try:
+            notifications = service.store.notification_snapshot(patient_id)["notifications"]
+        except Exception:
+            notifications = []
+        for item in notifications:
+            notification_id = item.get("notification_id")
+            for loader in (lambda: patient_notification_activity(patient_id, notification_id),
+                           lambda: patient_notification_report(patient_id, notification_id)):
+                try:
+                    display_strings(loader(), texts)
+                except Exception:  # 这条通知没有对应的步骤或报告
+                    continue
+        return texts
+
+    def patient_ui_literals() -> frozenset:
+        """患者页脚本和 HTML 外壳里写死的界面文字。界面词表漏掉的句子也可以按需翻译，但只限这份固定清单。"""
+        if "ui" not in ui_literals_holder:
+            from .ui_literals import patient_ui_literals as read_ui_literals
+            ui_literals_holder["ui"] = read_ui_literals(Path(__file__).resolve().parent / "web")
+        return ui_literals_holder["ui"]
+
+    async def translate_extended(patient_id: str, lang: str, version) -> None:
+        from .content_translation import translate_missing
+        key = (patient_id, lang)
+        if key in extended_inflight:
+            return
+        extended_inflight.add(key)
+        try:
+            await translate_missing(service.store, settings, extended_translation_texts(patient_id), lang, patient_id)
+            extended_ready[key] = version
+        except asyncio.CancelledError:
+            raise
+        except Exception:  # 失败时下一次发布或切换语言再试；页面仍会按需补翻
+            pass
+        finally:
+            extended_inflight.discard(key)
+
     async def translate_publication(patient_id: str, lang: str) -> None:
         from .content_translation import translate_missing
         key = (patient_id, lang)
@@ -510,6 +615,11 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             await translate_missing(service.store, settings, texts, lang, patient_id)
             translation_ready[key] = version
             translation_retry_after.pop(key, None)
+            # 推送只等首屏内容；点开才看到的内容另起后台任务慢慢翻，不拖住下一次推送。
+            if extended_ready.get(key) != version:
+                extended = asyncio.create_task(translate_extended(patient_id, lang, version))
+                tasks.add(extended)
+                extended.add_done_callback(tasks.discard)
         except asyncio.CancelledError:
             raise
         except Exception:  # 模型暂时不可用：一分钟后再试；页面最多等一会儿就先显示英文
@@ -767,8 +877,9 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return {"language": service.store.patient_language(patient_id)}
 
     @app.put("/api/patients/{patient_id}/language")
-    def save_patient_language(patient_id: str, body: PatientLanguage):
-        """把界面语言记在患者账号上；不是英文时立即在后台准备这位患者已发布内容的译文。"""
+    async def save_patient_language(patient_id: str, body: PatientLanguage):
+        """把界面语言记在患者账号上；不是英文时立即在后台准备这位患者已发布内容的译文。
+        （必须在事件循环里运行，才能启动后台翻译任务。）"""
         from .content_translation import LANGUAGES
         if body.language != "en" and body.language not in LANGUAGES:
             raise HTTPException(422, "Unsupported language")
@@ -1120,12 +1231,20 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         from .content_translation import LANGUAGES, cached_translations, collect_texts
         if lang not in LANGUAGES:
             return {"language": lang, "translations": {}}
-        texts = publication_translation_texts(patient_id)
+        # 首屏内容加点开才看到的内容（原始病历、院区路线、词条、知识库讲解）：已译好的一次给齐，
+        # 页面打开详情时不用先显示英文再去补翻。
+        texts = list(dict.fromkeys(publication_translation_texts(patient_id) + extended_translation_texts(patient_id)))
         return {"language": lang, "translations": cached_translations(service.store, texts, lang, settings.model),
                 "sentences": len(texts)}
 
+    visible_strings_memo: dict[str, tuple] = {}
+
     def patient_visible_strings(patient_id: str) -> set[str]:
-        """患者能看到的全部已发布文字（就诊路径、通知、消息），用来核对页面送来的句子确实出自其病历。"""
+        """患者能看到的全部文字（就诊路径、通知、消息、原始病历、院区路线、词条、知识库讲解，以及患者页脚本里固定的界面文字），用来核对页面送来的句子确实出自这些内容。"""
+        # 同一版发布和同一批通知下内容不变，记住结果，页面连续补翻时不用每次重读全部记录。
+        marker = content_marker(patient_id)
+        if marker is not None and visible_strings_memo.get(patient_id, (None,))[0] == marker:
+            return visible_strings_memo[patient_id][1]
         strings: set[str] = set()
 
         def walk(value):
@@ -1139,6 +1258,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 for item in value:
                     walk(item)
         walk(published_patient_view(patient_id))
+        strings.update(extended_translation_texts(patient_id))
+        strings.update(patient_ui_literals())
         # “了解”页显示的是已发布的知识库讲解（所有患者共用），同样允许按需翻译。
         for loader in (lambda: patient_notifications(patient_id), lambda: patient_contacts(patient_id),
                        lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots)):
@@ -1147,6 +1268,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 walk(json.loads(result.body) if hasattr(result, "body") else result)
             except Exception:  # 通知或消息暂时读不到时，只用就诊路径核对
                 continue
+        if marker is not None:
+            visible_strings_memo[patient_id] = (marker, strings)
         return strings
 
     @app.post("/api/patients/{patient_id}/translations/on-demand")
@@ -1158,9 +1281,13 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             raise HTTPException(422, "Unsupported language")
         visible = patient_visible_strings(patient_id)
         corpus = "\n".join(visible)
+        # 页面会把记录类型名里的连字符、下划线换成空格（“respiratory-virus” → “respiratory virus”），按同样方式比较。
+        loose = lambda value: re.sub(r"[\s_-]+", " ", value).casefold()
+        loose_corpus = loose(corpus)
         texts = []
         for text in dict.fromkeys(item.strip() for item in body.texts):
-            if 2 <= len(text) <= 1500 and re.search(r"[A-Za-z]", text) and (text in visible or text in corpus):
+            if 2 <= len(text) <= 1500 and re.search(r"[A-Za-z]", text) and (
+                    text in visible or text in corpus or loose(text) in loose_corpus):
                 texts.append(text)
         if texts:
             try:

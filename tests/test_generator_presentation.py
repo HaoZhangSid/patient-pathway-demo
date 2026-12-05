@@ -189,7 +189,8 @@ class PresentationTests(unittest.TestCase):
                     'documents': [{'key': 'clarification', 'operation': 'amend'}],
                     'change_details': [{'id': 'followup', 'type': 'updated', 'previous': before, 'current': after}]}}}
         update = _patient_updates(view, {'followup': after})[0]
-        self.assertEqual(update['patient_text'], reason)
+        self.assertEqual(update['patient_text'], 'The hospital updated an earlier record. This page now shows the current version.')
+        self.assertEqual(update['hospital_note'], reason)
         self.assertEqual(update['kind'], 'updated')
         self.assertEqual(update['patient_title'], 'Your care information was updated')
         self.assertIsNone(update['previous_text'])

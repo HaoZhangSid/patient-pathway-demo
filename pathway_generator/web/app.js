@@ -2832,7 +2832,8 @@ async function initializePatient() {
     return;
   }
   state.patientId = routePatientId;
-  state.selectedCase = { id: routePatientId, patient_id: routePatientId, name: "Your care pathway" };
+  // 还没读到患者姓名时不放占位名字，否则问候语和头像会把占位文字当姓名（“你好，Your”“Yc”）。
+  state.selectedCase = { id: routePatientId, patient_id: routePatientId, name: "" };
   renderLoading();
   await refreshPatient({ quiet: true });
   startPatientPolling();

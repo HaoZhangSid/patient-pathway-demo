@@ -2032,7 +2032,12 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
             # A source's explicit correction reason limits the claim. The same
             # document may restate an entire unchanged prescription.
             if reason:
-                text = _copy_text(_patient_text(reason))
+                # The source reason is written by staff for staff ("after
+                # source reconciliation"). It stays traceable as the
+                # hospital's own note, never as the patient's explanation.
+                text = ("The hospital corrected an earlier record. This page now shows the corrected version."
+                        if kind == "corrected" else
+                        "The hospital updated an earlier record. This page now shows the current version.")
                 scoped_reason = True
             else:
                 row = changed[0]
@@ -2073,6 +2078,7 @@ def _patient_updates(view: dict, activities: dict) -> list[dict]:
         text_change = next((field for field in selected_changes if field["field"] == "text"), None)
         changes.append({**_update_refs(update_pairs, primary), "kind": kind,
             "patient_title": title, "patient_text": text,
+            "hospital_note": str(reason).strip() if scoped_reason else None,
             "previous_text": _copy_text(_patient_text(text_change["previous"])) if text_change else None,
             "current_text": _copy_text(_patient_text(text_change["current"])) if text_change else None,
             "previous_source_keys": sorted({source for row in relevant for source in (row.get("previous") or {}).get("source_keys", [])}) if scoped_reason else before.get("source_keys", []),

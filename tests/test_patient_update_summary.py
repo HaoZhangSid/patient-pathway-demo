@@ -80,7 +80,8 @@ class PatientUpdateSummaryTests(unittest.TestCase):
         result = messages(view)
         self.assertEqual(len(result), 1)
         self.assertEqual(result[0]["kind"], "corrected")
-        self.assertEqual(result[0]["patient_text"], reason)
+        self.assertEqual(result[0]["patient_text"], "The hospital corrected an earlier record. This page now shows the corrected version.")
+        self.assertEqual(result[0]["hospital_note"], reason)
         self.assertIsNone(result[0]["previous_text"])
         self.assertIsNone(result[0]["current_text"])
         self.assertEqual(result[0]["change_count"], 1)
@@ -105,7 +106,8 @@ class PatientUpdateSummaryTests(unittest.TestCase):
                         "current": {"text": repeated["text"]}}
         result = messages(update_view([repeated, visit], "correct", [repeated_row, row], {"change_reason": reason}))[0]
         self.assertEqual(result["kind"], "corrected")
-        self.assertEqual(result["patient_text"], reason)
+        self.assertEqual(result["patient_text"], "The hospital corrected an earlier record. This page now shows the corrected version.")
+        self.assertEqual(result["hospital_note"], reason)
         self.assertEqual(result["activity_id"], visit["id"])
         self.assertEqual(result["previous_start"], "2025-10-10T10:00:00+03:00")
         self.assertEqual(result["scheduled_start"], "2025-10-10T10:30:00+03:00")

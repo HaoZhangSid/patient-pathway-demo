@@ -27,6 +27,11 @@ globalThis.PathwayI18nStrings = {
   "View appointment details": "查看预约详情",
   "View details": "查看详情",
   "What changed": "有什么变化",
+  "The hospital corrected an earlier record. This page now shows the corrected version.": "医院更正了之前的一份记录。本页现在显示的是更正后的内容。",
+  "The hospital updated an earlier record. This page now shows the current version.": "医院更新了之前的一份记录。本页现在显示的是最新内容。",
+  "Read the hospital's note about this change": "查看医院对这次修改的说明",
+  "The hospital's own wording:": "以下是医院的原话：",
+  "Read the earlier and current information": "查看修改前后的内容",
   "View this care step": "查看这一步",
   "View current pathway": "查看目前的就诊路径",
   "Read care instructions": "阅读护理说明",
@@ -212,7 +217,97 @@ globalThis.PathwayI18nStrings = {
   "View result and explanation": "查看结果和解释",
   "Test report": "化验报告",
   "Laboratory report": "实验室报告",
-  "Date": "日期"
+  "Date": "日期",
+  "Skip to your care": "跳到护理内容",
+  "Your care home": "我的护理首页",
+  "Your care pathway": "我的就诊路径",
+  "Refresh your care": "刷新护理信息",
+  "Updating your care information": "正在更新您的护理信息",
+  "Your shared care information remains available below.": "已分享给您的护理信息仍可在下方查看。",
+  "Care information update": "护理信息更新",
+  "Dismiss message": "关闭消息",
+  "Dismiss": "关闭",
+  "Patient view review tools": "患者页面审核工具",
+  "Back": "返回",
+  "Close details": "关闭详细信息",
+  "Close": "关闭",
+  "Your care pages": "我的护理页面",
+  "More about your care": "更多护理信息",
+  "No care information has been shared here yet": "这里目前还没有共享任何护理信息",
+  "Your appointments and care instructions have not been shared on this page.": "此页面尚未共享您的预约和护理说明。",
+  "Follow any instructions already given by your care team. This page cannot yet tell you what to do next.": "请遵循您的护理团队已经给出的任何说明。此页面目前还无法告知您接下来该怎么做。",
+  "If you are unsure about an appointment or your care, contact the service caring for you using the contact details they gave you.": "如果您不确定某项预约或自己的护理情况，请使用护理服务提供给您的联系方式联系该服务。",
+  "Your care timeline": "我的就诊时间线",
+  "Health information shared by your care team.": "您的护理团队分享的健康信息。",
+  "Medication allergies": "药物过敏",
+  "My care": "我的护理",
+  "For your care instructions and medicines, go to": "有关您的护理说明和药物，请前往",
+  ". Ask your care team if anything here is unclear or needs updating.": "。如果这里有任何不清楚或需要更新的内容，请咨询您的护理团队。",
+  "Updates could not be checked. This does not mean there are no updates. Your loaded care information is still available.": "无法检查更新。这并不意味着没有更新。您已加载的护理信息仍然可用。",
+  "Try loading updates again": "重新加载更新",
+  "Corrected report — current result below": "更正后的报告——当前结果如下",
+  "Upcoming or being arranged": "即将进行或正在安排中",
+  "Planned now. A month or missing time is shown exactly as recorded.": "目前已计划。月份或缺失的时间会按记录原样显示。",
+  "This replaces the earlier appointment. The earlier time is no longer active.": "这次预约取代了之前的预约。之前的时间已不再有效。",
+  "Before this step": "此步骤之前",
+  "Back to updates": "返回更新列表",
+  "This update is no longer available": "这条更新已无法查看",
+  "Return to updates to see the information currently available.": "返回更新，查看目前可用的信息。",
+  "Loading the information shared in this update…": "正在加载本次更新中分享的信息…",
+  "New information": "新信息",
+  "How to prepare": "如何准备",
+  "This care step was updated after this notice. The details below are from the earlier published version.": "此护理步骤在发布此通知后已更新。以下详情来自之前发布的版本。",
+  "Details shared then": "当时分享的详情",
+  "Who is arranging this": "由谁安排",
+  "Current details": "当前详情",
+  "Loading the report shared with this update…": "正在加载随本次更新分享的报告…",
+  "Test result shared with you": "已分享给您的检测结果",
+  "Report from this update": "本次更新的报告",
+  "This is the report shared with this update.": "这是随本次更新分享的报告。",
+  "Result shared at the time": "当时分享的结果",
+  "Open current reports": "查看当前报告",
+  "Original report from this update": "本次更新中的原始报告",
+  "My current care": "我目前的护理",
+  "This is what your care team shared at the time. We could not check whether the details have since changed.": "这是您的医疗团队当时分享的信息。我们无法核实这些信息此后是否发生了变化。",
+  "Open care history": "打开就诊路径",
+  "When": "时间",
+  "This report was updated after this notice. Check the current report for the latest result.": "此通知发布后，这份报告已更新。请查看当前报告，了解最新结果。",
+  "Back to Home": "返回首页",
+  "This care step is no longer available": "这一步已无法查看",
+  "Return to your care pathway to choose another step.": "返回就诊路径，选择其他步骤。",
+  "Back to your care": "返回我的护理",
+  "This step has changed and cannot be shown in the same way. Check your current care information below.": "此步骤已更改，无法以相同的方式显示。请查看下方您当前的护理信息。",
+  "This information has changed": "此信息已更改",
+  "The care details you are reading have been updated.": "您正在阅读的护理详情已更新。",
+  "This assessment is no longer available": "这项评估已无法查看",
+  "Return to the care pathway to choose another step.": "返回就诊路径，选择其他步骤。",
+  "Original care record": "原始护理记录",
+  "This is the original record, kept as written. Use your care pages for current information.": "这是按原样保留的原始记录。请查看您的护理页面以获取当前信息。",
+  "Date in the original record": "原始记录中的日期",
+  "Record written": "记录书写时间",
+  "Recorded by": "记录人",
+  "Service recorded in the document": "文件中记录的服务",
+  "Completion evidence dated": "完成证明日期",
+  "This report was corrected. The current result is shown below.": "这份报告已更正。当前结果如下。",
+  "What was corrected": "更正了什么",
+  "Message about the earlier result": "关于先前结果的消息",
+  "This refers to the result before it was corrected.": "这指的是更正前的结果。",
+  "Read this care note": "阅读这份护理说明",
+  "Messages and notes about this result": "关于此结果的消息和备注",
+  "Current report": "当前报告",
+  "Message or note about the earlier result": "关于先前结果的消息或备注",
+  "Earlier report version — kept as a record": "较早版本的报告，作为记录保留",
+  "Recorded contact": "已记录的联系",
+  "Result in your care record": "您护理记录中的结果",
+  "Loading the original record from this update…": "正在从此更新加载原始记录…",
+  "The original record could not be loaded right now.": "目前无法加载原始记录。",
+  "Try loading this record again": "请尝试再次加载此记录",
+  "This original record is not available right now. Your care details remain available.": "目前无法查看此原始记录。您的护理信息仍然可用。",
+  "Back to care details": "返回护理详情",
+  "Recorded follow-up date": "记录的随访日期",
+  "Updates, could not be checked": "更新：暂时无法检查",
+  "An online contact option for questions about this result has not been shared here.": "这里没有提供用于咨询此结果的在线联系方式。",
+  "Help with words in this record": "帮助理解这份记录中的词语"
  },
  "ar": {
   "Your care": "رعايتي",
@@ -237,6 +332,11 @@ globalThis.PathwayI18nStrings = {
   "View appointment details": "عرض تفاصيل الموعد",
   "View details": "عرض التفاصيل",
   "What changed": "ما الذي تغيّر",
+  "The hospital corrected an earlier record. This page now shows the corrected version.": "صحّح المستشفى سجلًا سابقًا. تعرض هذه الصفحة الآن النسخة المصحّحة.",
+  "The hospital updated an earlier record. This page now shows the current version.": "حدّث المستشفى سجلًا سابقًا. تعرض هذه الصفحة الآن النسخة الحالية.",
+  "Read the hospital's note about this change": "اقرأ ملاحظة المستشفى عن هذا التغيير",
+  "The hospital's own wording:": "بكلمات المستشفى نفسه:",
+  "Read the earlier and current information": "اقرأ المعلومات السابقة والحالية",
   "View this care step": "عرض هذه الخطوة",
   "View current pathway": "عرض المسار الحالي",
   "Read care instructions": "قراءة تعليمات الرعاية",
@@ -422,7 +522,97 @@ globalThis.PathwayI18nStrings = {
   "View result and explanation": "عرض النتيجة والشرح",
   "Test report": "تقرير الفحص",
   "Laboratory report": "تقرير المختبر",
-  "Date": "التاريخ"
+  "Date": "التاريخ",
+  "Skip to your care": "انتقل إلى رعايتك",
+  "Your care home": "صفحة الرعاية الخاصة بك",
+  "Your care pathway": "مسار الرعاية الخاص بك",
+  "Refresh your care": "حدّث معلومات رعايتك",
+  "Updating your care information": "جارٍ تحديث معلومات رعايتك",
+  "Your shared care information remains available below.": "تظل معلومات الرعاية التي تمت مشاركتها معك متاحة أدناه.",
+  "Care information update": "تحديث معلومات الرعاية",
+  "Dismiss message": "إغلاق الرسالة",
+  "Dismiss": "إغلاق",
+  "Patient view review tools": "أدوات مراجعة عرض المريض",
+  "Back": "رجوع",
+  "Close details": "إغلاق التفاصيل",
+  "Close": "إغلاق",
+  "Your care pages": "صفحات الرعاية الخاصة بك",
+  "More about your care": "المزيد عن رعايتك",
+  "No care information has been shared here yet": "لم تتم مشاركة أي معلومات عن الرعاية هنا حتى الآن",
+  "Your appointments and care instructions have not been shared on this page.": "لم تتم مشاركة مواعيدك وتعليمات الرعاية الخاصة بك على هذه الصفحة.",
+  "Follow any instructions already given by your care team. This page cannot yet tell you what to do next.": "اتبع أي تعليمات سبق أن قدمها لك فريق الرعاية. لا يمكن لهذه الصفحة أن تخبرك بعد بما عليك فعله لاحقًا.",
+  "If you are unsure about an appointment or your care, contact the service caring for you using the contact details they gave you.": "إذا لم تكن متأكدًا بشأن موعد أو رعايتك، فتواصل مع الجهة التي تقدم لك الرعاية باستخدام بيانات الاتصال التي أعطتك إياها.",
+  "Your care timeline": "الجدول الزمني لرعايتك",
+  "Health information shared by your care team.": "المعلومات الصحية التي شاركها فريق الرعاية الخاص بك.",
+  "Medication allergies": "الحساسية من الأدوية",
+  "My care": "رعايتي",
+  "For your care instructions and medicines, go to": "للاطلاع على تعليمات الرعاية والأدوية الخاصة بك، انتقل إلى",
+  ". Ask your care team if anything here is unclear or needs updating.": ". اسأل فريق الرعاية إذا كان أي شيء هنا غير واضح أو يحتاج إلى تحديث.",
+  "Updates could not be checked. This does not mean there are no updates. Your loaded care information is still available.": "تعذّر التحقق من التحديثات. هذا لا يعني عدم وجود تحديثات. لا تزال معلومات الرعاية التي تم تحميلها متاحة.",
+  "Try loading updates again": "حاول تحميل التحديثات مرة أخرى",
+  "Corrected report — current result below": "تقرير مصحح — النتيجة الحالية أدناه",
+  "Upcoming or being arranged": "قادم أو جارٍ الترتيب له",
+  "Planned now. A month or missing time is shown exactly as recorded.": "مخطط له الآن. يُعرض الشهر أو الوقت غير المحدد تمامًا كما هو مسجل.",
+  "This replaces the earlier appointment. The earlier time is no longer active.": "هذا يحل محل الموعد السابق. لم يعد الوقت السابق ساريًا.",
+  "Before this step": "قبل هذه الخطوة",
+  "Back to updates": "العودة إلى التحديثات",
+  "This update is no longer available": "لم يعد هذا التحديث متاحًا",
+  "Return to updates to see the information currently available.": "عُد إلى التحديثات للاطلاع على المعلومات المتاحة حاليًا.",
+  "Loading the information shared in this update…": "جارٍ تحميل المعلومات التي تمت مشاركتها في هذا التحديث…",
+  "New information": "معلومات جديدة",
+  "How to prepare": "كيفية الاستعداد",
+  "This care step was updated after this notice. The details below are from the earlier published version.": "تم تحديث خطوة الرعاية هذه بعد هذا الإشعار. التفاصيل أدناه من النسخة المنشورة السابقة.",
+  "Details shared then": "التفاصيل التي تمت مشاركتها حينها",
+  "Who is arranging this": "من يتولى ترتيب هذا",
+  "Current details": "التفاصيل الحالية",
+  "Loading the report shared with this update…": "جارٍ تحميل التقرير الذي تمت مشاركته مع هذا التحديث…",
+  "Test result shared with you": "نتيجة الفحص التي تمت مشاركتها معك",
+  "Report from this update": "التقرير من هذا التحديث",
+  "This is the report shared with this update.": "هذا هو التقرير الذي تمت مشاركته مع هذا التحديث.",
+  "Result shared at the time": "النتيجة التي تمت مشاركتها في ذلك الوقت",
+  "Open current reports": "افتح التقارير الحالية",
+  "Original report from this update": "التقرير الأصلي من هذا التحديث",
+  "My current care": "رعايتي الحالية",
+  "This is what your care team shared at the time. We could not check whether the details have since changed.": "هذا ما شاركه فريق الرعاية الخاص بك في ذلك الوقت. لم نتمكن من التحقق مما إذا كانت التفاصيل قد تغيرت منذ ذلك الحين.",
+  "Open care history": "افتح سجل الرعاية",
+  "When": "متى",
+  "This report was updated after this notice. Check the current report for the latest result.": "تم تحديث هذا التقرير بعد هذا الإشعار. راجع التقرير الحالي للاطلاع على أحدث نتيجة.",
+  "Back to Home": "العودة إلى الصفحة الرئيسية",
+  "This care step is no longer available": "لم تعد خطوة الرعاية هذه متاحة",
+  "Return to your care pathway to choose another step.": "عُد إلى مسار الرعاية الخاص بك لاختيار خطوة أخرى.",
+  "Back to your care": "العودة إلى رعايتك",
+  "This step has changed and cannot be shown in the same way. Check your current care information below.": "تغيّرت هذه الخطوة ولا يمكن عرضها بالطريقة نفسها. راجع معلومات الرعاية الحالية أدناه.",
+  "This information has changed": "تغيّرت هذه المعلومات",
+  "The care details you are reading have been updated.": "تم تحديث تفاصيل الرعاية التي تقرؤها.",
+  "This assessment is no longer available": "لم يعد هذا التقييم متاحًا",
+  "Return to the care pathway to choose another step.": "عُد إلى مسار الرعاية لاختيار خطوة أخرى.",
+  "Original care record": "سجل الرعاية الأصلي",
+  "This is the original record, kept as written. Use your care pages for current information.": "هذا هو السجل الأصلي، محفوظ كما كُتب. استخدم صفحات الرعاية الخاصة بك للاطلاع على المعلومات الحالية.",
+  "Date in the original record": "التاريخ في السجل الأصلي",
+  "Record written": "كُتب السجل",
+  "Recorded by": "سجّله",
+  "Service recorded in the document": "الخدمة المسجلة في المستند",
+  "Completion evidence dated": "دليل الإكمال المؤرخ",
+  "This report was corrected. The current result is shown below.": "تم تصحيح هذا التقرير. تظهر النتيجة الحالية أدناه.",
+  "What was corrected": "ما الذي تم تصحيحه",
+  "Message about the earlier result": "رسالة حول النتيجة السابقة",
+  "This refers to the result before it was corrected.": "يشير هذا إلى النتيجة قبل تصحيحها.",
+  "Read this care note": "اقرأ ملاحظة الرعاية هذه",
+  "Messages and notes about this result": "رسائل وملاحظات حول هذه النتيجة",
+  "Current report": "التقرير الحالي",
+  "Message or note about the earlier result": "رسالة أو ملاحظة حول النتيجة السابقة",
+  "Earlier report version — kept as a record": "نسخة سابقة من التقرير — محفوظة كسجل",
+  "Recorded contact": "تم تسجيل التواصل",
+  "Result in your care record": "النتيجة في سجل رعايتك",
+  "Loading the original record from this update…": "جارٍ تحميل السجل الأصلي من هذا التحديث…",
+  "The original record could not be loaded right now.": "تعذّر تحميل السجل الأصلي الآن.",
+  "Try loading this record again": "حاول تحميل هذا السجل مرة أخرى.",
+  "This original record is not available right now. Your care details remain available.": "هذا السجل الأصلي غير متاح الآن. لا تزال تفاصيل رعايتك متاحة.",
+  "Back to care details": "العودة إلى تفاصيل الرعاية.",
+  "Recorded follow-up date": "تاريخ المتابعة المسجّل.",
+  "Updates, could not be checked": "التحديثات: تعذّر التحقق الآن",
+  "An online contact option for questions about this result has not been shared here.": "لم تتم مشاركة وسيلة تواصل عبر الإنترنت لطرح الأسئلة بشأن هذه النتيجة هنا.",
+  "Help with words in this record": "المساعدة في فهم الكلمات الواردة في هذا السجل"
  },
  "uk": {
   "Your care": "Моє лікування",
@@ -447,6 +637,11 @@ globalThis.PathwayI18nStrings = {
   "View appointment details": "Переглянути деталі прийому",
   "View details": "Переглянути деталі",
   "What changed": "Що змінилося",
+  "The hospital corrected an earlier record. This page now shows the corrected version.": "Лікарня виправила попередній запис. Тепер на цій сторінці показано виправлену версію.",
+  "The hospital updated an earlier record. This page now shows the current version.": "Лікарня оновила попередній запис. Тепер на цій сторінці показано актуальну версію.",
+  "Read the hospital's note about this change": "Прочитати примітку лікарні про цю зміну",
+  "The hospital's own wording:": "Дослівно від лікарні:",
+  "Read the earlier and current information": "Переглянути попередню й поточну інформацію",
   "View this care step": "Переглянути цей крок",
   "View current pathway": "Переглянути поточний маршрут",
   "Read care instructions": "Прочитати інструкції",
@@ -632,7 +827,97 @@ globalThis.PathwayI18nStrings = {
   "View result and explanation": "Переглянути результат і пояснення",
   "Test report": "Звіт про аналіз",
   "Laboratory report": "Лабораторний звіт",
-  "Date": "Дата"
+  "Date": "Дата",
+  "Skip to your care": "Перейти до вашої медичної допомоги",
+  "Your care home": "Ваша домашня медична допомога",
+  "Your care pathway": "Ваш маршрут лікування",
+  "Refresh your care": "Оновити дані про вашу медичну допомогу",
+  "Updating your care information": "Оновлення інформації про вашу медичну допомогу",
+  "Your shared care information remains available below.": "Наведена нижче інформація про вашу медичну допомогу й надалі доступна.",
+  "Care information update": "Оновлення інформації про медичну допомогу",
+  "Dismiss message": "Закрити повідомлення",
+  "Dismiss": "Закрити",
+  "Patient view review tools": "Інструменти перевірки перегляду пацієнтом",
+  "Back": "Назад",
+  "Close details": "Закрити подробиці",
+  "Close": "Закрити",
+  "Your care pages": "Сторінки про ваше лікування",
+  "More about your care": "Докладніше про ваше лікування",
+  "No care information has been shared here yet": "Тут ще не опубліковано жодної інформації про ваше лікування",
+  "Your appointments and care instructions have not been shared on this page.": "На цій сторінці не опубліковано інформацію про ваші прийоми та рекомендації щодо лікування.",
+  "Follow any instructions already given by your care team. This page cannot yet tell you what to do next.": "Дотримуйтеся всіх рекомендацій, які вже надала ваша медична команда. Ця сторінка поки що не може повідомити вам, що робити далі.",
+  "If you are unsure about an appointment or your care, contact the service caring for you using the contact details they gave you.": "Якщо ви не впевнені щодо прийому або свого лікування, зв’яжіться зі службою, яка вас обслуговує, за контактними даними, які вам надали.",
+  "Your care timeline": "Хронологія вашого лікування",
+  "Health information shared by your care team.": "Інформація про здоров’я, якою поділилася ваша медична команда.",
+  "Medication allergies": "Алергії на ліки",
+  "My care": "Моє лікування",
+  "For your care instructions and medicines, go to": "Щоб переглянути інструкції щодо догляду та ліки, перейдіть до",
+  ". Ask your care team if anything here is unclear or needs updating.": ". Якщо щось тут незрозуміло або потребує оновлення, запитайте свою команду з догляду.",
+  "Updates could not be checked. This does not mean there are no updates. Your loaded care information is still available.": "Не вдалося перевірити оновлення. Це не означає, що оновлень немає. Завантажена інформація про ваш догляд і далі доступна.",
+  "Try loading updates again": "Спробувати завантажити оновлення знову",
+  "Corrected report — current result below": "Виправлений звіт — нижче наведено поточний результат",
+  "Upcoming or being arranged": "Заплановано або організовується",
+  "Planned now. A month or missing time is shown exactly as recorded.": "Наразі заплановано. Місяць або відсутній час показано точно так, як записано.",
+  "This replaces the earlier appointment. The earlier time is no longer active.": "Це замінює попередній запис на прийом. Попередній час більше не діє.",
+  "Before this step": "Перед цим етапом",
+  "Back to updates": "Повернутися до оновлень",
+  "This update is no longer available": "Це оновлення більше недоступне",
+  "Return to updates to see the information currently available.": "Поверніться до оновлень, щоб переглянути актуальну інформацію.",
+  "Loading the information shared in this update…": "Завантаження інформації, поширеної в цьому оновленні…",
+  "New information": "Нова інформація",
+  "How to prepare": "Як підготуватися",
+  "This care step was updated after this notice. The details below are from the earlier published version.": "Цей етап догляду оновили після цього повідомлення. Наведені нижче відомості взято з раніше опублікованої версії.",
+  "Details shared then": "Відомості, якими поділилися тоді",
+  "Who is arranging this": "Хто це організовує",
+  "Current details": "Поточні подробиці",
+  "Loading the report shared with this update…": "Завантаження звіту, наданого разом із цим оновленням…",
+  "Test result shared with you": "Результат аналізу, наданий вам",
+  "Report from this update": "Звіт із цього оновлення",
+  "This is the report shared with this update.": "Це звіт, наданий разом із цим оновленням.",
+  "Result shared at the time": "Результат, наданий на той час",
+  "Open current reports": "Відкрити поточні звіти",
+  "Original report from this update": "Початковий звіт із цього оновлення",
+  "My current care": "Моє поточне лікування",
+  "This is what your care team shared at the time. We could not check whether the details have since changed.": "Ось що ваша команда медичних працівників повідомила на той час. Ми не змогли перевірити, чи змінилися подробиці з того часу.",
+  "Open care history": "Відкрити історію лікування",
+  "When": "Коли",
+  "This report was updated after this notice. Check the current report for the latest result.": "Цей звіт було оновлено після цього повідомлення. Перевірте поточний звіт, щоб побачити найновіший результат.",
+  "Back to Home": "Назад на головну",
+  "This care step is no longer available": "Цей етап догляду більше недоступний",
+  "Return to your care pathway to choose another step.": "Поверніться до свого маршруту лікування, щоб вибрати інший етап.",
+  "Back to your care": "Повернутися до вашого лікування",
+  "This step has changed and cannot be shown in the same way. Check your current care information below.": "Цей етап змінився, і його не можна показати так само. Перегляньте нижче актуальну інформацію про ваше лікування.",
+  "This information has changed": "Ця інформація змінилася",
+  "The care details you are reading have been updated.": "Дані про лікування, які ви читаєте, оновлено.",
+  "This assessment is no longer available": "Це обстеження більше недоступне",
+  "Return to the care pathway to choose another step.": "Поверніться до маршруту надання медичної допомоги, щоб вибрати інший крок.",
+  "Original care record": "Оригінальний медичний запис",
+  "This is the original record, kept as written. Use your care pages for current information.": "Це оригінальний запис, збережений без змін. Переглядайте свої сторінки медичної допомоги, щоб отримувати актуальну інформацію.",
+  "Date in the original record": "Дата в оригінальному записі",
+  "Record written": "Запис складено",
+  "Recorded by": "Запис зробив",
+  "Service recorded in the document": "Служба, зазначена в документі",
+  "Completion evidence dated": "Підтвердження виконання датоване",
+  "This report was corrected. The current result is shown below.": "Цей звіт було виправлено. Нижче наведено поточний результат.",
+  "What was corrected": "Що було виправлено",
+  "Message about the earlier result": "Повідомлення про попередній результат",
+  "This refers to the result before it was corrected.": "Це стосується результату до його виправлення.",
+  "Read this care note": "Прочитайте цю медичну примітку",
+  "Messages and notes about this result": "Повідомлення та примітки про цей результат",
+  "Current report": "Поточний звіт",
+  "Message or note about the earlier result": "Повідомлення або примітка щодо попереднього результату",
+  "Earlier report version — kept as a record": "Попередня версія звіту — збережена як запис",
+  "Recorded contact": "Зафіксований контакт",
+  "Result in your care record": "Результат у вашій медичній картці",
+  "Loading the original record from this update…": "Завантажуємо оригінальний запис із цього оновлення…",
+  "The original record could not be loaded right now.": "Зараз не вдалося завантажити оригінальний запис.",
+  "Try loading this record again": "Спробуйте завантажити цей запис ще раз.",
+  "This original record is not available right now. Your care details remain available.": "Зараз цей оригінальний запис недоступний. Інформація про ваше лікування залишається доступною.",
+  "Back to care details": "Повернутися до інформації про лікування.",
+  "Recorded follow-up date": "Зафіксована дата подальшого спостереження.",
+  "Updates, could not be checked": "Оновлення: зараз не вдалося перевірити",
+  "An online contact option for questions about this result has not been shared here.": "Тут не вказано можливість зв’язатися онлайн, щоб поставити запитання щодо цього результату.",
+  "Help with words in this record": "Допомога з формулюваннями в цьому записі"
  },
  "bn": {
   "Your care": "আমার চিকিৎসা",
@@ -657,6 +942,11 @@ globalThis.PathwayI18nStrings = {
   "View appointment details": "অ্যাপয়েন্টমেন্টের বিস্তারিত দেখুন",
   "View details": "বিস্তারিত দেখুন",
   "What changed": "কী পরিবর্তন হয়েছে",
+  "The hospital corrected an earlier record. This page now shows the corrected version.": "হাসপাতাল আগের একটি রেকর্ড সংশোধন করেছে। এই পাতায় এখন সংশোধিত সংস্করণ দেখানো হচ্ছে।",
+  "The hospital updated an earlier record. This page now shows the current version.": "হাসপাতাল আগের একটি রেকর্ড হালনাগাদ করেছে। এই পাতায় এখন বর্তমান সংস্করণ দেখানো হচ্ছে।",
+  "Read the hospital's note about this change": "এই পরিবর্তন সম্পর্কে হাসপাতালের নোট পড়ুন",
+  "The hospital's own wording:": "হাসপাতালের নিজের ভাষায়:",
+  "Read the earlier and current information": "আগের ও বর্তমান তথ্য পড়ুন",
   "View this care step": "এই ধাপটি দেখুন",
   "View current pathway": "বর্তমান পথ দেখুন",
   "Read care instructions": "চিকিৎসার নির্দেশনা পড়ুন",
@@ -842,10 +1132,140 @@ globalThis.PathwayI18nStrings = {
   "View result and explanation": "ফলাফল ও ব্যাখ্যা দেখুন",
   "Test report": "পরীক্ষার রিপোর্ট",
   "Laboratory report": "ল্যাবরেটরি রিপোর্ট",
-  "Date": "তারিখ"
+  "Date": "তারিখ",
+  "Skip to your care": "আপনার চিকিৎসা-তথ্যে যান",
+  "Your care home": "আপনার চিকিৎসার হোম পৃষ্ঠা",
+  "Your care pathway": "আপনার চিকিৎসার ধাপগুলো",
+  "Refresh your care": "আপনার চিকিৎসার তথ্য নতুন করে দেখুন",
+  "Updating your care information": "আপনার চিকিৎসার তথ্য হালনাগাদ করা হচ্ছে",
+  "Your shared care information remains available below.": "আপনার শেয়ার করা চিকিৎসার তথ্য নিচে পাওয়া যাবে।",
+  "Care information update": "চিকিৎসার তথ্য হালনাগাদ",
+  "Dismiss message": "বার্তাটি বন্ধ করুন",
+  "Dismiss": "বন্ধ করুন",
+  "Patient view review tools": "রোগীর দৃশ্য পর্যালোচনার সরঞ্জাম",
+  "Back": "পেছনে",
+  "Close details": "বিস্তারিত বন্ধ করুন",
+  "Close": "বন্ধ করুন",
+  "Your care pages": "আপনার চিকিৎসাসংক্রান্ত পৃষ্ঠাগুলি",
+  "More about your care": "আপনার চিকিৎসা সম্পর্কে আরও তথ্য",
+  "No care information has been shared here yet": "এখনও এখানে চিকিৎসার কোনো তথ্য শেয়ার করা হয়নি",
+  "Your appointments and care instructions have not been shared on this page.": "আপনার অ্যাপয়েন্টমেন্ট এবং চিকিৎসার নির্দেশনা এই পৃষ্ঠায় শেয়ার করা হয়নি।",
+  "Follow any instructions already given by your care team. This page cannot yet tell you what to do next.": "আপনার চিকিৎসা দলের দেওয়া যেকোনো নির্দেশনা মেনে চলুন। এরপর কী করতে হবে, এই পৃষ্ঠা এখনও আপনাকে তা জানাতে পারে না।",
+  "If you are unsure about an appointment or your care, contact the service caring for you using the contact details they gave you.": "অ্যাপয়েন্টমেন্ট বা আপনার চিকিৎসা নিয়ে নিশ্চিত না হলে, তারা আপনাকে যে যোগাযোগের তথ্য দিয়েছে তা ব্যবহার করে আপনার চিকিৎসার দায়িত্বে থাকা সেবাকেন্দ্রের সঙ্গে যোগাযোগ করুন।",
+  "Your care timeline": "আপনার চিকিৎসার সময়রেখা",
+  "Health information shared by your care team.": "আপনার চিকিৎসা দল যে স্বাস্থ্যতথ্য শেয়ার করেছে।",
+  "Medication allergies": "ওষুধে অ্যালার্জি",
+  "My care": "আমার চিকিৎসা",
+  "For your care instructions and medicines, go to": "আপনার যত্নের নির্দেশনা ও ওষুধের জন্য যান",
+  ". Ask your care team if anything here is unclear or needs updating.": "। এখানে কোনো কিছু অস্পষ্ট হলে বা হালনাগাদ করার প্রয়োজন হলে আপনার চিকিৎসা দলের সঙ্গে কথা বলুন।",
+  "Updates could not be checked. This does not mean there are no updates. Your loaded care information is still available.": "হালনাগাদ আছে কি না তা পরীক্ষা করা যায়নি। এর মানে এই নয় যে কোনো হালনাগাদ নেই। আপনার লোড করা যত্ন-সংক্রান্ত তথ্য এখনও পাওয়া যাচ্ছে।",
+  "Try loading updates again": "আবার হালনাগাদ লোড করার চেষ্টা করুন",
+  "Corrected report — current result below": "সংশোধিত প্রতিবেদন — বর্তমান ফলাফল নিচে",
+  "Upcoming or being arranged": "আসন্ন অথবা ব্যবস্থা করা হচ্ছে",
+  "Planned now. A month or missing time is shown exactly as recorded.": "এখন পরিকল্পিত। মাস বা সময় না থাকলে, তা নথিভুক্ত অনুযায়ী ঠিক যেমন আছে তেমনই দেখানো হয়।",
+  "This replaces the earlier appointment. The earlier time is no longer active.": "এটি আগের অ্যাপয়েন্টমেন্টের পরিবর্তে নির্ধারিত হয়েছে। আগের সময়টি আর কার্যকর নয়।",
+  "Before this step": "এই ধাপের আগে",
+  "Back to updates": "হালনাগাদে ফিরে যান",
+  "This update is no longer available": "এই হালনাগাদটি আর উপলভ্য নয়",
+  "Return to updates to see the information currently available.": "বর্তমানে উপলভ্য তথ্য দেখতে হালনাগাদগুলিতে ফিরে যান।",
+  "Loading the information shared in this update…": "এই হালনাগাদে জানানো তথ্য লোড হচ্ছে…",
+  "New information": "নতুন তথ্য",
+  "How to prepare": "কীভাবে প্রস্তুতি নেবেন",
+  "This care step was updated after this notice. The details below are from the earlier published version.": "এই বিজ্ঞপ্তির পরে যত্নের এই ধাপটি হালনাগাদ করা হয়েছে। নিচের বিবরণ আগের প্রকাশিত সংস্করণ থেকে নেওয়া।",
+  "Details shared then": "তখন জানানো বিবরণ",
+  "Who is arranging this": "কে এটি ব্যবস্থা করছেন",
+  "Current details": "বর্তমান বিবরণ",
+  "Loading the report shared with this update…": "এই আপডেটের সঙ্গে শেয়ার করা প্রতিবেদন লোড হচ্ছে…",
+  "Test result shared with you": "আপনার সঙ্গে পরীক্ষার ফল শেয়ার করা হয়েছে",
+  "Report from this update": "এই আপডেটের প্রতিবেদন",
+  "This is the report shared with this update.": "এই আপডেটের সঙ্গে শেয়ার করা প্রতিবেদনটি এটি।",
+  "Result shared at the time": "সেই সময়ে শেয়ার করা ফল",
+  "Open current reports": "বর্তমান প্রতিবেদনগুলো খুলুন",
+  "Original report from this update": "এই আপডেটের মূল প্রতিবেদন",
+  "My current care": "আমার বর্তমান চিকিৎসা",
+  "This is what your care team shared at the time. We could not check whether the details have since changed.": "সেই সময়ে আপনার চিকিৎসা দল যা শেয়ার করেছিল, এটি তা-ই। এরপর বিবরণগুলো বদলেছে কি না, আমরা যাচাই করতে পারিনি।",
+  "Open care history": "চিকিৎসার ইতিহাস খুলুন",
+  "When": "কখন",
+  "This report was updated after this notice. Check the current report for the latest result.": "এই বিজ্ঞপ্তির পরে প্রতিবেদনটি আপডেট করা হয়েছে। সর্বশেষ ফলের জন্য বর্তমান প্রতিবেদনটি দেখুন।",
+  "Back to Home": "হোমে ফিরে যান",
+  "This care step is no longer available": "এই পরিচর্যার ধাপটি আর উপলভ্য নেই",
+  "Return to your care pathway to choose another step.": "অন্য একটি ধাপ বেছে নিতে আপনার পরিচর্যার ধারায় ফিরে যান।",
+  "Back to your care": "আপনার পরিচর্যায় ফিরে যান",
+  "This step has changed and cannot be shown in the same way. Check your current care information below.": "এই ধাপটি পরিবর্তিত হয়েছে এবং আগের মতো দেখানো যাচ্ছে না। নিচে আপনার বর্তমান পরিচর্যা-সংক্রান্ত তথ্য দেখুন।",
+  "This information has changed": "এই তথ্য পরিবর্তিত হয়েছে",
+  "The care details you are reading have been updated.": "আপনি যে পরিচর্যার বিবরণ পড়ছেন, তা হালনাগাদ করা হয়েছে।",
+  "This assessment is no longer available": "এই মূল্যায়নটি আর উপলভ্য নয়",
+  "Return to the care pathway to choose another step.": "অন্য একটি ধাপ বেছে নিতে পরিচর্যার ধাপগুলোর পাতায় ফিরে যান।",
+  "Original care record": "মূল পরিচর্যার নথি",
+  "This is the original record, kept as written. Use your care pages for current information.": "এটি মূল নথি, যেমন লেখা হয়েছিল তেমনই রাখা হয়েছে। বর্তমান তথ্যের জন্য আপনার পরিচর্যার পৃষ্ঠাগুলো দেখুন।",
+  "Date in the original record": "মূল নথিতে থাকা তারিখ",
+  "Record written": "নথি লেখার তারিখ",
+  "Recorded by": "নথিভুক্ত করেছেন",
+  "Service recorded in the document": "নথিতে উল্লেখিত সেবা",
+  "Completion evidence dated": "কাজ সম্পন্ন হওয়ার প্রমাণের তারিখ",
+  "This report was corrected. The current result is shown below.": "এই প্রতিবেদনটি সংশোধন করা হয়েছে। বর্তমান ফলাফল নিচে দেখানো হয়েছে।",
+  "What was corrected": "কী সংশোধন করা হয়েছে",
+  "Message about the earlier result": "আগের ফলাফল সম্পর্কে বার্তা",
+  "This refers to the result before it was corrected.": "এটি সংশোধনের আগে থাকা ফলাফলকে বোঝায়।",
+  "Read this care note": "এই পরিচর্যার নোটটি পড়ুন",
+  "Messages and notes about this result": "এই ফলাফল সম্পর্কে বার্তা ও নোট",
+  "Current report": "বর্তমান প্রতিবেদন",
+  "Message or note about the earlier result": "আগের ফলাফল সম্পর্কে বার্তা বা নোট",
+  "Earlier report version — kept as a record": "আগের রিপোর্টের সংস্করণ—রেকর্ড হিসেবে সংরক্ষিত",
+  "Recorded contact": "নথিভুক্ত যোগাযোগ",
+  "Result in your care record": "আপনার চিকিৎসার রেকর্ডে ফলাফল",
+  "Loading the original record from this update…": "এই আপডেট থেকে মূল নথি লোড করা হচ্ছে…",
+  "The original record could not be loaded right now.": "মূল নথিটি এই মুহূর্তে লোড করা যায়নি।",
+  "Try loading this record again": "এই নথিটি আবার লোড করার চেষ্টা করুন",
+  "This original record is not available right now. Your care details remain available.": "এই মূল নথিটি এই মুহূর্তে পাওয়া যাচ্ছে না। আপনার চিকিৎসার বিবরণ এখনও পাওয়া যাচ্ছে।",
+  "Back to care details": "চিকিৎসার বিবরণে ফিরে যান",
+  "Recorded follow-up date": "নথিভুক্ত ফলো-আপের তারিখ",
+  "Updates, could not be checked": "আপডেট: এখন যাচাই করা যায়নি",
+  "An online contact option for questions about this result has not been shared here.": "এই ফলাফল সম্পর্কে প্রশ্ন করার জন্য অনলাইনে যোগাযোগের কোনো উপায় এখানে দেওয়া হয়নি।",
+  "Help with words in this record": "এই নথির শব্দগুলো বুঝতে সাহায্য করুন"
  },
  "patterns": {
   "zh": [
+   [
+    "^Read more: (.+) \\(opens in a new tab\\)$",
+    "延伸阅读：{t:$1}（在新标签页打开）"
+   ],
+   [
+    "^Updates, could not be checked, (\\d+) previously unread$",
+    "更新：暂时无法检查，之前有 $1 条未读"
+   ],
+   [
+    "^Shared: (.+)$",
+    "分享时间：$1"
+   ],
+   [
+    "^Corrected: (.+)$",
+    "更正时间：$1"
+   ],
+   [
+    "^Current result: (.+)$",
+    "当前结果：{t:$1}"
+   ],
+   [
+    "^Earlier result: (.+)$",
+    "之前的结果：{t:$1}"
+   ],
+   [
+    "^Updates, (\\d+) unread$",
+    "更新，$1 条未读"
+   ],
+   [
+    "^Call ([\\d +]+)$",
+    "拨打 $1"
+   ],
+   [
+    "^View result and explanation: (.+)$",
+    "查看结果和说明：{t:$1}"
+   ],
+   [
+    "^(.+?)\\. (.+?)\\. Record date: (.+)$",
+    "{t:$1}。{t:$2}。记录日期：$3"
+   ],
    [
     "^Read updates \\((\\d+)\\)$",
     "已读更新（$1）"
@@ -932,7 +1352,7 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Read more: (.+) ↗$",
-    "延伸阅读：$1 ↗"
+    "延伸阅读：{t:$1} ↗"
    ],
    [
     "^Now: (.+)$",
@@ -953,9 +1373,57 @@ globalThis.PathwayI18nStrings = {
    [
     "^Have a question\\? You can ask the (.+)\\.$",
     "有疑问？可以问{t:$1}。"
+   ],
+   [
+    "^([^·]+?) · ([^·]*\\d[^·]*(?: · [^·]*\\d[^·]*)?)$",
+    "{t:$1} · $2"
+   ],
+   [
+    "^([^·]{1,80}) · ([^·]+)$",
+    "{t:$1} · {t:$2}"
    ]
   ],
   "ar": [
+   [
+    "^Read more: (.+) \\(opens in a new tab\\)$",
+    "اقرأ المزيد: {t:$1} (يفتح في علامة تبويب جديدة)"
+   ],
+   [
+    "^Updates, could not be checked, (\\d+) previously unread$",
+    "التحديثات: تعذّر التحقق الآن، وكان هناك $1 غير مقروءة"
+   ],
+   [
+    "^Shared: (.+)$",
+    "تمت المشاركة: $1"
+   ],
+   [
+    "^Corrected: (.+)$",
+    "تاريخ التصحيح: $1"
+   ],
+   [
+    "^Current result: (.+)$",
+    "النتيجة الحالية: {t:$1}"
+   ],
+   [
+    "^Earlier result: (.+)$",
+    "النتيجة السابقة: {t:$1}"
+   ],
+   [
+    "^Updates, (\\d+) unread$",
+    "التحديثات، $1 غير مقروءة"
+   ],
+   [
+    "^Call ([\\d +]+)$",
+    "اتصل بالرقم $1"
+   ],
+   [
+    "^View result and explanation: (.+)$",
+    "عرض النتيجة والشرح: {t:$1}"
+   ],
+   [
+    "^(.+?)\\. (.+?)\\. Record date: (.+)$",
+    "{t:$1}. {t:$2}. تاريخ السجل: $3"
+   ],
    [
     "^Read updates \\((\\d+)\\)$",
     "تحديثات مقروءة ($1)"
@@ -1042,7 +1510,7 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Read more: (.+) ↗$",
-    "اقرأ المزيد: $1 ↗"
+    "اقرأ المزيد: {t:$1} ↗"
    ],
    [
     "^Now: (.+)$",
@@ -1063,9 +1531,57 @@ globalThis.PathwayI18nStrings = {
    [
     "^Have a question\\? You can ask the (.+)\\.$",
     "لديك سؤال؟ يمكنك سؤال {t:$1}."
+   ],
+   [
+    "^([^·]+?) · ([^·]*\\d[^·]*(?: · [^·]*\\d[^·]*)?)$",
+    "{t:$1} · $2"
+   ],
+   [
+    "^([^·]{1,80}) · ([^·]+)$",
+    "{t:$1} · {t:$2}"
    ]
   ],
   "uk": [
+   [
+    "^Read more: (.+) \\(opens in a new tab\\)$",
+    "Докладніше: {t:$1} (відкриється в новій вкладці)"
+   ],
+   [
+    "^Updates, could not be checked, (\\d+) previously unread$",
+    "Оновлення: зараз не вдалося перевірити, раніше непрочитаних: $1"
+   ],
+   [
+    "^Shared: (.+)$",
+    "Надіслано: $1"
+   ],
+   [
+    "^Corrected: (.+)$",
+    "Виправлено: $1"
+   ],
+   [
+    "^Current result: (.+)$",
+    "Поточний результат: {t:$1}"
+   ],
+   [
+    "^Earlier result: (.+)$",
+    "Попередній результат: {t:$1}"
+   ],
+   [
+    "^Updates, (\\d+) unread$",
+    "Оновлення, непрочитаних: $1"
+   ],
+   [
+    "^Call ([\\d +]+)$",
+    "Зателефонувати за номером $1"
+   ],
+   [
+    "^View result and explanation: (.+)$",
+    "Переглянути результат і пояснення: {t:$1}"
+   ],
+   [
+    "^(.+?)\\. (.+?)\\. Record date: (.+)$",
+    "{t:$1}. {t:$2}. Дата запису: $3"
+   ],
    [
     "^Read updates \\((\\d+)\\)$",
     "Прочитані оновлення ($1)"
@@ -1152,7 +1668,7 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Read more: (.+) ↗$",
-    "Докладніше: $1 ↗"
+    "Докладніше: {t:$1} ↗"
    ],
    [
     "^Now: (.+)$",
@@ -1173,9 +1689,57 @@ globalThis.PathwayI18nStrings = {
    [
     "^Have a question\\? You can ask the (.+)\\.$",
     "Маєте запитання? Зверніться: {t:$1}."
+   ],
+   [
+    "^([^·]+?) · ([^·]*\\d[^·]*(?: · [^·]*\\d[^·]*)?)$",
+    "{t:$1} · $2"
+   ],
+   [
+    "^([^·]{1,80}) · ([^·]+)$",
+    "{t:$1} · {t:$2}"
    ]
   ],
   "bn": [
+   [
+    "^Read more: (.+) \\(opens in a new tab\\)$",
+    "আরও পড়ুন: {t:$1} (নতুন ট্যাবে খুলবে)"
+   ],
+   [
+    "^Updates, could not be checked, (\\d+) previously unread$",
+    "আপডেট: এখন যাচাই করা যায়নি, আগে $1টি অপঠিত ছিল"
+   ],
+   [
+    "^Shared: (.+)$",
+    "শেয়ার করা হয়েছে: $1"
+   ],
+   [
+    "^Corrected: (.+)$",
+    "সংশোধনের সময়: $1"
+   ],
+   [
+    "^Current result: (.+)$",
+    "বর্তমান ফলাফল: {t:$1}"
+   ],
+   [
+    "^Earlier result: (.+)$",
+    "আগের ফলাফল: {t:$1}"
+   ],
+   [
+    "^Updates, (\\d+) unread$",
+    "আপডেট, $1টি অপঠিত"
+   ],
+   [
+    "^Call ([\\d +]+)$",
+    "$1 নম্বরে কল করুন"
+   ],
+   [
+    "^View result and explanation: (.+)$",
+    "ফলাফল ও ব্যাখ্যা দেখুন: {t:$1}"
+   ],
+   [
+    "^(.+?)\\. (.+?)\\. Record date: (.+)$",
+    "{t:$1}। {t:$2}। রেকর্ডের তারিখ: $3"
+   ],
    [
     "^Read updates \\((\\d+)\\)$",
     "পড়া আপডেট ($1)"
@@ -1262,7 +1826,7 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Read more: (.+) ↗$",
-    "আরও পড়ুন: $1 ↗"
+    "আরও পড়ুন: {t:$1} ↗"
    ],
    [
     "^Now: (.+)$",
@@ -1283,6 +1847,14 @@ globalThis.PathwayI18nStrings = {
    [
     "^Have a question\\? You can ask the (.+)\\.$",
     "প্রশ্ন আছে? {t:$1}-কে জিজ্ঞেস করতে পারেন।"
+   ],
+   [
+    "^([^·]+?) · ([^·]*\\d[^·]*(?: · [^·]*\\d[^·]*)?)$",
+    "{t:$1} · $2"
+   ],
+   [
+    "^([^·]{1,80}) · ([^·]+)$",
+    "{t:$1} · {t:$2}"
    ]
   ]
  }
