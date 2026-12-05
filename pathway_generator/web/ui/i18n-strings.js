@@ -68,6 +68,8 @@ globalThis.PathwayI18nStrings = {
   "Ask about these instructions": "询问这些说明",
   "Back to Learn": "返回“了解”",
   "Explain these words": "解释这些词",
+  "Correction": "更正",
+  "How it happens": "发生的经过",
   "Ask about your care": "问问我的护理",
   "Get your care record explained in plain words.": "用简单的话讲解你的病历。",
   "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112.": "我可以讲解你的病历，回答一般性的健康问题。我不能给医疗建议，也不能判断症状。紧急情况请拨打 112。",
@@ -266,6 +268,8 @@ globalThis.PathwayI18nStrings = {
   "Ask about these instructions": "اسأل عن هذه التعليمات",
   "Back to Learn": "العودة إلى تعلّم",
   "Explain these words": "اشرح هذه الكلمات",
+  "Correction": "تصحيح",
+  "How it happens": "كيف يحدث ذلك",
   "Ask about your care": "اسأل عن رعايتك",
   "Get your care record explained in plain words.": "احصل على شرح سجل رعايتك بكلمات بسيطة.",
   "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112.": "يمكنني شرح سجل رعايتك والإجابة عن الأسئلة الصحية العامة. لا يمكنني تقديم نصيحة طبية أو تقييم الأعراض. في حالة الطوارئ اتصل بالرقم 112.",
@@ -464,6 +468,8 @@ globalThis.PathwayI18nStrings = {
   "Ask about these instructions": "Запитати про ці інструкції",
   "Back to Learn": "Назад до довідки",
   "Explain these words": "Пояснити ці слова",
+  "Correction": "Виправлення",
+  "How it happens": "Як це відбувається",
   "Ask about your care": "Запитати про лікування",
   "Get your care record explained in plain words.": "Пояснення вашого медичного запису простими словами.",
   "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112.": "Я можу пояснити ваш медичний запис і відповісти на загальні запитання про здоров’я. Я не можу давати медичних порад чи оцінювати симптоми. У надзвичайній ситуації телефонуйте 112.",
@@ -662,6 +668,8 @@ globalThis.PathwayI18nStrings = {
   "Ask about these instructions": "এই নির্দেশনা সম্পর্কে জিজ্ঞেস করুন",
   "Back to Learn": "জানুন-এ ফিরে যান",
   "Explain these words": "এই শব্দগুলোর ব্যাখ্যা",
+  "Correction": "সংশোধন",
+  "How it happens": "এটি কীভাবে ঘটে",
   "Ask about your care": "আপনার চিকিৎসা নিয়ে জিজ্ঞেস করুন",
   "Get your care record explained in plain words.": "সহজ ভাষায় আপনার চিকিৎসার রেকর্ডের ব্যাখ্যা পান।",
   "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112.": "আমি আপনার চিকিৎসার রেকর্ড ব্যাখ্যা করতে এবং সাধারণ স্বাস্থ্য প্রশ্নের উত্তর দিতে পারি। আমি চিকিৎসা পরামর্শ দিতে বা উপসর্গ মূল্যায়ন করতে পারি না। জরুরি অবস্থায় 112 নম্বরে ফোন করুন।",
@@ -799,6 +807,10 @@ globalThis.PathwayI18nStrings = {
  "patterns": {
   "zh": [
    [
+    "^Read updates \\((\\d+)\\)$",
+    "已读更新（$1）"
+   ],
+   [
     "^Hello, (.+)$",
     "你好，$1"
    ],
@@ -876,6 +888,10 @@ globalThis.PathwayI18nStrings = {
    ]
   ],
   "ar": [
+   [
+    "^Read updates \\((\\d+)\\)$",
+    "تحديثات مقروءة ($1)"
+   ],
    [
     "^Hello, (.+)$",
     "مرحبًا، $1"
@@ -955,6 +971,10 @@ globalThis.PathwayI18nStrings = {
   ],
   "uk": [
    [
+    "^Read updates \\((\\d+)\\)$",
+    "Прочитані оновлення ($1)"
+   ],
+   [
     "^Hello, (.+)$",
     "Вітаємо, $1"
    ],
@@ -1032,6 +1052,10 @@ globalThis.PathwayI18nStrings = {
    ]
   ],
   "bn": [
+   [
+    "^Read updates \\((\\d+)\\)$",
+    "পড়া আপডেট ($1)"
+   ],
    [
     "^Hello, (.+)$",
     "নমস্কার, $1"
