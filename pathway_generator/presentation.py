@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.21.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.22.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -1507,7 +1507,8 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
         if report["kind"] != "formal_report":
             title = ("Result mentioned in your message" if report["kind"] == "patient_message" else
                      "Result in your " + source_title.lower() if source_title else "Result in your care record")
-        elif len({f.get("activity_name") for _, f in rows}) > 1 and source_title:
+        elif source_title and (len({f.get("activity_name") for _, f in rows}) > 1 or len(rows) > 1):
+            # 有多条结果的报告用报告本身的名称，不用其中某一条结论（“没有看到异物”）当标题。
             title = _copy_title(source_title)
         lines = list(dict.fromkeys(_patient_text(row[1].get("text", "")) for row in rows if row[1].get("text")))
         text = lines[0] if lines else "Your test report is available."

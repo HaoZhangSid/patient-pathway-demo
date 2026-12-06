@@ -270,3 +270,39 @@ class SameDayBookingMergeTests(unittest.TestCase):
                   [self.fact("appointment", "completed", "visit-1", "2026-05-03T10:00:00+03:00")],
                   [self.fact("appointment", "completed", "visit-2", "2026-05-03T14:00:00+03:00")]]
         self.assertEqual(len(_merge_same_slot_bookings(groups)), 3)
+
+
+class PastPlanTests(unittest.TestCase):
+    def test_old_plans_followed_by_later_care_are_earlier_plans(self):
+        from pathway_generator.patient_content import retire_past_plans
+        events = [
+            {"event_id": "a", "status": "planned", "planned_time": {"value": "2025-10-05"}, "occurred_time": {}, "waiting": []},
+            {"event_id": "b", "status": "completed", "occurred_time": {"value": "2025-11-01T10:00:00+02:00"}, "planned_time": {}},
+            {"event_id": "c", "status": "planned", "planned_time": {"value": "2026-09-01"}, "occurred_time": {}, "waiting": []},
+        ]
+        step_time = lambda event: (0, (event.get("occurred_time") or {}).get("value") or (event.get("planned_time") or {}).get("value"), 0, event["event_id"])
+        retire_past_plans(events, step_time, "2026-03-05T09:15:00+02:00")
+        self.assertEqual([event["status"] for event in events], ["past_plan", "completed", "planned"])
+
+
+class NamedRecapFoldTests(unittest.TestCase):
+    def report(self, kind, key, time, texts, title="Chest X-ray report"):
+        facts = [{"fact_id": f"{key}-{i}", "text": text, "activity_name": "Chest imaging"} for i, text in enumerate(texts)]
+        return {"kind": kind, "report_id": key, "source_keys": [key], "identity": [key], "time": time,
+                "meta": {"documentType": title}, "result_facts": facts,
+                "rows": [({"id": key + "-act", "track_id": "lungs"}, fact) for fact in facts], "related_messages": []}
+
+    def test_recap_of_an_existing_report_is_attached_not_listed(self):
+        from pathway_generator.report_association import _fold_named_recaps
+        formal = self.report("formal_report", "xray", "2026-05-03T10:00:00+03:00", ["The chest radiograph showed no pneumothorax."])
+        recap = self.report("clinical_recap", "consult", "2026-05-03T15:00:00+03:00", ["The X-ray showed no pneumothorax."], title="Consult note")
+        kept = _fold_named_recaps([formal, recap])
+        self.assertEqual([item["report_id"] for item in kept], ["xray"])
+        self.assertEqual(kept[0]["related_messages"][0]["source_keys"], ["consult"])
+
+    def test_conflicting_or_unmatched_recap_stays_visible(self):
+        from pathway_generator.report_association import _fold_named_recaps
+        formal = self.report("formal_report", "xray", "2026-05-03T10:00:00+03:00", ["The chest radiograph showed no pneumothorax."])
+        conflict = self.report("clinical_recap", "c1", "2026-05-03T15:00:00+03:00", ["The X-ray showed pneumothorax."], title="Note")
+        other = self.report("clinical_recap", "c2", "2026-05-03T15:00:00+03:00", ["Spirometry was normal."], title="Note")
+        self.assertEqual(len(_fold_named_recaps([formal, conflict, other])), 3)

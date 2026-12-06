@@ -835,8 +835,19 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
                                      for f in _facts(a) if f.get("fact_type") == "procedure" and
                                      f.get("status") in {"performed", "completed"} and
                                      (f.get("occurred_at") or f.get("clinical_time"))), default="") == day), None)
+    # 没有将来时间的计划手术，若之后同一病程线已有更晚的已完成记录（数月后的复诊等），
+    # 就不能再证明它“现在待做”，不作首页的准备重点。
+    latest_done = max((_time(f) for a in focus_activities if a.get("status") in _DONE
+                       for f in _facts(a) if not f.get("is_historical")), default=float("-inf"))
+
+    def still_pending(activity):
+        if activity.get("planned_start") and str(activity["planned_start"])[:10] >= day:
+            return True
+        recorded = max((_time(f) for f in _facts(activity)), default=float("-inf"))
+        return recorded >= latest_done
+
     planned_procedure = next((a for a in sorted(procedures, key=_time, reverse=True)
-                              if a.get("status") in _PLANNED and
+                              if a.get("status") in _PLANNED and still_pending(a) and
                               (not a.get("planned_start") or str(a["planned_start"])[:10] <= day)), None)
     diagnoses = [(a, f) for a, f in facts if a["track_id"] == focus and f.get("fact_type") == "diagnosis"
                  and available({"activity_id": a["id"], "track_id": a["track_id"], "fact_ids": [f.get("fact_id")]})

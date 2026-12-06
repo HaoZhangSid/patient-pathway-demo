@@ -32,6 +32,7 @@ _STATUS_LABELS = {
     "conditional": "Only if needed",
     "cancelled": "Cancelled",
     "ended": "Ended",
+    "past_plan": "Earlier plan",
     "unknown": "Status not recorded",
 }
 
@@ -189,6 +190,30 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
                 closed_targets[related] = closed_targets[current]
                 frontier.append(related)
     return closed_targets, valid_by_event
+
+
+def retire_past_plans(events: list[dict], step_time, cutoff) -> None:
+    """计划时间早于这一版内容、之后又有已发生步骤的“计划中”步骤，是以前的计划，不是当前一步。
+
+    记录没有写它是否发生，所以不说“已完成”，只标“以前的计划”。
+    """
+    reference = str(cutoff or "")[:10]
+    if not reference:
+        return
+    happened = {"completed", "recorded", "ended", "cancelled"}
+    for index, event in enumerate(events):
+        if event.get("status") not in {"planned", "waiting"}:
+            continue
+        mine = step_time(event)
+        when = str(mine[1])[:10]
+        if not when or when >= reference:
+            continue
+        if any(other.get("status") in happened and step_time(other)[:2] > mine[:2] for other in events[index + 1:]):
+            event["status"] = "past_plan"
+            event["status_label"] = _STATUS_LABELS["past_plan"]
+            if event.get("waiting"):
+                event["historical_plan_details"] = [*event.get("historical_plan_details", []), *event["waiting"]]
+                event["waiting"] = []
 
 
 def retire_superseded_waiting(events: list[dict], step_time) -> None:
@@ -677,6 +702,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
         return (0, key, pending, event["event_id"])
     events.sort(key=step_time)
     retire_superseded_waiting(events, step_time)
+    retire_past_plans(events, step_time, content.cutoff)
     for event in events:
         summary = event.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("text"), str):

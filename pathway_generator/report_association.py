@@ -291,11 +291,15 @@ def _panel_results_uncached(text):
             continue
         subject = subject.rsplit(":", 1)[-1]
         for part in re.split(r",|\band\b", subject):
+            part_polarity = polarity
+            if re.match(r"\s*(?:no|without)\b", part, re.I):
+                part = re.sub(r"^\s*(?:no|without)\s+", "", part, flags=re.I)
+                part_polarity = "negative" if polarity == "positive" else "positive"
             name = _panel_name(part)
-            if name:
-                if found.get(name, polarity) != polarity:
+            if name and len(name.split()) <= 4:
+                if found.get(name, part_polarity) != part_polarity:
                     return {}
-                found[name] = polarity
+                found[name] = part_polarity
     return found
 
 
@@ -1490,10 +1494,78 @@ def _resolve_report_events(activities, source_documents, retained_versions):
     return reports, unresolved
 
 
+_MODALITY_WORDS = (
+    ("xray", r"\bradiograph(?:y|ic)?\b|\bx-?rays?\b"),
+    ("ultrasound", r"\bultrasound\b|\bsonograph"),
+    ("mri", r"\bmri\b|\bmagnetic resonance\b"),
+    ("ct", r"\bct\b|\bcomputed tomography\b"),
+    ("culture", r"\bcultures?\b|\bisolate\b"),
+    ("biopsy", r"\bbiops(?:y|ies)\b|\bhistolog"),
+    ("ecg", r"\becg\b|\belectrocardiogra"),
+)
+
+
+def _modalities(text: str) -> set[str]:
+    return {key for key, pattern in _MODALITY_WORDS if re.search(pattern, text or "", re.I)}
+
+
+def _fold_named_recaps(reports: list[dict]) -> list[dict]:
+    """病历里对已有报告的复述（会诊、出院小结写“X 光不能排除……”）挂到那份报告下，不再单独成卡。
+
+    每条复述结果都要按检查类别（X 光、B 超、MRI、培养……）唯一对上一份同病程线、两天内更早的正式报告，
+    且不与报告结果冲突；对不上的复述照旧单独显示。
+    """
+    formal = [report for report in reports if report.get("kind") == "formal_report"]
+    if not formal:
+        return reports
+
+    def report_modalities(report):
+        texts = [*_report_names(report), *(fact.get("activity_name") or "" for fact in report["result_facts"]),
+                 *(fact.get("text") or "" for fact in report["result_facts"])]
+        return _modalities(" ".join(texts))
+
+    formal_modalities = {id(report): report_modalities(report) for report in formal}
+    tracks = lambda report: {activity.get("track_id") for activity, _ in report.get("rows", [])}
+    kept = []
+    for report in reports:
+        if report.get("kind") not in {"clinical_recap", "patient_message"} or not report.get("result_facts"):
+            kept.append(report)
+            continue
+        targets: dict[int, tuple[dict, list]] = {}
+        for fact in report["result_facts"]:
+            wanted = _modalities(" ".join([fact.get("text") or "", fact.get("activity_name") or ""]))
+            candidates = [item for item in formal if wanted and wanted & formal_modalities[id(item)]
+                          and tracks(item) & tracks(report)
+                          and 0 <= _stamp(report["time"]) - _stamp(item["time"]) <= 2 * 86400
+                          and not any(_result_comparison(fact, other) == "conflict" or _panel_comparison(fact, other) == "conflict"
+                                      for other in item["result_facts"])]
+            if len(candidates) != 1:
+                targets = {}
+                break
+            targets.setdefault(id(candidates[0]), (candidates[0], []))[1].append(fact)
+        if not targets:
+            kept.append(report)
+            continue
+        for target, facts in targets.values():
+            rows = [(activity, fact) for activity, fact in report.get("rows", []) if fact in facts]
+            ids = sorted({activity["id"] for activity, _ in rows})
+            target["related_messages"].append({
+                "message_id": "record-" + sha256(json.dumps([report.get("identity"), target["report_id"]], sort_keys=True, default=str).encode()).hexdigest()[:20],
+                "source_kind": report["kind"], "source_keys": report["source_keys"],
+                "fact_ids": sorted({fact["fact_id"] for fact in facts if fact.get("fact_id")}),
+                "subject_fact_ids": [], "activity_id": ids[0] if len(ids) == 1 else None, "activity_ids": ids,
+                "sent_at": report["time"],
+                "patient_title": "Message about your test result" if report["kind"] == "patient_message" else "Result review in your care record",
+                "text": " ".join(fact.get("text", "") for fact in facts),
+                "patient_text": " ".join(dict.fromkeys(fact.get("patient_text") or fact.get("text", "") for fact in facts if fact.get("text"))),
+                "text_kind": "result_excerpt", "association_basis": "named_test_recap"})
+    return kept
+
+
 def associate_reports(activities: list[dict], source_documents: dict | None = None,
                       retained_versions: list[dict] | None = None) -> list[dict]:
     """每条有据事件分别关联报告，旧字段继续提供给现有患者页面。"""
-    return _resolve_report_events(activities, source_documents, retained_versions)[0]
+    return _fold_named_recaps(_resolve_report_events(activities, source_documents, retained_versions)[0])
 
 
 def unresolved_report_events(activities: list[dict], source_documents: dict | None = None,
