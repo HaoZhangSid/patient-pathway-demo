@@ -20,7 +20,6 @@
 
 - 病例库：`/home/pathway-data/demo.sqlite3`；知识库：`/home/pathway-data/knowledge-admin.sqlite3`。这是持久目录，不能删除，也不能在发布时被演示种子覆盖。
 - 当前合成测试阶段按用户2026-11-19要求不自动备份；更新、测试和重启不复制整库，不另存测试数据库副本。
-- 每次发布及线上复核结果统一记录在[患者体验进度表](patient-consistency-progress.md)，本文件不另存一份“最新部署”状态。
 - 部署完成后检查健康接口、实际页面及本次修改的资源，不能只看部署命令退出码。不要为一次部署重复提交多个部署任务。
 - Windows打包时须保留 `.gitattributes` 对 `*.sh` 的LF换行约束，并检查ZIP内的 `deploy/azure-startup.sh` 不含CRLF。否则Linux会将 `pipefail` 后的回车当成参数，导致服务启动失败。
 - 发布通常不需要重置病例、重新生成内容或重新发布患者资料；页面代码更新和病例进度是两件事。

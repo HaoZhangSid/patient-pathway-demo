@@ -153,3 +153,25 @@ class HospitalChangeWordingTests(unittest.TestCase):
         self.assertEqual(_place_phrase("Video call"), "by video call")
         self.assertEqual(_place_phrase("Eye clinic, room 4"), "at Eye clinic, room 4")
         self.assertEqual(_place_phrase(None), "at an unrecorded place")
+
+
+class OrderCollectionTests(unittest.TestCase):
+    def acts(self, booking_text, booking_source="note-1"):
+        return {
+            "order": {"id": "order", "track_id": "kidney", "activity_type": "test", "facts": [
+                {"fact_type": "order", "status": "ordered", "source_key": "note-1", "text": "Creatinine and potassium were requested."}]},
+            "booking": {"id": "booking", "track_id": "kidney", "activity_type": "test", "facts": [
+                {"fact_type": "appointment", "status": "booked", "source_key": booking_source, "text": booking_text}]},
+        }
+
+    def test_booking_that_refers_back_to_the_requested_tests_covers_the_order(self):
+        from pathway_generator.overview import _order_collection_referenced
+        acts = self.acts("The requested blood sample collection was booked for 3 May at 08:30.")
+        self.assertTrue(_order_collection_referenced(acts["order"], acts))
+
+    def test_unrelated_or_differently_sourced_booking_does_not(self):
+        from pathway_generator.overview import _order_collection_referenced
+        acts = self.acts("A blood sample collection was booked for 3 May at 08:30.")
+        self.assertFalse(_order_collection_referenced(acts["order"], acts))
+        acts = self.acts("The requested blood sample collection was booked.", booking_source="other-note")
+        self.assertFalse(_order_collection_referenced(acts["order"], acts))

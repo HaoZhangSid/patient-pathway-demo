@@ -206,6 +206,32 @@ def _same_test_context(first, first_activity, second, second_activity):
     return not (first_episode and second_episode and first_episode != second_episode)
 
 
+def _order_collection_referenced(order_activity, activities):
+    """采血或检查记录原文回指“已申请／已开的检查”，且与订单出自同一份记录时，这项订单已有对应的采血。
+
+    名称常对不上（订单写 HbA1c、肾功能，预约写“血液和尿液采样”）；只认原文的明确回指，不按时间猜。
+    同一病程线上能对上的采血必须只有一项。
+    """
+    order_keys = {fact.get("source_key") for fact in _facts(order_activity)
+                  if fact.get("fact_type") == "order" and fact.get("status") in _PLANNED}
+    if not order_keys:
+        return False
+    referring = []
+    for candidate in activities.values():
+        if candidate.get("id") == order_activity.get("id") or candidate.get("track_id") != order_activity.get("track_id"):
+            continue
+        if candidate.get("activity_type") != "test":
+            continue
+        for fact in _facts(candidate):
+            if (fact.get("fact_type") in {"appointment", "procedure", "observation"}
+                    and not fact.get("is_negated") and fact.get("source_key") in order_keys
+                    and re.search(r"\b(?:the|these|this) (?:requested|ordered)\b|\b(?:requested|ordered) (?:tests?|samples?|collection)\b",
+                                  fact.get("text") or "", re.I)):
+                referring.append(candidate.get("id"))
+                break
+    return len(set(referring)) == 1
+
+
 def _booked_test_arrangement_matches(order_activity, arrangement, activities):
     """Match a booked sample to one order only when its encounter is unique."""
     appointment_activity = activities.get(arrangement.get("activity_id"))
@@ -737,7 +763,11 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
             if any(_booked_test_arrangement_matches(activity, arrangement, activities)
                    for arrangement in arrangements if arrangement.get("track_id") == focus):
                 continue
-            waiting = {**_refs(item), "kind": "booking", "text": f"{_test_subject(activity or item)} has been requested. No date or time has been booked yet.",
+            if activity and _order_collection_referenced(activity, activities):
+                continue
+            subject = _test_subject(activity or item)
+            verb = "have" if re.search(r"\b(?:tests|samples|results|and)\b", subject, re.I) else "has"
+            waiting = {**_refs(item), "kind": "booking", "text": f"{subject} {verb} been requested. No date or time has been booked yet.",
                        "responsible_party": "unknown", "responsibility_text": "The record does not say who will arrange the appointment."}
         elif item.get("bucket") == "waiting":
             waiting = {**_refs(item), "kind": "recorded", "text": _text(item),

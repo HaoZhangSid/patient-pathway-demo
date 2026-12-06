@@ -120,6 +120,20 @@ class SharedPatientVoiceTests(unittest.TestCase):
         # 标签后面不是完整句子时保留原样。
         self.assertEqual(patient_voice("Diagnosis: Asthma flare."), "Diagnosis: Asthma flare.")
 
+    def test_unknowns_keep_their_meaning_in_plain_words(self):
+        self.assertEqual(patient_voice("The responsible party is not stated, and the end time is not recorded."),
+                         "Your records do not show who is responsible or the end time.")
+
+    def test_patient_pronouns_change_only_when_no_one_else_is_mentioned(self):
+        self.assertEqual(patient_voice("The clinic gave you a map and told her to check in at reception."),
+                         "The clinic gave you a map and told you to check in at reception.")
+        self.assertEqual(patient_voice("Seek urgent help if the sugar stays low or he cannot swallow."),
+                         "Seek urgent help if the sugar stays low or you cannot swallow.")
+        self.assertEqual(patient_voice("You and your daughter were told her to wait."),
+                         "You and your daughter were told her to wait.")
+        self.assertEqual(patient_voice("The nurse will call if he cannot attend."),
+                         "The nurse will call if he cannot attend.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

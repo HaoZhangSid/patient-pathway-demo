@@ -237,6 +237,47 @@ def _own_possessives(text: str) -> str:
     return "".join(parts)
 
 
+_UNSTATED = r"(?:is|are|was|were) not (?:stated|recorded|documented|given|named)"
+
+
+def _unstated_subject(text: str) -> str:
+    text = text.strip()
+    if re.fullmatch(r"responsible (?:party|person|team|service)", text, re.I):
+        return "who is responsible"
+    return "the " + text
+
+
+def _unknowns_in_plain_words(value: str) -> str:
+    """整句只说“某项没有写明”时，改成“您的记录没有写……”，保留“不知道”这一信息。"""
+    def sentence(match):
+        first, second = match.group(1), match.group(2)
+        parts = [_unstated_subject(first)] + ([_unstated_subject(second)] if second else [])
+        return "Your records do not show " + " or ".join(parts) + "."
+    return re.sub(r"(?:(?<=^)|(?<=[.!?]\s))The ([a-z][\w\s-]{1,40}?) " + _UNSTATED
+                  + r"(?:,? and the ([a-z][\w\s-]{1,40}?) " + _UNSTATED + r")?\.(?=\s|$)", sentence, value)
+
+
+# 指代患者的代词：句中已经在对“你”说话，又没有别的人时，“told her to …”里的 her 就是患者。
+_OTHER_RELATIVE = re.compile(r"\b(?:daughter|son|wife|husband|partner|spouse|mother|father|parent|carer|caregiver|child|friend|relative|colleague)\b", re.I)
+
+
+def _patient_pronouns(value: str) -> str:
+    parts = re.split(r"((?<=[.!?])\s+)", value)
+    for index, part in enumerate(parts):
+        if _OTHER_RELATIVE.search(part):
+            continue
+        if re.search(r"\byou\b", part, re.I):
+            part = re.sub(r"\b(told|asked|advised|instructed|reminded|directed|helped|showed) (?:her|him) to\b", r"\1 you to", part)
+        # 患者自己的条件（“seek help if she cannot manage”），只换主语和情态动词，不改条件本身。
+        if not re.search(r"\b(?:nurse|doctor|physician|surgeon|clinician|staff|team)\b", part, re.I):
+            part = re.sub(r"\b(if|when|unless|until|or) (?:she|he) (cannot|can|could|should|must|will|would|may|might|does not|did not)\b",
+                          r"\1 you \2", part)
+            part = re.sub(r"\b(if|when|unless|until|or) (?:she|he) (is|was|has)\b",
+                          lambda m: f"{m.group(1)} you " + {"is": "are", "was": "were", "has": "have"}[m.group(2)], part)
+        parts[index] = part
+    return "".join(parts)
+
+
 def _drop_record_meta(value: str) -> str:
     sentences = re.split(r"(?<=[.!?])\s+", value)
     kept = []
@@ -269,6 +310,7 @@ def _drop_record_meta(value: str) -> str:
 def _voice(value: str, original: str) -> str:
     baseline = _SOURCE_REF.sub("", original)
     value = _SOURCE_REF.sub("", value)
+    value = _unknowns_in_plain_words(value)
     value = _drop_record_meta(value) or value
     # 记录里的栏目标签（“Referral destination: …”）不是给患者的话；后面是完整句子时去掉标签。
     value = re.sub(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:The|Your|You|A|An|This|These|No|On|At|In)\b)", "", value)
@@ -302,7 +344,8 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"\band the patient ([a-z]+ed)\b", r"and you \1", value)
     value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
     value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted|booked|referred|sent|"
-                   r"transferred|admitted|discharged|examined|saw|seen|gave|given|offered|invited|phoned|met|helped|showed|taught) the patient\b",
+                   r"transferred|admitted|discharged|examined|saw|seen|gave|given|offered|invited|phoned|met|helped|showed|taught|"
+                   r"expecting|expects|expected|allowing|allows|allowed|requiring|requires|required) the patient\b",
                    r"\1 you", value)
     value = re.sub(r"\b(will|would) contact the patient\b", r"\1 contact you", value)
     value = re.sub(r"\b(with|to|for|from) the patient\b(?!'s)", r"\1 you", value)
@@ -319,6 +362,7 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"\bYour doctor documented\b", "Your doctor recorded", value)
     value = re.sub(r"\bNursing staff\b", "The nursing staff", value)
     value = _own_possessives(value)
+    value = _patient_pronouns(value)
     # 并列结果里第二项不应带句首大写的冠词（“A and The COVID-19 virus”）。
     value = re.sub(r"\b(and|or) The\b", r"\1 the", value)
     # 两项并列的检测结果用复数动词（“B virus and the COVID-19 virus were not detected”）。

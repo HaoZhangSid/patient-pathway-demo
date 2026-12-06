@@ -59,7 +59,7 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 实际操作请看[逐步模拟说明](https://patient-pathway-demo-azure.azurewebsites.net/help?lang=zh#simulate)；只想检查已有过程时，看[回看说明](https://patient-pathway-demo-azure.azurewebsites.net/help?lang=zh#review)。以下只保留维护时需要知道的边界：
 
-- 每次接收一份来源；一份来源可以包含多项医疗事实。基础故事为流感17份、糖尿病79份；糖尿病基础包37批是另一个计数，不能与来源份数混用，旧版7／36批也不能作为当前进度。
+- 每次接收一份来源；一份来源可以包含多项医疗事实。每个病例的来源份数以医护端演示面板显示的数字为准（按批计数的旧进度不能作为当前进度）。
 - 未发布的提案不改变患者当前页面；发布确认的是完整提案，包括此前尚未发布但本次仍包含的来源。拒绝发布不倒退接收位置，不删除来源。
 - 刷新、切换病例和重启保留当前进度；重新开始需要明确确认清空。旧版按包推进的游标不能直接当作逐份进度。
 - 变化场景按自身前置来源推进；整份导入只导入基础历史，不使用下拉选择的变化场景。
@@ -67,9 +67,7 @@ python -m uvicorn pathway_generator.app:app --host 0.0.0.0 --port 8782
 
 ## 当前规则
 
-先阅读 [AGENTS.md](AGENTS.md)。产品目标和验收门槛在 [产品演示目标](docs/product-demo-plan.md)，当前状态和下一项工作只看 [患者体验进度表](docs/patient-consistency-progress.md)。团队 Figma 的研究和三端统一的视觉、组件、布局及语言约定见[三端界面与语言规范](docs/interface-design-system.md)。页面实现、主代理实际复核和独立全流程验收在进度表中分别记录，不能互相替代。
-
-两患者全部128个来源版本的逐份信息研究、当前生成链缺陷、通用事件组织和分类型提示词方案见[患者信息组织与事件关系层设计](docs/patient-information-design.md)。这是调查与设计结果，尚未据此重构生成器，不代表旧发布内容已经重新生成。
+先阅读 [AGENTS.md](AGENTS.md)。视觉以团队设计师的 Figma 为准；实际状况以本地 `8782` 上的患者页面为准，不以旧文档里的“已完成”为准。
 
 当前两个病例都必须按 [病例完整性标准](docs/case-fidelity-standard.md) 检查。不能用 JSON 行数、回放成功或导出成功证明病例完整，也不能把 AI 检查说成临床人员审核。
 
