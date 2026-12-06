@@ -250,3 +250,23 @@ class SameSlotBookingMergeTests(unittest.TestCase):
              self.fact("appointment", "completed", "visit-record", "2026-05-03T09:20:00+03:00")],
         ]
         self.assertEqual(len(_merge_same_slot_bookings(groups)), 3)
+
+
+class SameDayBookingMergeTests(unittest.TestCase):
+    def fact(self, kind, status, source, start=None, track="eyes"):
+        from types import SimpleNamespace
+        return SimpleNamespace(fact_type=kind, status=status, source_key=source, scheduled_start=start,
+                               care_track=track, is_negated=False)
+
+    def test_date_only_restatement_joins_the_only_completed_visit_that_day(self):
+        from pathway_generator.projection import _merge_same_slot_bookings
+        groups = [[self.fact("appointment", "planned", "message", "2026-05-03")],
+                  [self.fact("appointment", "completed", "visit", "2026-05-03T10:00:00+03:00")]]
+        self.assertEqual(len(_merge_same_slot_bookings(groups)), 1)
+
+    def test_two_completed_visits_that_day_leave_it_alone(self):
+        from pathway_generator.projection import _merge_same_slot_bookings
+        groups = [[self.fact("appointment", "planned", "message", "2026-05-03")],
+                  [self.fact("appointment", "completed", "visit-1", "2026-05-03T10:00:00+03:00")],
+                  [self.fact("appointment", "completed", "visit-2", "2026-05-03T14:00:00+03:00")]]
+        self.assertEqual(len(_merge_same_slot_bookings(groups)), 3)

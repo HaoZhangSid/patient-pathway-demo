@@ -636,7 +636,8 @@ class PresentationTests(unittest.TestCase):
             ],
         }
         display = patient_display(call, [call])
-        self.assertEqual(display['patient_title'], 'Nurse follow-up call')
+        # 改期后仍用这项预约本身最早的名称（去掉 “Booked” 这类状态词），不显示 “Appointment moved”。
+        self.assertEqual(display['patient_title'], 'Nurse call')
         view = {'tracks': [{'id': 'respiratory', 'title': 'Respiratory care', 'status': 'active',
                             'current_stage': 'assessment', 'activities': [call]}],
                 'next_actions': [{'activity_id': 'follow-up', 'fact_id': 'moved', 'status': 'booked',
@@ -645,7 +646,7 @@ class PresentationTests(unittest.TestCase):
                                 'change_details': [{'id': 'follow-up', 'type': 'updated',
                                                     'previous': {'planned_start': '2026-02-10T10:00:00+02:00'}}]}}
         summary = build_patient_summary(view)
-        self.assertEqual(summary['next_arrangement']['patient_title'], 'Nurse follow-up call')
+        self.assertEqual(summary['next_arrangement']['patient_title'], 'Nurse call')
         self.assertEqual(summary['updates'][0]['patient_title'], 'Appointment moved')
 
     def test_flu_visit_preparation_is_split_into_short_patient_actions(self):

@@ -872,10 +872,17 @@ def _merge_same_slot_bookings(groups: list[list[BoundFact]]) -> list[list[BoundF
                             for fact in group):
             continue
         times = {minute(fact.scheduled_start) for fact in group} - {None}
+        days = {str(fact.scheduled_start)[:10] for fact in group
+                if fact.scheduled_start and "T" not in str(fact.scheduled_start)}
         sources = {fact.source_key for fact in group}
         tracks = {fact.care_track for fact in group}
         candidates = [item for item in done if sources <= item[2] and tracks & item[3]
                       and (not times or (len(times) == 1 and times <= item[1]))]
+        if not candidates and not times and len(days) == 1:
+            # 另一份记录只写了日期（“护士 2 月 10 日会来电”）：当天这条病程线上正好一个已完成的预约时，就是它。
+            day = next(iter(days))
+            same_day = [item for item in done if tracks & item[3] and any(slot.startswith(day) for slot in item[1])]
+            candidates = same_day if len(same_day) == 1 else []
         if len(candidates) == 1:
             target_of[index] = candidates[0][0]
     if not target_of:

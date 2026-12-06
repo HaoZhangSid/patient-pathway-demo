@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.20.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.21.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -240,6 +240,15 @@ def _activity_patient_title(activity: dict) -> str | None:
     if activity.get("display_kind") in {"context", "instructions"}:
         return None
     facts = activity.get("facts", [])
+    # 预约用它本身的名称（患者最早知道的那条预约），不用附带的“到达说明”“准备事项”的标题。
+    appointments = sorted((fact for fact in facts if fact.get("fact_type") == "appointment" and not fact.get("is_negated")),
+                          key=lambda fact: fact.get("authored_at") or "")
+    for fact in appointments:
+        title = validated_patient_wording(fact).get("patient_title")
+        if title:
+            cleaned = re.sub(r"(?:\s+(?:booking|booked|arranged|scheduled))+\s*$", "", title, flags=re.I)
+            cleaned = re.sub(r"^(?:booked|scheduled|arranged)\s+", "", cleaned, flags=re.I).strip()
+            return (cleaned[:1].upper() + cleaned[1:]) if cleaned else title
     controlling = [fact for fact in facts if fact.get("text") == activity.get("text")]
     candidates = controlling or sorted(facts, key=lambda fact: fact.get("authored_at") or "", reverse=True)
     for fact in candidates:
@@ -365,10 +374,6 @@ def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
         *(str(fact.get("patient_title") or "") for fact in activity.get("facts", [])),
         *(str(fact.get("text") or "") for fact in activity.get("facts", [])),
     ])
-    if (activity.get("activity_type") == "contact"
-            and any(fact.get("fact_type") == "appointment" for fact in activity.get("facts", []))
-            and re.search(r"\bnurse follow-up (?:telephone )?call\b", activity_text, re.I)):
-        return "Nurse follow-up call"
     if patient_title:
         earlier = activity.get("assessment_currency") == "historical" or all(
             fact.get("is_historical") for fact in activity.get("facts", []) if fact.get("fact_type") == "diagnosis"
