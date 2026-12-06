@@ -196,7 +196,7 @@ def _care_setting(view, scoped):
     return {"kind": {"hospital": "hospital", "home": "home", "closed": "complete"}[kind],
             "text": {"hospital": "Your care is in hospital, according to the latest record shared here.",
                      "home": "You have been discharged home.",
-                     "closed": "This care episode is recorded as complete."}[kind],
+                     "closed": "This care episode is complete."}[kind],
             **_references([fact])}
 
 
@@ -362,7 +362,7 @@ def _prospective_contacts(view, report, actions, activities):
 
 def _report_follow_up(view, report, actions, activities):
     """报告专属沟通与一般复诊分开；完成电话不等于已经解释。"""
-    result = {"state": "not_recorded", "text": "A plan for explaining this report to you is not recorded here.",
+    result = {"state": "not_recorded", "text": "Your records do not show a plan to go through this report with you. If you have questions, ask your care team.",
               "arrangements": [], "fact_ids": [], "source_keys": []}
     cutoff = _time({"clinical_time": view.get("as_of")})
     prospective = _prospective_contacts(view, report, actions, activities)
@@ -412,7 +412,7 @@ def _report_follow_up(view, report, actions, activities):
         contact = report["result_contact"]
         result.update(state="arranged", text=(
             (contact.get("patient_text") or "Your doctor plans to send a secure message about this result.")
-            + " The message is not recorded as sent yet."),
+            + " The message has not been sent yet."),
             fact_ids=contact.get("fact_ids", []), source_keys=contact.get("source_keys", []))
         evidence.append(contact)
     elif (report.get("result_contact", {}).get("state") == "recorded"
@@ -420,7 +420,7 @@ def _report_follow_up(view, report, actions, activities):
         contact = report["result_contact"]
         result.update(state="completed", text=(
             (contact.get("patient_text") or "A message about this result was sent to you.")
-            + " Whether you have read or discussed it is not recorded here."),
+            + ""),
             fact_ids=contact.get("fact_ids", []), source_keys=contact.get("source_keys", []))
         evidence.append(contact)
     elif completed:
@@ -451,7 +451,7 @@ def add_report_care_context(view, summary):
         track_id = report.get("track_id")
         track = tracks.get(track_id, {})
         context = {"kind": "unknown", "track_id": track_id, "track_title": track.get("title"),
-                   "text": "Other care arrangements for this part of your care are not recorded here.",
+                   "text": "Your records show no other appointments for this part of your care.",
                    "fact_ids": [], "source_keys": [], "actions": [], "arrangement_notes": [],
                    "care_setting": {"kind": "unknown", "text": "", "fact_ids": [], "source_keys": []}}
         report["care_context"] = context
@@ -490,7 +490,7 @@ def add_report_care_context(view, summary):
         if closure and not active_actions and not notes:
             text = ("This care episode is complete. No other care arrangement is recorded for this episode."
                     if report["report_follow_up"]["arrangements"]
-                    else "This care episode is complete. No further arrangement is recorded for this episode.")
+                    else "This care episode is complete. Your records show no further appointments for this episode.")
             context.update(kind="complete", text=text,
                            **_references([closure]))
         elif active_actions:
@@ -502,7 +502,7 @@ def add_report_care_context(view, summary):
                            **_references([f for a, f in scoped if f.get("fact_id") in {i for action in active_actions for i in action["fact_ids"]}]))
         elif notes:
             context.update(kind="unconfirmed", text=(
-                "This care episode is recorded as complete. An earlier arrangement still has no confirmed completion."
+                "This care episode is complete. An earlier arrangement still has no confirmed completion."
                 if closure else "The completion of an earlier arrangement has not been confirmed."),
                 **(_references([closure]) if closure else {}))
         context["actions"] = actions

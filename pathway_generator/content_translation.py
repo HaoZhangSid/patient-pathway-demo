@@ -356,8 +356,12 @@ def apply_place_glossary(translation: str, lang: str) -> str:
 def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> dict[str, str]:
     """只读缓存：通过检查的译文，按英文原句索引。"""
     result = {}
+    texts = list(dict.fromkeys(texts))
+    keys = {text: cache_key(text, lang, model) for text in texts}
+    many = getattr(store, "get_cached_many", None)
+    rows = many(keys.values()) if many else {key: store.get_cached(key) for key in keys.values()}
     for text in texts:
-        cached = store.get_cached(cache_key(text, lang, model))
+        cached = rows.get(keys[text])
         if cached and not cached["extraction"].get("issues"):
             translation = localize_english_dates(cached["extraction"]["translation"], lang)
             result[text] = apply_place_glossary(translation, lang)
@@ -376,7 +380,14 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         cached = store.get_cached(cache_key(text, lang, settings.model))
         return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
 
-    todo = [text for text in dict.fromkeys(texts) if needs_work(text)]
+    unique = list(dict.fromkeys(texts))
+    many = getattr(store, "get_cached_many", None)
+    if many:
+        rows = many(cache_key(text, lang, settings.model) for text in unique)
+        def needs_work(text: str) -> bool:  # noqa: F811 - 批量读取后的同一判断
+            cached = rows.get(cache_key(text, lang, settings.model))
+            return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
+    todo = [text for text in unique if needs_work(text)]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
                          timeout=settings.api_timeout, max_retries=2)
     counts = {"accepted": 0, "rejected": 0}

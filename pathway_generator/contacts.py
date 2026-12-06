@@ -12,29 +12,40 @@ from .report_association import associate_reports, retained_report_versions
 from .source_coverage import resolve_published_sources
 
 
-_ROUTES = (
-    {
-        "route_id": "health-centre-nurse",
-        "label": "Request a nurse callback",
-        "service_name": "Health centre nurse",
-        "tracks": {"respiratory", "general"},
-        "pattern": r"\bhealth[ -]centre[ -]nurse[ -](?:callback|call-back)\b",
-    },
-    {
-        "route_id": "diabetes-nurse",
-        "label": "Request a diabetes-nurse callback",
-        "service_name": "Diabetes nurse",
-        "tracks": {"diabetes", "general"},
-        "pattern": r"\bdiabetes[ -]nurse[ -](?:callback|call-back)\b",
-    },
-    {
-        "route_id": "wound-nurse",
-        "label": "Request a wound-nurse callback",
-        "service_name": "Wound clinic nurse",
-        "tracks": {"foot", "general"},
-        "pattern": r"\bwound[ -]nurse[ -](?:callback|call-back)\b",
-    },
-)
+# 回电服务名取自护理记录原文（“request a diabetes-nurse callback”），不按病例写死。
+_CALLBACK = re.compile(
+    r"\b(?P<service>(?:[A-Za-z]+[ -]){0,4}?(?:nurse|clinic|team|doctor|physician|midwife|therapist|physiotherapist))"
+    r"[ -](?:callback|call-back)s?\b", re.I)
+_LEADING = {"request", "requests", "a", "an", "the", "use", "ask", "for", "to", "our", "your", "this", "via", "book",
+            "and", "or", "please", "can", "you", "may",
+            # 表示时间或紧急程度的修饰词不是服务名（“same-day nurse callback”）。
+            "same", "day", "next", "urgent", "routine", "immediate", "earlier", "new"}
+
+
+def _callback_services(statement: str) -> list[str]:
+    services = []
+    for match in _CALLBACK.finditer(statement):
+        words = re.split(r"[ -]+", match.group("service").strip().casefold())
+        while words and words[0] in _LEADING:
+            words.pop(0)
+        if words:
+            services.append(" ".join(words))
+    return services
+
+
+def _service_route(key: str) -> dict:
+    name = key[0].upper() + key[1:]
+    return {"route_id": re.sub(r"[^a-z0-9]+", "-", key).strip("-"), "service_key": key,
+            "label": "Request a callback", "service_name": name}
+
+
+def _route_tracks(view: dict | None, source_keys) -> list[str]:
+    """提到这项回电服务的记录属于哪些病程线，这项服务就用于哪些病程线。"""
+    keys = set(source_keys)
+    tracks = {track.get("id") for track in (view or {}).get("tracks", [])
+              for activity in track.get("activities", [])
+              if any(fact.get("source_key") in keys for fact in activity.get("facts", []))}
+    return sorted(track for track in tracks if track)
 
 
 def _current_sources(view, sources, *, publication_ref=None):
@@ -88,49 +99,55 @@ def published_contact_routes(view: dict | None, sources: list[dict], *,
     if not view:
         return []
     sources = _current_sources(view, sources, publication_ref=publication_ref)
-    return _contact_routes(sources)
+    return _contact_routes(sources, view)
 
 
 def published_contacts(view: dict | None, sources: list[dict], *,
                        publication_ref=None) -> dict:
     """一次核验当前发布来源，供普通联系和紧急联系共同使用。"""
     current = _current_sources(view, sources, publication_ref=publication_ref)
-    return {"routes": _contact_routes(current), "urgent_contacts": _urgent_contacts(current)}
+    return {"routes": _contact_routes(current, view), "urgent_contacts": _urgent_contacts(current)}
 
 
-def _contact_routes(sources):
+def _contact_routes(sources, view=None):
+    found: dict[str, dict] = {}
+    for source in sources:
+        payload = source.get("sourcePayload", {})
+        # Callback availability must be stated by a care source, never by
+        # an arbitrary patient-entered note or knowledge link.
+        text = "\n".join(str(payload.get(key) or "") for key in ("content", "preparation", "contactRoute"))
+        role = source.get("authorRole", source.get("author_role", ""))
+        if not re.search(r"nurse|physician|practitioner|doctor|clinician|midwife|care[- ]coord|physiotherapist", role, re.I):
+            continue
+        statements = re.split(r"(?<=[.!?;])\s+|\n", text)
+        window = re.search(r"\bweekdays\s+(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})", text, re.I)
+        for statement in statements:
+            services = _callback_services(statement)
+            if not services:
+                continue
+            if re.search(r"do not use|don't use|must not|cannot use|no longer|not available|unavailable|withdrawn|disabled|not offered", statement, re.I):
+                continue
+            if not re.search(r"\b(?:use|request|can|available|provided)\b", statement, re.I):
+                continue
+            for key in services:
+                entry = found.setdefault(key, {"source_keys": set(), "hours": None})
+                entry["source_keys"].add(source["key"])
+                if window:
+                    entry["hours"] = f"Weekdays {window[1]}–{window[2]}"
+    # “nurse callback”和同一病程线上的“health-centre nurse callback”是同一项服务，保留写得更具体的名称。
+    tracks = {key: set(_route_tracks(view, entry["source_keys"])) for key, entry in found.items()}
+    for key in sorted(found, key=len):
+        longer = [other for other in found if other != key and other.endswith(" " + key)
+                  and (found[other]["source_keys"] & found[key]["source_keys"] or tracks[other] & tracks[key])]
+        if len(longer) == 1:
+            found[longer[0]]["source_keys"] |= found.pop(key)["source_keys"]
     offered = []
-    for route in _ROUTES:
-        matched = []
-        hours = None
-        for source in sources:
-            payload = source.get("sourcePayload", {})
-            # Callback availability must be stated by a care source, never by
-            # an arbitrary patient-entered note or knowledge link.
-            text = "\n".join(str(payload.get(key) or "") for key in ("content", "preparation", "contactRoute"))
-            role = source.get("authorRole", source.get("author_role", ""))
-            if not re.search(r"nurse|physician|practitioner|doctor|clinician|midwife|care[- ]coord|physiotherapist", role, re.I):
-                continue
-            statements = re.split(r"(?<=[.!?;])\s+|\n", text)
-            support = [statement for statement in statements if re.search(route["pattern"], statement, re.I)]
-            if not support:
-                continue
-            if any(re.search(r"do not use|don't use|must not|cannot use|no longer|not available|unavailable|withdrawn|disabled|not offered", statement, re.I) for statement in support):
-                continue
-            if not any(re.search(r"\b(?:use|request|can|available|provided)\b", statement, re.I) for statement in support):
-                continue
-            matched.append(source["key"])
-            window = re.search(r"\bweekdays\s+(\d{2}:\d{2})\s*[-–]\s*(\d{2}:\d{2})", text, re.I)
-            if window:
-                hours = f"Weekdays {window[1]}–{window[2]}"
-        if matched:
-            offered.append({
-                "route_id": route["route_id"],
-                "label": route["label"],
-                "service_name": route["service_name"],
-                "hours": hours,
-                "source_keys": sorted(set(matched)),
-            })
+    for key in sorted(found):
+        entry = found[key]
+        route = _service_route(key)
+        route.update(hours=entry["hours"], source_keys=sorted(entry["source_keys"]),
+                     track_ids=_route_tracks(view, entry["source_keys"]))
+        offered.append(route)
     return offered
 
 
@@ -211,10 +228,10 @@ def validate_contact_request(view: dict | None, sources: list[dict], route_id: s
     if (report_id or report_revision) and (medication_gap_id or medication_gap_revision):
         raise ValueError("Choose one report or medicine note for your question.")
     current_sources = _current_sources(view, sources, publication_ref=publication_ref)
-    route = next((item for item in _contact_routes(current_sources) if item["route_id"] == route_id), None)
+    route = next((item for item in _contact_routes(current_sources, view) if item["route_id"] == route_id), None)
     if not route:
         raise ValueError("This contact option is not available in the published care information.")
-    allowed = next(item["tracks"] for item in _ROUTES if item["route_id"] == route_id)
+    allowed = set(route.get("track_ids") or []) | {"general"}
     view = _contact_view(view, current_sources)
     if medication_gap_id:
         route["medication_context"] = _medication_contact_context(

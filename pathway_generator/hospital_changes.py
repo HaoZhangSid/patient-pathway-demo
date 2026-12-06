@@ -194,6 +194,16 @@ def _timeless_preparation(text: str | None) -> str:
     return " ".join(kept)
 
 
+def _place_phrase(location: str | None) -> str:
+    """电话、视频这类联系方式写成 “by telephone”，实际地点写成 “at …”（不写 “at Telephone”）。"""
+    place = (location or "").strip()
+    if not place:
+        return "at an unrecorded place"
+    if re.fullmatch(r"(?:tele)?phone(?: call| contact)?|video(?: call)?|remote(?: contact)?|online", place, re.I):
+        return "by " + place.lower()
+    return "at " + place
+
+
 def build_change(change: dict, history: list[dict], view: dict, bindings: list[dict]) -> SourceEnvelope:
     """按演示者的选择生成一条医院来源的新版本记录。出错时抛出 ValueError（英文，给医护端显示）。"""
     kind = change.get("type")
@@ -207,13 +217,13 @@ def build_change(change: dict, history: list[dict], view: dict, bindings: list[d
             raise ValueError("This appointment can no longer be changed. Refresh to see the current appointments.")
         head = next(row for row in history if row["key"] == item["record_key"])
         payload = deepcopy(head.get("sourcePayload") or {})
-        old_when, old_location = _readable(payload.get("scheduledStart")), payload.get("location") or "an unrecorded place"
+        old_when, old_place = _readable(payload.get("scheduledStart")), _place_phrase(payload.get("location"))
         label = item["title"]
         payload.pop("originQuote", None)
         if kind == "cancel":
             payload.update(status="cancelled", preparation=None,
                            changeReason=change.get("reason") or "The service cancelled the booking.",
-                           content=(f"Cancellation: {label}, booked for {old_when} at {old_location}, is cancelled. "
+                           content=(f"Cancellation: {label}, booked for {old_when} {old_place}, is cancelled. "
                                     "No replacement time has been recorded."))
             operation = "cancel"
         else:
@@ -231,12 +241,12 @@ def build_change(change: dict, history: list[dict], view: dict, bindings: list[d
                 raise ValueError("The arrival time must be before the appointment starts.")
             preparation = _timeless_preparation(payload.get("preparation"))
             new_when = _readable(start) + (f" to {_parse(end).astimezone(HELSINKI):%H:%M}" if end else "")
-            text = (f"Booking change: {label}, previously booked for {old_when} at {old_location}, "
-                    f"is now booked for {new_when} at {location}. The previous booking is replaced.")
+            text = (f"Booking change: {label}, previously booked for {old_when} {old_place}, "
+                    f"is now booked for {new_when} {_place_phrase(location)}. The previous booking is replaced.")
             if arrival:
                 text += f" Please arrive at {_parse(arrival).astimezone(HELSINKI):%H:%M}."
             if preparation:
-                text += f" Preparation recorded with the booking: {preparation}"
+                text += f" Preparation: {preparation}"
             payload.update(status="booked", scheduledStart=start, scheduledEnd=end, arrivalTime=arrival,
                            location=location, preparation=preparation or None,
                            periodMeaning=("arrival_or_contact_window_not_actual_activity_duration" if end
@@ -270,7 +280,7 @@ def build_change(change: dict, history: list[dict], view: dict, bindings: list[d
         identity["recordId"] = "ARR-" + revision
         preparation = (change.get("preparation") or "").strip()
         when = _readable(start) + (f" to {_parse(end).astimezone(HELSINKI):%H:%M}" if end else "")
-        text = f"Appointment booked: {title} on {when} at {location}."
+        text = f"Appointment booked: {title} on {when} {_place_phrase(location)}."
         if arrival:
             text += f" Please arrive at {_parse(arrival).astimezone(HELSINKI):%H:%M}."
         if preparation:

@@ -112,6 +112,14 @@ class SharedPatientVoiceTests(unittest.TestCase):
         self.assertEqual(tree["record_roles"]["f1"]["evidence_quotes"], ["The physician told the patient to rest."])
         self.assertEqual(tree["hospital_note"], "Told the patient to rest.")
 
+    def test_record_section_labels_are_dropped_before_a_full_sentence(self):
+        self.assertEqual(patient_voice("Referral destination: The referral was accepted at the eye hospital."),
+                         "The referral was accepted at the eye hospital.")
+        self.assertEqual(patient_voice("The nurse booked the patient into the evening clinic."),
+                         "The nurse booked you into the evening clinic.")
+        # 标签后面不是完整句子时保留原样。
+        self.assertEqual(patient_voice("Diagnosis: Asthma flare."), "Diagnosis: Asthma flare.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

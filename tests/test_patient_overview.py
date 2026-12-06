@@ -251,7 +251,7 @@ class PatientOverviewTests(unittest.TestCase):
         view = view_for(activity("test"))
         result = build_overview(view, {})
         self.assertEqual(result["waiting"]["kind"], "booking")
-        self.assertIn("date and time have not been recorded", result["description"])
+        self.assertIn("No date or time has been booked yet", result["description"])
         self.assertEqual(result["waiting"]["responsible_party"], "unknown")
         self.assertNotIn("will call", str(result))
 
@@ -350,7 +350,7 @@ class PatientOverviewTests(unittest.TestCase):
                 original = deepcopy(view)
                 result = build_overview(view, {})
                 self.assertEqual(result["description"],
-                                 f"{subject} has been requested. A date and time have not been recorded yet.")
+                                 f"{subject} has been requested. No date or time has been booked yet.")
                 self.assertEqual(result["waiting"]["source_keys"], ["source-test"])
                 self.assertEqual(view, original)
 
@@ -457,7 +457,7 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertEqual(result["kind"], "result")
         self.assertIsNone(result["waiting"])
         self.assertIsNone(result["next_arrangement"])
-        self.assertIn("No new action", result["action"]["text"])
+        self.assertIn("nothing new for you to do", result["action"]["text"])
         self.assertNotIn("will call", str(result))
 
     def test_result_mentioned_in_a_care_note_is_not_headlined_as_a_test_report(self):
@@ -521,7 +521,7 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertEqual(result["kind"], "result")
         self.assertEqual(result["waiting"]["kind"], "contact")
         self.assertIn("secure message", result["waiting"]["text"])
-        self.assertIn("not recorded as sent", result["waiting"]["text"])
+        self.assertIn("has not been sent yet", result["waiting"]["text"])
         self.assertFalse(result["waiting"].get("responsibility_text"))
         self.assertEqual(result["waiting"]["source_keys"], ["source-message-plan"])
 

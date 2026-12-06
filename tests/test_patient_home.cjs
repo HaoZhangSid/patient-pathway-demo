@@ -19,7 +19,7 @@ const originalApp = fs.readFileSync(path.join(web, "app.js"), "utf8");
 assert.match(originalApp, /\binitialize\(\);\s*$/);
 const appSource = originalApp.replace(/\binitialize\(\);\s*$/, "");
 const clone = (value) => JSON.parse(JSON.stringify(value));
-const route = { route_id: "health-centre-nurse", label: "Ask the clinic nurse to call", service_name: "North Health Centre", hours: "Weekdays" };
+const route = { route_id: "health-centre-nurse", label: "Ask the clinic nurse to call", service_name: "North Health Centre", hours: "Weekdays", track_ids: ["respiratory"] };
 
 function makeView() {
   const call = {
@@ -531,7 +531,7 @@ test("下一安排的回拨按钮可以发送关于该安排的请求并显示�
 });
 
 test("无已发布适用服务时仍显示安排，但不借另一病程的护士回拨", async (t) => {
-  for (const routes of [[], [{route_id: "diabetes-nurse", label: "Ask diabetes nurse"}]]) {
+  for (const routes of [[], [{route_id: "diabetes-nurse", label: "Ask diabetes nurse", track_ids: ["diabetes"]}]]) {
     await t.test(routes.length ? "只有其它病程渠道" : "没有渠道", async (subtest) => {
       const r = await runtime(makeView(), {routes}); subtest.after(r.close);
       assert.match(r.next().textContent, /12:00–14:00/);
@@ -553,7 +553,7 @@ test("月份待定安排和门诊联系期限分别显示，不虚构日时、�
     responsibility_text: "The diabetes clinic will contact you by 15 August. If you have not heard by then, ask the diabetes nurse to call you."};
   summary.overview.arrangements = [clone(next)];
   summary.arrangements = [clone(next)]; summary.next_arrangement = clone(next);
-  const r = await runtime(view, {routes: [{route_id: "diabetes-nurse", label: "Ask diabetes nurse"}]}); t.after(r.close);
+  const r = await runtime(view, {routes: [{route_id: "diabetes-nurse", label: "Ask diabetes nurse", track_ids: ["diabetes"]}]}); t.after(r.close);
   assert.match(r.next().textContent, /Sept(?:ember)? 2026/);
   assert.match(r.next().textContent, /time to be confirmed/);
   assert.doesNotMatch(r.next().textContent, /00:00|12:00|14:00|1 September|1 Sept |The doctor will call|North Health Centre/);

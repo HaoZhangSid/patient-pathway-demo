@@ -10,7 +10,7 @@ import re
 
 
 _CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "patient-language-v1.json"
-LANGUAGE_VERSION = "patient-language-1.0.5"
+LANGUAGE_VERSION = "patient-language-1.0.7"
 _WORD = re.compile(r"\b[\w]+(?:[-'][\w]+)*\b")
 _ABBREVIATION = re.compile(r"\b[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9]{1,5})?\b")
 _COMMON_ABBREVIATIONS = {"MRI", "CT", "NHS", "COVID", "COVID-19", "ID", "SMS", "PDF", "URL", "UK", "FI", "GB", "GP", "AM", "PM"}
@@ -63,7 +63,14 @@ def _already_explained(text: str, match: re.Match, entry: dict) -> bool:
 
 def plain_terms(text: str) -> str:
     """用等义日常词整理文字；未知内容、剂量、条件及否定保持原样。"""
-    if not text or _protected_medicine(text):
+    if not text or not isinstance(text, str):
+        return text
+    return _plain_terms_cached(text)
+
+
+@lru_cache(maxsize=16384)
+def _plain_terms_cached(text: str) -> str:
+    if _protected_medicine(text):
         return text
     result = text
     for entry, pattern, context in _catalog()[0]:

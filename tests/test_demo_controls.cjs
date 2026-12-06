@@ -959,7 +959,7 @@ test("不发布理由随重绘保留，其他患者的未保存稿也会触发�
 test("回电请求未处理优先、标记与护理发布分开，加载失败保留已有问题", async (t) => {
   const r = runtime({contacts:{requests:[
     {request_id:"done",status:"handled",message:"Old handled request",created_at:"2026-02-01T10:00:00Z"},
-    {request_id:"new",status:"received",message:"Which medicine should I use?",created_at:"2026-02-04T10:00:00Z"},
+    {request_id:"new",status:"requested",message:"Which medicine should I use?",created_at:"2026-02-04T10:00:00Z"},
   ]}}); t.after(r.close); await r.tick();
   const cards = r.window.document.querySelectorAll(".clinician-callback-item");
   assert.match(cards[0].textContent,/Which medicine should I use/);
@@ -987,7 +987,7 @@ test("患者预览可切换手机与工作区宽度，不换提案或发出发�
 
 test("请求标记已成功但列表刷新失败时，仍明确显示该请求已处理", async (t) => {
   let marked = false;
-  const r = runtime({contacts:{requests:[{request_id:"new",status:"received",message:"Please explain my medicine",created_at:"2026-02-04T10:00:00Z"}]},
+  const r = runtime({contacts:{requests:[{request_id:"new",status:"requested",message:"Please explain my medicine",created_at:"2026-02-04T10:00:00Z"}]},
     onPost:async(request) => {assert.equal(request.endpoint,"/api/patients/demo-patient/contacts/new/complete");marked=true;return {status:"handled"};}}); t.after(r.close);
   await r.tick();
   const previousFetch = r.window.fetch;

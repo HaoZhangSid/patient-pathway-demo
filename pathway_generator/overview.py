@@ -737,7 +737,7 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
             if any(_booked_test_arrangement_matches(activity, arrangement, activities)
                    for arrangement in arrangements if arrangement.get("track_id") == focus):
                 continue
-            waiting = {**_refs(item), "kind": "booking", "text": f"{_test_subject(activity or item)} has been requested. A date and time have not been recorded yet.",
+            waiting = {**_refs(item), "kind": "booking", "text": f"{_test_subject(activity or item)} has been requested. No date or time has been booked yet.",
                        "responsible_party": "unknown", "responsibility_text": "The record does not say who will arrange the appointment."}
         elif item.get("bucket") == "waiting":
             waiting = {**_refs(item), "kind": "recorded", "text": _text(item),
@@ -773,7 +773,7 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
         contact = report["result_contact"]
         waiting = {**_refs(contact), "track_id": focus, "kind": "contact",
                    "text": ((contact.get("patient_text") or "Your doctor plans to send a secure message about this result.")
-                            + " The message is not recorded as sent yet."),
+                            + " The message has not been sent yet."),
                    "contact_mode": "message",
                    "responsible_party": "care_team"}
 
@@ -870,7 +870,7 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
     elif closed_tracks:
         state = max((s for s in states.values() if s[0] == "closed"), key=lambda s: _time(s[2]), default=None)
         item = {**state[2], "activity_id": state[1]["id"], "track_id": state[1]["track_id"]} if state else {}
-        result = home("complete", "This care episode is complete", "No further arrangement is recorded for this care episode.", item, "recorded_episode_completion")
+        result = home("complete", "This care episode is complete", "Your records show no further appointments for this care episode.", item, "recorded_episode_completion")
     else:
         result = home("assessment", "Your care record has started", "Your next steps have not been recorded yet.", {}, "no_current_plan_recorded")
 
@@ -881,7 +881,7 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
     elif next_arrangement and _is_patient_action(next_arrangement, activities):
         action = {"kind": "arrangement", "text": next_arrangement.get("responsibility_text") or _text(next_arrangement), **_refs(next_arrangement)}
     else:
-        action = {"kind": "not_recorded", "text": "No new action for you is recorded with this update.",
+        action = {"kind": "not_recorded", "text": "There is nothing new for you to do after this update.",
                   **{k: result[k] for k in ["activity_id", "track_id", "fact_ids", "source_keys"]}}
     updates = summary.get("updates", [])
     recent_change = deepcopy(updates[0]) if updates else None

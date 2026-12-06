@@ -14,6 +14,27 @@
     "releaseLimit": "This prototype publishes fixed original-publisher links with English labels and accurate original-language metadata. Locally hosted or translated English medical articles are not part of this content mode. Their absence does not prevent source-link routing from being accepted. Any future full-text or translation mode needs its own content review.",
     "contentAcceptance": "Check source identity, topic match, original language, link target, version digest and the selected fixed entry. Never generate or translate medical paragraphs during pathway generation."
   },
+  "diagnosisConcepts": {
+    "description": "Different wordings of the same stated problem, used only to keep one diagnosis line per concern. They do not make a diagnosis.",
+    "influenza": "\\binfluenza\\b|\\bflu\\b",
+    "type1-diabetes": "\\btype\\s*1\\s+diabetes\\b|\\binsulin.deficiency\\s+diabetes\\b"
+  },
+  "conditionConcepts": {
+    "current_flu": {
+      "description": "A current clinician assessment names influenza (confirmed, suspected or active).",
+      "pattern": "\\binfluenza\\b|\\bflu\\b",
+      "statuses": ["confirmed", "suspected", "active"],
+      "currentAssessmentOnly": true,
+      "contextFactsWhenNoDiagnosis": false
+    },
+    "known_diabetes": {
+      "description": "A confirmed or active diagnosis names diabetes; without any such diagnosis, a recorded history statement may.",
+      "pattern": "\\b(?:diabetes|insulin.deficiency)\\b",
+      "statuses": ["confirmed", "active"],
+      "currentAssessmentOnly": false,
+      "contextFactsWhenNoDiagnosis": true
+    }
+  },
   "sources": [
     {
       "sourceId": "source-flu-terveyskirjasto-fi",

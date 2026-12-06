@@ -94,3 +94,9 @@
 .patient-possible-item strong { font: var(--type-patient-item); color: var(--color-ink); }
 .patient-possible-steps > .patient-possible-note:last-child { margin: 1rem 0 0; font-size: var(--font-size-caption); line-height: var(--line-height-caption); color: var(--color-muted); }
 .patient-possible-source { color: var(--color-action); }
+/* 路径已结束（第 5 阶段）：时间线末尾一张卡，说明已结束、何时联系和联系入口；用已有的卡片与成功色，不另起主题。 */
+.patient-pathway-ended { margin: .75rem 0 0 1.875rem; padding: 1rem; border: 1px solid var(--color-grayscale-400); border-left: 4px solid var(--color-success, var(--color-action)); border-radius: var(--radius-card); background: var(--color-surface); }
+.patient-pathway-ended h2 { margin: .25rem 0 .5rem; font: var(--type-patient-item); color: var(--color-ink); }
+.patient-pathway-ended h3 { margin: 1rem 0 .375rem; font-size: var(--font-size-patient-body); color: var(--color-ink); }
+.patient-pathway-ended .patient-body { margin: 0; }
+.patient-pathway-ended-list { margin: 0 0 1rem; padding-left: 1.25rem; color: var(--color-ink); font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); }

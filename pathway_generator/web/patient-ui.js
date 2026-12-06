@@ -156,6 +156,7 @@ const PatientUI = (() => {
     state.patientDetailReturnRoute = page === "detail" ? returnRoute : null;
     render();
     window.scrollTo({top:scrollTop, behavior:"instant"});
+    if (!scrollTop) scrollToCurrentPathwayStep();
     if (state.playbackReadOnly && state.playbackManifest?.playback_id) {
       state.playbackContext = {key:JSON.stringify([state.patientId, state.playbackKind,
         state.playbackManifest.playback_id, state.playbackStep, page]), url:window.location.href};
@@ -2498,7 +2499,8 @@ const PatientUI = (() => {
     }
     const data = entry.data, report = data.report;
     if (data.change_kind === "withdrawn") showDrawer("Report withdrawn", "Report change", trigger);
-    if (data.available_at) body.append(node("p", "patient-completed-date", `Shared: ${formatSystemTime(data.available_at, {style:"readable", prefix:""})}`));
+    const sharedAt = data.case_shared_at || data.available_at;
+    if (sharedAt) body.append(node("p", "patient-completed-date", `Shared: ${formatSystemTime(sharedAt, {style:"readable", prefix:""})}`));
     const relation = data.current?.relationship;
     const relationshipText = {same:"This is the report shared with this update.",
       newer:"This report was updated after this notice. Check the current report for the latest result.",
@@ -2802,7 +2804,8 @@ const PatientUI = (() => {
   }
   function notificationDate(item) {
     const present = (value) => value !== null && value !== undefined && value !== "";
-    const shared = [item.available_at, item.published_at].find(present);
+    // 演示病例的“分享于”用病例里的时间（case_shared_at），和页头“Updated …”同一个时钟。
+    const shared = [item.case_shared_at, item.available_at, item.published_at].find(present);
     // 发布时间与医疗事件时间含义不同；已有坏值不能用另一种时间悄悄掩盖。
     const recorded = shared === undefined && present(item.occurred_at);
     const value = recorded ? item.occurred_at : shared;
@@ -2832,6 +2835,21 @@ const PatientUI = (() => {
     article.append(meta);
     const body = item.body || item.patient_text || item.text || item.message;
     if (body) article.append(node("p", "patient-notification-body", body));
+    // 同一预约或同一份报告的较早通知折叠在最新一条里，不在列表里重复出现。
+    const earlier = list(item.earlier);
+    if (earlier.length) {
+      const past = node("div", "patient-notification-earlier");
+      earlier.forEach((old) => {
+        const entry = node("div", "patient-notification-earlier-item");
+        const oldStamp = notificationDate(old);
+        entry.append(node("p", "patient-notification-earlier-title", old.title || "Earlier update"),
+          node("p", "patient-notification-date", `${oldStamp.label} ${oldStamp.text}`));
+        if (old.body) entry.append(node("p", "patient-notification-body", old.body));
+        past.append(entry);
+      });
+      article.append(rememberedDetails(`notification-earlier-${item.notification_id}`,
+        earlier.length === 1 ? "1 earlier update about this" : `${earlier.length} earlier updates about this`, past));
+    }
     const action = button(item.action_label || "View details", (trigger) => openNotification(item, trigger), "patient-link patient-notification-action");
     action.append(icon("chevron", 16));
     article.append(action);
@@ -3364,13 +3382,44 @@ ${copy.textContent}`;
     const upcoming = events.findIndex((event) => ["planned", "waiting"].includes(event.status));
     return upcoming >= 0 ? upcoming : events.length - 1;
   }
+  // 记录明确写了这次就诊过程已结束（首页状态 complete），且没有还没发生的步骤时，路径算已结束。
+  function patientPathwayEnded(events) {
+    return state.view?.patient_summary?.home?.kind === "complete"
+      && !events.some((event) => ["planned", "waiting"].includes(event.status));
+  }
+  function renderPathwayEnd(events) {
+    const end = node("section", "patient-pathway-ended");
+    end.setAttribute("aria-label", "This care pathway has ended");
+    end.append(node("p", "patient-pathway-eyebrow", "Pathway ended"), node("h2", "", "This care pathway has ended"));
+    const description = textValue(state.view?.patient_summary?.home?.description);
+    if (description) end.append(node("p", "patient-body", description));
+    const actions = patientEventItems(events[events.length - 1], "actions");
+    if (actions.length) {
+      end.append(node("h3", "", "When to contact your care team"));
+      const help = node("ul", "patient-pathway-ended-list");
+      actions.forEach((item) => help.append(node("li", "", item.text)));
+      end.append(help);
+    }
+    end.append(pageLink("Contact your care team", "contact"));
+    return end;
+  }
+  let pathwayAutoScrollVisit = -1;
+  // 打开路径页时直接看到当前这一步（或结束卡），不用从最早的记录往下翻；返回时浏览器恢复原位置，不再跳。
+  function scrollToCurrentPathwayStep() {
+    if (currentPatientPage() !== "history" || pathwayAutoScrollVisit === patientPageVisit) return;
+    const target = document.querySelector(".patient-pathway-current") || document.querySelector(".patient-pathway-ended");
+    if (!target) return;
+    pathwayAutoScrollVisit = patientPageVisit;
+    target.scrollIntoView({block:"center", behavior:"instant"});
+  }
   function renderPatientContentHistory(patientContent) {
     const events = list(patientContent?.events);
     if (!events.length) return null;
     const section = node("section", "patient-journey patient-content-history");
     section.id = "patient-content-history";
     section.setAttribute("aria-label", "Your care timeline");
-    const currentIndex = currentPatientEventIndex(events);
+    const ended = patientPathwayEnded(events);
+    const currentIndex = ended ? -1 : currentPatientEventIndex(events);
     const timeline = node("ol", "patient-story-list patient-content-event-list patient-pathway-list");
     events.map((event, index) => ({event, index})).forEach(({event, index}) => {
       const current = index === currentIndex;
@@ -3398,6 +3447,10 @@ ${copy.textContent}`;
       card.append(copy, icon("arrow", 20));
       li.append(marker, card); timeline.append(li);
     });
+    if (ended) {
+      section.append(timeline, renderPathwayEnd(events));
+      return section;
+    }
     const possible = node("div", "patient-possible-slot");
     section.append(timeline, possible);
     fillPossibleNextSteps(possible, events);
@@ -3820,9 +3873,10 @@ ${copy.textContent}`;
       }
       facts = facts.filter((fact) => !temporalFacts.includes(fact));
     }
+    // 取消、停止本身是这条安排的最新状态，不是“以前的说明”；照常显示。
     const earlierScoped = facts.filter((fact) => activity.instruction_applicability?.[fact.fact_id]?.state === "ended"
       && (fact.instruction_scope || ["instruction", "order", "work_plan"].includes(fact.fact_type))
-      && !["completed", "performed", "final"].includes(fact.status));
+      && !["completed", "performed", "final", "cancelled", "stopped"].includes(fact.status));
     if (earlierScoped.length) {
       section.append(node("p", "patient-record-context", "Earlier care instructions — kept as a record of that stage, not a current task."), listText(earlierScoped.map(wording)));
       facts = facts.filter((fact) => !earlierScoped.includes(fact));
@@ -4521,6 +4575,7 @@ ${copy.textContent}`;
       attachInlineCallbackActions();
       if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
       restorePageReading(content, reading);
+      if (!previousScroll) scrollToCurrentPathwayStep();
       updatePageNavigation();
       if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
       requestPageTranslations();
@@ -5836,7 +5891,12 @@ ${copy.textContent}`;
     finally { contactLoading = false; }
   }
   function contactServiceFor(activity) {
-    return list(contactData?.routes).find((route) => !activity || (activity.track_id === "foot" ? route.route_id === "wound-nurse" : activity.track_id === "diabetes" ? route.route_id === "diabetes-nurse" : route.route_id === "health-centre-nurse"));
+    // 回电服务适用于提到它的记录所在的病程线（后端按原文给出 track_ids）；同一病程线有几项时取范围最窄的一项。
+    const routes = list(contactData?.routes);
+    if (!activity) return routes[0];
+    const matching = routes.filter((route) => list(route.track_ids).includes(activity.track_id))
+      .sort((a, b) => list(a.track_ids).length - list(b.track_ids).length);
+    return matching[0];
   }
   function medicationGapFor(identifier) {
     const summary = state.view?.patient_summary || {};

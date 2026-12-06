@@ -412,7 +412,8 @@ class PersistentReportNotificationTests(unittest.TestCase):
         self.store.mark_notification_read("p", by_publication["publication2"]["notification_id"])
         self.publish(view([rows[-1]], version=4), "duplicate")
         self.assertEqual(len(self.store.list_notifications("p")), 3)
-        self.assertEqual(self.store.unread_notification_count("p"), 2)
+        # 打开同一份报告的最新通知时，折叠在里面的较早通知一并算作已读。
+        self.assertEqual(self.store.unread_notification_count("p"), 0)
 
     def test_verified_manifest_intermediate_revision_proves_original_notice_has_newer_current_report(self):
         rows = [source(), source("second", "r2", predecessor="r1", operation="correct", day=2,

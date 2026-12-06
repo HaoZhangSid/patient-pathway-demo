@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.5",
+  "version": "patient-language-1.0.7",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -263,6 +263,15 @@
       "checkedAt": "2026-12-06"
     },
     {
+      "sourceId": "medline-foot-ulcers",
+      "title": "Diabetes - foot ulcers",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/ency/patientinstructions/000077.htm",
+      "evidenceExcerpts": ["Your provider may ask you to wear special shoes, a brace, or a special cast.", "These devices will take the pressure off the ulcer area. This will help speed healing."],
+      "supportNote": "off-loading 即用特制鞋、支具或石膏让伤口不受压；页面以“Taking Pressure Off Your Foot Ulcer”说明，不含 off-loading 一词。只作解释，不替换原词。",
+      "checkedAt": "2026-12-06"
+    },
+    {
       "sourceId": "medline-blood-glucose",
       "title": "Blood Glucose Test",
       "publisher": "MedlinePlus / US National Library of Medicine",
@@ -327,6 +336,23 @@
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
       "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "haemodynamic-stability",
+      "pattern": "(?:haemo|hemo)dynamic stability",
+      "mode": "replace",
+      "replacement": "stable blood circulation",
+      "plainHints": ["blood circulation"],
+      "explanation": "Haemodynamic stability means your blood circulation, such as blood pressure and heart rate, was steady.",
+      "sourceId": "nlm-hemodynamics"
+    },
+    {
+      "termId": "off-loading",
+      "pattern": "off-?loading",
+      "mode": "explain",
+      "plainHints": ["pressure off", "take the pressure", "takes pressure"],
+      "explanation": "Off-loading means taking pressure off the wound, for example with a special shoe, brace or cast, so it can heal.",
+      "sourceId": "medline-foot-ulcers"
     },
     {
       "termId": "nasopharyngeal-specimen-article",

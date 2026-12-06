@@ -12,6 +12,7 @@ from datetime import date, datetime
 from hashlib import sha256
 import json
 import re
+from functools import lru_cache
 from zoneinfo import ZoneInfo
 from .report_events import source_events, _same_statement_events
 from .report_event_identity import canonical_report_events
@@ -240,11 +241,77 @@ def _result_signature(fact):
     return None
 
 
+_PANEL_STOP = {"the", "your", "virus", "viruses", "rna", "dna", "antigen", "pcr", "test", "tests", "testing",
+               "panel", "laboratory", "lab", "result", "results", "sample", "specimen", "both", "and", "or", "also"}
+
+
+def _panel_name(text):
+    from .plain_language import plain_terms
+    name = plain_terms(text).casefold()
+    name = re.split(r"\b(?:for|in|on|from|by|with|during|this|when|but)\b", name)[0]
+    words = re.findall(r"[a-z0-9][a-z0-9-]*", name)
+    while words and words[0] in {"the", "a", "an", "your"}:
+        words.pop(0)  # 只去掉开头的冠词；“influenza a”里的 a 是检测项名称
+    words = [word for word in words if word not in _PANEL_STOP]
+    if not words or not any(re.search(r"[a-z]", word) for word in words):
+        return None
+    if len(" ".join(words)) < 3 or set(words) <= {"nose", "throat", "back", "of", "sample", "showed"}:
+        return None
+    return " ".join(words)
+
+
+def _panel_results(fact):
+    """一句话里的多项定性结果（“A 阳性；B 和 C 阴性”）拆成“检测项→阳/阴”的对应表。"""
+    return dict(_panel_results_text(str(fact.get("text") or "")))
+
+
+@lru_cache(maxsize=8192)
+def _panel_results_text(text):
+    return tuple(_panel_results_uncached(text).items())
+
+
+def _panel_results_uncached(text):
+    found = {}
+    for clause in re.split(r";|\r?\n|(?<=[.!?])\s+", text):
+        clause = clause.strip().rstrip(".")
+        if not clause or re.search(r"\b(?:possible|possibly|suspected|uncertain|may|might|equivocal|indeterminate|inconclusive)\b", clause, re.I):
+            continue
+        passive = re.search(r"(?:\b(?:was|were|is|are)\s+)?\b(not\s+)?(detected|found|identified|positive|negative)\b(?:\s+in\b.*)?$", clause, re.I)
+        active = re.search(r"\b(detected|showed|shows|confirms|confirmed|found)\s+(.+)$", clause, re.I)
+        if passive and passive.start() > 0:
+            subject = clause[:passive.start()]
+            polarity = "negative" if passive.group(1) or passive.group(2).casefold() == "negative" else "positive"
+        elif active:
+            subject = active.group(2)
+            polarity = "negative" if re.search(r"\bno\s*$", clause[:active.start()], re.I) else "positive"
+        else:
+            continue
+        subject = subject.rsplit(":", 1)[-1]
+        for part in re.split(r",|\band\b", subject):
+            name = _panel_name(part)
+            if name:
+                if found.get(name, polarity) != polarity:
+                    return {}
+                found[name] = polarity
+    return found
+
+
+def _panel_comparison(left, right):
+    lp, rp = _panel_results(left), _panel_results(right)
+    shared = set(lp) & set(rp)
+    if not shared:
+        return "unknown"
+    if any(lp[name] != rp[name] for name in shared):
+        return "conflict"
+    return "same" if set(lp) <= set(rp) or set(rp) <= set(lp) else "unknown"
+
+
 def _result_comparison(left, right):
     """相同、确有冲突和无法比较分别处理；文字不同不等于结果矛盾。"""
     ls, rs = _subject(left), _subject(right)
     if not ls or ls != rs:
-        return "unknown"
+        # 检测名称写法不同（“Influenza test”与“Respiratory virus panel”）时，按逐项结果比较。
+        return _panel_comparison(left, right)
     first, second = _result_signature(left), _result_signature(right)
     if first and second and first[0] == second[0]:
         if first == second:
@@ -698,7 +765,7 @@ def _legacy_associate_reports(activities: list[dict], source_documents: dict | N
         elif partial_reviews:
             summary = "A clinical review is recorded for part of this report. Review of the remaining results is not recorded here."
         else:
-            summary = "Whether this result was discussed with you is not recorded here."
+            summary = "Your records do not show that this result was discussed with you. If you have questions, ask your care team."
         output.append({**report, "rows": result_rows, "clinical_review": review,
                        "patient_discussion": discussion, "result_contact": result_contact,
                        "partial_discussions": partial_discussions, "partial_reviews": partial_reviews,
@@ -764,9 +831,16 @@ def _named_scope(name, report):
     findings = {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")
                 and wanted <= _name_tokens(f.get("activity_name", ""))}
     report_named = any(wanted <= _name_tokens(title) for title in _report_names(report))
-    if not findings and not report_named:
-        return None
     all_ids = {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")}
+    if not findings and not report_named:
+        # 面板报告的名称是“呼吸道病毒面板”，点名的是其中的检测项（“influenza B RNA”）。
+        key = _panel_name(name)
+        panels = {f["fact_id"]: _panel_results(f) for f in report["result_facts"] if f.get("fact_id")}
+        hits = {fact_id for fact_id, panel in panels.items() if key and key in panel}
+        if not hits:
+            return None
+        return {"fact_ids": hits, "whole": False, "panel_keys": {fact_id: {key} for fact_id in hits},
+                "panel_all": {fact_id: set(panels[fact_id]) for fact_id in hits}}
     # 如“甲流”，只覆盖该条；如“MRI 报告”，是报告层级的记录。
     return {"fact_ids": all_ids if report_named else findings, "whole": report_named or findings == all_ids}
 
@@ -1041,8 +1115,15 @@ def _event_scope(event, report):
             scope = content_scope
     elif scopes:
         ids = set().union(*(scope["fact_ids"] for scope in scopes))
+        named, every = {}, {}
+        for item in scopes:
+            for fact_id, keys in item.get("panel_keys", {}).items():
+                named.setdefault(fact_id, set()).update(keys)
+                every[fact_id] = item["panel_all"][fact_id]
+        # 面板里只点名了一部分检测项时，不算讨论了整份报告。
+        covered = all(named[fact_id] >= every[fact_id] for fact_id in named)
         scope = {"fact_ids": ids, "whole": any(scope["whole"] for scope in scopes)
-                 or ids == {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")}}
+                 or (covered and ids == {f["fact_id"] for f in report["result_facts"] if f.get("fact_id")})}
     elif explicit:
         scope = explicit
     elif planned_scope:
@@ -1179,7 +1260,7 @@ def _review_summary(report):
         lines.append(f"{_role_label(event.get('responsible_role'))} discussed part of this report with {target}.")
     if discussion["state"] != "recorded" and not planned_contact:
         lines.append("Discussion of the full report is not recorded here." if partial
-                     else "Whether this result was discussed with you is not recorded here.")
+                     else "Your records do not show that this result was discussed with you. If you have questions, ask your care team.")
     return " ".join(dict.fromkeys(lines))
 
 
@@ -1373,6 +1454,22 @@ def _resolve_report_events(activities, source_documents, retained_versions):
                 elif event["status"] == "planned" and patient_contact and report["patient_discussion"]["state"] == "not_recorded":
                     report["patient_discussion"] = {"state": "scheduled", **evidence,
                         "scheduled_start": next((f.get("scheduled_start") for _, f in event["rows"] if f.get("scheduled_start")), None)}
+        contact = report["result_contact"]
+        if contact["state"] == "scheduled" and contact.get("contact_mode") == "message":
+            # 计划发送的结果消息：之后确有一条复述同一结果的安全消息发给患者，就是那条消息已发出。
+            planned_at = _stamp(contact.get("occurred_at") or contact.get("recorded_at") or report["time"])
+            sent = [item for item in report["related_messages"]
+                    if item.get("source_kind") == "patient_message" and not item.get("related_to_earlier_revision")
+                    and _stamp(item.get("sent_at")) >= planned_at]
+            if sent:
+                message = sent[0]
+                report["result_contact"] = {**contact, "state": "recorded", "status": "completed", "recipient": "patient",
+                    "fulfilled_by_source_keys": message.get("source_keys", []),
+                    "source_keys": list(dict.fromkeys([*contact.get("source_keys", []), *message.get("source_keys", [])])),
+                    "fact_ids": sorted(set(contact.get("fact_ids", [])) | set(message.get("fact_ids", []))),
+                    "occurred_at": message.get("sent_at"),
+                    "patient_text": "A message about these results was sent to you."}
+                report["result_contacts"].append(report["result_contact"])
         review, discussion = report["clinical_review"], report["patient_discussion"]
         report["review_summary_text"] = _review_summary(report)
         report["review_status"] = ("discussed" if discussion["state"] == "recorded" else

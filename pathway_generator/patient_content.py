@@ -604,17 +604,21 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     events = _collapse_same_arrangement_events(events, fact_index)
     # 合并后的步骤以主体记录的时间重新排序；只到日期的时间按当天排在有时刻的记录之后。
     def step_time(event):
-        value = (event.get("occurred_time") or {}).get("value") or (event.get("planned_time") or {}).get("value")
+        occurred = (event.get("occurred_time") or {}).get("value")
+        planned = (event.get("planned_time") or {}).get("value")
+        # 还没发生的步骤按计划发生的时间排，而不是按预约被记下的时间。
+        value = (planned or occurred) if event.get("status") in {"planned", "waiting"} else (occurred or planned)
+        pending = 1 if event.get("status") in {"planned", "waiting"} else 0
         if not value:
-            return (1, "", event["event_id"])
+            return (1, "", pending, event["event_id"])
         if "T" not in value:
-            return (0, value + "T23:59:59", event["event_id"])
+            return (0, value + "T23:59:59", pending, event["event_id"])
         try:
             instant = datetime.fromisoformat(value.replace("Z", "+00:00"))
             key = instant.astimezone(timezone.utc).isoformat() if instant.tzinfo else instant.isoformat()
         except ValueError:
             key = value + "T23:59:59"
-        return (0, key, event["event_id"])
+        return (0, key, pending, event["event_id"])
     events.sort(key=step_time)
     for event in events:
         summary = event.get("summary")

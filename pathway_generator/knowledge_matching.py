@@ -233,23 +233,75 @@ def match_legacy_knowledge(activity: dict, entries: dict,
     return [matches[0]["knowledgeId"]] if matches else []
 
 
+def load_condition_concepts(catalog: dict | None = None) -> dict:
+    """知识条目适用条件的判断规则来自知识目录数据（conditionConcepts），代码里不写具体疾病。"""
+    concepts = (catalog or {}).get("conditionConcepts")
+    if isinstance(concepts, dict) and concepts:
+        return concepts
+    try:
+        from .knowledge_publication import load_published_knowledge_snapshot
+        concepts = load_published_knowledge_snapshot()["links"].get("conditionConcepts")
+    except (OSError, ValueError, RuntimeError, KeyError):
+        concepts = None
+    if isinstance(concepts, dict) and concepts:
+        return concepts
+    # 旧的已发布快照没有这段规则时，读维护中的目录文件。
+    path = ROOT / "data" / "knowledge" / "catalog-v0.2.json"
+    try:
+        return json.loads(path.read_text(encoding="utf-8")).get("conditionConcepts") or {}
+    except (OSError, ValueError):
+        return {}
+
+
+def load_diagnosis_concepts() -> tuple[tuple[str, "re.Pattern"], ...]:
+    """同一问题的不同写法（来自目录数据 diagnosisConcepts），只用于把诊断归到同一条线。"""
+    try:
+        data = json.loads((ROOT / "data" / "knowledge" / "catalog-v0.2.json").read_text(encoding="utf-8")).get("diagnosisConcepts") or {}
+    except (OSError, ValueError):
+        data = {}
+    concepts = []
+    for key, pattern in data.items():
+        if key == "description" or not isinstance(pattern, str):
+            continue
+        try:
+            concepts.append((key, re.compile(pattern, re.I)))
+        except re.error:
+            continue
+    return tuple(concepts)
+
+
+def condition_context(activities: list[dict], concepts: dict | None = None) -> dict:
+    """按目录规则判断患者当前是否有某种情况；只读已整理的诊断和病史，不做新诊断。"""
+    concepts = load_condition_concepts() if concepts is None else concepts
+    diagnoses = [activity for activity in activities if activity.get("activity_type") == "diagnosis"
+                 and any(fact.get("fact_type") == "diagnosis" for fact in activity.get("facts", []))]
+    context = {}
+    for key, rule in concepts.items():
+        try:
+            pattern = re.compile(rule["pattern"], re.I)
+        except (KeyError, TypeError, re.error):
+            context[key] = False
+            continue
+        statuses = set(rule.get("statuses") or ["confirmed", "active"])
+        named = [activity for activity in diagnoses if any(
+            not fact.get("is_negated") and not fact.get("is_historical") and pattern.search(fact.get("activity_name") or "")
+            for fact in activity.get("facts", []))]
+        value = any(activity.get("status") in statuses
+                    and (not rule.get("currentAssessmentOnly") or activity.get("assessment_currency") == "current")
+                    for activity in named)
+        if not named and rule.get("contextFactsWhenNoDiagnosis"):
+            value = any(fact.get("fact_type") == "context" and not fact.get("is_negated")
+                        and fact.get("status") in {"confirmed", "active", "reported"}
+                        and pattern.search(f"{fact.get('activity_name', '')} {fact.get('text', '')}")
+                        for activity in activities for fact in activity.get("facts", []))
+        context[key] = value
+    return context
+
+
 def legacy_knowledge_context(view: dict) -> dict:
     """Read only already-projected facts to preserve existing link routing."""
-    current_flu = False
-    known_diabetes = False
-    for track in view.get("tracks", []):
-        for activity in track.get("activities", []):
-            for fact in activity.get("facts", []):
-                if fact.get("is_negated") or fact.get("is_historical"):
-                    continue
-                if fact.get("status") not in {"confirmed", "suspected", "active", "reported"}:
-                    continue
-                text = f"{fact.get('activity_name', '')} {fact.get('text', '')}"
-                if re.search(r"\binfluenza\b|\bflu\b", text, re.I) and activity.get("assessment_currency") in {None, "current"}:
-                    current_flu = True
-                if re.search(r"\b(?:diabetes|insulin.deficiency)\b", text, re.I):
-                    known_diabetes = True
-    return {"current_flu": current_flu, "known_diabetes": known_diabetes}
+    activities = [activity for track in view.get("tracks", []) for activity in track.get("activities", [])]
+    return condition_context(activities)
 
 
 def rematch_legacy_knowledge(activity: dict, context: dict | None = None,

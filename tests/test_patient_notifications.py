@@ -141,7 +141,11 @@ class PatientNotificationTests(unittest.TestCase):
         snapshot = self.store.notification_snapshot("p", unread_only=True, limit=1)
         self.assertEqual(snapshot["patient_id"], "p")
         self.assertEqual(len(snapshot["notifications"]), 1)
-        self.assertEqual(snapshot["unread_count"], 2)
+        # 同一份报告的两次变化在患者列表里合成一条：最新的在上，较早的折叠在里面。
+        self.assertEqual(snapshot["unread_count"], 1)
+        self.assertEqual(snapshot["notifications"][0]["publication_id"], "publication-2")
+        self.assertEqual(len(snapshot["notifications"][0]["earlier"]), 1)
+        self.assertEqual(self.store.unread_notification_count("p"), 2)
         self.assertEqual(snapshot["publication_ref"], self.store.published_reference("p"))
         self.assertEqual(snapshot["publication_ref"]["publication_id"], "publication-2")
         self.assertEqual(snapshot["publication_ref"]["source_revision"], 2)
@@ -164,7 +168,10 @@ class PatientNotificationTests(unittest.TestCase):
             self.assertEqual(snapshot["publication_ref"]["publication_id"], "publication-1")
             self.assertEqual([row["publication_id"] for row in snapshot["notifications"]], ["publication-1"])
             self.assertEqual(snapshot["unread_count"], 1)
-            self.assertEqual(store.notification_snapshot("p")["unread_count"], 2)
+            latest = store.notification_snapshot("p")
+            self.assertEqual(latest["unread_count"], 1)
+            self.assertEqual(latest["notifications"][0]["publication_id"], "publication-2")
+            self.assertEqual(store.unread_notification_count("p"), 2)
 
     def test_marking_read_between_list_and_count_keeps_one_consistent_read_snapshot(self):
         with TemporaryDirectory(prefix="pathway-notification-read-") as directory:
@@ -172,9 +179,9 @@ class PatientNotificationTests(unittest.TestCase):
             self.publish_snapshot(store, view(1, "First result."), "publication-1")
             notification_id = store.list_notifications("p")[0]["notification_id"]
             original = store._unread_notification_count_db
-            def concurrent_read(db, patient_id):
+            def concurrent_read(db, patient_id, **options):
                 store.mark_notification_read(patient_id, notification_id)
-                return original(db, patient_id)
+                return original(db, patient_id, **options)
             with patch.object(store, "_unread_notification_count_db", side_effect=concurrent_read):
                 snapshot = store.notification_snapshot("p")
             self.assertIsNone(snapshot["notifications"][0]["read_at"])

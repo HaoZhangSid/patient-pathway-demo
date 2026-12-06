@@ -1,0 +1,155 @@
+"""通知分组、面板结果比对和回电服务识别：规则不针对具体病例。"""
+import json
+import unittest
+
+from pathway_generator.report_association import _named_scope, _panel_comparison, _panel_results
+from pathway_generator.store import (
+    _appointment_settled_text, _case_shared_at, _merge_same_day_appointment_groups, _notification_group_key,
+)
+
+
+def row(**values):
+    base = {"target_route": "care", "target_identity": "", "event_id": "e"}
+    base.update(values)
+    return base
+
+
+class NotificationGroupingTests(unittest.TestCase):
+    def test_same_appointment_and_same_report_share_a_group(self):
+        self.assertEqual(_notification_group_key(row(target_route="appointments", target_identity="act-1", event_id="a")),
+                         _notification_group_key(row(target_route="appointments", target_identity="act-1", event_id="b")))
+        report = json.dumps({"type": "report", "report_id": "report-9"})
+        self.assertEqual(_notification_group_key(row(target_route="reports", target_identity=report, event_id="r1")),
+                         "reports:report-9")
+        self.assertNotEqual(_notification_group_key(row(event_id="x")), _notification_group_key(row(event_id="y")))
+
+    def test_date_only_restatement_joins_the_only_timed_appointment_that_day(self):
+        groups = {
+            "appointments:call": [{"appointment_slot": "2026-03-02T10:00:00+02:00", "available_at": "2", "_order": 2}],
+            "appointments:restated": [{"appointment_slot": "2026-03-02", "available_at": "1", "_order": 1}],
+            "appointments:other-day": [{"appointment_slot": "2026-03-05", "available_at": "1", "_order": 3}],
+        }
+        merged = _merge_same_day_appointment_groups(groups)
+        self.assertEqual(set(merged), {"appointments:call", "appointments:other-day"})
+        self.assertEqual(len(merged["appointments:call"]), 2)
+
+    def test_date_only_restatement_stays_apart_when_two_timed_appointments_share_the_day(self):
+        groups = {
+            "appointments:a": [{"appointment_slot": "2026-03-02T09:00:00+02:00", "available_at": "1"}],
+            "appointments:b": [{"appointment_slot": "2026-03-02T11:00:00+02:00", "available_at": "1"}],
+            "appointments:restated": [{"appointment_slot": "2026-03-02", "available_at": "1"}],
+        }
+        self.assertEqual(len(_merge_same_day_appointment_groups(groups)), 3)
+
+    def test_shared_time_uses_the_case_clock_only_for_demo_publications(self):
+        self.assertEqual(_case_shared_at({"demo_context": {"case_id": "x"}, "as_of": "2026-03-02T10:27:00+02:00"}),
+                         "2026-03-02T10:27:00+02:00")
+        self.assertIsNone(_case_shared_at({"as_of": "2026-03-02T10:27:00+02:00"}))
+        self.assertIsNone(_case_shared_at({"demo_context": {}, "as_of": "2026-03-02T10:27:00+02:00"}))
+
+    def test_completed_appointment_says_it_was_completed(self):
+        fact = {"fact_type": "appointment", "status": "completed", "patient_title": "Eye clinic review booking",
+                "scheduled_start": "2026-03-02T09:20:00+02:00"}
+        self.assertEqual(_appointment_settled_text(fact), "Your eye clinic review on Monday 2 March 2026 was completed.")
+        self.assertIsNone(_appointment_settled_text({**fact, "status": "booked"}))
+        self.assertEqual(_appointment_settled_text({**fact, "status": "cancelled", "scheduled_start": "2026-03-02"}),
+                         "Your eye clinic review on Monday 2 March 2026 was cancelled.")
+
+
+class PanelResultMatchingTests(unittest.TestCase):
+    """同一组检测在报告、医生记录和消息里的不同写法应认作同一结果；阴阳性相反时是冲突。"""
+
+    def test_panel_wording_variants_match(self):
+        report = {"text": "Respiratory PCR panel: RSV RNA detected; human metapneumovirus and SARS-CoV-2 RNA not detected."}
+        message = {"text": "Your swab showed RSV. Human metapneumovirus and the virus that causes COVID-19 were not found."}
+        self.assertEqual(_panel_results(report), {"rsv": "positive", "human metapneumovirus": "negative", "covid-19": "negative"})
+        self.assertEqual(_panel_comparison(report, message), "unknown")  # “the virus that causes COVID-19” 不是同一写法
+        note = {"text": "Laboratory test detected RSV; human metapneumovirus and COVID-19 virus were not detected."}
+        self.assertEqual(_panel_comparison(report, note), "same")
+
+    def test_opposite_polarity_is_a_conflict(self):
+        left = {"text": "Influenza B virus detected."}
+        right = {"text": "Influenza B virus not detected."}
+        self.assertEqual(_panel_comparison(left, right), "conflict")
+
+    def test_naming_panel_members_scopes_the_panel_but_only_all_members_cover_it(self):
+        report = {"meta": {"documentType": "Laboratory report"}, "result_facts": [{
+            "fact_id": "f1", "activity_name": "Respiratory PCR panel",
+            "text": "Respiratory PCR panel: RSV RNA detected; human metapneumovirus RNA not detected."}]}
+        one = _named_scope("RSV RNA", report)
+        self.assertEqual(one["fact_ids"], {"f1"})
+        self.assertFalse(one["whole"])
+        self.assertIsNone(_named_scope("Influenza A RNA", report))
+
+    def test_uncertain_wording_is_not_compared(self):
+        self.assertEqual(_panel_results({"text": "Possible influenza A detected."}), {})
+
+
+if __name__ == "__main__":
+    unittest.main()
+
+
+class CallbackRouteTests(unittest.TestCase):
+    """回电服务名取自护理记录原文，适用的病程线由提到它的记录决定。"""
+
+    def source(self, key, content, role="Registered nurse"):
+        return {"key": key, "authorRole": role, "sourcePayload": {"content": content}}
+
+    def test_service_name_and_tracks_come_from_the_record(self):
+        from pathway_generator.contacts import _contact_routes
+        view = {"tracks": [{"id": "asthma", "activities": [{"facts": [{"source_key": "a1"}, {"source_key": "a1b"}]}]},
+                           {"id": "eyes", "activities": [{"facts": [{"source_key": "e1"}]}]}]}
+        routes = _contact_routes([
+            self.source("a1", "If symptoms worsen, request an asthma-nurse callback. Weekdays 08:00-16:00."),
+            self.source("a1b", "You can also request a same-day nurse callback in this record."),
+            self.source("e1", "Use the eye clinic callback if your vision changes."),
+        ], view)
+        by_id = {route["route_id"]: route for route in routes}
+        self.assertEqual(set(by_id), {"asthma-nurse", "eye-clinic"})
+        self.assertEqual(by_id["asthma-nurse"]["service_name"], "Asthma nurse")
+        self.assertEqual(by_id["asthma-nurse"]["track_ids"], ["asthma"])
+        self.assertEqual(by_id["asthma-nurse"]["hours"], "Weekdays 08:00–16:00")
+        self.assertEqual(by_id["eye-clinic"]["track_ids"], ["eyes"])
+
+    def test_withdrawn_or_patient_written_callbacks_are_not_offered(self):
+        from pathway_generator.contacts import _contact_routes
+        routes = _contact_routes([
+            self.source("x", "The wound-nurse callback is no longer available."),
+            self.source("y", "Please request a wound-nurse callback.", role="Patient"),
+        ], {"tracks": []})
+        self.assertEqual(routes, [])
+
+
+class ConditionContextTests(unittest.TestCase):
+    """知识条目的适用条件按目录数据判断，换一种疾病只需改数据。"""
+
+    def test_concepts_from_data_decide_the_context(self):
+        from pathway_generator.knowledge_matching import condition_context
+        concepts = {"current_asthma": {"pattern": r"\basthma\b", "statuses": ["confirmed", "suspected"],
+                                        "currentAssessmentOnly": True},
+                    "known_ckd": {"pattern": r"\bchronic kidney disease\b", "statuses": ["confirmed"],
+                                  "contextFactsWhenNoDiagnosis": True}}
+        activities = [
+            {"activity_type": "diagnosis", "status": "suspected", "assessment_currency": "current",
+             "facts": [{"fact_type": "diagnosis", "activity_name": "Suspected asthma exacerbation"}]},
+            {"activity_type": "context", "facts": [{"fact_type": "context", "status": "reported",
+             "activity_name": "History", "text": "Chronic kidney disease since 2019."}]},
+        ]
+        self.assertEqual(condition_context(activities, concepts), {"current_asthma": True, "known_ckd": True})
+        activities[0]["assessment_currency"] = "superseded"
+        self.assertFalse(condition_context(activities, concepts)["current_asthma"])
+
+    def test_maintained_catalog_defines_the_existing_conditions(self):
+        from pathway_generator.knowledge_matching import load_condition_concepts
+        concepts = load_condition_concepts({})
+        self.assertIn("current_flu", concepts)
+        self.assertIn("known_diabetes", concepts)
+
+
+class HospitalChangeWordingTests(unittest.TestCase):
+    def test_contact_modes_read_naturally_in_booking_changes(self):
+        from pathway_generator.hospital_changes import _place_phrase
+        self.assertEqual(_place_phrase("Telephone"), "by telephone")
+        self.assertEqual(_place_phrase("Video call"), "by video call")
+        self.assertEqual(_place_phrase("Eye clinic, room 4"), "at Eye clinic, room 4")
+        self.assertEqual(_place_phrase(None), "at an unrecorded place")

@@ -369,7 +369,7 @@ class ReportEventResolutionTests(unittest.TestCase):
         self.assertEqual(row["clinical_review"]["responsible_role"], "physician")
         self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
         self.assertIn("Your doctor reviewed this test result.", row["review_summary_text"])
-        self.assertIn("Whether this result was discussed with you is not recorded here.", row["review_summary_text"])
+        self.assertIn("Your records do not show that this result was discussed with you. If you have questions, ask your care team.", row["review_summary_text"])
 
     def test_report_summary_keeps_review_contact_and_partial_caregiver_discussion(self):
         report = self.report("panel", "Respiratory virus", values=[
@@ -428,7 +428,7 @@ class ReportEventResolutionTests(unittest.TestCase):
         self.assertEqual(row["result_contact"]["state"], "not_recorded")
         summary = row["review_summary_text"]
         self.assertIn("Your doctor reviewed this test result.", summary)
-        self.assertIn("Whether this result was discussed with you is not recorded here.", summary)
+        self.assertIn("Your records do not show that this result was discussed with you. If you have questions, ask your care team.", summary)
         self.assertNotIn("arranged", summary)
         self.assertNotIn("will call", summary)
         self.assertNotIn("has not discussed", summary)

@@ -270,6 +270,8 @@ def _voice(value: str, original: str) -> str:
     baseline = _SOURCE_REF.sub("", original)
     value = _SOURCE_REF.sub("", value)
     value = _drop_record_meta(value) or value
+    # 记录里的栏目标签（“Referral destination: …”）不是给患者的话；后面是完整句子时去掉标签。
+    value = re.sub(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:The|Your|You|A|An|This|These|No|On|At|In)\b)", "", value)
     # These are grammatical changes to the recorded subject, not summaries.
     changes = [
         (r"^The patient and spouse\b", "You and your spouse"),
@@ -299,7 +301,9 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"(?<=[;,]\s)the patient ([a-z]+ed)\b", r"you \1", value)
     value = re.sub(r"\band the patient ([a-z]+ed)\b", r"and you \1", value)
     value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
-    value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted) the patient\b", r"\1 you", value)
+    value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted|booked|referred|sent|"
+                   r"transferred|admitted|discharged|examined|saw|seen|gave|given|offered|invited|phoned|met|helped|showed|taught) the patient\b",
+                   r"\1 you", value)
     value = re.sub(r"\b(will|would) contact the patient\b", r"\1 contact you", value)
     value = re.sub(r"\b(with|to|for|from) the patient\b(?!'s)", r"\1 you", value)
     value = re.sub(r"\b(?:The|the) patient's\b", lambda m: "Your" if m.group(0)[0] == "T" else "your", value)
@@ -317,6 +321,9 @@ def _voice(value: str, original: str) -> str:
     value = _own_possessives(value)
     # 并列结果里第二项不应带句首大写的冠词（“A and The COVID-19 virus”）。
     value = re.sub(r"\b(and|or) The\b", r"\1 the", value)
+    # 两项并列的检测结果用复数动词（“B virus and the COVID-19 virus were not detected”）。
+    value = re.sub(r"\b([A-Za-z][\w-]*(?: [A-Z0-9][\w-]*)?(?: virus)?) and (the )?([\w-]+(?: virus)?) was (not )?(detected|found)\b",
+                   lambda m: f"{m.group(1)} and {m.group(2) or ''}{m.group(3)} were {m.group(4) or ''}{m.group(5)}", value)
     # No display rule may lose, add, or reorder a recorded numeric value.
     def clinical_numbers(text):
         text = re.sub(r"\bSARS-CoV-2\b|\bCOVID-19\b", "virus", text, flags=re.I)

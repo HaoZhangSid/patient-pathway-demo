@@ -102,7 +102,7 @@ class ReportCareContextTests(unittest.TestCase):
         follow_up = summary["results"][0]["report_follow_up"]
         self.assertEqual(follow_up["state"], "arranged")
         self.assertIn("secure message", follow_up["text"])
-        self.assertIn("not recorded as sent yet", follow_up["text"])
+        self.assertIn("has not been sent yet", follow_up["text"])
         self.assertEqual(follow_up["source_keys"], [plan_fact["source_key"]])
         self.assertEqual(found["kind"], "continuing")
         self.assertNotIn("do not confirm a separate plan", found["text"])
@@ -128,7 +128,7 @@ class ReportCareContextTests(unittest.TestCase):
         follow_up = summary["results"][0]["report_follow_up"]
         self.assertEqual(follow_up["state"], "completed")
         self.assertIn("message about these results was sent", follow_up["text"])
-        self.assertIn("read or discussed it is not recorded", follow_up["text"])
+        self.assertEqual("A message about these results was sent to you.", follow_up["text"])
 
     def test_unconfirmed_call_is_context_not_a_second_waiting_task(self):
         notice = "A telephone assessment is recorded. Completion of the earlier results call is not confirmed."
@@ -520,7 +520,7 @@ class ReportFollowUpTests(unittest.TestCase):
         follow_up, care = self.project([call], self.current_report(report_events=[self.event(call)]), [item(call)])
         self.assertEqual(follow_up["state"], "arranged")
         self.assertEqual(care["kind"], "unknown")
-        self.assertEqual(care["text"], "Other care arrangements for this part of your care are not recorded here.")
+        self.assertEqual(care["text"], "Your records show no other appointments for this part of your care.")
         self.assertEqual(care["fact_ids"], [])
         self.assertEqual(care["source_keys"], [])
         self.assertEqual(care["actions"][0]["scope"], "report_follow_up")

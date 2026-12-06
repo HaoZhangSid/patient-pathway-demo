@@ -27,12 +27,8 @@ from .temporal_instructions import temporal_fact_lines, unique_instant, local_da
 PROJECTION_VERSION = "2.1.16"
 SOURCE_DOCUMENT_METADATA_VERSION = "source-document-metadata-4"
 
-_TRACK_TITLES = {
-    "general": "Recorded care",
-    "respiratory": "Respiratory care",
-    "diabetes": "Diabetes care",
-    "foot": "Foot care",
-}
+# 病程线标题优先用记录里的 care_track_title；没有时由病程线名称生成，不按病例写死。
+_TRACK_TITLES = {"general": "Recorded care"}
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _TERMINAL = {"completed", "stopped", "cancelled", "refuted"}
 _ACTUAL = {"performed", "final", "completed"}
@@ -46,10 +42,9 @@ _TRANSITION_RELATIONS = {
     "replaces-order", "stops-order", "closes-plan", "supersedes-plan",
     "continues-plan", "conditional-successor-plan", "advances-beyond-preparation-context",
 }
-_DIAGNOSTIC_CONCEPTS = (
-    ("influenza", re.compile(r"\binfluenza\b|\bflu\b", re.I)),
-    ("type1-diabetes", re.compile(r"\btype\s*1\s+diabetes\b|\binsulin.deficiency\s+diabetes\b", re.I)),
-)
+from .knowledge_matching import load_diagnosis_concepts as _load_diagnosis_concepts
+# 同一问题的不同写法放在知识目录数据里，代码不写具体疾病。
+_DIAGNOSTIC_CONCEPTS = _load_diagnosis_concepts()
 _OPERATIVE_ACTION_WORDS = {"incision", "drainage", "debridement", "excision", "resection", "repair", "amputation", "biopsy", "fixation"}
 
 
@@ -1417,14 +1412,8 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
 
     diagnoses = [a for a in activities if a["activity_type"] == "diagnosis" and any(f["fact_type"] == "diagnosis" for f in a["facts"])]
     _mark_current_assessments(diagnoses, source_map)
-    current_flu = any(a["assessment_currency"] == "current" and a["status"] in {"confirmed", "suspected", "active"} and any(not f["is_negated"] and not f["is_historical"] and re.search(r"\binfluenza\b|\bflu\b", f["activity_name"], re.I) for f in a["facts"]) for a in diagnoses)
-    def names_diabetes(text: str) -> bool:
-        return bool(re.search(r"\b(?:diabetes|insulin.deficiency)\b", text, re.I))
-
-    diabetic_diagnoses = [a for a in diagnoses if any(names_diabetes(f["activity_name"]) for f in a["facts"])]
-    known_diabetes = any(a["status"] in {"confirmed", "active"} for a in diabetic_diagnoses)
-    if not diabetic_diagnoses:
-        known_diabetes = any(f.fact_type == "context" and not f.is_negated and f.status in {"confirmed", "active", "reported"} and names_diabetes(f.activity_name + " " + f.text) for f in visible)
+    from .knowledge_matching import condition_context
+    knowledge_context = condition_context(activities)
     current_documents = source_document_metadata(sources, {f.source_key for f in visible},
                                                   lineage=lineage, alias_sources=alias_sources, coverage=coverage)
     # 专用引用只来自前一份成功整理的事实及已保留的准确引用，不从失败原文补事实。
@@ -1441,7 +1430,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     annotate_episode_state(activities, as_of, current_documents)
     for activity in activities:
         activity["knowledge"] = [deepcopy(entries[key]) for key in match_legacy_knowledge(
-            activity, entries, {"current_flu": current_flu, "known_diabetes": known_diabetes}) if key in entries]
+            activity, entries, knowledge_context) if key in entries]
         if build_audit:
             old = prior_by_id.get(activity["id"])
             if old:
@@ -1451,7 +1440,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
             activity["history"] = _safe_history(activity["history"], withdrawn_identities, cutoff)
     tracks = []
     actual_tracks = {activity["track_id"] for activity in activities}
-    ordered_tracks = [track for track in _TRACK_TITLES if track in actual_tracks] + sorted(actual_tracks - set(_TRACK_TITLES))
+    ordered_tracks = sorted(actual_tracks - set(_TRACK_TITLES)) + [track for track in _TRACK_TITLES if track in actual_tracks]
     for track in ordered_tracks:
         members = [a for a in activities if a["track_id"] == track]
         if members:
@@ -1459,7 +1448,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
             status, phase = _track_state(track, members, as_of)
             titled = [fact for activity in members for fact in activity["facts"] if fact.get("care_track_title")]
             titled.sort(key=lambda fact: (_timestamp(fact.get("authored_at")), fact.get("source_key", "")))
-            title = titled[-1]["care_track_title"] if titled else _TRACK_TITLES.get(track, track.replace("-", " ").replace("_", " ").capitalize())
+            title = titled[-1]["care_track_title"] if titled else _TRACK_TITLES.get(track, track.replace("-", " ").replace("_", " ").capitalize() + " care")
             tracks.append({"id": track, "title": title, "status": status, "current_stage": phase, "activities": members,
                            "episode_ids": sorted({episode for activity in members for episode in activity.get("episode_ids", [])})})
     next_actions = _build_next_actions(tracks)

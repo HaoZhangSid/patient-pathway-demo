@@ -281,7 +281,7 @@ class RealSourceReportEventTests(unittest.TestCase):
         self.assertEqual(row["result_contacts"], [])
         self.assertIn("reviewed this test result.", row["review_summary_text"])
         self.assertNotIn("results call", row["review_summary_text"])
-        self.assertIn("Whether this result was discussed with you is not recorded here.", row["review_summary_text"])
+        self.assertIn("Your records do not show that this result was discussed with you. If you have questions, ask your care team.", row["review_summary_text"])
 
     def test_generic_final_report_review_uses_matching_results_in_the_same_source(self):
         report, note = self.inputs.flu()
@@ -322,7 +322,7 @@ class RealSourceReportEventTests(unittest.TestCase):
         self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
         self.assertIn("A message about these results was sent to you.", row["review_summary_text"])
         self.assertNotIn("plans to send", row["review_summary_text"])
-        self.assertIn("Whether this result was discussed with you is not recorded here.", row["review_summary_text"])
+        self.assertIn("Your records do not show that this result was discussed with you. If you have questions, ask your care team.", row["review_summary_text"])
 
     def test_planned_secure_result_message_is_linked_to_the_only_report_in_its_episode(self):
         report, note = self.inputs.flu()

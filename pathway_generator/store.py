@@ -102,6 +102,65 @@ def _notification_activity_for_view(view: dict | None, notification: dict) -> di
     return patient_safe_activity_copy(view or {}, activity) if activity else None
 
 
+def _case_shared_at(view: dict | None) -> str | None:
+    """演示病例按病例时钟显示“分享于”；真实发布（没有演示上下文）用实际发布时间。"""
+    if not isinstance(view, dict) or not view.get("demo_context"):
+        return None
+    value = view.get("as_of")
+    if not isinstance(value, str) or "T" not in value:
+        return None
+    try:
+        datetime.fromisoformat(value.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return value
+
+
+def _appointment_slot(facts: list[dict]) -> str | None:
+    """预约的计划时间：有具体时刻的优先，否则只有日期。"""
+    starts = [str(fact.get("scheduled_start")) for fact in facts
+              if fact.get("fact_type") == "appointment" and fact.get("scheduled_start")]
+    timed = [value for value in starts if "T" in value]
+    return (timed or starts or [None])[-1]
+
+
+def _merge_same_day_appointment_groups(groups: dict[str, list[dict]]) -> dict[str, list[dict]]:
+    """另一份记录只写了日期的同一预约：当天恰好只有一个有具体时刻的预约时，并入那一组。"""
+    def slot(members):
+        return next((member.get("appointment_slot") for member in members if member.get("appointment_slot")), None)
+    timed = {}
+    for key, members in groups.items():
+        value = slot(members)
+        if key.startswith("appointments:") and value and "T" in value:
+            timed.setdefault(value[:10], []).append(key)
+    for key in list(groups):
+        value = slot(groups[key])
+        if not key.startswith("appointments:") or not value or "T" in value:
+            continue
+        targets = timed.get(value[:10], [])
+        if len(targets) == 1 and targets[0] != key:
+            merged = groups[targets[0]] + groups.pop(key)
+            merged.sort(key=lambda member: (member.get("available_at") or "", member.get("_order", 0)), reverse=True)
+            groups[targets[0]] = merged
+    return groups
+
+
+def _notification_group_key(row) -> str:
+    """同一个预约、同一份报告的通知归为一件事；其它通知按各自的事件编号。"""
+    route = row["target_route"]
+    identity = row["target_identity"] or ""
+    if route == "reports":
+        try:
+            parsed = json.loads(identity)
+        except (TypeError, ValueError):
+            parsed = None
+        if isinstance(parsed, dict) and parsed.get("report_id"):
+            return "reports:" + str(parsed["report_id"])
+    if route == "appointments" and identity:
+        return "appointments:" + identity
+    return "event:" + str(row["event_id"])
+
+
 def _notification_activity_summary(activity: dict) -> dict:
     display = activity.get("patient_display") or {}
     facts = display.get("facts_text")
@@ -267,12 +326,41 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     prefix = prefixes.get(kind, "New information")
     if kind == "appointment" and activity.get("status") == "cancelled":
         prefix = "Appointment cancelled"
+        title_base = re.sub(r"\s+(?:was\s+)?cancell?ed$", "", str(title_base), flags=re.I) or title_base
     elif kind == "appointment" and activity.get("status") in {"completed", "performed"}:
         prefix = "Appointment completed"
+        # 前缀已经说“已完成”，名称里不再重复（“Nurse follow-up call completed”）。
+        title_base = re.sub(r"\s+(?:was\s+)?(?:completed|performed|done)$", "", str(title_base), flags=re.I) or title_base
     elif kind == "appointment" and detail.get("type") == "added":
         prefix = "New appointment"
+        title_base = re.sub(r"\s+(?:was\s+)?booked$", "", str(title_base), flags=re.I) or title_base
     title = f"{prefix}: {title_base}"
     return title, str(body)
+
+
+def _appointment_settled_text(fact: dict | None) -> str | None:
+    """预约已完成或取消时的结构化说明；来源记录常只复述当初的预约内容。"""
+    if not fact or fact.get("fact_type") != "appointment" or fact.get("status") not in {"completed", "performed", "cancelled"}:
+        return None
+    name = (fact.get("patient_title") or fact.get("activity_name") or "appointment").strip()
+    name = re.sub(r"(?:\s+(?:booking|booked|appointment|completed|performed|cancell?ed))+\s*$", "", name, flags=re.I).strip() or "appointment"
+    if not name[:2].isupper():
+        name = name[0].lower() + name[1:]
+    when = str(fact.get("performed_start") or fact.get("scheduled_start") or "")
+    day = ""
+    try:
+        from zoneinfo import ZoneInfo
+        if "T" in when:
+            moment = datetime.fromisoformat(when.replace("Z", "+00:00")).astimezone(ZoneInfo("Europe/Helsinki"))
+            day = f" on {moment:%A} {moment.day} {moment:%B %Y}"
+        elif len(when) == 10:
+            moment = datetime.fromisoformat(when)
+            day = f" on {moment:%A} {moment.day} {moment:%B %Y}"
+    except ValueError:
+        day = ""
+    if fact.get("status") == "cancelled":
+        return f"Your {name}{day} was cancelled."
+    return f"Your {name}{day} was completed."
 
 
 def _appointment_moved(old: dict | None, new: dict | None) -> tuple[str, str] | None:
@@ -410,8 +498,11 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                     1 if fact_type in {"order", "outcome", "result", "procedure", "medication", "care_transition"} else
                     2 if fact_type == "instruction" and fact.get("status") != "conditional" else 3)
             return (tier, 0 if fact.get("patient_title") else 1)
-        primary = next((fact for fact in facts if group["category"] == "appointment"
-                        and fact.get("fact_type") == "appointment"), None)             or min(facts, key=headline_rank)
+        # 预约已完成或取消时，通知以说明这个结果的那条记录为主，而不是当初的预约内容。
+        appointment_facts = [fact for fact in facts if group["category"] == "appointment"
+                             and fact.get("fact_type") == "appointment"]
+        settled = [fact for fact in appointment_facts if fact.get("status") in {"completed", "performed", "cancelled"}]
+        primary = (settled or appointment_facts or [None])[-1 if settled else 0] or min(facts, key=headline_rank)
         primary_title = primary.get("patient_title") or primary.get("activity_name") or "Care information"
         # 同一份记录里的几个不同预约都要让患者看到，不能只提第一个。
         appointments = [fact for fact in facts if group["category"] == "appointment"
@@ -465,6 +556,12 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         moved = _appointment_moved(old, new) if group["category"] == "appointment" else None
         if moved:
             title, body = moved
+        elif kind == "appointment" and new is not None:
+            settled_fact = primary if primary.get("status") in {"completed", "performed", "cancelled"} else (
+                {**primary, "status": activity.get("status")} if activity.get("status") in {"completed", "performed", "cancelled"} else primary)
+            settled = _appointment_settled_text(settled_fact)
+            if settled and not re.search(r"\b(?:complet\w*|performed|collected|took place|was done|cancell?ed)\b", body or "", re.I):
+                body = settled
         priority = "action_needed" if _notification_requires_patient_action(group) else "routine"
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
@@ -480,7 +577,8 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                            "target_route": target[0], "target_identity": target[1],
                            "occurred_at": occurred_at, "source_refs": source_refs,
                            "content_digest": _digest(content),
-                           "supersedes_event_id": event_id}
+                           "supersedes_event_id": event_id,
+                           "appointment_slot": _appointment_slot(facts) if group["category"] == "appointment" else None}
         if group["category"] == "appointment" and new is not None and len(group["activities"]) == 1:
             key = tuple(group["activities"])
             moment = max((fact.get("received_at") or fact.get("authored_at") or "" for fact in facts), default="")
@@ -765,6 +863,39 @@ class Store:
                     db.execute(f"ALTER TABLE proposal_edits ADD COLUMN {name} {declaration}")
             db.execute("UPDATE proposal_edits SET target_id=activity_id WHERE target_id=''")
             db.execute("UPDATE proposal_edits SET field_path=field WHERE field_path=''")
+            notification_columns = {row[1] for row in db.execute("PRAGMA table_info(patient_notifications)")}
+            if "case_shared_at" not in notification_columns:
+                db.execute("ALTER TABLE patient_notifications ADD COLUMN case_shared_at TEXT")
+                # 演示病例的通知按病例里的时间显示“分享于”；旧行从各自发布版本的病例时钟补上。
+                for row in db.execute("""SELECT DISTINCT notification.publication_id, snapshot.view_json
+                        FROM patient_notifications notification
+                        JOIN published_view_snapshots snapshot
+                          ON snapshot.patient_id=notification.patient_id AND snapshot.proposal_id=notification.publication_id""").fetchall():
+                    try:
+                        shared = _case_shared_at(json.loads(row[1]))
+                    except (TypeError, ValueError):
+                        shared = None
+                    if shared:
+                        db.execute("UPDATE patient_notifications SET case_shared_at=? WHERE publication_id=?", (shared, row[0]))
+            if "appointment_slot" not in notification_columns:
+                db.execute("ALTER TABLE patient_notifications ADD COLUMN appointment_slot TEXT")
+                # 旧预约通知从各自发布版本里的目标活动补上预约时间，用于把同一预约的通知归在一起。
+                views = {}
+                for row in db.execute("""SELECT notification.notification_id, notification.publication_id,
+                        notification.target_identity, snapshot.view_json
+                        FROM patient_notifications notification
+                        JOIN published_view_snapshots snapshot
+                          ON snapshot.patient_id=notification.patient_id AND snapshot.proposal_id=notification.publication_id
+                        WHERE notification.target_route='appointments'""").fetchall():
+                    try:
+                        view = views.setdefault(row[1], json.loads(row[3]))
+                    except (TypeError, ValueError):
+                        continue
+                    activity = next((item for track in view.get("tracks", []) for item in track.get("activities", [])
+                                     if item.get("id") == row[2]), None)
+                    slot = _appointment_slot((activity or {}).get("facts", []))
+                    if slot:
+                        db.execute("UPDATE patient_notifications SET appointment_slot=? WHERE notification_id=?", (slot, row[0]))
             demo_columns = {row[1] for row in db.execute("PRAGMA table_info(demo_runs)")}
             for name in ("queue_version", "queue_fingerprint", "inflight_attempt_id"):
                 if name not in demo_columns:
@@ -1670,6 +1801,7 @@ class Store:
     def _notification_dict(row, read_at=None) -> dict:
         item = dict(row)
         item.pop("source_refs_json", None)
+        item.pop("rowid", None)
         item.pop("content_digest", None)
         item.pop("created_at", None)
         item["source_refs"] = json.loads(row["source_refs_json"])
@@ -1742,13 +1874,15 @@ class Store:
                 """INSERT OR IGNORE INTO patient_notifications(
                     notification_id,patient_id,kind,priority,title,body,action_label,
                     publication_id,publication_version,event_id,target_route,target_identity,
-                    occurred_at,available_at,source_refs_json,supersedes_id,audience,content_digest,created_at
-                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                    occurred_at,available_at,source_refs_json,supersedes_id,audience,content_digest,created_at,case_shared_at,
+                    appointment_slot
+                ) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
                 (notification_id, patient_id, candidate["kind"], candidate["priority"],
                  candidate["title"], candidate["body"], candidate["action_label"],
                  publication_id, publication_version, candidate["event_id"], candidate["target_route"],
                  candidate["target_identity"], candidate["occurred_at"], available_at,
-                 _json(candidate["source_refs"]), supersedes_id, "patient", candidate["content_digest"], available_at),
+                 _json(candidate["source_refs"]), supersedes_id, "patient", candidate["content_digest"], available_at,
+                 _case_shared_at(current_view), candidate.get("appointment_slot")),
             )
             inserted += cursor.rowcount
         return inserted
@@ -1952,25 +2086,47 @@ class Store:
 
     @staticmethod
     def _list_notifications_db(db, patient_id: str, *, unread_only: bool = False,
-                               limit: int | None = None) -> list[dict]:
-        query = """SELECT notification.*, read_state.read_at
+                               limit: int | None = None, grouped: bool = False) -> list[dict]:
+        query = """SELECT notification.*, notification.rowid AS rowid, read_state.read_at
                    FROM patient_notifications notification
                    LEFT JOIN patient_notification_reads read_state
                      ON read_state.patient_id=notification.patient_id
                     AND read_state.notification_id=notification.notification_id
                    WHERE notification.patient_id=?"""
         values: list[object] = [patient_id]
+        if limit is not None and limit < 0:
+            raise ValueError("Notification limit must not be negative.")
+        query += " ORDER BY notification.available_at DESC, notification.rowid DESC"
+        groups: dict[str, list[dict]] = {}
+        for row in db.execute(query, values):
+            key = _notification_group_key(row) if grouped else row["notification_id"]
+            item = Store._notification_dict(row, row["read_at"])
+            item["_order"] = row["rowid"] if "rowid" in row.keys() else 0
+            groups.setdefault(key, []).append(item)
+        if grouped:
+            groups = _merge_same_day_appointment_groups(groups)
+        for members in groups.values():
+            for member in members:
+                member.pop("_order", None)
+        items = []
+        for members in groups.values():
+            # 同一预约或同一份报告的多次变化合成一条：显示最新一条，较早的折叠在里面；
+            # 其中任何一条未读，整组就算未读。
+            head = dict(members[0])
+            head["read_at"] = None if any(member["read_at"] is None for member in members) else head["read_at"]
+            if not grouped:
+                items.append(head)
+                continue
+            head["earlier"] = [{key: member.get(key) for key in
+                                ("notification_id", "kind", "title", "body", "available_at", "case_shared_at", "occurred_at")}
+                               for member in members[1:]]
+            head["group_ids"] = [member["notification_id"] for member in members]
+            items.append(head)
         if unread_only:
-            query += " AND read_state.read_at IS NULL"
+            items = [item for item in items if item["read_at"] is None]
         # Unread items are first so the endpoint can be used for the home badge.
-        query += " ORDER BY CASE WHEN read_state.read_at IS NULL THEN 0 ELSE 1 END, notification.available_at DESC, notification.notification_id DESC"
-        if limit is not None:
-            if limit < 0:
-                raise ValueError("Notification limit must not be negative.")
-            query += " LIMIT ?"
-            values.append(limit)
-        return [Store._notification_dict(row, row["read_at"])
-                for row in db.execute(query, values)]
+        items.sort(key=lambda item: (item["read_at"] is not None, ), reverse=False)
+        return items[:limit] if limit is not None else items
 
     def list_notifications(self, patient_id: str, *, unread_only: bool = False,
                            limit: int | None = None) -> list[dict]:
@@ -1979,15 +2135,9 @@ class Store:
             return self._list_notifications_db(db, patient_id, unread_only=unread_only, limit=limit)
 
     @staticmethod
-    def _unread_notification_count_db(db, patient_id: str) -> int:
-        return int(db.execute(
-            """SELECT COUNT(*) FROM patient_notifications notification
-               LEFT JOIN patient_notification_reads read_state
-                 ON read_state.patient_id=notification.patient_id
-                AND read_state.notification_id=notification.notification_id
-               WHERE notification.patient_id=? AND read_state.read_at IS NULL""",
-            (patient_id,),
-        ).fetchone()[0])
+    def _unread_notification_count_db(db, patient_id: str, grouped: bool = False) -> int:
+        # grouped=True 与患者看到的列表一致：同一件事的几条通知只算一条。
+        return len(Store._list_notifications_db(db, patient_id, unread_only=True, grouped=grouped))
 
     def notification_snapshot(self, patient_id: str, *, unread_only: bool = False,
                               limit: int | None = None) -> dict:
@@ -1997,8 +2147,8 @@ class Store:
             return {"patient_id": patient_id,
                     "publication_ref": reference,
                     "notifications": self._list_notifications_db(db, patient_id,
-                        unread_only=unread_only, limit=limit),
-                    "unread_count": self._unread_notification_count_db(db, patient_id)}
+                        unread_only=unread_only, limit=limit, grouped=True),
+                    "unread_count": self._unread_notification_count_db(db, patient_id, grouped=True)}
 
     def notification_activity_snapshot(self, patient_id: str, notification_id: str) -> dict | None:
         """Compare an activity notice's exact published target with the current target."""
@@ -2151,9 +2301,9 @@ class Store:
                     changed += 1
         return changed
 
-    def unread_notification_count(self, patient_id: str) -> int:
+    def unread_notification_count(self, patient_id: str, grouped: bool = False) -> int:
         with self._read() as db:
-            return self._unread_notification_count_db(db, patient_id)
+            return self._unread_notification_count_db(db, patient_id, grouped=grouped)
 
     # Short aliases keep the store API discoverable for callers that use the
     # product wording rather than the database terminology.
@@ -2170,11 +2320,14 @@ class Store:
             ).fetchone()
             if not notification:
                 raise ValueError("Notification not found for this patient.")
-            db.execute(
-                "INSERT INTO patient_notification_reads(patient_id,notification_id,read_at) VALUES(?,?,?) "
-                "ON CONFLICT(patient_id,notification_id) DO UPDATE SET read_at=excluded.read_at",
-                (patient_id, notification_id, read_at),
-            )
+            members = next((item["group_ids"] for item in Store._list_notifications_db(db, patient_id, grouped=True)
+                            if notification_id in item["group_ids"]), [notification_id])
+            for member in members or [notification_id]:
+                db.execute(
+                    "INSERT INTO patient_notification_reads(patient_id,notification_id,read_at) VALUES(?,?,?) "
+                    "ON CONFLICT(patient_id,notification_id) DO UPDATE SET read_at=excluded.read_at",
+                    (patient_id, member, read_at),
+                )
             row = db.execute("SELECT * FROM patient_notifications WHERE patient_id=? AND notification_id=?",
                              (patient_id, notification_id)).fetchone()
             return self._notification_dict(row, read_at)
@@ -2632,6 +2785,19 @@ class Store:
         with self._read() as db:
             row = db.execute("SELECT extraction_json,metrics_json FROM extraction_cache WHERE cache_key=?", (cache_key,)).fetchone()
             return {"extraction": json.loads(row[0]), "metrics": json.loads(row[1])} if row else None
+
+    def get_cached_many(self, cache_keys) -> dict[str, dict]:
+        """一次连接批量读取缓存；页面的译文有几千句，逐句开连接会让首屏等好几秒。"""
+        keys = list(dict.fromkeys(cache_keys))
+        found: dict[str, dict] = {}
+        with self._read() as db:
+            for start in range(0, len(keys), 500):
+                chunk = keys[start:start + 500]
+                rows = db.execute(f"SELECT cache_key,extraction_json,metrics_json FROM extraction_cache WHERE cache_key IN ({','.join('?' * len(chunk))})",
+                                  chunk).fetchall()
+                for row in rows:
+                    found[row[0]] = {"extraction": json.loads(row[1]), "metrics": json.loads(row[2])}
+        return found
 
     def put_cached(self, cache_key: str, extraction: dict, metrics: dict | None = None) -> None:
         if hasattr(extraction, "model_dump"):

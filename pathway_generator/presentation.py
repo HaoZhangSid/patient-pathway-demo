@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.18.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.19.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -2203,7 +2203,7 @@ def _arrangement_context(activity: dict, view: dict) -> dict | None:
     status = activity.get("status")
     if status in _ACTUAL_STATUSES:
         state, label, historical = "completed", "Completed", True
-        notice = "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record."
+        notice = "This step is complete. The earlier arrival and preparation instructions no longer apply."
     elif status in {"cancelled", "stopped"}:
         state, label, historical = status, "Cancelled" if status == "cancelled" else "Earlier plan ended", True
         notice = ("This arrangement was cancelled. The earlier time and preparation instructions are kept only as a record."

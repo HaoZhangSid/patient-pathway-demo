@@ -511,16 +511,24 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     translation_inflight: set[tuple[str, str]] = set()
     translation_retry_after: dict[tuple[str, str], float] = {}
 
+    publication_memo: dict[str, tuple] = {}
+
     def publication_translation_texts(patient_id: str) -> list[str]:
         """需要译文的已发布句子：就诊路径内容加通知（推送卡和更新页）。后台翻译和页面取译文共用这一份清单。"""
+        # 同一版发布、同一批通知时清单不变；不必每次打开页面都重建整份路径。
+        marker = content_marker(patient_id)
+        if marker is not None and publication_memo.get(patient_id, (None,))[0] == marker:
+            return list(publication_memo[patient_id][1])
+        texts = build_publication_translation_texts(patient_id)
+        if marker is not None:
+            publication_memo[patient_id] = (marker, tuple(texts))
+        return texts
+
+    def build_publication_translation_texts(patient_id: str) -> list[str]:
         from .content_translation import collect_display_texts, collect_notification_texts, collect_texts
         view = published_patient_view(patient_id)
         notifications = service.store.notification_snapshot(patient_id)["notifications"]
-        texts: list[str] = []
-        for text in collect_texts(view) + collect_display_texts(view) + collect_notification_texts(notifications):
-            if text not in texts:
-                texts.append(text)
-        return texts
+        return list(dict.fromkeys(collect_texts(view) + collect_display_texts(view) + collect_notification_texts(notifications)))
 
     extended_inflight: set[tuple[str, str]] = set()
     extended_ready: dict[tuple[str, str], object] = {}
@@ -548,7 +556,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         elif isinstance(value, str):
             # 原始病历按行显示和翻译：整篇太长，也无法逐句核对数字和否定。
             for line in value.splitlines() if "\n" in value else [value]:
-                if translatable_text(line) and line.strip() not in out:
+                # 去重在收集完后统一做（列表里逐个查重在几千句时很慢）。
+                if translatable_text(line):
                     out.append(line.strip())
 
     extended_memo: dict[str, tuple] = {}
@@ -604,7 +613,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                     display_strings(loader(), texts)
                 except Exception:  # 这条通知没有对应的步骤或报告
                     continue
-        return texts
+        return list(dict.fromkeys(texts))
 
     def patient_ui_literals() -> frozenset:
         """患者页脚本和 HTML 外壳里写死的界面文字。界面词表漏掉的句子也可以按需翻译，但只限这份固定清单。"""
@@ -1164,7 +1173,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     @app.get("/api/patients/{patient_id}/notifications/unread-count")
     @app.get("/api/patients/{patient_id}/notifications/count")
     def patient_notification_count(patient_id: str):
-        return {"unread_count": service.store.unread_notification_count(patient_id)}
+        return {"unread_count": service.store.unread_notification_count(patient_id, grouped=True)}
 
     @app.get("/api/patients/{patient_id}/notifications/{notification_id}/activity")
     def patient_notification_activity(patient_id: str, notification_id: str):
