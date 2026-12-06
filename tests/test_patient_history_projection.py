@@ -46,6 +46,43 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         # 审核标题只对应隐藏事实时不能泄露。
         self.assertEqual(_visible_title(event, visible, facts, "Living arrangements", []), "HbA1c test")
 
+    def test_same_booking_from_two_records_is_read_once_with_both_facts_kept(self):
+        from pathway_generator.patient_content import _drop_restated_copy
+        item = lambda text, fact_id: {"text": text, "fact_ids": [fact_id], "source_revision_refs": [{"source_key": fact_id}]}
+        merged = {"title": "Blood and urine collection", "claims": [], "detail_sections": [
+            item("No fasting was requested for these ordered tests.", "booking-fasting")],
+            "actions": [
+                item("Attend blood and spot-urine collection on 4 March 2025 at 09:50. Check in at 09:40 at the "
+                     "Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Bring identification "
+                     "and your glucose meter; no fasting was requested for these ordered tests.", "note-booking"),
+                item("Blood and spot-urine samples are booked for 4 March at 09:50. Go to the ground-floor sampling "
+                     "reception at the Specialist Outpatient Centre, entrance B.", "booking"),
+                item("Check in at 09:40.", "booking-arrival"),
+                item("Bring identification and your glucose meter.", "booking-bring"),
+            ]}
+        index = {fact_id: {"explicit_id": None if fact_id == "note-booking" else "labs"}
+                 for fact_id in ("note-booking", "booking", "booking-arrival", "booking-bring", "booking-fasting")}
+        _drop_restated_copy(merged, index)
+
+        self.assertEqual([row["text"] for row in merged["actions"]], [
+            "Blood and spot-urine samples are booked for 4 March at 09:50. Go to the ground-floor sampling "
+            "reception at the Specialist Outpatient Centre, entrance B.",
+            "Check in at 09:40.", "Bring identification and your glucose meter."])
+        shown_facts = {fact_id for field in ("actions", "detail_sections") for row in merged[field] for fact_id in row["fact_ids"]}
+        self.assertEqual(shown_facts, set(index))
+        self.assertEqual(merged["detail_sections"][0]["text"], "No fasting was requested for these ordered tests.")
+
+    def test_restated_copy_keeps_a_sentence_with_a_different_time_or_negation(self):
+        from pathway_generator.patient_content import _drop_restated_copy
+        merged = {"title": "Nurse call", "claims": [], "detail_sections": [], "actions": [
+            {"text": "The nurse will call you at 10:00.", "fact_ids": ["a"]},
+            {"text": "The nurse will call you at 11:00.", "fact_ids": ["b"]},
+            {"text": "Fasting is needed before the nurse call.", "fact_ids": ["c"]},
+            {"text": "No fasting is needed before the nurse call.", "fact_ids": ["d"]},
+        ]}
+        _drop_restated_copy(merged, {})
+        self.assertEqual(len(merged["actions"]), 4)
+
     def test_projection_hides_source_only_background_but_keeps_the_visit_facts(self):
         src = source("triage")
         transport_src = source("transfer", clinical="2025-10-05T10:30:00+03:00")

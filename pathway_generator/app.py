@@ -10,8 +10,9 @@ from pathlib import Path
 from typing import Literal
 from uuid import uuid4
 
+import openai
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, StreamingResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .cases import SOURCE_QUEUE_VERSION, load_cases, _check_boundary
@@ -455,6 +456,11 @@ class AssistantMessage(BaseModel):
     content: str = Field(min_length=1, max_length=2000)
 
 
+class AssistantFeedback(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    message: str = Field(min_length=1, max_length=1000)
+
+
 class PatientLanguage(BaseModel):
     model_config = ConfigDict(extra="forbid")
     language: str = Field(max_length=5)
@@ -466,10 +472,20 @@ class OnDemandTranslation(BaseModel):
     texts: list[str] = Field(max_length=120)
 
 
+class AssistantContext(BaseModel):
+    """患者从哪张卡片、哪个词点进来问的（可选）。"""
+    model_config = ConfigDict(extra="forbid")
+    title: str = Field(default="", max_length=300)
+    step_id: str = Field(default="", max_length=160)
+    kind: str = Field(default="", max_length=20)
+    term: str = Field(default="", max_length=80)
+
+
 class AssistantRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[AssistantMessage] = Field(min_length=1, max_length=20)
     lang: str = Field(default="en", max_length=5)
+    context: AssistantContext | None = None
 
 
 def create_app(settings: Settings | None = None, service: GeneratorService | None = None, *, case_catalog: dict | None = None, knowledge_store: DraftStore | None = None):
@@ -556,8 +572,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         # 已发布内容里的全部显示文字（含服务器生成的状态、角色、报告标签），以及原始病历。
         display_strings({key: value for key, value in view.items() if key != "source_documents"}, texts)
         display_strings(view.get("source_documents") or {}, texts)
+        # 联系页的医护团队名称、请求按钮和已发送请求的状态也在这里：页面打开时不用先显示英文再补翻。
         for loader in (lambda: published_sources(patient_id), provider_sites, term_help, typical_pathways,
-                       lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots)):
+                       lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots),
+                       lambda: patient_contacts(patient_id)):
             try:
                 result = loader()
                 display_strings(json.loads(result.body) if hasattr(result, "body") else result, texts)
@@ -1314,11 +1332,76 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         """智能助手：只依据患者能看到的已发布内容回答；危险信号固定回复；聊天内容不存储。"""
         from .assistant import answer as assistant_answer
         try:
+            contacts = patient_contacts(patient_id)
+        except Exception:  # 联系方式读不到时助手照常回答，只是不能引用电话和服务时间
+            contacts = None
+        try:
             return await assistant_answer(settings, published_patient_view(patient_id),
                                           [item.model_dump() for item in body.messages], body.lang,
-                                          store=service.store, patient_id=patient_id)
+                                          store=service.store, patient_id=patient_id, contacts=contacts,
+                                          context=body.context.model_dump() if body.context else None)
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from None
+        except openai.APIError:  # 模型服务暂时不可用或超时：告诉页面“稍后再试”，不报内部错误
+            raise HTTPException(503, "model_unavailable") from None
+
+    @app.post("/api/patients/{patient_id}/assistant/stream")
+    async def patient_assistant_stream(patient_id: str, body: AssistantRequest):
+        """同上，但边生成边送出（每行一个 JSON 事件）：thinking → kind → draft（未核对的文字，逐渐变长）→ final（核对后的结果）。"""
+        from .assistant import answer_stream
+        try:
+            contacts = patient_contacts(patient_id)
+        except Exception:
+            contacts = None
+        view = published_patient_view(patient_id)
+
+        async def events():
+            try:
+                async for event in answer_stream(settings, view, [item.model_dump() for item in body.messages], body.lang,
+                                                 store=service.store, patient_id=patient_id, contacts=contacts,
+                                                 context=body.context.model_dump() if body.context else None):
+                    yield json.dumps(event, ensure_ascii=False) + "\n"
+            except (RuntimeError, openai.APIError):  # 模型服务暂时不可用：页面显示“稍后再试”
+                yield json.dumps({"type": "error", "error": "model_unavailable"}) + "\n"
+
+        return StreamingResponse(events(), media_type="application/x-ndjson",
+                                 headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})
+
+    @app.post("/api/patients/{patient_id}/assistant/feedback")
+    async def send_assistant_feedback(patient_id: str, body: AssistantFeedback):
+        """患者确认（可修改）助手起草的消息后发给医护：译成芬兰语、附患者原话，走护士回电请求。"""
+        from .assistant import care_team_message_text, translate_for_care_team
+        text = body.message.strip()
+        if not text:
+            raise HTTPException(422, "Message is empty")
+        contacts = patient_contacts(patient_id)
+        routes = contacts.get("routes") or []
+        if not routes:
+            raise HTTPException(409, "No contact route has been shared for this patient.")
+        try:
+            translation = await translate_for_care_team(settings, text)
+        except RuntimeError:
+            translation = {"finnish": "", "source_language": "", "checked": False}
+        message = care_team_message_text(text, translation)
+        try:
+            snapshot = service.store.published_snapshot(patient_id)
+            route = validate_contact_request(snapshot["view"], service.store.source_history(patient_id),
+                                             routes[0]["route_id"], None, publication_ref=snapshot["publication_ref"])
+            result = service.store.create_contact_request(patient_id, route, None, message)
+        except ValueError as exc:
+            raise HTTPException(409, str(exc)) from None
+        return {**result, "finnish": translation.get("finnish") or "", "translation_checked": translation.get("checked", False),
+                "service_name": route.get("service_name")}
+
+    @app.get("/api/patients/{patient_id}/assistant/suggestions")
+    def assistant_suggestions(patient_id: str):
+        """按患者自己的病历给出推荐问题（英文原句，页面按界面语言显示）。"""
+        from .assistant import suggested_questions
+        try:
+            terms = term_help()["terms"]
+        except Exception:
+            terms = []
+        return {"suggestions": suggested_questions(published_patient_view(patient_id), terms)}
 
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):
@@ -1341,6 +1424,14 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             return service.store.create_contact_request(patient_id, route, body.activity_id, body.message.strip())
         except ValueError as exc:
             raise HTTPException(409, str(exc)) from None
+
+    @app.post("/api/patients/{patient_id}/contacts/{request_id}/withdraw")
+    def withdraw_patient_contact(patient_id: str, request_id: str):
+        """患者撤回还没处理的回电请求；医护端显示“患者已撤回”。"""
+        try:
+            return {"request": service.store.withdraw_contact_request(patient_id, request_id)}
+        except ValueError as exc:
+            raise HTTPException(404, str(exc)) from None
 
     @app.post("/api/patients/{patient_id}/contacts/{request_id}/complete")
     def complete_patient_contact(patient_id: str, request_id: str):

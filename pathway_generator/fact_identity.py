@@ -5,14 +5,18 @@ import json
 from .models import BoundFact
 
 
+# 不参与事实编号的派生／表达字段。离线评估工具也从这里取同一份清单，两边不会各算各的。
+IDENTITY_EXCLUDED_FIELDS = frozenset({
+    "care_track_title", "concept_keys", "patient_title", "patient_text",
+    "episode_id", "responsible_party", "responsibility_text", "patient_use",
+    "instruction_scope", "scope_transition", "report_events", "report_events_verified",
+})
+
+
 def bind_source_facts(extraction, source, received_at):
     values = []
     for index, fact in enumerate(extraction.facts):
-        clinical_identity = fact.model_dump(exclude={
-            "care_track_title", "concept_keys", "patient_title", "patient_text",
-            "episode_id", "responsible_party", "responsibility_text", "patient_use",
-            "instruction_scope", "scope_transition", "report_events", "report_events_verified",
-        })
+        clinical_identity = fact.model_dump(exclude=set(IDENTITY_EXCLUDED_FIELDS))
         token = json.dumps([source.identity.token(), source.revisionId, index, clinical_identity],
                            ensure_ascii=False, sort_keys=True, separators=(",", ":"), allow_nan=False)
         values.append(BoundFact(**fact.model_dump(), fact_id="fact-" + sha256(token.encode()).hexdigest()[:20],

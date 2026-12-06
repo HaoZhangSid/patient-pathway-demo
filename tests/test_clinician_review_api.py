@@ -160,20 +160,20 @@ class ClinicianReviewApiTests(unittest.TestCase):
         edit_count = len(self.service.store.proposal_edits("p", self.proposal_id))
         preview = self.preview(expected_edits=edit_count)
         self.assertEqual(preview.status_code, 200, preview.text)
-        edited_event = next(row for row in preview.json()["pathway"]["patient_content"]["events"]
-                            if row["event_id"] == response.json()["edit"]["patient_content_event_id"])
-        self.assertIsNone(edited_event["summary"])
-        self.assertTrue(edited_event["wording_edited"])
-        self.assertEqual(edited_event["claims"], [])
+        event_id = response.json()["edit"]["patient_content_event_id"]
+        # 2026-11-25 起清空说明后没有其它内容的步骤不显示成空白卡片；生成的逐条复述也不会冒出来。
+        self.assertNotIn(event_id, [row["event_id"] for row in preview.json()["pathway"]["patient_content"]["events"]])
+        saved = self.service.store.pending_proposal("p")["view"]["patient_content_candidate"]["patient_content"]["copy_by_event_id"][event_id]
+        self.assertIsNone(saved["summary"])
+        self.assertTrue(saved["wording_edited"])
         published = self.client.post("/api/patients/p/review/confirm", json={
             "proposal_id":self.proposal_id, "expected_edit_count":edit_count})
         self.assertEqual(published.status_code, 200, published.text)
         patient_view = self.client.get("/api/patients/p/pathway", params={"audience":"patient"}).json()
-        final_event = next(row for row in patient_view["patient_content"]["events"]
-                           if row["event_id"] == edited_event["event_id"])
-        self.assertIsNone(final_event["summary"])
-        self.assertTrue(final_event["wording_edited"])
-        self.assertEqual(final_event["claims"], [])
+        self.assertNotIn(event_id, [row["event_id"] for row in patient_view["patient_content"]["events"]])
+        final_copy = self.service.store.published_view("p")["patient_content"]["copy_by_event_id"][event_id]
+        self.assertIsNone(final_copy["summary"])
+        self.assertTrue(final_copy["wording_edited"])
 
     def test_rejecting_edited_update_keeps_the_existing_patient_publication(self):
         self.pending()

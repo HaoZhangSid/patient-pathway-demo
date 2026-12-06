@@ -150,7 +150,12 @@ class WordingReviewTests(unittest.TestCase):
         extra = source("second")
         extra.identity.recordId = "MRI-2"
         asyncio.run(self.service.ingest(request([extra], "d2"), review=True))
-        self.assertIn((approved["source_key"], approved["patient_text"]), seen)
+        # 2026-11-16 起已发布的旧来源直接复用已批准的事实（含患者文字），不再交给文案模块重写；
+        # 文案模块只看到新来源，待审内容里同一事实仍是已批准的文字。
+        self.assertEqual({key for key, _ in seen}, {"second"})
+        pending = wording_facts(self.service.store.pending_proposal("p")["view"])
+        same = next(f for f in pending if f["fact_id"] == approved["fact_id"])
+        self.assertEqual(same["patient_text"], approved["patient_text"])
 
     def test_api_publication_identity_changes_at_same_source_revision(self):
         with TestClient(create_app(self.settings, self.service)) as client:

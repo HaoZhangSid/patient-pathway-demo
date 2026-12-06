@@ -35,12 +35,13 @@ const appSource = originalApp.replace(/\binitialize\(\);\s*$/, "");
 const clone = (value) => JSON.parse(JSON.stringify(value));
 // 2026-12-03 按团队 Figma：底部五个栏目；Updates 改为页头铃铛，Profile 目录只放不占栏目的页面。
 const primaryPages = ["home", "history", "care", "contact", "my-profile"];
+// Profile 目录里只属于目录的三个专页；目录另有 Pathway、Contact 两个底部栏目的入口。
 const profilePages = new Map([
   ["appointments", "Appointments"],
   ["reports", "Test reports"],
-  ["updates", "Updates"],
   ["profile", "Health profile"],
 ]);
+const profileHubPages = ["history", "appointments", "reports", "profile", "contact"];
 
 function view(version = 1) {
   const text = "Follow the instructions shared by your care team.";
@@ -281,7 +282,7 @@ test("五个主栏目始终可用，图标由可读文字标识；Updates 在页
   assert.ok(r.link("updates").closest(".page-header"), "Updates 入口在页头，不占底部栏目");
 });
 
-test("档案目录连到四个独立页面并将焦点移到目的页的标题", async (t) => {
+test("档案目录连到三个独立页面并将焦点移到目的页的标题", async (t) => {
   const r = await runtime(); t.after(r.close);
   const title = r.document.getElementById("page-title");
   r.requests.length = 0;
@@ -290,7 +291,7 @@ test("档案目录连到四个独立页面并将焦点移到目的页的标题",
     assert.equal(r.window.location.pathname, "/patient/navigation-patient/my-profile");
     assert.equal(title.textContent, "Profile");
     assert.equal(r.document.activeElement, title);
-    assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profilePages.size);
+    assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profileHubPages.length);
     assert.equal(r.link("my-profile").getAttribute("aria-current"), "page");
     const entry = r.profileLink(page);
     assert.equal(new URL(entry.href).pathname, `/patient/navigation-patient/${page}`);
@@ -310,7 +311,7 @@ test("档案目录连到四个独立页面并将焦点移到目的页的标题",
 test("无已发布路径时仍可打开档案目录和联系页", async (t) => {
   const r = await runtime({ page: "my-profile" }); t.after(r.close);
   r.run('state.view = { ...state.view, tracks: [] }; PatientUI.render();');
-  assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profilePages.size);
+  assert.equal(r.document.querySelectorAll(".patient-profile-hub a").length, profileHubPages.length);
   r.link("contact").click(); await r.settle();
   assert.equal(r.document.getElementById("page-title").textContent, "Contact");
   assert.equal(r.window.location.pathname, "/patient/navigation-patient/contact");

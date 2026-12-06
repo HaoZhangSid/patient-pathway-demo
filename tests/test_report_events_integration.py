@@ -133,9 +133,10 @@ class SourceFacts:
         ])
         if include_patient_message:
             self.add("influenza", "doc-flu-006-patient-message", lambda s: [
-                fact(s, "Secure result message", "A secure message was sent", kind="communication",
+                # 维护中的病例已换成真实的安全消息原文：医生审核结果后批准发给患者的这条消息。
+                fact(s, "Secure result message", "approved this message to you", kind="communication",
                      activity="communication", status="completed", events=[
-                         event("contact", "secure message", source_line(s, "A secure message was sent"),
+                         event("contact", "secure message", source_line(s, "approved this message to you"),
                                role="the nurse", recipient="patient",
                                names=["influenza A", "influenza B", "SARS-CoV-2"],
                                report_reference="doc-flu-004-pcr-report", report_revision="original")]),

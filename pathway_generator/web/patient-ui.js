@@ -36,8 +36,25 @@ const PatientUI = (() => {
   const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
   // 底部五个主栏目按团队 Figma；网址路径沿用原页面名，旧链接继续可用。
   // Updates 不占底部栏目，改为页头带未读数的入口。
-  const patientNavigationItems = [["Home", "home", "home"], ["Pathway", "history", "pathway"], ["Learn", "care", "book"],
-    ["Contact", "contact", "message"], ["Profile", "my-profile", "person"]];
+  const patientNavigationItems = [["Home", "home", "home"], ["Pathway", "history", "conversion_path"], ["Learn", "care", "import_contacts"],
+    ["Contact", "contact", "forum"], ["Profile", "my-profile", "person"]];
+  // 底部导航图标与团队 Figma 相同：Google Material Symbols Outlined（fonts.google.com/icons，Apache License 2.0）。
+  // 每项 [线框版, 实心版]；当前栏目显示实心版。键名即 Figma 图层名。
+  const patientNavIcons = {
+    home: ["M240-200h120v-240h240v240h120v-360L480-740 240-560v360Zm-80 80v-480l320-240 320 240v480H520v-240h-80v240H160Zm320-350Z", "M160-120v-480l320-240 320 240v480H560v-280H400v280H160Z"],
+    conversion_path: ["M760-120q-39 0-70-22.5T647-200H440q-66 0-113-47t-47-113q0-66 47-113t113-47h80q33 0 56.5-23.5T600-600q0-33-23.5-56.5T520-680H313q-13 35-43.5 57.5T200-600q-50 0-85-35t-35-85q0-50 35-85t85-35q39 0 69.5 22.5T313-760h207q66 0 113 47t47 113q0 66-47 113t-113 47h-80q-33 0-56.5 23.5T360-360q0 33 23.5 56.5T440-280h207q13-35 43.5-57.5T760-360q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.5-691.5Q240-703 240-720t-11.5-28.5Q217-760 200-760t-28.5 11.5Q160-737 160-720t11.5 28.5Q183-680 200-680t28.5-11.5Z", "M760-120q-39 0-70-22.5T647-200H440q-66 0-113-47t-47-113q0-66 47-113t113-47h80q33 0 56.5-23.5T600-600q0-33-23.5-56.5T520-680H313q-13 35-43.5 57.5T200-600q-50 0-85-35t-35-85q0-50 35-85t85-35q39 0 69.5 22.5T313-760h207q66 0 113 47t47 113q0 66-47 113t-113 47h-80q-33 0-56.5 23.5T360-360q0 33 23.5 56.5T440-280h207q13-35 43.5-57.5T760-360q50 0 85 35t35 85q0 50-35 85t-85 35ZM228.5-691.5Q240-703 240-720t-11.5-28.5Q217-760 200-760t-28.5 11.5Q160-737 160-720t11.5 28.5Q183-680 200-680t28.5-11.5Z"],
+    import_contacts: ["M260-320q47 0 91.5 10.5T440-278v-394q-41-24-87-36t-93-12q-36 0-71.5 7T120-692v396q35-12 69.5-18t70.5-6Zm260 42q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q46-24 96-36t102-12q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 102 12t96 36q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59ZM280-494Z", "M520-278q44-21 88.5-31.5T700-320q36 0 70.5 6t69.5 18v-396q-33-14-68.5-21t-71.5-7q-47 0-93 12t-87 36v394Zm-40 118q-48-38-104-59t-116-21q-42 0-82.5 11T100-198q-21 11-40.5-1T40-234v-482q0-11 5.5-21T62-752q47-23 96.5-35.5T260-800q58 0 113.5 15T480-740q51-30 106.5-45T700-800q52 0 101.5 12.5T898-752q11 5 16.5 15t5.5 21v482q0 23-19.5 35t-40.5 1q-37-20-77.5-31T700-240q-60 0-116 21t-104 59Z"],
+    forum: ["M880-80 720-240H320q-33 0-56.5-23.5T240-320v-40h440q33 0 56.5-23.5T760-440v-280h40q33 0 56.5 23.5T880-640v560ZM160-473l47-47h393v-280H160v327ZM80-280v-520q0-33 23.5-56.5T160-880h440q33 0 56.5 23.5T680-800v280q0 33-23.5 56.5T600-440H240L80-280Zm80-240v-280 280Z", "M280-240q-17 0-28.5-11.5T240-280v-80h520v-360h80q17 0 28.5 11.5T880-680v600L720-240H280ZM80-280v-560q0-17 11.5-28.5T120-880h520q17 0 28.5 11.5T680-840v360q0 17-11.5 28.5T640-440H240L80-280Z"],
+    person: ["M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Zm80-80h480v-32q0-11-5.5-20T700-306q-54-27-109-40.5T480-360q-56 0-111 13.5T260-306q-9 5-14.5 14t-5.5 20v32Zm296.5-343.5Q560-607 560-640t-23.5-56.5Q513-720 480-720t-56.5 23.5Q400-673 400-640t23.5 56.5Q447-560 480-560t56.5-23.5ZM480-640Zm0 400Z", "M367-527q-47-47-47-113t47-113q47-47 113-47t113 47q47 47 47 113t-47 113q-47 47-113 47t-113-47ZM160-160v-112q0-34 17.5-62.5T224-378q62-31 126-46.5T480-440q66 0 130 15.5T736-378q29 15 46.5 43.5T800-272v112H160Z"],
+  };
+  function patientNavIcon(name, variant) {
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [key, value] of Object.entries({width:24, height:24, viewBox:"0 -960 960 960", fill:"currentColor", "aria-hidden":"true", class:`patient-nav-icon patient-nav-icon-${variant}`})) svg.setAttribute(key, value);
+    const path = document.createElementNS(svg.namespaceURI, "path");
+    path.setAttribute("d", patientNavIcons[name][variant === "filled" ? 1 : 0]);
+    svg.append(path);
+    return svg;
+  }
 
   function ensurePatientNavigation(wrapper) {
     const navigation = document.getElementById("patient-navigation");
@@ -46,7 +63,7 @@ const PatientUI = (() => {
       const nav = node("nav", "patient-page-nav"); nav.setAttribute("aria-label", "Your care pages");
       patientNavigationItems.forEach(([label, target, iconName]) => {
         const link = node("a", ""); link.dataset.patientPage = target;
-        link.append(icon(iconName, 22), node("span", "patient-nav-label", label));
+        link.append(patientNavIcon(iconName, "outline"), patientNavIcon(iconName, "filled"), node("span", "patient-nav-label", label));
         nav.append(link);
       });
       host.append(nav);
@@ -865,6 +882,8 @@ const PatientUI = (() => {
       pulse: ["M3 12h4l3-8 4 16 3-8h4"],
       report: ["M6 3h8l4 4v14H6z", "M14 3v5h4M9 12h6m-6 4h6"], arrow: ["M5 12h14m-5-5 5 5-5 5"], chevron: ["m9 5 7 7-7 7"],
       info: ["M12 11v6m0-10v.1", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
+      expand: ["M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"], collapse: ["M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"],
+      close: ["M6 6l12 12M18 6 6 18"],
       pathway: ["M6 3a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z", "M18 17a2 2 0 1 0 0 4 2 2 0 0 0 0-4Z", "M8 5h7a3 3 0 0 1 0 6H9a3 3 0 0 0 0 6h7"],
       book: ["M4 5.5A2.5 2.5 0 0 1 6.5 3H12v16H6.5A2.5 2.5 0 0 0 4 21.5Z", "M20 5.5A2.5 2.5 0 0 0 17.5 3H12v16h5.5a2.5 2.5 0 0 1 2.5 2.5Z"],
       bell: ["M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15Z", "M10 20a2 2 0 0 0 4 0"],
@@ -1110,6 +1129,17 @@ const PatientUI = (() => {
           link.className = "patient-term-help-source";
           link.textContent = [term.source.publisher, term.source.title].filter(Boolean).join(" · ");
           definition.append(link);
+        }
+        if (!state.playbackReadOnly) {
+          // 固定解释立即显示；需要时再请助手结合这位患者的病历解释这个词。
+          const askWord = node("button", "patient-link patient-term-help-ask", "Explain this for my situation"); askWord.type = "button";
+          askWord.addEventListener("click", () => {
+            const base = currentPatientPage() === "step" ? assistantContextForEvent(patientContentEvent(state.patientContentEventId)) : null;
+            const context = {...(base || {}), type:"term", term:word, title:base?.title || word};
+            // 自动发送的问题用界面语言（和推荐按钮上显示的一样），助手也就用界面语言回答。
+            openAssistantSheet(context, t(contextSuggestions(context)[0]));
+          });
+          definition.append(askWord);
         }
         listNode.append(node("dt", "", word), definition);
       });
@@ -2066,47 +2096,108 @@ const PatientUI = (() => {
     section.append(note);
     return section;
   }
+  // Profile 目录按团队 Figma 分两组 11 行；没有对应功能的行只展开一句说明，不跳空页面。
+  // 图标与团队 Figma 相同，取自 Google Material Symbols Outlined（fonts.google.com/icons，Apache License 2.0），
+  // 键名就是 Figma 图层名和图标库里的名字；实心路径，viewBox 0 -960 960 960。
+  const profileRowIcons = {
+    route: "M247-167q-47-47-47-113v-327q-35-13-57.5-43.5T120-720q0-50 35-85t85-35q50 0 85 35t35 85q0 39-22.5 69.5T280-607v327q0 33 23.5 56.5T360-200q33 0 56.5-23.5T440-280v-400q0-66 47-113t113-47q66 0 113 47t47 113v327q35 13 57.5 43.5T840-240q0 50-35 85t-85 35q-50 0-85-35t-35-85q0-39 22.5-70t57.5-43v-327q0-33-23.5-56.5T600-760q-33 0-56.5 23.5T520-680v400q0 66-47 113t-113 47q-66 0-113-47Zm-7-513q17 0 28.5-11.5T280-720q0-17-11.5-28.5T240-760q-17 0-28.5 11.5T200-720q0 17 11.5 28.5T240-680Zm480 480q17 0 28.5-11.5T760-240q0-17-11.5-28.5T720-280q-17 0-28.5 11.5T680-240q0 17 11.5 28.5T720-200ZM240-720Zm480 480Z",
+    calendar_clock: "M200-640h560v-80H200v80Zm0 0v-80 80Zm0 560q-33 0-56.5-23.5T120-160v-560q0-33 23.5-56.5T200-800h40v-80h80v80h320v-80h80v80h40q33 0 56.5 23.5T840-720v227q-19-9-39-15t-41-9v-43H200v400h252q7 22 16.5 42T491-80H200Zm378.5-18.5Q520-157 520-240t58.5-141.5Q637-440 720-440t141.5 58.5Q920-323 920-240T861.5-98.5Q803-40 720-40T578.5-98.5ZM787-145l28-28-75-75v-112h-40v128l87 87Z",
+    experiment: "M200-120q-51 0-72.5-45.5T138-250l222-270v-240h-40q-17 0-28.5-11.5T280-800q0-17 11.5-28.5T320-840h320q17 0 28.5 11.5T680-800q0 17-11.5 28.5T640-760h-40v240l222 270q32 39 10.5 84.5T760-120H200Zm80-120h400L544-400H416L280-240Zm-80 40h560L520-492v-268h-80v268L200-200Zm280-280Z",
+    health_metrics: "M280-80v-200H80v-400h200v-200h400v200h200v400H680v200H280ZM160-520h200q10 0 19 5t14 13l35 52 54-162q4-12 14.5-20t23.5-8q10 0 19 5t14 13l68 102h179v-80H600v-200H360v200H160v80Zm200 360h240v-200h200v-80H600q-10 0-19-5t-15-13l-34-52-54 162q-4 12-15 20t-24 8q-10 0-19-5t-14-13l-68-102H160v80h200v200Zm120-320Z",
+    id_card: "M560-440h200v-80H560v80Zm0-120h200v-80H560v80ZM200-320h320v-22q0-45-44-71.5T360-440q-72 0-116 26.5T200-342v22Zm216.5-183.5Q440-527 440-560t-23.5-56.5Q393-640 360-640t-56.5 23.5Q280-593 280-560t23.5 56.5Q327-480 360-480t56.5-23.5ZM160-160q-33 0-56.5-23.5T80-240v-480q0-33 23.5-56.5T160-800h640q33 0 56.5 23.5T880-720v480q0 33-23.5 56.5T800-160H160Zm0-80h640v-480H160v480Zm0 0v-480 480Z",
+    translate: "m476-80 182-480h84L924-80h-84l-43-122H603L560-80h-84ZM160-200l-56-56 202-202q-35-35-63.5-80T190-640h84q20 39 40 68t48 58q33-33 68.5-92.5T484-720H40v-80h280v-80h80v80h280v80H564q-21 72-63 148t-83 116l96 98-30 82-122-125-202 201Zm468-72h144l-72-204-72 204Z",
+    settings_accessibility: "M423.5-823.5Q400-847 400-880t23.5-56.5Q447-960 480-960t56.5 23.5Q560-913 560-880t-23.5 56.5Q513-800 480-800t-56.5-23.5ZM360-200v-480q-60-5-122-15t-118-25l20-80q78 21 166 30.5t174 9.5q86 0 174-9.5T820-800l20 80q-56 15-118 25t-122 15v480h-80v-240h-80v240h-80ZM291.5-11.5Q280-23 280-40t11.5-28.5Q303-80 320-80t28.5 11.5Q360-57 360-40t-11.5 28.5Q337 0 320 0t-28.5-11.5Zm160 0Q440-23 440-40t11.5-28.5Q463-80 480-80t28.5 11.5Q520-57 520-40t-11.5 28.5Q497 0 480 0t-28.5-11.5Zm160 0Q600-23 600-40t11.5-28.5Q623-80 640-80t28.5 11.5Q680-57 680-40t-11.5 28.5Q657 0 640 0t-28.5-11.5Z",
+    article: "M280-280h280v-80H280v80Zm0-160h400v-80H280v80Zm0-160h400v-80H280v80Zm-80 480q-33 0-56.5-23.5T120-200v-560q0-33 23.5-56.5T200-840h560q33 0 56.5 23.5T840-760v560q0 33-23.5 56.5T760-120H200Zm0-80h560v-560H200v560Zm0-560v560-560Z",
+    verified_user: "m438-338 226-226-57-57-169 169-84-84-57 57 141 141Zm42 258q-139-35-229.5-159.5T160-516v-244l320-120 320 120v244q0 152-90.5 276.5T480-80Zm0-84q104-33 172-132t68-220v-189l-240-90-240 90v189q0 121 68 220t172 132Zm0-316Z",
+    help: "M513.5-254.5Q528-269 528-290t-14.5-35.5Q499-340 478-340t-35.5 14.5Q428-311 428-290t14.5 35.5Q457-240 478-240t35.5-14.5ZM442-394h74q0-33 7.5-52t42.5-52q26-26 41-49.5t15-56.5q0-56-41-86t-97-30q-57 0-92.5 30T342-618l66 26q5-18 22.5-39t53.5-21q32 0 48 17.5t16 38.5q0 20-12 37.5T506-526q-44 39-54 59t-10 73Zm38 314q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z",
+    info: "M440-280h80v-240h-80v240Zm68.5-331.5Q520-623 520-640t-11.5-28.5Q497-680 480-680t-28.5 11.5Q440-657 440-640t11.5 28.5Q463-600 480-600t28.5-11.5ZM480-80q-83 0-156-31.5T197-197q-54-54-85.5-127T80-480q0-83 31.5-156T197-763q54-54 127-85.5T480-880q83 0 156 31.5T763-763q54 54 85.5 127T880-480q0 83-31.5 156T763-197q-54 54-127 85.5T480-80Zm0-80q134 0 227-93t93-227q0-134-93-227t-227-93q-134 0-227 93t-93 227q0 134 93 227t227 93Zm0-320Z",
+  };
+  function profileRowIcon(name) {
+    if (!profileRowIcons[name]) return icon("info", 24);
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    for (const [key, value] of Object.entries({width:24, height:24, viewBox:"0 -960 960 960", fill:"currentColor", "aria-hidden":"true"})) svg.setAttribute(key, value);
+    const path = document.createElementNS(svg.namespaceURI, "path"); path.setAttribute("d", profileRowIcons[name]);
+    svg.append(path);
+    return svg;
+  }
+  function profileRowCopy(label, description) {
+    const copy = node("span", "patient-profile-hub-copy");
+    copy.append(node("strong", "", label), node("span", "", description));
+    return copy;
+  }
+  // 行内展开：语言选择和“暂不可用”说明都在原行下方打开，重绘后保持患者的展开选择。
+  function profileExpandableRow(key, label, description, iconName, panel, className = "") {
+    const row = node("li", className);
+    const scopedKey = JSON.stringify([state.view?.patient_id || state.patientId || "", `profile-row-${key}`]);
+    const panelId = `patient-profile-panel-${key}`;
+    const trigger = node("button", "patient-profile-hub-link"); trigger.type = "button";
+    trigger.setAttribute("aria-controls", panelId);
+    trigger.append(profileRowIcon(iconName), profileRowCopy(label, description), icon("chevron", 20));
+    panel.id = panelId; panel.classList.add("patient-profile-hub-panel");
+    const setOpen = (open) => {
+      trigger.setAttribute("aria-expanded", String(open)); panel.hidden = !open;
+      if (open) expanded.add(scopedKey); else expanded.delete(scopedKey);
+    };
+    setOpen(expanded.has(scopedKey));
+    trigger.addEventListener("click", () => setOpen(panel.hidden));
+    row.append(trigger, panel);
+    return row;
+  }
   function renderProfileHub() {
     const section = node("section", "patient-profile-hub");
+    const unavailable = () => node("p", "patient-profile-hub-note", "This is not available in this app yet.");
+    // [标题, 说明, 目标页面或行类型, 图标]。Pathway、Contact 也在底部栏目，这里按设计稿再给一个入口。
     const groups = [
-      // Pathway、Learn、Contact 已是底部栏目，这里只放不占栏目的记录和档案。
-      {title:"Your records", links:[
-        ["Appointments", "Appointment times, places and preparation.", "appointments", "calendar"],
-        ["Test reports", "Results shared by your care team.", "reports", "report"],
-        ["Updates", "Changes shared by your care team.", "updates", "bell"],
+      {title:"Health information", rows:[
+        ["Past Care Pathways", "View previous care journeys and treatments.", "history", "route"],
+        ["Upcoming appointments", "View upcoming appointments and visit details.", "appointments", "calendar_clock"],
+        ["Test Results", "View laboratory and other test results.", "reports", "experiment"],
+        ["Health profile", "View health information and medical details.", "profile", "health_metrics"],
       ]},
-      {title:"Health information", links:[
-        ["Health profile", "Long-term conditions, devices and medicine allergies.", "profile", "info"],
+      {title:"Application settings", rows:[
+        ["Account Settings", "Personal details and account information.", null, "id_card"],
+        ["Language", "Choose your preferred language.", "language", "translate"],
+        ["Accessibility", "Text size, contrast and display preferences.", null, "settings_accessibility"],
+        ["Terms & Conditions", "Terms of use and service information.", null, "article"],
+        ["Privacy Policy", "How personal data is collected and used.", null, "verified_user"],
+        ["Help & Support", "Get help and contact support.", "contact", "help"],
+        ["About", "App version and information", null, "info"],
       ]},
     ];
-    groups.forEach(({title, links}) => {
+    groups.forEach(({title, rows}) => {
       const group = node("section", "patient-profile-hub-group");
       group.append(node("h2", "", title));
       const listNode = node("ul", "patient-profile-hub-list");
-      links.forEach(([label, description, page, iconName]) => {
+      rows.forEach(([label, description, target, iconName]) => {
+        if (target === "language") {
+          listNode.append(profileExpandableRow("language", label, description, iconName, renderLanguageChoice(), "patient-language-choice"));
+          return;
+        }
+        if (!target) {
+          listNode.append(profileExpandableRow(iconName, label, description, iconName, unavailable(), "is-unavailable"));
+          return;
+        }
         const link = node("a", "patient-profile-hub-link");
-        link.dataset.patientPage = page;
-        link.href = patientPageHref(page);
-        link.append(icon(iconName, 22));
-        const copy = node("span", "patient-profile-hub-copy");
-        copy.append(node("strong", "", label), node("span", "", description));
-        link.append(copy, icon("chevron", 20));
+        link.dataset.patientPage = target;
+        link.href = patientPageHref(target);
+        link.append(profileRowIcon(iconName), profileRowCopy(label, description), icon("chevron", 20));
         const row = node("li"); row.append(link); listNode.append(row);
       });
       group.append(listNode);
       section.append(group);
     });
-    section.append(renderLanguageChoice());
     return section;
   }
-  // 界面语言：每种语言用它自己的写法显示名字，选中后整页按新语言重新打开。
+  // 界面语言：每种语言用它自己的写法显示名字，选中后保存到患者账号并整页按新语言重新打开。
   function renderLanguageChoice() {
     const i18n = globalThis.PathwayI18n;
-    const group = node("section", "patient-profile-hub-group patient-language-choice");
-    group.append(node("h2", "", "Language"));
-    if (!i18n) return group;
+    const panel = node("div", "patient-language-panel");
+    if (!i18n) return panel;
     const options = node("div", "patient-language-options");
     options.setAttribute("role", "group");
+    options.setAttribute("aria-label", t("Language"));
+    // 语言名按各自的写法显示，页面翻译扫描不能把 English 改成当前语言。
+    options.setAttribute("translate", "no");
     Object.entries(i18n.languages).forEach(([code, info]) => {
       const choice = document.createElement("button");
       choice.type = "button";
@@ -2122,9 +2213,9 @@ const PatientUI = (() => {
       });
       options.append(choice);
     });
-    group.append(options);
-    group.append(node("p", "patient-language-note", "Page text and care information are translated automatically. Sentences that could not be checked stay in English."));
-    return group;
+    panel.append(options);
+    panel.append(node("p", "patient-language-note", "Page text and care information are translated automatically. Sentences that could not be checked stay in English."));
+    return panel;
   }
   function resultReviewText(result) {
     return result.review_summary_text || "Whether this result was discussed with you is not recorded here.";
@@ -2511,12 +2602,16 @@ const PatientUI = (() => {
     }
     return ({result:"reports", appointment:"appointments", message:"contact", care:"care"}[item.kind] || "history");
   }
-  function appendNotificationActivitySnapshot(body, snapshot, heading) {
+  function appendNotificationActivitySnapshot(body, snapshot, heading, alreadyShown = []) {
     if (!snapshot) return;
+    // 同一句话只出现一次：通知正文、事项说明和要点常常是同一句已发布原文。
+    const sameText = (value) => String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
+    const shown = new Set(list(alreadyShown).map(sameText).filter(Boolean));
     const section = drawerSection(heading);
     if (snapshot.title) section.append(node("h3", "patient-subheading", snapshot.title));
     if (snapshot.status_label) section.append(node("span", "patient-status", snapshot.status_label));
-    if (snapshot.explanation) section.append(node("p", "patient-body", snapshot.explanation));
+    if (snapshot.explanation && !shown.has(sameText(snapshot.explanation))) section.append(node("p", "patient-body", snapshot.explanation));
+    if (snapshot.explanation) shown.add(sameText(snapshot.explanation));
     const when = timeLabel(snapshot);
     if (when) section.append(row("clock", snapshot.contact?.period_label || "When", when));
     else if (snapshot.performed_start || snapshot.clinical_time) section.append(row("calendar", "Date", formatDate(snapshot.performed_start || snapshot.clinical_time)));
@@ -2531,7 +2626,8 @@ const PatientUI = (() => {
       preparation.append(node("strong", "", "Before this step"), listText(snapshot.preparation));
       section.append(preparation);
     }
-    if (list(snapshot.facts).length) section.append(listText(snapshot.facts));
+    const facts = list(snapshot.facts).filter((fact) => !shown.has(sameText(fact)));
+    if (facts.length) section.append(listText(facts));
     body.append(section);
   }
   function renderNotificationRecord(item, trigger, options = {}) {
@@ -2558,7 +2654,7 @@ const PatientUI = (() => {
     const snapshot = options.activitySnapshot;
     if (options.activitySnapshotStatus === "changed" && snapshot) {
       body.append(node("p", "patient-detail-note", "This care step was updated after this notice. The details below are from the earlier published version."));
-      appendNotificationActivitySnapshot(body, snapshot, "Details shared then");
+      appendNotificationActivitySnapshot(body, snapshot, "Details shared then", [text]);
       if (options.currentActivitySnapshot) appendNotificationActivitySnapshot(body, options.currentActivitySnapshot, "Current details");
       else body.append(pageLink("Check current care instructions", "care"));
     } else {
@@ -3424,6 +3520,8 @@ ${copy.textContent}`;
       content.insertBefore(siteSlot, notes || null);
       fillAppointmentSite(siteSlot, appointment);
     }
+    const ask = assistantAskBlock(assistantContextForEvent(event));
+    if (ask) content.insertBefore(ask, content.querySelector(":scope > details.patient-clinical-notes") || null);
     page.append(content);
     return page;
   }
@@ -4380,6 +4478,7 @@ ${copy.textContent}`;
     updateMeter();
     ensurePatientNavigation(wrapper);
     updatePageNavigation();
+    updateAssistantHeaderButton(currentPatientPage());
     if (["my-profile", "assessment", "step", "update-detail", "detail"].includes(page) || tracks.some((track) => list(track.activities).length)) {
       if (page === "my-profile") wrapper.append(renderProfileHub());
       else if (page === "home") wrapper.append(renderHomePage(summary, tracks));
@@ -5058,12 +5157,65 @@ ${copy.textContent}`;
     return section;
   }
   // 智能助手：讲解已发布病历、回答一般健康问题；不给医疗建议。聊天只存在本标签页，不传到服务器保存。
+  // 一段对话按“话题”自动分段：从哪张卡片、哪个词点进来就是一个话题；换话题、闲置 30 分钟或病历更新后自动开新话题，
+  // 发给模型的只有当前话题。总量最多保留最近 3 个话题、30 条消息。
   const assistantStorageKey = () => `pathway-assistant:${state.patientId}`;
-  function assistantMessages() {
-    try { return JSON.parse(sessionStorage.getItem(assistantStorageKey()) || "[]"); } catch { return []; }
+  const ASSISTANT_IDLE_MS = 30 * 60 * 1000;
+  function assistantStore() {
+    try {
+      const raw = JSON.parse(sessionStorage.getItem(assistantStorageKey()) || "null");
+      if (Array.isArray(raw)) {
+        // 旧格式（只有消息列表）：整体当作一个已结束的话题。
+        return {topics:raw.length ? [{id:"t-old", key:"general", title:"", version:null, started_at:0}] : [],
+          messages:raw.map((message) => ({...message, topic_id:message.topic_id || "t-old", at:message.at || 0}))};
+      }
+      return raw && Array.isArray(raw.messages) ? {topics:list(raw.topics), messages:raw.messages} : {topics:[], messages:[]};
+    } catch { return {topics:[], messages:[]}; }
   }
-  function saveAssistantMessages(messages) {
-    try { sessionStorage.setItem(assistantStorageKey(), JSON.stringify(messages.slice(-30))); } catch { /* 隐私模式 */ }
+  function writeAssistantStore(store) {
+    // 已发给医护的消息不会因此丢失：它们在“联系”页的回电请求里另有记录。
+    const topics = store.topics.slice(-3);
+    const keep = new Set(topics.map((topic) => topic.id));
+    const messages = store.messages.filter((message) => keep.has(message.topic_id)).slice(-30);
+    try { sessionStorage.setItem(assistantStorageKey(), JSON.stringify({v:2, topics, messages})); } catch { /* 隐私模式 */ }
+  }
+  function assistantMessages() { return assistantStore().messages; }
+  function saveAssistantMessages(messages) { writeAssistantStore({...assistantStore(), messages}); }
+  function clearAssistantHistory() { try { sessionStorage.removeItem(assistantStorageKey()); } catch { /* 隐私模式 */ } }
+  function assistantTopicKey(context) {
+    if (!context) return "general";
+    return context.term ? `term:${context.step_id || ""}:${context.term}` : `step:${context.step_id || context.title || ""}`;
+  }
+  function assistantTopicStale(topic, messages) {
+    if (!topic) return true;
+    const last = messages.filter((message) => message.topic_id === topic.id)
+      .reduce((latest, message) => Math.max(latest, message.at || 0), topic.started_at || 0);
+    return Date.now() - last > ASSISTANT_IDLE_MS || assistantTopicOutdated(topic);
+  }
+  // 病历在这段对话之后更新过：旧回答可能已经过时。
+  function assistantTopicOutdated(topic) {
+    return topic?.version != null && state.view?.version != null && topic.version !== state.view.version;
+  }
+  function ensureAssistantTopic(context) {
+    const store = assistantStore();
+    const current = store.topics[store.topics.length - 1];
+    const key = assistantTopicKey(context);
+    if (current && current.key === key && !assistantTopicStale(current, store.messages)) return current;
+    const topic = {id:`t-${Date.now()}`, key, title:context?.term ? `“${context.term}”` : context?.title || "",
+      started_at:Date.now(), version:state.view?.version ?? null};
+    writeAssistantStore({...store, topics:[...store.topics, topic]});
+    return topic;
+  }
+  function assistantTopicDivider(topic) {
+    return node("p", "patient-assistant-topic", topic?.title ? `New topic: ${topic.title}` : "New conversation");
+  }
+  function assistantClearButton() {
+    const clear = node("button", "patient-link patient-assistant-clear", "Clear chat history"); clear.type = "button";
+    clear.addEventListener("click", () => {
+      if (!window.confirm(t("Clear this chat? The messages on this device will be deleted. Requests you sent to your care team are kept."))) return;
+      clearAssistantHistory(); assistantDraft = ""; rerenderAssistant();
+    });
+    return clear;
   }
   let assistantBusy = false;
   function assistantEntryCard() {
@@ -5074,38 +5226,342 @@ ${copy.textContent}`;
     card.append(icon("message", 24), copy, icon("chevron", 20));
     return card;
   }
-  function renderAssistantPage() {
-    const section = node("section", "patient-assistant");
-    section.append(node("p", "patient-assistant-intro", "I can explain your care record and answer general health questions. I cannot give medical advice or assess symptoms. In an emergency, call 112."));
-    const log = node("div", "patient-assistant-log"); log.setAttribute("aria-live", "polite");
-    const messages = assistantMessages();
-    if (!messages.length) {
+  // 推荐问题按患者自己的病历生成（服务器给英文原句，页面按界面语言显示）。
+  let assistantSuggestions = null;
+  let assistantSuggestionsPatient = null;
+  let assistantDraft = "";
+  let assistantInputFocused = false;
+  let assistantFeedbackFocus = null;
+  function loadAssistantSuggestions() {
+    if (assistantSuggestionsPatient === state.patientId || state.playbackReadOnly || !state.patientId) return;
+    assistantSuggestionsPatient = state.patientId;
+    api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/suggestions`)
+      .then((result) => { assistantSuggestions = list(result?.suggestions); if (currentPatientPage() === "assistant") render(); })
+      .catch(() => { assistantSuggestions = []; });
+  }
+  function renderAssistantPage() { return buildAssistantChat(); }
+  // 助手对话界面：“联系”页的完整页面和底部滑出面板共用一份对话记录。
+  // 面板带着“正在问哪一部分”（context），推荐问题按这部分给出，提问时一起发给助手。
+  function buildAssistantChat({context = null, sheet = false} = {}) {
+    const section = node("section", `patient-assistant ${sheet ? "patient-assistant-in-sheet" : "patient-assistant-page"}`);
+    const store = assistantStore();
+    const current = store.topics[store.topics.length - 1];
+    const currentId = current && !assistantTopicStale(current, store.messages) ? current.id : null;
+    const messages = currentId ? store.messages.filter((message) => message.topic_id === currentId) : [];
+    const input = node("textarea", "patient-assistant-input"); input.rows = 1; input.maxLength = 1500; input.dir = "auto";
+    const chipsFor = (texts) => {
       const chips = node("div", "patient-assistant-suggestions");
-      ["What does my test result mean?", "What happens next in my care?", "What is a PCR test?"].forEach((text) => {
+      texts.forEach((text) => {
         const chip = node("button", "patient-assistant-suggestion", text); chip.type = "button";
-        chip.addEventListener("click", () => sendAssistantMessage(chip.textContent));
+        // 点推荐问题时发送界面上显示的那句（界面语言）；推荐按钮发送后会消失，先把焦点放到输入框。
+        chip.addEventListener("click", () => { assistantInputFocused = true; input.focus(); sendAssistantMessage(chip.textContent, context); });
         chips.append(chip);
       });
-      log.append(chips);
+      return chips;
+    };
+    if (!sheet && store.messages.length && !assistantBusy) {
+      const tools = node("div", "patient-assistant-tools"); tools.append(assistantClearButton()); section.append(tools);
     }
+    const log = node("div", "patient-assistant-log"); log.setAttribute("aria-live", "polite");
+    const earlier = store.topics.filter((topic) => topic.id !== currentId
+      && store.messages.some((message) => message.topic_id === topic.id));
+    if (earlier.length) {
+      const box = node("div", "patient-assistant-earlier");
+      earlier.forEach((topic) => {
+        box.append(assistantTopicDivider(topic));
+        if (assistantTopicOutdated(topic)) box.append(node("p", "patient-assistant-outdated", "This conversation took place before your care record was updated. Check the current page for the latest information."));
+        store.messages.filter((message) => message.topic_id === topic.id).forEach((message) => box.append(assistantBubble(message)));
+      });
+      log.append(rememberedDetails(`assistant-earlier-${earlier.map((topic) => topic.id).join(",")}`,
+        `Earlier conversation (${earlier.length} ${earlier.length === 1 ? "topic" : "topics"})`, box, "patient-assistant-earlier-toggle"));
+    }
+    if (!messages.length && !assistantBusy) log.append(assistantWelcome(context));
+    else if (currentId && messages.length) log.append(assistantTopicDivider(current));
     messages.forEach((message) => log.append(assistantBubble(message)));
-    if (assistantBusy) log.append(node("p", "patient-assistant-thinking", "Looking at your care record…"));
+    if (assistantBusy) log.append(assistantLiveBubble());
+    section.append(log);
+    // 底部固定区：推荐问题（横向一排）+ 输入框和发送按钮，始终贴在底部。
+    const dock = node("div", "patient-assistant-dock");
+    if (!assistantBusy) {
+      let next = [];
+      if (context) {
+        // 已经问过的不再推荐；词语的问题问过后，换成这一步的一般问题。
+        const asked = new Set(messages.filter((item) => item.role === "user").map((item) => String(item.content).trim()));
+        const fresh = (items) => items.filter((text) => !asked.has(t(text).trim()) && !asked.has(text));
+        next = fresh(contextSuggestions(context));
+        if (!next.length && context.type === "term") next = fresh(contextSuggestions({...context, type:"step"}));
+      } else if (!messages.length) {
+        loadAssistantSuggestions();
+        const ready = assistantSuggestionsPatient === state.patientId && Array.isArray(assistantSuggestions) && assistantSuggestions.length;
+        next = ready ? assistantSuggestions : ["What happens next in my care?"];
+      }
+      if (next.length) dock.append(chipsFor(next));
+    }
     const form = node("form", "patient-assistant-form");
-    const input = node("textarea", "patient-assistant-input"); input.rows = 2; input.maxLength = 1500;
-    input.placeholder = t("Type your question");
+    // 页面会因为轮询到更新而重画：保留患者正在输入的内容和光标，不能清空。
+    input.value = assistantDraft;
+    input.dataset.patientFocusKey = sheet ? "assistant-question-sheet" : "assistant-question";
+    const grow = () => { input.style.height = "auto"; input.style.height = `${Math.min(input.scrollHeight, 140)}px`; };
+    const send = node("button", "patient-assistant-send"); send.type = "submit";
+    send.append(icon("arrow", 20)); send.setAttribute("aria-label", t("Send"));
+    send.dataset.patientFocusKey = sheet ? "assistant-send-sheet" : "assistant-send";
+    const sync = () => { send.disabled = assistantBusy || !input.value.trim(); };
+    input.addEventListener("input", () => { assistantDraft = input.value; grow(); sync(); });
+    input.addEventListener("focus", () => { assistantInputFocused = true; });
+    input.addEventListener("blur", () => { if (input.isConnected) assistantInputFocused = false; });
+    requestAnimationFrame(() => {
+      if (!input.isConnected) return;
+      grow();
+      if (assistantInputFocused) { input.focus(); input.setSelectionRange(input.value.length, input.value.length); }
+    });
+    input.placeholder = t(assistantBusy ? "The assistant is answering…" : "Ask a question about your care");
     input.setAttribute("aria-label", t("Your question"));
-    const send = node("button", "patient-primary", "Send"); send.type = "submit"; send.disabled = assistantBusy;
+    sync();
     form.append(input, send);
-    form.addEventListener("submit", (event) => { event.preventDefault(); sendAssistantMessage(input.value); });
-    input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendAssistantMessage(input.value); } });
-    section.append(log, form);
+    form.addEventListener("submit", (event) => { event.preventDefault(); sendAssistantMessage(input.value, context); });
+    input.addEventListener("keydown", (event) => { if (event.key === "Enter" && !event.shiftKey) { event.preventDefault(); sendAssistantMessage(input.value, context); } });
+    dock.append(form);
+    section.append(dock);
     return section;
+  }
+  // 还没开始对话时的开场：简短问候和边界说明，推荐问题在底部。
+  function assistantWelcome(context) {
+    const box = node("div", "patient-assistant-welcome");
+    const badge = node("span", "patient-assistant-avatar"); badge.append(icon("message", 26));
+    box.append(badge,
+      node("p", "patient-assistant-welcome-title", context ? "What would you like to know about this?" : "Hello! I can explain your care record in plain words."),
+      node("p", "patient-assistant-welcome-note", "I cannot diagnose or give advice about medicines. In an emergency, call 112."));
+    return box;
+  }
+  // 正在回答的气泡：先是“正在查看你的病历”的跳动圆点，文字开始生成后逐字出现，并标明“正在核对”。
+  let assistantLive = null;
+  function assistantLiveBubble() {
+    const bubble = node("div", "patient-assistant-message patient-assistant-assistant patient-assistant-live");
+    fillAssistantLiveBubble(bubble);
+    return bubble;
+  }
+  function fillAssistantLiveBubble(bubble) {
+    bubble.replaceChildren();
+    if (!assistantLive?.text) {
+      const dots = node("span", "patient-assistant-typing"); dots.append(node("i"), node("i"), node("i"));
+      const waiting = node("div", "patient-assistant-typing-row"); waiting.append(dots, node("span", "", "Looking at your care record…"));
+      bubble.append(waiting);
+      return;
+    }
+    bubble.append(markOwnLanguage(renderAssistantMarkdown(assistantLive.text), assistantLive.lang));
+    bubble.append(node("p", "patient-assistant-checking", "Checking against your record…"));
+  }
+  function scrollAssistantToBottom(force = false) {
+    const body = assistantSheet?.classList.contains("open") ? assistantSheet.querySelector(".patient-assistant-sheet-body") : null;
+    if (body) {
+      if (force || body.scrollHeight - body.scrollTop - body.clientHeight < 160) body.scrollTop = body.scrollHeight;
+      return;
+    }
+    if (currentPatientPage() === "assistant") {
+      const doc = document.scrollingElement || document.documentElement;
+      if (force || doc.scrollHeight - doc.scrollTop - window.innerHeight < 220) window.scrollTo({top:doc.scrollHeight});
+    }
+  }
+  function updateAssistantLiveBubbles() {
+    document.querySelectorAll(".patient-assistant-live").forEach(fillAssistantLiveBubble);
+    scrollAssistantToBottom();
+  }
+  // 按这部分内容给推荐问题（英文原句，经界面词表显示成患者的语言）。
+  function contextSuggestions(context) {
+    if (context?.type === "term") return [`In my record, what does “${context.term}” mean?`];
+    return ({
+      result: ["What does this result mean for me?", "Do I need any more tests?"],
+      medicine: ["Can I still take this medicine now?", "How much can I take, and how often?"],
+      appointment: ["What should I bring or prepare?", "How do I get there?"],
+      page: ["What does this page mean for me?", "What do I need to do next?"],
+    })[context?.kind] || ["What does this step mean?", "What do I need to do next?"];
+  }
+  const medicineWords = /\b(?:medicine|medication|medicines|tablet|tablets|dose|doses|mg|paracetamol|antibiotic|antiviral|insulin|prescription)\b/i;
+  function assistantContextForEvent(event) {
+    if (!event) return null;
+    const texts = [event.title, event.summary?.text, ...list(event.actions).map((item) => item?.text),
+      ...list(event.claims).map((item) => item?.text)].filter(Boolean).join(" ");
+    const kind = event.kind === "result" ? "result" : event.kind === "appointment" ? "appointment"
+      : medicineWords.test(texts) ? "medicine" : "step";
+    return {type:"step", step_id:event.event_id, title:event.title || "Care record", kind};
+  }
+  // 页头“问助手”按钮：当前看的是步骤页就带上这一步；报告和其他详情页带上页面标题。
+  function assistantContextForPage() {
+    const page = currentPatientPage();
+    if (page === "step") return assistantContextForEvent(patientContentEvent(state.patientContentEventId));
+    if (!["detail", "update-detail", "assessment"].includes(page)) return null;
+    const heading = document.querySelector(".patient-step-heading h1, .patient-page h1")?.textContent?.trim()
+      || elements["page-title"]?.textContent?.trim() || "";
+    const route = state.patientDetailRoute;
+    const kind = route && /report/.test(String(route.type || "")) ? "result" : "page";
+    return heading ? {type:"page", title:heading, kind} : null;
+  }
+  // 步骤页上的“对这一步有疑问？”：两三个针对这一步的问题，点了直接问；也可以问别的。
+  function assistantAskBlock(context) {
+    if (!context || state.playbackReadOnly) return null;
+    const box = node("section", "patient-ask-this");
+    const copy = node("div", "patient-ask-this-copy");
+    copy.append(node("strong", "", {result:"Questions about this result?", medicine:"Unsure about these medicine instructions?",
+      appointment:"Questions about this appointment?"}[context.kind] || "Questions about this step?"));
+    const chips = node("div", "patient-assistant-suggestions");
+    contextSuggestions(context).forEach((text) => {
+      const chip = node("button", "patient-assistant-suggestion", text); chip.type = "button";
+      chip.addEventListener("click", () => openAssistantSheet(context, chip.textContent));
+      chips.append(chip);
+    });
+    const other = node("button", "patient-link patient-ask-this-other", "Ask something else about this"); other.type = "button";
+    other.addEventListener("click", () => openAssistantSheet(context));
+    copy.append(chips, other);
+    box.append(icon("message", 22), copy);
+    return box;
+  }
+  // 底部滑出的半屏面板：不离开当前页面，原页面还在后面可以对照；可拉成全屏。
+  let assistantSheet = null;
+  let assistantSheetContext = null;
+  let assistantSheetFull = false;
+  let assistantSheetOpener = null;
+  function openAssistantSheet(context, question = "") {
+    if (state.playbackReadOnly || !state.patientId) return;
+    assistantSheetOpener = document.activeElement;
+    assistantSheetContext = context || assistantContextForPage();
+    if (!assistantSheet) {
+      assistantSheet = document.createElement("div");
+      assistantSheet.className = "patient-assistant-sheet";
+      assistantSheet.addEventListener("click", (event) => { if (event.target === assistantSheet) closeAssistantSheet(); });
+      document.addEventListener("keydown", (event) => { if (event.key === "Escape" && assistantSheet?.classList.contains("open")) closeAssistantSheet(); });
+      document.body.append(assistantSheet);
+    }
+    assistantSheet.classList.add("open"); document.body.classList.add("patient-sheet-open");
+    assistantInputFocused = !question;
+    refreshAssistantSheet();
+    if (question) sendAssistantMessage(question, assistantSheetContext);
+  }
+  function closeAssistantSheet() {
+    if (!assistantSheet) return;
+    assistantSheet.classList.remove("open"); document.body.classList.remove("patient-sheet-open");
+    assistantSheetContext = null; assistantInputFocused = false; assistantSheetFull = false;
+    assistantSheet.replaceChildren();
+    // 关闭后焦点回到打开面板的那个按钮（不在了就回到页头按钮），读屏和键盘用户不会迷路。
+    const back = assistantSheetOpener?.isConnected ? assistantSheetOpener : document.getElementById("assistant-header-button");
+    assistantSheetOpener = null; back?.focus();
+  }
+  function refreshAssistantSheet() {
+    if (!assistantSheet?.classList.contains("open")) return;
+    const previousBody = assistantSheet.querySelector(".patient-assistant-sheet-body");
+    const keepBottom = !previousBody || previousBody.scrollHeight - previousBody.scrollTop - previousBody.clientHeight < 160;
+    const panel = node("div", `patient-assistant-sheet-panel${assistantSheetFull ? " full" : ""}`);
+    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-modal", "true"); panel.setAttribute("aria-label", t("Ask about your care"));
+    const handle = node("span", "patient-assistant-sheet-handle"); handle.setAttribute("aria-hidden", "true");
+    const head = node("div", "patient-assistant-sheet-head");
+    const titles = node("div", "patient-assistant-sheet-titles");
+    titles.append(node("h2", "", "Ask about your care"));
+    if (assistantSheetContext?.title) titles.append(node("p", "patient-assistant-sheet-context", `About: ${assistantSheetContext.title}`));
+    head.append(titles);
+    if (assistantStore().messages.length && !assistantBusy) head.append(assistantClearButton());
+    const grow = node("button", "icon-button patient-assistant-sheet-grow"); grow.type = "button";
+    grow.append(icon(assistantSheetFull ? "collapse" : "expand", 18));
+    grow.setAttribute("aria-label", t(assistantSheetFull ? "Smaller" : "Full screen"));
+    grow.addEventListener("click", () => { assistantSheetFull = !assistantSheetFull; refreshAssistantSheet(); });
+    const close = node("button", "icon-button patient-assistant-sheet-close"); close.type = "button";
+    close.append(icon("close", 18)); close.setAttribute("aria-label", t("Close"));
+    close.addEventListener("click", closeAssistantSheet);
+    head.append(grow, close);
+    const body = node("div", "patient-assistant-sheet-body");
+    body.append(buildAssistantChat({context:assistantSheetContext, sheet:true}));
+    panel.append(handle, head, body);
+    assistantSheet.replaceChildren(panel);
+    requestAnimationFrame(() => { if (keepBottom) body.scrollTop = body.scrollHeight; });
+  }
+  function rerenderAssistant() { render(); refreshAssistantSheet(); }
+  function updateAssistantHeaderButton(page) {
+    const actions = document.querySelector(".header-actions");
+    if (!actions) return;
+    let button = document.getElementById("assistant-header-button");
+    if (!button) {
+      button = document.createElement("button"); button.id = "assistant-header-button"; button.type = "button";
+      button.className = "icon-button patient-assistant-header-button"; button.append(icon("message", 20));
+      button.addEventListener("click", () => openAssistantSheet(assistantContextForPage()));
+      actions.prepend(button);
+    }
+    const label = t("Ask the assistant about this page");
+    button.setAttribute("aria-label", label); button.title = label;
+    button.hidden = ["assistant", "contact"].includes(page) || Boolean(state.playbackReadOnly) || !state.patientId;
+  }
+  // 助手回答里允许的少量格式：段落、**加粗**、*强调*、分点、编号步骤和小标题。
+  // 只生成这些元素并用 textContent 填字，不解析任何 HTML。
+  function appendInlineMarkdown(parent, text) {
+    const pattern = /\*\*([^*]+)\*\*|\*([^*\s][^*]*)\*/g;
+    let last = 0; let match;
+    while ((match = pattern.exec(text))) {
+      if (match.index > last) parent.append(text.slice(last, match.index));
+      const element = document.createElement(match[1] !== undefined ? "strong" : "em");
+      element.textContent = match[1] !== undefined ? match[1] : match[2];
+      parent.append(element);
+      last = pattern.lastIndex;
+    }
+    if (last < text.length) parent.append(text.slice(last));
+  }
+  function renderAssistantMarkdown(text) {
+    const root = document.createElement("div"); root.className = "patient-assistant-answer";
+    let listNode = null; let listType = "";
+    const paragraph = [];
+    const flush = () => {
+      if (!paragraph.length) return;
+      const p = document.createElement("p"); appendInlineMarkdown(p, paragraph.join(" ")); root.append(p); paragraph.length = 0;
+    };
+    String(text || "").split(/\r?\n/).forEach((raw) => {
+      const line = raw.trim();
+      const bullet = line.match(/^[-*•]\s+(.*)$/);
+      const numbered = line.match(/^(\d+)[.)]\s+(.*)$/);
+      const heading = line.match(/^#{1,6}\s+(.*)$/);
+      if (bullet || numbered) {
+        flush();
+        const type = bullet ? "ul" : "ol";
+        if (!listNode || listType !== type) {
+          listNode = document.createElement(type); listType = type;
+          if (numbered && numbered[1] !== "1") listNode.start = Number(numbered[1]);
+          root.append(listNode);
+        }
+        const item = document.createElement("li"); appendInlineMarkdown(item, bullet ? bullet[1] : numbered[2]); listNode.append(item);
+        return;
+      }
+      if (!line) { flush(); listNode = null; return; }
+      listNode = null;
+      if (heading) { flush(); const h = document.createElement("h3"); appendInlineMarkdown(h, heading[1]); root.append(h); return; }
+      paragraph.push(line);
+    });
+    flush();
+    return root;
+  }
+  const rtlLanguages = new Set(["ar", "fa", "he", "ur"]);
+  function markOwnLanguage(element, lang) {
+    // 助手回答和患者原话已经是各自的语言：不经过界面翻译，书写方向按该语言。
+    element.dataset.noTranslate = "";
+    if (lang) element.lang = lang;
+    element.dir = lang ? (rtlLanguages.has(lang) ? "rtl" : "ltr") : "auto";
+    return element;
   }
   function assistantBubble(message) {
     const bubble = node("div", `patient-assistant-message patient-assistant-${message.role}${message.kind ? ` patient-assistant-kind-${message.kind}` : ""}`);
     if (message.role === "assistant" && message.kind === "general") bubble.append(node("span", "patient-assistant-tag", "General information"));
     if (message.role === "assistant" && message.kind === "mixed") bubble.append(node("span", "patient-assistant-tag", "From your record and general information"));
-    const text = document.createElement("p"); text.textContent = message.content; bubble.append(text);
+    if (message.role === "assistant" && message.kind !== "error") {
+      bubble.append(markOwnLanguage(renderAssistantMarkdown(message.content), message.lang));
+    } else {
+      if (message.role === "user" && message.about?.title) bubble.append(node("span", "patient-assistant-tag patient-assistant-about", `About: ${message.about.title}`));
+      const text = document.createElement("p"); text.textContent = message.content;
+      bubble.append(message.role === "user" ? markOwnLanguage(text, "") : text);
+    }
+    if (list(message.key_facts).length) {
+      const facts = markOwnLanguage(document.createElement("dl"), message.lang); facts.className = "patient-assistant-facts";
+      message.key_facts.forEach((fact) => {
+        const row = document.createElement("div");
+        const label = document.createElement("dt"); label.textContent = fact.label;
+        const value = document.createElement("dd"); value.textContent = fact.value;
+        row.append(label, value); facts.append(row);
+      });
+      bubble.append(facts);
+    }
     if (message.kind === "urgent") {
       const actions = node("div", "patient-assistant-urgent-actions");
       [["112", "Call 112"], ["116117", "Call 116117"]].forEach(([number, label]) => {
@@ -5122,53 +5578,126 @@ ${copy.textContent}`;
       });
       bubble.append(sources);
     }
-    if (message.offer_forward && list(message.questions).length && !message.forwarded) bubble.append(assistantForwardBox(message));
-    if (message.forwarded) bubble.append(node("p", "patient-assistant-forwarded", "Sent to your care team. They will call you back."));
+    if (message.role === "assistant" && message.care_team_message && !message.forwarded) bubble.append(assistantFeedbackCard(message));
+    // 助手暂时连不上：最后一条失败的回答下面给“再试一次”，重发刚才的问题，不用重新输入。
+    if (message.kind === "error" && message.retry_text && !assistantBusy) {
+      const stored = assistantMessages();
+      if (stored[stored.length - 1]?.id === message.id) {
+        const retry = node("button", "patient-link patient-assistant-retry", "Try again"); retry.type = "button";
+        retry.addEventListener("click", () => {
+          saveAssistantMessages(stored.slice(0, -2));
+          sendAssistantMessage(message.retry_text, message.retry_about || null);
+        });
+        bubble.append(retry);
+      }
+    }
+    if (message.forwarded) {
+      const sent = node("div", "patient-assistant-forwarded");
+      sent.append(node("p", "", "Sent to your care team. They will call you back."));
+      if (message.forwarded_finnish) {
+        const finnish = markOwnLanguage(document.createElement("p"), "fi"); finnish.className = "patient-assistant-forwarded-text";
+        finnish.textContent = message.forwarded_finnish;
+        sent.append(rememberedDetails(`assistant-sent-${message.id}`, "What your care team received (in Finnish)", finnish));
+      }
+      bubble.append(sent);
+    }
     return bubble;
   }
-  function assistantForwardBox(message) {
+  // 助手起草、患者确认后才发送：先显示可修改的消息，点“发送给医护团队”才发出。
+  // 医护收到芬兰语版本，附患者原话（服务器负责翻译和核对数字）。
+  function updateStoredAssistantMessage(id, changes) {
+    saveAssistantMessages(assistantMessages().map((item) => item.id === id ? {...item, ...changes} : item));
+  }
+  function assistantFeedbackCard(message) {
     const box = node("div", "patient-assistant-forward");
-    box.append(node("p", "", "I can send these questions to your care team. They will see only these questions, not this chat."));
-    const listNode = node("ul", ""); message.questions.forEach((question) => { const item = document.createElement("li"); item.textContent = question; listNode.append(item); });
-    box.append(listNode);
+    box.append(node("p", "patient-assistant-forward-title", "Send this to your care team?"),
+      node("p", "patient-detail-note", "You can change the message before sending. Your care team receives it in Finnish, together with your own words."));
+    const input = markOwnLanguage(document.createElement("textarea"), message.lang);
+    input.className = "patient-assistant-forward-text"; input.rows = 4; input.maxLength = 1000;
+    input.dataset.patientFocusKey = `assistant-feedback-${message.id}`;
+    input.value = message.care_team_draft ?? message.care_team_message;
+    input.setAttribute("aria-label", t("Message to your care team"));
+    input.addEventListener("input", () => { message.care_team_draft = input.value; updateStoredAssistantMessage(message.id, {care_team_draft:input.value}); });
+    // 页面重画时保留正在修改的消息的光标位置。
+    input.addEventListener("focus", () => { assistantFeedbackFocus = message.id; });
+    input.addEventListener("blur", () => { if (input.isConnected) assistantFeedbackFocus = null; });
+    if (assistantFeedbackFocus === message.id) requestAnimationFrame(() => {
+      if (!input.isConnected) return;
+      input.focus(); input.setSelectionRange(input.value.length, input.value.length);
+    });
     const route = list(contactData?.routes)[0];
     const sendButton = node("button", "patient-primary", "Send to my care team"); sendButton.type = "button";
     sendButton.disabled = !route || state.playbackReadOnly;
+    const status = node("p", "patient-detail-note"); status.setAttribute("role", "status");
     sendButton.addEventListener("click", async () => {
-      if (!window.confirm(t("Send these questions to your care team? They will call you back."))) return;
-      sendButton.disabled = true;
+      const text = input.value.trim();
+      if (!text) { input.focus(); return; }
+      sendButton.disabled = true; input.readOnly = true; status.textContent = t("Sending…");
       try {
-        await api(`/api/patients/${encodeURIComponent(state.patientId)}/contacts`, {method:"POST",
-          body:JSON.stringify({route_id:route.route_id, message:message.questions.join("\n").slice(0, 1000)})});
-        message.forwarded = true;
-        const stored = assistantMessages().map((item) => item.id === message.id ? {...item, forwarded:true} : item);
-        saveAssistantMessages(stored); render();
+        const result = await api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/feedback`, {method:"POST",
+          body:JSON.stringify({message:text})});
+        updateStoredAssistantMessage(message.id, {forwarded:true, forwarded_text:text, forwarded_finnish:result?.finnish || ""});
+        // 发送后这张卡片会换成“已发送”：焦点回到提问输入框。
+        assistantFeedbackFocus = null; assistantInputFocused = true; document.querySelector(".patient-assistant-input")?.focus();
+        loadContacts(true); rerenderAssistant();
       } catch {
-        sendButton.disabled = false;
-        window.alert(t("The questions could not be sent. Please try again or use Request a nurse callback."));
+        sendButton.disabled = false; input.readOnly = false;
+        status.textContent = t("The message could not be sent. Please try again or use Request a nurse callback.");
       }
     });
-    box.append(sendButton);
+    box.append(input, sendButton, status);
     if (!route) box.append(node("p", "patient-detail-note", "Loading contact options…"));
     return box;
   }
-  async function sendAssistantMessage(raw) {
+  async function sendAssistantMessage(raw, context = null) {
     const text = String(raw || "").trim();
-    if (!text || assistantBusy || state.playbackReadOnly) return;
-    const messages = [...assistantMessages(), {id:`u-${Date.now()}`, role:"user", content:text}];
-    saveAssistantMessages(messages); assistantBusy = true; render();
+    const preview = typeof previewRequested !== "undefined" && previewRequested;
+    if (!text || assistantBusy || state.playbackReadOnly || preview) return;
+    assistantDraft = "";
+    // 从某张卡片、某个词点进来的提问，带上“问的是哪一部分”，助手先围绕这部分回答。
+    const about = context ? {title:context.title || "", step_id:context.step_id || "", kind:context.kind || "", term:context.term || ""} : null;
+    const topic = ensureAssistantTopic(context);
+    const messages = [...assistantMessages(), {id:`u-${Date.now()}`, role:"user", content:text, about, topic_id:topic.id, at:Date.now()}];
+    saveAssistantMessages(messages); assistantBusy = true; assistantLive = {text:"", lang:""};
+    rerenderAssistant(); scrollAssistantToBottom(true);
+    const topicMessages = messages.filter((message) => message.topic_id === topic.id && message.kind !== "error");
+    let reply = null;
     try {
       const lang = globalThis.PathwayI18n?.lang || "en";
-      const reply = await api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant`, {method:"POST",
-        body:JSON.stringify({lang, messages:messages.slice(-8).map(({role, content}) => ({role, content}))})});
-      messages.push({id:`a-${Date.now()}`, role:"assistant", content:reply.reply, kind:reply.kind,
-        sources:list(reply.sources), questions:list(reply.questions), offer_forward:Boolean(reply.offer_forward)});
+      // 边生成边显示：服务器每行送一个事件；draft 是还没核对的文字，final 是核对后的结果。
+      const response = await fetch(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/stream`, {method:"POST",
+        headers:{"Content-Type":"application/json", Accept:"application/x-ndjson"},
+        body:JSON.stringify({lang, messages:topicMessages.slice(-10).map(({role, content}) => ({role, content})), context:about})});
+      if (!response.ok || !response.body) throw new Error("assistant_unavailable");
+      const reader = response.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      for (;;) {
+        const {value, done} = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, {stream:true});
+        let newline;
+        while ((newline = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, newline).trim();
+          buffer = buffer.slice(newline + 1);
+          if (!line) continue;
+          const event = JSON.parse(line);
+          if (event.type === "draft") { assistantLive = {text:event.text, lang:event.reply_language || ""}; updateAssistantLiveBubbles(); }
+          else if (event.type === "final") reply = event;
+          else if (event.type === "error") throw new Error(event.error || "assistant_unavailable");
+        }
+      }
+      if (!reply) throw new Error("assistant_unavailable");
+      messages.push({id:`a-${Date.now()}`, topic_id:topic.id, at:Date.now(), role:"assistant", content:reply.reply, kind:reply.kind,
+        lang:reply.reply_language || "", key_facts:list(reply.key_facts), sources:list(reply.sources),
+        care_team_message:reply.care_team_message || ""});
     } catch {
-      messages.push({id:`a-${Date.now()}`, role:"assistant", kind:"error",
+      messages.push({id:`a-${Date.now()}`, topic_id:topic.id, at:Date.now(), role:"assistant", kind:"error", retry_text:text, retry_about:context,
         content:t("The assistant is not available right now. You can still request a nurse callback.")});
     }
-    assistantBusy = false; saveAssistantMessages(messages); render();
-    requestAnimationFrame(() => document.querySelector(".patient-assistant-form textarea")?.focus());
+    assistantBusy = false; assistantLive = null; saveAssistantMessages(messages); rerenderAssistant(); scrollAssistantToBottom(true);
+    requestAnimationFrame(() => (assistantSheet?.classList.contains("open") ? assistantSheet : document)
+      .querySelector(".patient-assistant-form textarea")?.focus());
   }
   function contactSection() {
     const section = node("section", "patient-contact"); section.id = "patient-contact";
@@ -5203,19 +5732,65 @@ ${copy.textContent}`;
         routes.append(route);
       }); slot.append(routes);
     } else slot.append(node("p", "patient-body", "No direct contact option has been shared in this care record yet."));
+    // 我的回电请求：写明什么时候发的、关于哪一项、自己写了什么、现在的状态。
+    // 等待处理的可以撤回（医护端会看到“患者已撤回”）；已处理和已撤回的收进“之前的请求”。
     const requests = list(contactData.requests);
-    requests.slice(0, 3).forEach((request) => {
-      const line = node("div", "patient-request-status");
+    const requestCard = (request) => {
+      const line = node("div", `patient-request-status patient-request-${request.status}`);
       const text = node("div", "patient-request-text");
+      text.append(node("p", "patient-contact-hours", `Sent ${formatSystemTime(request.created_at, {style:"readable", prefix:""})}`));
       if (request.report_context) {
         text.append(node("strong", "", request.report_context.patient_title || "Test result"));
         if (request.report_context.report_time) text.append(node("p", "patient-contact-hours", formatDate(request.report_context.report_time)));
       }
       if (request.medication_context) appendMedicineQuestionContext(text, request.medication_context);
-      text.append(node("p", "", request.status === "handled" ? "Your care team marked your callback request as handled." : "Your callback request has been received. It is waiting for your care team."));
-      if (request.medication_context) text.append(node("p", "patient-contact-hours", "This request status does not confirm that the medicine instructions have been clarified."));
-      line.append(icon(request.status === "handled" ? "check" : "clock", 20), text); slot.append(line);
-    });
+      if (!request.report_context && !request.medication_context && request.activity_id) {
+        const activity = findActivity(request.activity_id);
+        if (activity) text.append(node("strong", "", display(activity).patient_title || activity.title || "Care pathway step"));
+      }
+      if (request.patient_text) {
+        const own = node("blockquote", "patient-request-message");
+        own.dataset.noTranslate = ""; own.dir = "auto"; own.textContent = request.patient_text;
+        text.append(node("p", "patient-request-label", "What you wrote:"), own);
+      }
+      text.append(node("p", "patient-request-state", request.status === "handled" ? "Your care team marked your callback request as handled."
+        : request.status === "withdrawn" ? "You withdrew this request."
+        : "Your callback request has been received. It is waiting for your care team."));
+      if (request.medication_context && request.status === "handled") text.append(node("p", "patient-contact-hours", "This request status does not confirm that the medicine instructions have been clarified."));
+      if (request.status === "requested" && !state.playbackReadOnly) {
+        const withdraw = node("button", "patient-link patient-request-withdraw", "Withdraw this request"); withdraw.type = "button";
+        withdraw.addEventListener("click", async () => {
+          if (!window.confirm(t("Withdraw this callback request? Your care team will see that you withdrew it and will not call you about it."))) return;
+          withdraw.disabled = true;
+          try {
+            await api(`/api/patients/${encodeURIComponent(state.patientId)}/contacts/${encodeURIComponent(request.request_id)}/withdraw`, {method:"POST", body:"{}"});
+            await loadContacts(true); render();
+          } catch {
+            withdraw.disabled = false;
+            window.alert(t("The request could not be withdrawn. Please try again."));
+          }
+        });
+        text.append(withdraw);
+      }
+      line.append(icon(request.status === "requested" ? "clock" : "check", 20), text);
+      return line;
+    };
+    const waiting = requests.filter((request) => request.status === "requested");
+    // 撤回的请求只在患者端留 24 小时，让患者确认撤回成功；之后不再显示（医护端和数据库仍保留记录）。
+    const withdrawnLongAgo = (request) => request.status === "withdrawn" && request.handled_at
+      && Date.now() - new Date(request.handled_at).getTime() > 24 * 60 * 60 * 1000;
+    const earlier = requests.filter((request) => request.status !== "requested" && !withdrawnLongAgo(request));
+    if (waiting.length) {
+      const box = node("section", "patient-requests");
+      box.append(node("h3", "", "Your callback requests"));
+      waiting.forEach((request) => box.append(requestCard(request)));
+      slot.append(box);
+    }
+    if (earlier.length) {
+      const old = node("div", "patient-requests-earlier");
+      earlier.forEach((request) => old.append(requestCard(request)));
+      slot.append(rememberedDetails("earlier-callback-requests", `Earlier requests (${earlier.length})`, old, "patient-more patient-requests-more"));
+    }
     const urgent = list(contactData.urgent_contacts);
     if (urgent.length) {
       // 设计稿：每行左边是名称和用途说明，右边是可直接拨打的号码按钮。

@@ -16761,7 +16761,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-t1d-active",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16775,7 +16775,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-health-centre-assessment",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16789,7 +16789,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-infection-investigations",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16803,7 +16803,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-operative-debridement",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16817,7 +16817,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-discharge",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16831,7 +16831,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-wound-review-48h",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16845,7 +16845,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-wound-review-week",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       },
@@ -16859,7 +16859,7 @@
         "displayLanguage": "en",
         "reviewState": "source_identity_and_topic_checked_by_AI",
         "nodeId": "n-wound-resolved",
-        "catalogVersion": "0.2.0",
+        "catalogVersion": "0.2.1",
         "knowledgeVersion": "0.1.0",
         "contentMode": "original_publisher_link"
       }

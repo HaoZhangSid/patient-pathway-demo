@@ -28,7 +28,7 @@ from .patient_visibility import source_only_fact_ids
 
 
 EVENT_WORDING_VERSION = "event-wording-0.3"
-EVENT_PROMPT_VERSION = "event-prompts-0.10"
+EVENT_PROMPT_VERSION = "event-prompts-0.11"
 
 EVENT_SYSTEM_PROMPT = """You write one step of a patient's care pathway in plain English, for a person in
 Finland who may be unwell, anxious and unfamiliar with medicine. You receive ONE event
@@ -83,9 +83,16 @@ LAYOUT
 
 STYLE
 Write to the patient as "you", never "the patient" or "she/he". Name staff by
-role ("the doctor", "the nurse"). Short sentences, everyday words. When a
-medical term is needed, give the everyday meaning with it, for example "a nose
-swab test (PCR) for influenza". Write dates the Finnish way in English, day
+role ("the doctor", "the nurse"). Short sentences, everyday words.
+In the title and summary use no laboratory abbreviations or method words such as
+PCR, RNA, DNA, antigen, assay or specimen. Say what was tested and what was found
+in everyday words that keep the medical meaning, for example "a swab test from
+your nose and throat found signs of the influenza A virus" or "did not find
+signs of influenza B or of the virus that causes COVID-19". Never write "RNA" or
+"DNA"; write "signs of the virus". In detail_sections you may add the medical
+name once in brackets after the everyday words when it helps the patient match
+a paper report, for example "a swab test from your nose and throat (PCR test)".
+Other medical terms get their everyday meaning next to them. Write dates the Finnish way in English, day
 before month: "4 February 2026", "10 February 2026 between 10:00 and 11:00";
 never "February 4", ISO strings or a weekday the facts do not state.
 Write about the patient's care, not about the record: never write sentences such
@@ -94,10 +101,10 @@ this event".
 """
 
 _EVENT_KIND_INSTRUCTIONS = {
-    "contact": "Explain why the contact happened, what the team recorded or decided, what the patient does, and who/when the patient waits for. If the contact reports a test result, say in everyday words what it found (you may keep the test's medical name, because the page explains medical terms), and also state every decision and outcome, including medicines that were not prescribed and whether the patient can stay at home.",
+    "contact": "Explain why the contact happened, what the team recorded or decided, what the patient does, and who/when the patient waits for. If the contact reports a test result, say in everyday words what it found, without laboratory abbreviations such as PCR or RNA, and also state every decision and outcome, including medicines that were not prescribed and whether the patient can stay at home.",
     "appointment": "Explain the purpose, date/time precision, arrival, location or contact method, preparation and responsible party.",
     "assessment": "Separate the patient's report from the clinician's assessment, uncertainty or negative findings, and next step. When a doctor saw the patient, the title is \"Doctor's appointment\"; when a nurse did, \"Nurse appointment\".",
-    "result": "The summary must say, in everyday words, what was tested for and what the result showed: what was found and what was not found, and whether the report is final or preliminary. Do not say the result was explained to the patient unless a fact says so.",
+    "result": "The summary must say, in everyday words and without laboratory abbreviations such as PCR or RNA, what was tested for and what the result showed: what was found and what was not found, and whether the report is final or preliminary. Do not say the result was explained to the patient unless a fact says so.",
     "medication": "Separate prescription, administration, dispensing and patient-reported use. Preserve complete dose and conditions.",
     "procedure": "Explain what was planned or done, body site, result/recovery and continuing care without adding an outcome.",
     "care": "Explain the current care, frequency or conditions, who does it and the next arrangement.",
@@ -677,6 +684,24 @@ def _model_copy_issues(copy: PatientCopy, event: PatientEvent,
     return list(dict.fromkeys(issues))
 
 
+# 标题和概述是患者最先读到的两处：没解释的化验缩写（PCR、RNA）先交回模型重写一次。
+# 这是表达建议，不是安全检查：重写后仍有，也不退回逐句拼接的记录原句（那样更难懂）。
+_PLAIN_LANGUAGE_PREFIXES = ("unexplained_abbreviation:", "unexplained_term:", "medical_word:")
+_LAB_JARGON = re.compile(r"\b(?:RNA|DNA|PCR|assay|specimen)\b")
+
+
+def plain_language_feedback(copy: PatientCopy) -> list[str]:
+    from .plain_language import language_issues
+    issues: list[str] = []
+    for label, text in (("title", copy.title or ""), ("summary", copy.summary.text if copy.summary else "")):
+        if not text:
+            continue
+        found = [issue for issue in language_issues(text) if issue.startswith(_PLAIN_LANGUAGE_PREFIXES)]
+        found += [f"lab_jargon:{match}" for match in dict.fromkeys(_LAB_JARGON.findall(text))]
+        issues += [f"plain_language:{label}:{issue}" for issue in dict.fromkeys(found)]
+    return issues
+
+
 class EventWording:
     """Optional event-level model adapter with isolated cache and safe fallback."""
 
@@ -734,17 +759,27 @@ class EventWording:
         task = self._inflight[key]
         try:
             model_copy, call_metrics = await asyncio.shield(task)
+            first_copy = model_copy
             candidate = _copy_from_model(model_copy, event, rows, base)
             issues = _model_copy_issues(candidate, event, rows, uses)
-            if issues and not shared:
+            wording_hints = plain_language_feedback(candidate)
+            if (issues or wording_hints) and not shared:
                 # 第一次输出没通过检查时，把具体问题交回模型重写一次；仍不通过才退回固定拼接版本。
                 first_issues = issues
                 model_copy, retry_metrics = await self._uncached(event, rows, uses, key, cutoff,
-                                                                 audience, patient_id, feedback=first_issues)
+                                                                 audience, patient_id, feedback=[*first_issues, *wording_hints])
                 call_metrics = dict(retry_metrics, model_calls=call_metrics["model_calls"] + 1,
-                                    first_attempt_issues=first_issues)
-                candidate = _copy_from_model(model_copy, event, rows, base)
-                issues = _model_copy_issues(candidate, event, rows, uses)
+                                    first_attempt_issues=[*first_issues, *wording_hints])
+                retried = _copy_from_model(model_copy, event, rows, base)
+                retried_issues = _model_copy_issues(retried, event, rows, uses)
+                if retried_issues and not first_issues:
+                    # 第一版只是用词不够日常、本身通过了安全检查：重写版不合格时保留第一版。
+                    model_copy, call_metrics = first_copy, dict(call_metrics, plain_language_retry="rejected")
+                else:
+                    candidate, issues = retried, retried_issues
+                remaining_hints = plain_language_feedback(candidate)
+                if remaining_hints:
+                    call_metrics = dict(call_metrics, plain_language_hints=remaining_hints)
             if issues:
                 if os.environ.get("PATHWAY_DEBUG_REJECTED_WORDING"):
                     # 只在本机调试时打开：被拒的模型原文打印到服务窗口，不进数据库和调用记录。
@@ -790,7 +825,10 @@ class EventWording:
                                 "claim_drops_recorded_number:<fact_id>:<numbers> means the text citing that fact must "
                                 "contain those numbers (keep times in 24-hour form such as 15:00); "
                                 "claim_drops_uncertainty:<fact_id> means keep that fact's uncertainty word such as suspected; "
-                                "claim_adds_unrecorded_number:<n> means a sentence contains a number that its cited facts do not record.",
+                                "claim_adds_unrecorded_number:<n> means a sentence contains a number that its cited facts do not record; "
+                                "plain_language:<title|summary>:<problem> means that part still uses a medical abbreviation or word "
+                                "without everyday words (for lab_jargon such as PCR or RNA, describe the test and what it found in "
+                                "everyday words instead; keep every fact, number, negation and uncertainty).",
                         "problems": list(feedback)}
                 response = await self.client.chat.completions.parse(
                     model=self.settings.model,

@@ -3,7 +3,7 @@
   "caseId": "type1-diabetes",
   "patientId": "syn-patient-t1d-foot-001",
   "baseFixturePath": "../case-b-type1-diabetes-foot-debridement-v0.1.json",
-  "baseFixtureSha256": "2aec118963ec9eaffa84955de3ba446c26be592fd525ef7930be9fe5a6630a82",
+  "baseFixtureSha256": "f69c9e2f245a2c2b9f4ce7337e5bbffbb96977834cda9eba24379059ed09d690",
   "baseCoverageLedgerPath": "../coverage/case-b-type1-diabetes-foot-debridement-v0.1.coverage.json",
   "factCoverageLedgerPath": "type1-diabetes.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
@@ -979,7 +979,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+          "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-t1d-labs-2025-03"
@@ -1033,7 +1033,7 @@
         "arrivalTime": "2025-03-04T09:40:00+02:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+        "preparation": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
         "content": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
         "originDocumentId": "doc-t1d-001-baseline",
         "originQuote": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
@@ -1042,7 +1042,7 @@
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "b576a9147f49b90fed2e9756547d530053d745158689918d544245e2ac8ac92c"
+      "payloadHash": "4163cb7724c3f5d9e8b3beb9d13b4b1b6cd07d5b8f3ef7e5f700f0189c89a9a8"
     },
     {
       "key": "arr-t1d-labs-2025-fulfilled",
@@ -1142,7 +1142,7 @@
         },
         {
           "pointer": "/preparation",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+          "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "n-t1d-labs-2025-03"
@@ -1222,7 +1222,7 @@
         "arrivalTime": "2025-03-04T09:40:00+02:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+        "preparation": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
         "content": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.\nCompletion record: Results: HbA1c: 58 mmol/mol.",
         "originDocumentId": "doc-t1d-001-baseline",
         "originQuote": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
@@ -1235,7 +1235,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Results: HbA1c: 58 mmol/mol."
       },
-      "payloadHash": "8f93dcf0eb421d2dcb09e804f31bd261e9c3c2bb878b444c31f1c55dea8510f0",
+      "payloadHash": "70ceea9c06b43a7a1e156191f3b9e5c305c53f6e4bebb99fed8ffe4553e9a188",
       "revisionEffectiveAt": "2025-03-04T10:10:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },

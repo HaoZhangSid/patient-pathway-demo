@@ -61,8 +61,10 @@ def conditional_scope(text=SEPARATE, condition="If your breathing becomes worse"
 
 
 def legacy_digest(row):
+    # 旧发布里还没有 patient_use 字段；新格式把未指定用途写成 None，旧清单的指纹不含这个键。
     clinical = {key: value for key, value in row.items()
-                if key not in {"patient_title", "patient_text", "responsible_party", "responsibility_text"}}
+                if key not in {"patient_title", "patient_text", "responsible_party", "responsibility_text"}
+                and not (key == "patient_use" and value is None)}
     return sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,
                              separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 

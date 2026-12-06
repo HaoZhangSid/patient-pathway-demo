@@ -114,10 +114,11 @@ class UpdateDetailsTests(unittest.IsolatedAsyncioTestCase):
             patient_delta = candidate["last_update"]["patient_delta"]
             self.assertEqual(patient_delta["baseline_version"], published_before["version"])
             self.assertEqual(patient_delta["source_keys"], ["new-instruction", "sent-message"])
-            self.assertEqual(candidate["last_update"]["source_keys"], ["sent-message"])
+            # 2026-11-16 起待审内容不是基线：这次待审同样列出全部尚未发布的来源和变化，与患者看到的差异一致。
+            self.assertEqual(candidate["last_update"]["source_keys"], ["new-instruction", "sent-message"])
             first_activity = next(a["id"] for t in first_pending["pathway"]["tracks"] for a in t["activities"]
                                   if "new-instruction" in a["source_keys"])
-            self.assertNotIn(first_activity, candidate["changes"]["added"])
+            self.assertIn(first_activity, candidate["changes"]["added"])
             self.assertIn(first_activity, patient_delta["changes"]["added"])
             self.assertEqual(store.published_view("p"), published_before)
             updates = candidate["patient_summary"]["updates"]
@@ -127,8 +128,10 @@ class UpdateDetailsTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(store.published_view("p")["patient_summary"]["updates"], updates)
             again = await service.ingest(request(message, "fourth"), review=True)
             self.assertTrue(again["receipt"]["no_op"])
-            self.assertEqual(again["pathway"]["version"], candidate["version"])
-            self.assertEqual(again["pathway"]["patient_summary"]["updates"], updates)
+            # 2026-11-16 起重复投递不返回新路径；已发布的版本和更新说明保持不变。
+            self.assertIsNone(again["pathway"])
+            self.assertEqual(store.published_view("p")["version"], candidate["version"])
+            self.assertEqual(store.published_view("p")["patient_summary"]["updates"], updates)
         finally:
             await service.close()
 

@@ -128,8 +128,11 @@ class PatientCareGroupingTests(unittest.TestCase):
     def test_conditional_monitoring_does_not_become_a_current_plan(self):
         activity = monitoring(status="conditional", text="If admitted, measure blood pressure every four hours.")
         summary = add_care_steps(view_for([activity]))["patient_summary"]
-        self.assertEqual([row["activity_id"] for row in summary["sections"]["conditional"]], [activity["id"]])
+        # 2026-11-19 起，原 status=conditional 不能单独把未复核背景的说明升级为“仅在需要时”；
+        # 它既不是当前计划，也不冒充已确认的条件说明，仍保留在按日期的护理记录里。
+        self.assertEqual(summary["sections"]["conditional"], [])
         self.assertEqual(summary["sections"]["ongoing"], [])
+        self.assertEqual(summary["sections"]["now"], [])
         activity["status"] = "ordered"
         self.assertFalse(_is_repeated_monitoring_plan(activity))
 

@@ -195,9 +195,12 @@ class EpisodeStateTests(unittest.TestCase):
         self.assertEqual(refresh(view)["monitor"]["state"], "current")
         condition = fact("condition", track="general", fact_type="instruction", activity_type="care", status="conditional",
                          patient_action=True, text="Contact us if symptoms return.",
+                         # 2026-11-19 起，条件本身不能证明说明现在适用；需经复核确认是独立条件。
                          instruction_scope={"kind": "condition", "condition": "if symptoms return",
                                             "text": "Contact us if symptoms return.",
-                                            "evidence_quotes": ["Contact us if symptoms return."]})
+                                            "evidence_quotes": ["Contact us if symptoms return."],
+                                            "context_basis": "standalone_condition",
+                                            "context_evidence": ["Contact us if symptoms return."]})
         view = make_view(condition, closure())
         refresh(view)
         self.assertEqual(view["tracks"][0]["status"], "completed")

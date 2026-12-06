@@ -3,8 +3,8 @@
   "reviewDate": "2026-11-09",
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
-    "case-a-influenza-v0.1.json": "f61d17b69835e066f61ebcb5551f98bc5b226d41cf66d1f0c6f600d2b69f1896",
-    "case-b-type1-diabetes-foot-debridement-v0.1.json": "2aec118963ec9eaffa84955de3ba446c26be592fd525ef7930be9fe5a6630a82"
+    "case-a-influenza-v0.1.json": "c2ad00a76115b93ebf20c3eb4ba15636466ba5b059bfd867bc9a798707c19c95",
+    "case-b-type1-diabetes-foot-debridement-v0.1.json": "f69c9e2f245a2c2b9f4ce7337e5bbffbb96977834cda9eba24379059ed09d690"
   },
   "limitations": [
     "Provider groups are proposed fictional stable identities, not existing source-system identifiers.",
@@ -108,7 +108,7 @@
         "end": null,
         "arrival": "2025-03-04T09:40:00+02:00",
         "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
+        "preparation": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
         "nodeIds": [
           "n-t1d-labs-2025-03"
         ],

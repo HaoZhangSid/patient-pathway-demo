@@ -50,8 +50,10 @@ class InstructionBoundaryChallengeTests(unittest.TestCase):
         self.assertIsNone(old["instruction_scope"])
         bound = bind_source_facts(validate_extraction(value, src), src, src.authoredAt)[0]
         self.assertEqual(bound.model_dump(mode="json"), old)
+        # 旧发布里还没有 patient_use 字段；新格式把未指定用途写成 None，旧清单的指纹不含这个键。
         clinical = {key: val for key, val in old.items()
-            if key not in {"patient_title", "patient_text", "responsible_party", "responsibility_text"}}
+            if key not in {"patient_title", "patient_text", "responsible_party", "responsibility_text"}
+            and not (key == "patient_use" and val is None)}
         old_digest = sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,
             separators=(",", ":"), allow_nan=False).encode()).hexdigest()
         self.assertEqual(fact_digest(bound), old_digest)

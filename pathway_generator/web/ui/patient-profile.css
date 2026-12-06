@@ -15,22 +15,26 @@
 .patient-profile-card .patient-source-links { margin-top: 1rem; }
 .patient-shell .main-content.patient-profile-hub-main { max-width: 48rem; }
 .patient-profile-hub { display: grid; gap: 2rem; min-width: 0; }
-.patient-profile-hub-group { display: grid; gap: .75rem; min-width: 0; }
-.patient-profile-hub-group h2 { font: var(--type-patient-section); margin: 0; color: var(--color-ink); }
+.patient-profile-hub-group { display: grid; gap: .5rem; min-width: 0; }
+.patient-profile-hub-group h2 { font: var(--type-patient-item); margin: 0; color: var(--color-ink); }
 .patient-profile-hub-list { list-style: none; margin: 0; padding: 0; }
-.patient-profile-hub-link { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 1.25rem; align-items: center; gap: .75rem; min-height: 4.25rem; padding: .75rem .5rem; color: var(--color-ink); text-decoration: none; }
-.patient-profile-hub-list li { border-bottom: 1px solid var(--color-line); }
+.patient-profile-hub-list li { border-bottom: 1px solid var(--color-grayscale-300); }
+/* Figma 档案画板（72-4748）：行内容 48px、上下各 16px，24px 图标与文字间距 8px，分隔线 grayscale-300；按钮行和链接行外观一致。 */
+.patient-profile-hub-link { display: grid; grid-template-columns: 1.5rem minmax(0, 1fr) 1.5rem; align-items: center; gap: .5rem; width: 100%; min-height: 5rem; padding: 1rem 0; border: 0; background: none; color: var(--color-ink); font: inherit; text-align: start; text-decoration: none; cursor: pointer; }
 .patient-profile-hub-link:hover { background: var(--color-info-surface); }
-.patient-profile-hub-link > svg:first-child { color: var(--color-action); }
-.patient-profile-hub-link > svg:last-child { color: var(--color-action); }
-.patient-profile-hub-copy { display: grid; gap: .125rem; min-width: 0; }
-.patient-profile-hub-copy strong { font: var(--font-weight-semibold) var(--font-size-body)/var(--line-height-body) var(--font-body); overflow-wrap: anywhere; }
-.patient-profile-hub-copy span { color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); overflow-wrap: anywhere; }
+.patient-profile-hub-link > svg:first-child { color: var(--color-ink); }
+.patient-profile-hub-link > svg:last-child { justify-self: center; color: var(--color-action); transition: transform .15s ease; }
+.patient-profile-hub-link[aria-expanded="true"] > svg:last-child { transform: rotate(90deg); }
+.patient-profile-hub-copy { display: grid; gap: .25rem; min-width: 0; }
+.patient-profile-hub-copy strong { font: var(--font-weight-medium) var(--font-size-body)/var(--line-height-body) var(--font-body); overflow-wrap: anywhere; }
+.patient-profile-hub-copy span { color: var(--color-ink); font: var(--font-weight-light) var(--font-size-caption)/var(--line-height-caption) var(--font-body); overflow-wrap: anywhere; }
+.patient-profile-hub-panel { display: grid; gap: .75rem; padding: 0 0 1rem 2rem; }
+.patient-profile-hub-panel[hidden] { display: none; }
+.patient-profile-hub-note { margin: 0; color: var(--color-muted); font: var(--type-patient-caption); }
 @media (max-width: 48rem) {
   .patient-profile-list { grid-template-columns: 1fr; }
   .patient-profile-card { padding: 1.25rem 1rem; }
   .patient-profile-card-heading { display: grid; gap: .5rem; }
-  .patient-profile-hub { gap: 1.5rem; }
 }
 
 /* 界面语言选择 */

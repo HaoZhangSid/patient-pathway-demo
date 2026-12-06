@@ -62,6 +62,7 @@
   --type-patient-caption: var(--font-weight-regular) var(--font-size-caption)/var(--line-height-caption) var(--font-body);
   --color-ink: #1b2430;
   --color-muted: #555555;
+  --color-grayscale-300: #c1c1c1;
   --color-grayscale-400: #a0a0a0;
   --color-grayscale-800: #292929;
   --color-canvas: #f5f9fc;

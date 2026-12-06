@@ -304,6 +304,51 @@ class EventWordingModelAdapterTests(unittest.IsolatedAsyncioTestCase):
         self.assertIsNotNone(self.store.get_cached(second_metrics["cache_key"]))
         self.assertEqual(accepted.copy_status, "proposed")
 
+    async def test_lab_abbreviation_in_summary_gets_one_plain_language_rewrite(self):
+        event, rows, uses = self.event_fixture()
+        jargon = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="A PCR test found RNA in the new foot wound you reported.", fact_ids=["reason"]),
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])])
+        plain = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="You reported a new foot wound.", fact_ids=["reason"]),
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])])
+        answers = [jargon, plain]
+        async def parse(**kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(model="gpt-6.1-sol", usage=None,
+                choices=[SimpleNamespace(message=SimpleNamespace(parsed=answers.pop(0)))])
+        self.wording.client.chat.completions.parse = parse
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        self.assertEqual(metrics["status"], "completed")
+        self.assertEqual(len(self.calls), 2)
+        self.assertIn("plain_language:summary:lab_jargon:PCR", self.calls[1]["messages"][1]["content"])
+        self.assertEqual(copy.summary.text, "You reported a new foot wound.")
+
+    async def test_unsafe_plain_language_rewrite_keeps_the_safe_first_answer(self):
+        event, rows, uses = self.event_fixture()
+        jargon = EventModelCopy(
+            title="Your urgent foot assessment",
+            summary=EventSentenceModel(text="A new foot wound was reported (PCR pending).", fact_ids=["reason"]),
+            actions=[EventSentenceModel(text="Bring the insulin pump.", fact_ids=["action"])])
+        unsafe = EventModelCopy(title="Unsafe", claims=[EventSentenceModel(text="Something else.", fact_ids=["other-event"])])
+        answers = [jargon, unsafe]
+        async def parse(**kwargs):
+            self.calls.append(kwargs)
+            return SimpleNamespace(model="gpt-6.1-sol", usage=None,
+                choices=[SimpleNamespace(message=SimpleNamespace(parsed=answers.pop(0)))])
+        self.wording.client.chat.completions.parse = parse
+
+        copy, metrics = await self.wording.enrich(event, rows, uses, patient_id="patient-1")
+
+        # 用词建议不能把一份已通过安全检查的版本换成逐句拼接的记录原句。
+        self.assertEqual(metrics["status"], "completed")
+        self.assertEqual(copy.summary.text, "A new foot wound was reported (PCR pending).")
+        self.assertEqual(metrics["plain_language_retry"], "rejected")
+
     async def test_summary_replaces_claims_and_every_fact_must_still_be_visible(self):
         event, rows, uses = self.event_fixture()
         # 概述会取代逐条复述：只写概述、漏掉准备事项时被拒。

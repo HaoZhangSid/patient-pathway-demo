@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import AsyncMock
 
 from pathway_generator.config import Settings
-from pathway_generator.extraction import Extractor, ScopeSupplement, validate_extraction
+from pathway_generator.extraction import Extractor, SourceScopeSupplement as ScopeSupplement, validate_extraction
 from pathway_generator.models import Detail, Extraction, Fact, SourceEnvelope
 from pathway_generator.store import Store
 
@@ -109,6 +109,8 @@ class FinnishTimeCacheTests(unittest.IsolatedAsyncioTestCase):
             src = source("Review on 2026-11-18 at 09:00.")
             value = extraction(src, start="2026-11-18", clocks=(("Scheduled local start time", "09:00"),))
             payload = value.model_dump()
+            # 预约本身是医护安排，不是患者待办；旧缓存也要满足现在的角色规则，才会走补充范围信息。
+            payload["facts"][0]["patient_action"] = False
             old_key = extractor.cache_key(src, prompt_version="source-facts-2.1", schema_version="facts-2.0")
             store.put_cached(old_key, deepcopy(payload), {})
             quote = src.sourcePayload["content"]

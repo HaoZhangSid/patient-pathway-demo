@@ -128,7 +128,9 @@ class WordingServiceTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metrics["prompt_tokens"], 15)
         self.assertEqual(metrics["completion_tokens"], 8)
         self.assertEqual(metrics["cache_hits"], 2)
-        self.assertEqual(metrics["wording"]["cache_hits"], 1)
+        # 2026-11-16 起已发布的旧来源直接复用已发布事实，不再经过文案处理：只有新来源用一次文案调用。
+        self.assertEqual(metrics["wording"]["sources"], 1)
+        self.assertEqual(metrics["wording"]["cache_hits"], 0)
         self.assertEqual(metrics["wording"]["model_calls"], 1)
         self.assertEqual(metrics["wording"]["failed_sources"], 0)
         old_fact = next(fact for fact in facts(second["pathway"]) if fact["source_key"] == "clinical-note")
@@ -172,9 +174,12 @@ class WordingServiceTests(unittest.IsolatedAsyncioTestCase):
         before = (len(self.extractor.calls), len(self.wording.calls), self.wording.provider_calls)
         second = await self.service.ingest(req)
         self.assertEqual((len(self.extractor.calls), len(self.wording.calls), self.wording.provider_calls), before)
-        self.assertTrue(second["metrics"]["no_op"])
+        # 2026-11-16 起重复投递只记一次“无变化”处理：不返回新路径，已发布内容保持第一次的结果。
+        self.assertTrue(second["receipt"]["no_op"])
+        self.assertEqual(second["processing"]["status"], "no_patient_change")
         self.assertEqual(second["metrics"]["model_calls"], 0)
-        self.assertEqual(first["pathway"], second["pathway"])
+        self.assertIsNone(second["pathway"])
+        self.assertEqual(first["pathway"], self.store.published_view("technical-patient"))
 
     async def test_fake_extractor_defaults_to_offline_and_service_closes_injected_dependencies(self):
         offline_extractor = CachedExtractor()

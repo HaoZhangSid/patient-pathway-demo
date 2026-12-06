@@ -209,8 +209,10 @@ class DemoRunApiTests(unittest.TestCase):
             self.assertEqual(self.state()["run_id"], before["run_id"])
 
     def test_source_queue_preserves_every_source_order_time_and_independent_identity(self):
-        for case_id, expected_count in (("influenza", 17), ("type1-diabetes", 79)):
+        for case_id in ("influenza", "type1-diabetes"):
             case = self.cases[case_id]
+            # 每份来源记录单独一步：数量来自病例本身，病例增删记录时不需要改测试。
+            expected_count = sum(len(batch["recordKeys"]) for batch in case.baseline)
             queue = case.source_deliveries(case.baseline)
             self.assertEqual(len(queue), expected_count)
             self.assertEqual([d["recordKeys"][0] for d in queue],
@@ -222,11 +224,15 @@ class DemoRunApiTests(unittest.TestCase):
                 parent = next(d for d in case.baseline if d["deliveryId"] == item["parentDeliveryId"])
                 self.assertEqual(item["receivedAt"], parent["receivedAt"])
             scenario = case_id + "-booking-reschedule"
-            self.assertEqual(case.source_baseline_prefix(scenario), 13 if case_id == "influenza" else 51)
+            # 前缀按来源记录计数，不是按原包计数。
+            prefix_batches = case.baseline[:case.scenarios[scenario]["baselinePrefix"]]
+            self.assertEqual(case.source_baseline_prefix(scenario), sum(len(batch["recordKeys"]) for batch in prefix_batches))
+            self.assertGreater(case.source_baseline_prefix(scenario), len(prefix_batches))
         prescription = self.cases["type1-diabetes"]
         queue = prescription.source_deliveries(prescription.scenario_deliveries("type1-diabetes-prescription-correction"))
-        self.assertEqual(queue[51]["recordKeys"], ["t1d-prescription-erroneous-copy"])
-        self.assertEqual(queue[52]["recordKeys"], ["t1d-prescription-corrected"])
+        start = prescription.source_baseline_prefix("type1-diabetes-prescription-correction")
+        self.assertEqual(queue[start]["recordKeys"], ["t1d-prescription-erroneous-copy"])
+        self.assertEqual(queue[start + 1]["recordKeys"], ["t1d-prescription-corrected"])
 
     def test_review_separates_new_source_from_previously_rejected_unpublished_sources(self):
         self.start()
@@ -531,7 +537,7 @@ class DemoRunApiTests(unittest.TestCase):
         restarted = self.state()
         self.assertEqual(restarted["scenario_id"], scenario_id)
         self.assertEqual(restarted["progress"]["received"], 1)
-        self.assertEqual(restarted["progress"]["total"], 14)
+        self.assertEqual(restarted["progress"]["total"], len(case.source_deliveries(case.scenario_deliveries(scenario_id))))
         self.assertFalse(restarted["requires_restart"])
         self.assertIsNotNone(self.service.store.demo_run(case.patient_id))
 

@@ -129,6 +129,8 @@ globalThis.PathwayI18nStrings = {
   "What would you like help with?": "你需要什么帮助？",
   "For example, an appointment or care instructions.": "比如预约或护理说明。",
   "Send callback request": "发送回电请求",
+  "Your callback request has been received. It is waiting for your care team.": "已收到你的回电请求，正在等待医护团队处理。",
+  "Your care team marked your callback request as handled.": "医护团队已把你的回电请求标为已处理。",
   "Ask about this medicine note": "询问这条用药说明",
   "Ask about this result": "询问这个结果",
   "Contact your care team about this step": "就这一步联系医护团队",
@@ -307,7 +309,72 @@ globalThis.PathwayI18nStrings = {
   "Recorded follow-up date": "记录的随访日期",
   "Updates, could not be checked": "更新：暂时无法检查",
   "An online contact option for questions about this result has not been shared here.": "这里没有提供用于咨询此结果的在线联系方式。",
-  "Help with words in this record": "帮助理解这份记录中的词语"
+  "Help with words in this record": "帮助理解这份记录中的词语",
+  "Send this to your care team?": "要把这条消息发送给您的护理团队吗？",
+  "You can change the message before sending. Your care team receives it in Finnish, together with your own words.": "发送前，您可以修改这条消息。您的护理团队会收到芬兰语版本以及您自己的原话。",
+  "Message to your care team": "给您的护理团队的消息",
+  "Sending…": "正在发送…",
+  "The message could not be sent. Please try again or use Request a nurse callback.": "消息无法发送。请重试，或使用“申请护士回电”。",
+  "What your care team received (in Finnish)": "您的护理团队收到的内容（芬兰语）",
+  "When is my next appointment, and how should I prepare?": "我下次预约是什么时候？需要怎么准备？",
+  "You are asking about:": "你正在问：",
+  "Questions about this result?": "对这个结果有疑问？",
+  "Unsure about these medicine instructions?": "看不懂这条用药说明？",
+  "Questions about this appointment?": "对这次预约有疑问？",
+  "Questions about this step?": "对这一步有疑问？",
+  "Ask something else about this": "问点别的",
+  "Smaller": "缩小",
+  "Full screen": "全屏",
+  "Ask the assistant about this page": "就这一页问助手",
+  "Explain this for my situation": "结合我的病历解释",
+  "What does this result mean for me?": "这个结果对我意味着什么？",
+  "Do I need any more tests?": "我还需要再做检查吗？",
+  "Can I still take this medicine now?": "我现在还能按这个说明吃药吗？",
+  "How much can I take, and how often?": "一次吃多少？多久吃一次？",
+  "What should I bring or prepare?": "我需要带什么、准备什么？",
+  "How do I get there?": "我怎么去那里？",
+  "What does this page mean for me?": "这一页对我意味着什么？",
+  "What do I need to do next?": "我接下来需要做什么？",
+  "What does this step mean?": "这一步是什么意思？",
+  "Try again": "再试一次",
+  "Your callback requests": "我的回电请求",
+  "What you wrote:": "你写的内容：",
+  "You withdrew this request.": "你已撤回这条请求。",
+  "Withdraw this request": "撤回这条请求",
+  "Withdraw this callback request? Your care team will see that you withdrew it and will not call you about it.": "要撤回这条回电请求吗？医护团队会看到你已撤回，不会再为这件事给你回电。",
+  "The request could not be withdrawn. Please try again.": "这条请求没能撤回，请再试一次。",
+  "New conversation": "新对话",
+  "This conversation took place before your care record was updated. Check the current page for the latest information.": "这段对话是在病历更新之前进行的，请以当前页面上的最新信息为准。",
+  "Clear chat history": "清除聊天记录",
+  "Clear this chat? The messages on this device will be deleted. Requests you sent to your care team are kept.": "要清除这段聊天吗？这台设备上的消息会被删除；已经发给医护团队的请求会保留。",
+  "Application settings": "应用设置",
+  "Past Care Pathways": "以往就诊路径",
+  "View previous care journeys and treatments.": "查看以往的就诊经过和治疗。",
+  "Upcoming appointments": "即将到来的预约",
+  "View upcoming appointments and visit details.": "查看即将到来的预约和就诊详情。",
+  "Test Results": "化验结果",
+  "View laboratory and other test results.": "查看化验和其他检查结果。",
+  "View health information and medical details.": "查看健康信息和医疗详情。",
+  "Account Settings": "账号设置",
+  "Personal details and account information.": "个人资料和账号信息。",
+  "Choose your preferred language.": "选择你想使用的语言。",
+  "Accessibility": "无障碍",
+  "Text size, contrast and display preferences.": "文字大小、对比度和显示偏好。",
+  "Terms & Conditions": "使用条款",
+  "Terms of use and service information.": "使用条款和服务信息。",
+  "Privacy Policy": "隐私政策",
+  "How personal data is collected and used.": "个人数据如何被收集和使用。",
+  "Help & Support": "帮助与支持",
+  "Get help and contact support.": "获取帮助，联系支持。",
+  "About": "关于",
+  "App version and information": "应用版本和信息",
+  "This is not available in this app yet.": "此功能在本应用中暂未提供。",
+  "What would you like to know about this?": "关于这部分，你想了解什么？",
+  "Hello! I can explain your care record in plain words.": "你好！我可以用通俗的话解释你的病历。",
+  "I cannot diagnose or give advice about medicines. In an emergency, call 112.": "我不能诊断，也不能提供用药建议。紧急情况请拨打 112。",
+  "Checking against your record…": "正在和你的病历核对…",
+  "The assistant is answering…": "助手正在回答…",
+  "Ask a question about your care": "问一个关于你病情或护理的问题"
  },
  "ar": {
   "Your care": "رعايتي",
@@ -434,6 +501,8 @@ globalThis.PathwayI18nStrings = {
   "What would you like help with?": "بماذا تحتاج إلى المساعدة؟",
   "For example, an appointment or care instructions.": "مثلًا موعد أو تعليمات رعاية.",
   "Send callback request": "إرسال طلب معاودة الاتصال",
+  "Your callback request has been received. It is waiting for your care team.": "تم استلام طلب معاودة الاتصال، وهو بانتظار فريق الرعاية.",
+  "Your care team marked your callback request as handled.": "حدّد فريق الرعاية طلب معاودة الاتصال على أنه تمت معالجته.",
   "Ask about this medicine note": "اسأل عن ملاحظة الدواء هذه",
   "Ask about this result": "اسأل عن هذه النتيجة",
   "Contact your care team about this step": "تواصل مع فريق رعايتك بشأن هذه الخطوة",
@@ -612,7 +681,72 @@ globalThis.PathwayI18nStrings = {
   "Recorded follow-up date": "تاريخ المتابعة المسجّل.",
   "Updates, could not be checked": "التحديثات: تعذّر التحقق الآن",
   "An online contact option for questions about this result has not been shared here.": "لم تتم مشاركة وسيلة تواصل عبر الإنترنت لطرح الأسئلة بشأن هذه النتيجة هنا.",
-  "Help with words in this record": "المساعدة في فهم الكلمات الواردة في هذا السجل"
+  "Help with words in this record": "المساعدة في فهم الكلمات الواردة في هذا السجل",
+  "Send this to your care team?": "هل ترسل هذا إلى فريق الرعاية الخاص بك؟",
+  "You can change the message before sending. Your care team receives it in Finnish, together with your own words.": "يمكنك تعديل الرسالة قبل إرسالها. سيتلقّى فريق الرعاية رسالتك باللغة الفنلندية، مع كلماتك كما كتبتها.",
+  "Message to your care team": "رسالة إلى فريق الرعاية الخاص بك",
+  "Sending…": "جارٍ الإرسال…",
+  "The message could not be sent. Please try again or use Request a nurse callback.": "تعذّر إرسال الرسالة. يُرجى المحاولة مرة أخرى أو استخدام «طلب معاودة اتصال من ممرّض».",
+  "What your care team received (in Finnish)": "ما تلقّاه فريق الرعاية الخاص بك (باللغة الفنلندية)",
+  "When is my next appointment, and how should I prepare?": "متى موعدي القادم، وكيف أستعد له؟",
+  "You are asking about:": "أنت تسأل عن:",
+  "Questions about this result?": "هل لديك أسئلة حول هذه النتيجة؟",
+  "Unsure about these medicine instructions?": "هل تعليمات هذا الدواء غير واضحة لك؟",
+  "Questions about this appointment?": "هل لديك أسئلة حول هذا الموعد؟",
+  "Questions about this step?": "هل لديك أسئلة حول هذه الخطوة؟",
+  "Ask something else about this": "اسأل عن شيء آخر يتعلق بهذا",
+  "Smaller": "أصغر",
+  "Full screen": "ملء الشاشة",
+  "Ask the assistant about this page": "اسأل المساعد عن هذه الصفحة",
+  "Explain this for my situation": "اشرح هذا بما يناسب حالتي",
+  "What does this result mean for me?": "ماذا تعني هذه النتيجة بالنسبة إلي؟",
+  "Do I need any more tests?": "هل أحتاج إلى إجراء مزيد من الفحوصات؟",
+  "Can I still take this medicine now?": "هل لا يزال بإمكاني تناول هذا الدواء الآن؟",
+  "How much can I take, and how often?": "ما الكمية التي يمكنني تناولها، وكم مرة؟",
+  "What should I bring or prepare?": "ما الذي ينبغي أن أحضره أو أعدّه؟",
+  "How do I get there?": "كيف أصل إلى هناك؟",
+  "What does this page mean for me?": "ماذا تعني هذه الصفحة بالنسبة لي؟",
+  "What do I need to do next?": "ماذا عليّ أن أفعل بعد ذلك؟",
+  "What does this step mean?": "ماذا تعني هذه الخطوة؟",
+  "Try again": "حاول مرة أخرى",
+  "Your callback requests": "طلبات معاودة الاتصال الخاصة بك",
+  "What you wrote:": "ما كتبته:",
+  "You withdrew this request.": "لقد سحبت هذا الطلب.",
+  "Withdraw this request": "اسحب هذا الطلب",
+  "Withdraw this callback request? Your care team will see that you withdrew it and will not call you about it.": "هل تريد سحب طلب معاودة الاتصال هذا؟ سيرى فريق الرعاية أنك سحبته ولن يتصل بك بشأنه.",
+  "The request could not be withdrawn. Please try again.": "تعذر سحب الطلب. يرجى المحاولة مرة أخرى.",
+  "New conversation": "محادثة جديدة",
+  "This conversation took place before your care record was updated. Check the current page for the latest information.": "جرت هذه المحادثة قبل تحديث سجل رعايتك. تحقق من الصفحة الحالية للاطلاع على أحدث المعلومات.",
+  "Clear chat history": "مسح سجل المحادثة",
+  "Clear this chat? The messages on this device will be deleted. Requests you sent to your care team are kept.": "هل تريد مسح هذه المحادثة؟ ستُحذف الرسائل الموجودة على هذا الجهاز. وستبقى الطلبات التي أرسلتها إلى فريق الرعاية محفوظة.",
+  "Application settings": "إعدادات التطبيق",
+  "Past Care Pathways": "مسارات الرعاية السابقة",
+  "View previous care journeys and treatments.": "اعرض رحلات الرعاية والعلاجات السابقة.",
+  "Upcoming appointments": "المواعيد القادمة",
+  "View upcoming appointments and visit details.": "اعرض المواعيد القادمة وتفاصيل الزيارات.",
+  "Test Results": "نتائج الفحوصات",
+  "View laboratory and other test results.": "اعرض نتائج المختبر والفحوصات الأخرى.",
+  "View health information and medical details.": "اعرض المعلومات الصحية والتفاصيل الطبية.",
+  "Account Settings": "إعدادات الحساب",
+  "Personal details and account information.": "البيانات الشخصية ومعلومات الحساب.",
+  "Choose your preferred language.": "اختر لغتك المفضلة.",
+  "Accessibility": "إمكانية الوصول",
+  "Text size, contrast and display preferences.": "حجم النص والتباين وتفضيلات العرض.",
+  "Terms & Conditions": "الشروط والأحكام",
+  "Terms of use and service information.": "شروط الاستخدام ومعلومات الخدمة.",
+  "Privacy Policy": "سياسة الخصوصية",
+  "How personal data is collected and used.": "كيف تُجمع البيانات الشخصية وتُستخدم.",
+  "Help & Support": "المساعدة والدعم",
+  "Get help and contact support.": "احصل على المساعدة وتواصل مع الدعم.",
+  "About": "حول التطبيق",
+  "App version and information": "إصدار التطبيق ومعلوماته",
+  "This is not available in this app yet.": "هذه الميزة غير متاحة في هذا التطبيق بعد.",
+  "What would you like to know about this?": "ما الذي تود معرفته عن هذا؟",
+  "Hello! I can explain your care record in plain words.": "مرحبًا! يمكنني شرح سجل رعايتك بكلمات بسيطة.",
+  "I cannot diagnose or give advice about medicines. In an emergency, call 112.": "لا أستطيع تشخيص حالتك أو تقديم نصائح بشأن الأدوية. في حالة الطوارئ، اتصل بالرقم 112.",
+  "Checking against your record…": "جارٍ التحقق من سجلّك…",
+  "The assistant is answering…": "المساعد يجيب…",
+  "Ask a question about your care": "اطرح سؤالًا عن رعايتك"
  },
  "uk": {
   "Your care": "Моє лікування",
@@ -739,6 +873,8 @@ globalThis.PathwayI18nStrings = {
   "What would you like help with?": "З чим вам допомогти?",
   "For example, an appointment or care instructions.": "Наприклад, прийом або інструкції з лікування.",
   "Send callback request": "Надіслати запит на дзвінок",
+  "Your callback request has been received. It is waiting for your care team.": "Ваш запит на дзвінок отримано. Він чекає на вашу команду медичної допомоги.",
+  "Your care team marked your callback request as handled.": "Ваша команда медичної допомоги позначила запит на дзвінок як опрацьований.",
   "Ask about this medicine note": "Запитати про цю примітку щодо ліків",
   "Ask about this result": "Запитати про цей результат",
   "Contact your care team about this step": "Звернутися до команди лікарів щодо цього кроку",
@@ -917,7 +1053,72 @@ globalThis.PathwayI18nStrings = {
   "Recorded follow-up date": "Зафіксована дата подальшого спостереження.",
   "Updates, could not be checked": "Оновлення: зараз не вдалося перевірити",
   "An online contact option for questions about this result has not been shared here.": "Тут не вказано можливість зв’язатися онлайн, щоб поставити запитання щодо цього результату.",
-  "Help with words in this record": "Допомога з формулюваннями в цьому записі"
+  "Help with words in this record": "Допомога з формулюваннями в цьому записі",
+  "Send this to your care team?": "Надіслати це вашій медичній команді?",
+  "You can change the message before sending. Your care team receives it in Finnish, together with your own words.": "Перед надсиланням ви можете змінити повідомлення. Ваша медична команда отримає його фінською мовою разом із вашими власними словами.",
+  "Message to your care team": "Повідомлення вашій медичній команді",
+  "Sending…": "Надсилання…",
+  "The message could not be sent. Please try again or use Request a nurse callback.": "Не вдалося надіслати повідомлення. Спробуйте ще раз або скористайтеся послугою «Request a nurse callback».",
+  "What your care team received (in Finnish)": "Що отримала ваша медична команда (фінською мовою)",
+  "When is my next appointment, and how should I prepare?": "Коли мій наступний прийом і як до нього підготуватися?",
+  "You are asking about:": "Ви запитуєте про:",
+  "Questions about this result?": "Запитання щодо цього результату?",
+  "Unsure about these medicine instructions?": "Не впевнені щодо цих вказівок щодо ліків?",
+  "Questions about this appointment?": "Запитання щодо цього прийому?",
+  "Questions about this step?": "Запитання щодо цього етапу?",
+  "Ask something else about this": "Запитайте про це щось інше",
+  "Smaller": "Менший розмір",
+  "Full screen": "На весь екран",
+  "Ask the assistant about this page": "Запитайте помічника про цю сторінку",
+  "Explain this for my situation": "Поясніть, як це стосується моєї ситуації",
+  "What does this result mean for me?": "Що цей результат означає для мене?",
+  "Do I need any more tests?": "Чи потрібні мені ще якісь обстеження?",
+  "Can I still take this medicine now?": "Чи можу я ще прийняти ці ліки зараз?",
+  "How much can I take, and how often?": "Скільки я можу приймати і як часто?",
+  "What should I bring or prepare?": "Що мені потрібно взяти із собою або підготувати?",
+  "How do I get there?": "Як мені туди дістатися?",
+  "What does this page mean for me?": "Що означає для мене ця сторінка?",
+  "What do I need to do next?": "Що мені потрібно зробити далі?",
+  "What does this step mean?": "Що означає цей крок?",
+  "Try again": "Спробувати ще раз",
+  "Your callback requests": "Ваші запити на зворотний дзвінок",
+  "What you wrote:": "Що ви написали:",
+  "You withdrew this request.": "Ви відкликали цей запит.",
+  "Withdraw this request": "Відкликати цей запит",
+  "Withdraw this callback request? Your care team will see that you withdrew it and will not call you about it.": "Відкликати цей запит на зворотний дзвінок? Ваша команда медичних працівників побачить, що ви відкликали його, і не телефонуватиме вам щодо нього.",
+  "The request could not be withdrawn. Please try again.": "Не вдалося відкликати запит. Спробуйте ще раз.",
+  "New conversation": "Нова розмова",
+  "This conversation took place before your care record was updated. Check the current page for the latest information.": "Ця розмова відбулася до оновлення вашої медичної картки. Перевірте поточну сторінку, щоб отримати найновішу інформацію.",
+  "Clear chat history": "Очистити історію чату",
+  "Clear this chat? The messages on this device will be deleted. Requests you sent to your care team are kept.": "Очистити цей чат? Повідомлення на цьому пристрої буде видалено. Запити, які ви надіслали своїй команді медичних працівників, збережуться.",
+  "Application settings": "Налаштування застосунку",
+  "Past Care Pathways": "Попередні маршрути лікування",
+  "View previous care journeys and treatments.": "Перегляньте попередні етапи лікування та процедури.",
+  "Upcoming appointments": "Майбутні прийоми",
+  "View upcoming appointments and visit details.": "Перегляньте майбутні прийоми та деталі візитів.",
+  "Test Results": "Результати аналізів",
+  "View laboratory and other test results.": "Перегляньте лабораторні та інші результати обстежень.",
+  "View health information and medical details.": "Перегляньте інформацію про здоров’я та медичні дані.",
+  "Account Settings": "Налаштування облікового запису",
+  "Personal details and account information.": "Особисті дані та інформація облікового запису.",
+  "Choose your preferred language.": "Виберіть бажану мову.",
+  "Accessibility": "Доступність",
+  "Text size, contrast and display preferences.": "Розмір тексту, контраст і параметри відображення.",
+  "Terms & Conditions": "Умови використання",
+  "Terms of use and service information.": "Умови використання та інформація про сервіс.",
+  "Privacy Policy": "Політика конфіденційності",
+  "How personal data is collected and used.": "Як збираються та використовуються персональні дані.",
+  "Help & Support": "Допомога та підтримка",
+  "Get help and contact support.": "Отримайте допомогу та зв’яжіться з підтримкою.",
+  "About": "Про застосунок",
+  "App version and information": "Версія та інформація про застосунок",
+  "This is not available in this app yet.": "Ця функція поки що недоступна в застосунку.",
+  "What would you like to know about this?": "Що ви хотіли б дізнатися про це?",
+  "Hello! I can explain your care record in plain words.": "Вітаю! Я можу пояснити ваш медичний запис простими словами.",
+  "I cannot diagnose or give advice about medicines. In an emergency, call 112.": "Я не можу встановлювати діагноз або давати поради щодо ліків. У надзвичайній ситуації телефонуйте за номером 112.",
+  "Checking against your record…": "Перевірка за вашим медичним записом…",
+  "The assistant is answering…": "Асистент відповідає…",
+  "Ask a question about your care": "Поставте запитання про вашу медичну допомогу"
  },
  "bn": {
   "Your care": "আমার চিকিৎসা",
@@ -1044,6 +1245,8 @@ globalThis.PathwayI18nStrings = {
   "What would you like help with?": "কোন বিষয়ে সাহায্য চান?",
   "For example, an appointment or care instructions.": "যেমন, অ্যাপয়েন্টমেন্ট বা চিকিৎসার নির্দেশনা।",
   "Send callback request": "ফোনের অনুরোধ পাঠান",
+  "Your callback request has been received. It is waiting for your care team.": "আপনার ফোনের অনুরোধ পাওয়া গেছে। এটি আপনার চিকিৎসা দলের অপেক্ষায় আছে।",
+  "Your care team marked your callback request as handled.": "আপনার চিকিৎসা দল আপনার ফোনের অনুরোধটি সম্পন্ন হিসেবে চিহ্নিত করেছে।",
   "Ask about this medicine note": "এই ওষুধের নোট সম্পর্কে জিজ্ঞেস করুন",
   "Ask about this result": "এই ফলাফল সম্পর্কে জিজ্ঞেস করুন",
   "Contact your care team about this step": "এই ধাপ নিয়ে আপনার চিকিৎসা দলের সঙ্গে যোগাযোগ করুন",
@@ -1222,10 +1425,103 @@ globalThis.PathwayI18nStrings = {
   "Recorded follow-up date": "নথিভুক্ত ফলো-আপের তারিখ",
   "Updates, could not be checked": "আপডেট: এখন যাচাই করা যায়নি",
   "An online contact option for questions about this result has not been shared here.": "এই ফলাফল সম্পর্কে প্রশ্ন করার জন্য অনলাইনে যোগাযোগের কোনো উপায় এখানে দেওয়া হয়নি।",
-  "Help with words in this record": "এই নথির শব্দগুলো বুঝতে সাহায্য করুন"
+  "Help with words in this record": "এই নথির শব্দগুলো বুঝতে সাহায্য করুন",
+  "Send this to your care team?": "এটি কি আপনার চিকিৎসা দলের কাছে পাঠাবেন?",
+  "You can change the message before sending. Your care team receives it in Finnish, together with your own words.": "পাঠানোর আগে আপনি বার্তাটি পরিবর্তন করতে পারেন। আপনার চিকিৎসা দল আপনার নিজের কথার সঙ্গে এটি ফিনিশ ভাষায় পাবে।",
+  "Message to your care team": "আপনার চিকিৎসা দলের জন্য বার্তা",
+  "Sending…": "পাঠানো হচ্ছে…",
+  "The message could not be sent. Please try again or use Request a nurse callback.": "বার্তাটি পাঠানো যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন অথবা নার্সের কাছ থেকে ফোনে যোগাযোগের অনুরোধ করুন।",
+  "What your care team received (in Finnish)": "আপনার চিকিৎসা দল কী পেয়েছে (ফিনিশ ভাষায়)",
+  "When is my next appointment, and how should I prepare?": "আমার পরের অ্যাপয়েন্টমেন্ট কবে, আর কীভাবে প্রস্তুতি নেব?",
+  "You are asking about:": "আপনি জানতে চাইছেন:",
+  "Questions about this result?": "এই ফলাফল সম্পর্কে কোনো প্রশ্ন আছে?",
+  "Unsure about these medicine instructions?": "এই ওষুধের নির্দেশনা নিয়ে কি নিশ্চিত নন?",
+  "Questions about this appointment?": "এই সাক্ষাৎ সম্পর্কে কোনো প্রশ্ন আছে?",
+  "Questions about this step?": "এই ধাপ সম্পর্কে কোনো প্রশ্ন আছে?",
+  "Ask something else about this": "এ বিষয়ে অন্য কিছু জিজ্ঞাসা করুন",
+  "Smaller": "আরও ছোট",
+  "Full screen": "পূর্ণ পর্দা",
+  "Ask the assistant about this page": "এই পৃষ্ঠা সম্পর্কে সহকারীকে জিজ্ঞাসা করুন",
+  "Explain this for my situation": "আমার পরিস্থিতিতে এর ব্যাখ্যা দিন",
+  "What does this result mean for me?": "এই ফলাফলের অর্থ আমার জন্য কী?",
+  "Do I need any more tests?": "আমার কি আরও কোনো পরীক্ষা করা দরকার?",
+  "Can I still take this medicine now?": "আমি কি এখনো এই ওষুধটি খেতে পারি?",
+  "How much can I take, and how often?": "আমি কতটা নিতে পারি, এবং কত ঘন ঘন?",
+  "What should I bring or prepare?": "আমার কী সঙ্গে আনা বা প্রস্তুত করা উচিত?",
+  "How do I get there?": "আমি সেখানে কীভাবে যাব?",
+  "What does this page mean for me?": "এই পৃষ্ঠার অর্থ আমার জন্য কী?",
+  "What do I need to do next?": "এরপর আমার কী করা দরকার?",
+  "What does this step mean?": "এই ধাপের অর্থ কী?",
+  "Try again": "আবার চেষ্টা করুন",
+  "Your callback requests": "আপনার কল-ব্যাকের অনুরোধগুলি",
+  "What you wrote:": "আপনি যা লিখেছেন:",
+  "You withdrew this request.": "আপনি এই অনুরোধটি প্রত্যাহার করেছেন।",
+  "Withdraw this request": "এই অনুরোধটি প্রত্যাহার করুন",
+  "Withdraw this callback request? Your care team will see that you withdrew it and will not call you about it.": "এই কল-ব্যাকের অনুরোধটি প্রত্যাহার করবেন? আপনার পরিচর্যা দল দেখতে পাবে যে আপনি এটি প্রত্যাহার করেছেন এবং এ বিষয়ে আপনাকে কল করবে না।",
+  "The request could not be withdrawn. Please try again.": "অনুরোধটি প্রত্যাহার করা যায়নি। অনুগ্রহ করে আবার চেষ্টা করুন।",
+  "New conversation": "নতুন কথোপকথন",
+  "This conversation took place before your care record was updated. Check the current page for the latest information.": "আপনার পরিচর্যার রেকর্ড আপডেট হওয়ার আগে এই কথোপকথনটি হয়েছিল। সর্বশেষ তথ্যের জন্য বর্তমান পৃষ্ঠাটি দেখুন।",
+  "Clear chat history": "চ্যাটের ইতিহাস মুছে ফেলুন",
+  "Clear this chat? The messages on this device will be deleted. Requests you sent to your care team are kept.": "এই চ্যাটটি মুছে ফেলবেন? এই ডিভাইসের বার্তাগুলি মুছে ফেলা হবে। আপনি আপনার পরিচর্যা দলকে যে অনুরোধগুলি পাঠিয়েছেন, সেগুলি সংরক্ষিত থাকবে।",
+  "Application settings": "অ্যাপের সেটিংস",
+  "Past Care Pathways": "আগের চিকিৎসার পথ",
+  "View previous care journeys and treatments.": "আগের চিকিৎসার যাত্রা ও চিকিৎসা দেখুন।",
+  "Upcoming appointments": "আসন্ন অ্যাপয়েন্টমেন্ট",
+  "View upcoming appointments and visit details.": "আসন্ন অ্যাপয়েন্টমেন্ট ও ভিজিটের বিস্তারিত দেখুন।",
+  "Test Results": "পরীক্ষার ফলাফল",
+  "View laboratory and other test results.": "ল্যাবরেটরি ও অন্যান্য পরীক্ষার ফলাফল দেখুন।",
+  "View health information and medical details.": "স্বাস্থ্য তথ্য ও চিকিৎসার বিস্তারিত দেখুন।",
+  "Account Settings": "অ্যাকাউন্ট সেটিংস",
+  "Personal details and account information.": "ব্যক্তিগত বিবরণ ও অ্যাকাউন্টের তথ্য।",
+  "Choose your preferred language.": "আপনার পছন্দের ভাষা বেছে নিন।",
+  "Accessibility": "অ্যাক্সেসিবিলিটি",
+  "Text size, contrast and display preferences.": "লেখার আকার, কনট্রাস্ট ও প্রদর্শনের পছন্দ।",
+  "Terms & Conditions": "শর্তাবলি",
+  "Terms of use and service information.": "ব্যবহারের শর্ত ও পরিষেবার তথ্য।",
+  "Privacy Policy": "গোপনীয়তা নীতি",
+  "How personal data is collected and used.": "ব্যক্তিগত তথ্য কীভাবে সংগ্রহ ও ব্যবহার করা হয়।",
+  "Help & Support": "সাহায্য ও সহায়তা",
+  "Get help and contact support.": "সাহায্য নিন ও সহায়তার সঙ্গে যোগাযোগ করুন।",
+  "About": "সম্পর্কে",
+  "App version and information": "অ্যাপের সংস্করণ ও তথ্য",
+  "This is not available in this app yet.": "এই সুবিধাটি এখনো এই অ্যাপে পাওয়া যায় না।",
+  "What would you like to know about this?": "আপনি এই বিষয়ে কী জানতে চান?",
+  "Hello! I can explain your care record in plain words.": "হ্যালো! আমি আপনার চিকিৎসার রেকর্ড সহজ ভাষায় ব্যাখ্যা করতে পারি।",
+  "I cannot diagnose or give advice about medicines. In an emergency, call 112.": "আমি রোগ নির্ণয় করতে বা ওষুধ সম্পর্কে পরামর্শ দিতে পারি না। জরুরি অবস্থায় 112 নম্বরে ফোন করুন।",
+  "Checking against your record…": "আপনার রেকর্ডের সঙ্গে মিলিয়ে দেখা হচ্ছে…",
+  "The assistant is answering…": "সহকারী উত্তর দিচ্ছে…",
+  "Ask a question about your care": "আপনার চিকিৎসা সম্পর্কে একটি প্রশ্ন করুন"
  },
  "patterns": {
   "zh": [
+   [
+    "^Sent (.+)$",
+    "发送于 $1"
+   ],
+   [
+    "^Earlier requests \\((\\d+)\\)$",
+    "之前的请求（$1）"
+   ],
+   [
+    "^New topic: (.+)$",
+    "新话题：{t:$1}"
+   ],
+   [
+    "^Earlier conversation \\((\\d+) topics?\\)$",
+    "之前的对话（$1个话题）"
+   ],
+   [
+    "^About: (.+)$",
+    "关于：{t:$1}"
+   ],
+   [
+    "^In my record, what does “(.+)” mean\\?$",
+    "在我的病历里，“$1”是什么意思？"
+   ],
+   [
+    "^What does (.+) mean\\?$",
+    "“$1”是什么意思？"
+   ],
    [
     "^Read more: (.+) \\(opens in a new tab\\)$",
     "延伸阅读：{t:$1}（在新标签页打开）"
@@ -1371,6 +1667,10 @@ globalThis.PathwayI18nStrings = {
     "{t:$1} 等 $2 项"
    ],
    [
+    "^(.+?) and (\\d+) other appointments?$",
+    "{t:$1}，以及另外 $2 个预约"
+   ],
+   [
     "^Have a question\\? You can ask the (.+)\\.$",
     "有疑问？可以问{t:$1}。"
    ],
@@ -1384,6 +1684,34 @@ globalThis.PathwayI18nStrings = {
    ]
   ],
   "ar": [
+   [
+    "^Sent (.+)$",
+    "أُرسل في $1"
+   ],
+   [
+    "^Earlier requests \\((\\d+)\\)$",
+    "طلبات سابقة ($1)"
+   ],
+   [
+    "^New topic: (.+)$",
+    "موضوع جديد: {t:$1}"
+   ],
+   [
+    "^Earlier conversation \\((\\d+) topics?\\)$",
+    "محادثة سابقة ($1 مواضيع)"
+   ],
+   [
+    "^About: (.+)$",
+    "بخصوص: {t:$1}"
+   ],
+   [
+    "^In my record, what does “(.+)” mean\\?$",
+    "ماذا يعني «$1» في سجلي؟"
+   ],
+   [
+    "^What does (.+) mean\\?$",
+    "ماذا يعني «$1»؟"
+   ],
    [
     "^Read more: (.+) \\(opens in a new tab\\)$",
     "اقرأ المزيد: {t:$1} (يفتح في علامة تبويب جديدة)"
@@ -1529,6 +1857,10 @@ globalThis.PathwayI18nStrings = {
     "{t:$1} و$2 تحديثات أخرى"
    ],
    [
+    "^(.+?) and (\\d+) other appointments?$",
+    "{t:$1} و$2 من المواعيد الأخرى"
+   ],
+   [
     "^Have a question\\? You can ask the (.+)\\.$",
     "لديك سؤال؟ يمكنك سؤال {t:$1}."
    ],
@@ -1542,6 +1874,34 @@ globalThis.PathwayI18nStrings = {
    ]
   ],
   "uk": [
+   [
+    "^Sent (.+)$",
+    "Надіслано $1"
+   ],
+   [
+    "^Earlier requests \\((\\d+)\\)$",
+    "Попередні запити ($1)"
+   ],
+   [
+    "^New topic: (.+)$",
+    "Нова тема: {t:$1}"
+   ],
+   [
+    "^Earlier conversation \\((\\d+) topics?\\)$",
+    "Попередня розмова (тем: $1)"
+   ],
+   [
+    "^About: (.+)$",
+    "Щодо: {t:$1}"
+   ],
+   [
+    "^In my record, what does “(.+)” mean\\?$",
+    "Що означає «$1» у моєму записі?"
+   ],
+   [
+    "^What does (.+) mean\\?$",
+    "Що означає «$1»?"
+   ],
    [
     "^Read more: (.+) \\(opens in a new tab\\)$",
     "Докладніше: {t:$1} (відкриється в новій вкладці)"
@@ -1687,6 +2047,10 @@ globalThis.PathwayI18nStrings = {
     "{t:$1} та ще $2"
    ],
    [
+    "^(.+?) and (\\d+) other appointments?$",
+    "{t:$1} та ще прийомів: $2"
+   ],
+   [
     "^Have a question\\? You can ask the (.+)\\.$",
     "Маєте запитання? Зверніться: {t:$1}."
    ],
@@ -1700,6 +2064,34 @@ globalThis.PathwayI18nStrings = {
    ]
   ],
   "bn": [
+   [
+    "^Sent (.+)$",
+    "পাঠানো হয়েছে $1"
+   ],
+   [
+    "^Earlier requests \\((\\d+)\\)$",
+    "আগের অনুরোধ ($1)"
+   ],
+   [
+    "^New topic: (.+)$",
+    "নতুন বিষয়: {t:$1}"
+   ],
+   [
+    "^Earlier conversation \\((\\d+) topics?\\)$",
+    "আগের কথোপকথন ($1টি বিষয়)"
+   ],
+   [
+    "^About: (.+)$",
+    "বিষয়: {t:$1}"
+   ],
+   [
+    "^In my record, what does “(.+)” mean\\?$",
+    "আমার রেকর্ডে “$1” মানে কী?"
+   ],
+   [
+    "^What does (.+) mean\\?$",
+    "“$1” মানে কী?"
+   ],
    [
     "^Read more: (.+) \\(opens in a new tab\\)$",
     "আরও পড়ুন: {t:$1} (নতুন ট্যাবে খুলবে)"
@@ -1746,7 +2138,7 @@ globalThis.PathwayI18nStrings = {
    ],
    [
     "^Hello, (.+)$",
-    "নমস্কার, $1"
+    "হ্যালো, $1"
    ],
    [
     "^Updated (.+)$",
@@ -1843,6 +2235,10 @@ globalThis.PathwayI18nStrings = {
    [
     "^(.+?) and (\\d+) other updates?$",
     "{t:$1} ও আরও $2টি"
+   ],
+   [
+    "^(.+?) and (\\d+) other appointments?$",
+    "{t:$1} ও আরও $2টি অ্যাপয়েন্টমেন্ট"
    ],
    [
     "^Have a question\\? You can ask the (.+)\\.$",

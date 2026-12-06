@@ -3,7 +3,7 @@
   "caseId": "influenza",
   "patientId": "syn-patient-flu-001",
   "baseFixturePath": "../case-a-influenza-v0.1.json",
-  "baseFixtureSha256": "f61d17b69835e066f61ebcb5551f98bc5b226d41cf66d1f0c6f600d2b69f1896",
+  "baseFixtureSha256": "c2ad00a76115b93ebf20c3eb4ba15636466ba5b059bfd867bc9a798707c19c95",
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",

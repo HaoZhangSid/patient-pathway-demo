@@ -113,7 +113,11 @@ class PatientDeliveryApiTests(unittest.TestCase):
         self.assertEqual(rejected['version'], 1)
         self.assertFalse(rejected['review_pending'])
         current_id = self.store.save_proposal('p', 2, proposal)
-        self.store.decide_proposal('p', current_id, 'approved')
+        # 正式批准要求可核对的来源事实（手工造的简化视图没有）；这里只检查状态轮询，
+        # 用存储层同一发布写入模拟“第2版已发布、没有待审”。
+        with self.store._transaction() as db:
+            Store._publish_db(db, 'p', current_id, 2, proposal, '2026-05-01T11:30:00+03:00')
+            db.execute("UPDATE pathway_proposals SET status='approved' WHERE proposal_id=?", (current_id,))
         published = self.client.get('/api/patients/p/pathway-status').json()
         self.assertEqual(published['version'], 2)
         self.assertFalse(published['review_pending'])

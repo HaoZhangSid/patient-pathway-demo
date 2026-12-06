@@ -338,7 +338,7 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(old_view, before)
 
     def test_key_absent_from_health_static_and_openapi(self):
-        for endpoint in ['/api/health','/','/app.js','/styles.css','/openapi.json']:
+        for endpoint in ['/api/health','/','/app.js','/ui/base.css','/openapi.json']:
             result=self.client.get(endpoint);self.assertEqual(result.status_code,200)
             self.assertNotIn(self.settings.api_key,result.text)
         self.assertEqual(self.client.get('/api/health').json()['model'],'gpt-6.1-sol')
@@ -362,7 +362,8 @@ class ApiTests(unittest.TestCase):
         self.confirm_pending('syn-patient-flu-001')
         first=self.client.get('/api/patients/syn-patient-flu-001/pathway').json()
         self.assertEqual(first['scenario_progress']['completed'],1)
-        self.assertEqual(first['scenario_progress']['total'],14)
+        case=__import__('pathway_generator.cases',fromlist=['load_cases']).load_cases()['influenza']
+        self.assertEqual(first['scenario_progress']['total'],len(case.source_deliveries(case.scenario_deliveries('influenza-booking-cancel'))))
         # A generic delivery cannot be mixed into an active scenario branch.
         extra=request([source()]).model_dump();extra['patient_id']='syn-patient-flu-001'
         extra['patient_bindings'][0]['patientId']='syn-patient-flu-001'
@@ -398,10 +399,11 @@ class ApiTests(unittest.TestCase):
         still_published=self.client.get(f'/api/patients/{patient}/pathway').json()
         self.assertEqual(still_published['version'],before['version'])
         proposal=self.client.get(f'/api/patients/{patient}/review').json()['proposed']
-        self.assertEqual(proposal['scenario_progress']['completed'],14)
+        # 从改期演示的检查点继续，只多收这一步改期记录。
+        self.assertEqual(proposal['scenario_progress']['completed'],case.source_baseline_prefix('influenza-booking-reschedule')+1)
         self.confirm_pending(patient)
         updated=self.client.get(f'/api/patients/{patient}/pathway').json()
-        self.assertEqual(updated['scenario_progress']['completed'],14)
+        self.assertEqual(updated['scenario_progress']['completed'],case.source_baseline_prefix('influenza-booking-reschedule')+1)
         self.assertTrue(old_keys.issubset({source['key'] for source in self.service.store.source_history(patient)}))
 
     def test_scenario_cannot_start_while_an_update_is_awaiting_review(self):
@@ -448,7 +450,9 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
         self.confirm_pending('syn-patient-flu-001')
         patient='/api/patients/syn-patient-flu-001/pathway'
-        for expected in range(2,15):
+        case=__import__('pathway_generator.cases',fromlist=['load_cases']).load_cases()['influenza']
+        total=len(case.source_deliveries(case.scenario_deliveries('influenza-booking-cancel')))
+        for expected in range(2,total+1):
             response=self.client.post('/api/cases/influenza/advance',json={})
             self.assertEqual(self.wait_job(response.json()['job_id'])['status'],'completed')
             self.confirm_pending('syn-patient-flu-001')

@@ -39,6 +39,12 @@ def fact(src=None, *, index=1, **kwargs):
     return BoundFact(**data)
 
 
+def standalone_condition(text, condition):
+    """2026-11-19 起，条件本身不能证明说明现在适用；测试里的独立条件说明要带上复核结论。"""
+    return {"kind": "condition", "condition": condition, "text": text, "evidence_quotes": [text],
+            "context_basis": "standalone_condition", "context_evidence": [text]}
+
+
 def cards(view):
     return [a for track in view["tracks"] for a in track["activities"]]
 
@@ -488,7 +494,8 @@ class ProjectionTests(unittest.TestCase):
         facts = [
             fact(early, activity_type="communication", fact_type="instruction", activity_name="Visit preparation", care_track="respiratory", status="active", patient_action=True, phase="assessment"),
             fact(final, index=1, activity_type="diagnosis", fact_type="outcome", activity_name="Respiratory episode resolution", care_track="respiratory", status="confirmed", phase="recovery", text="The acute illness episode is resolved."),
-            fact(final, index=2, activity_type="care", fact_type="instruction", activity_name="Return contact", care_track="respiratory", status="conditional", patient_action=True, phase="recovery", text="Contact the health centre if symptoms return."),
+            fact(final, index=2, activity_type="care", fact_type="instruction", activity_name="Return contact", care_track="respiratory", status="conditional", patient_action=True, phase="recovery", text="Contact the health centre if symptoms return.",
+                 instruction_scope=standalone_condition("Contact the health centre if symptoms return.", "if symptoms return")),
         ]
         view = self.build(facts, [early, final])
         self.assertEqual(view["tracks"][0]["status"], "completed")
@@ -522,7 +529,8 @@ class ProjectionTests(unittest.TestCase):
             fact(src, index=1, fact_type="symptom", activity_type="background", activity_name="Fever", status="reported", phase="assessment", text="The patient reports fever."),
             fact(src, index=2, fact_type="context", activity_type="background", activity_name="Living situation", status="reported", phase="assessment", text="The patient lives with family."),
             fact(src, index=3, fact_type="instruction", activity_type="communication", activity_name="Rest", status="active", phase="recovery", patient_action=True, text="Rest as advised."),
-            fact(src, index=4, fact_type="instruction", activity_type="communication", activity_name="Urgent contact", status="conditional", phase="recovery", patient_action=True, text="Call if the recorded warning symptoms develop."),
+            fact(src, index=4, fact_type="instruction", activity_type="communication", activity_name="Urgent contact", status="conditional", phase="recovery", patient_action=True, text="Call if the recorded warning symptoms develop.",
+                 instruction_scope=standalone_condition("Call if the recorded warning symptoms develop.", "if the recorded warning symptoms develop")),
         ]
         view = self.build(facts, [src])
         self.assertEqual(len(cards(view)), 2)
@@ -646,7 +654,8 @@ class ProjectionTests(unittest.TestCase):
     def test_cancellation_and_conditional_plans_do_not_invent_completion(self):
         src = source()
         cancelled = fact(src, index=1, status="cancelled", patient_action=True)
-        conditional = fact(src, index=2, activity_name="Conditional weekly dressing", activity_type="care", fact_type="instruction", status="conditional", patient_action=True, text="Reduce to weekly dressings only if the wound review authorizes it.")
+        conditional = fact(src, index=2, activity_name="Conditional weekly dressing", activity_type="care", fact_type="instruction", status="conditional", patient_action=True, text="Reduce to weekly dressings only if the wound review authorizes it.",
+                           instruction_scope=standalone_condition("Reduce to weekly dressings only if the wound review authorizes it.", "only if the wound review authorizes it"))
         view = self.build([cancelled, conditional], [src])
         self.assertEqual(len(view["next_actions"]), 1)
         self.assertTrue(view["next_actions"][0]["conditional"])

@@ -824,7 +824,7 @@ async function refreshClinicianCallbacks() {
   try {
     const data = await api(`/api/patients/${encodeURIComponent(patient)}/contacts`);
     if (!document?.documentElement || patient !== state.patientId) return;
-    const requests = list(data.requests).slice().sort((a,b) => Number(a.status === "handled") - Number(b.status === "handled") || String(a.created_at || "").localeCompare(String(b.created_at || "")));
+    const requests = list(data.requests).slice().sort((a,b) => Number(a.status !== "requested") - Number(b.status !== "requested") || String(a.created_at || "").localeCompare(String(b.created_at || "")));
     const signature = JSON.stringify([patient,requests]);
     if (panel?.isConnected && panel.dataset.signature === signature) return;
     ensurePanel().dataset.signature = signature;
@@ -832,7 +832,7 @@ async function refreshClinicianCallbacks() {
     if (!requests.length) { panel.append(node("p","quiet-copy","No callback requests for this patient.")); return; }
     requests.forEach((request) => {
       const article = node("article","clinician-callback-item");
-      article.append(node("strong","",request.service_name || "Care team"),node("span","clinician-callback-state",request.status === "handled" ? "Request handled" : "Needs a response"));
+      article.append(node("strong","",request.service_name || "Care team"),node("span","clinician-callback-state",request.status === "handled" ? "Request handled" : request.status === "withdrawn" ? "Withdrawn by the patient" : "Needs a response"));
       if (request.medication_context) {
         const context = request.medication_context;
         article.append(node("p","",context.instruction_title || context.patient_title || "Medicine instructions"));
@@ -848,7 +848,7 @@ async function refreshClinicianCallbacks() {
       }
       if (request.message) article.append(node("p","clinician-callback-message",request.message));
       article.append(node("p","clinician-callback-time",`Received ${window.PathwayFormat.formatSystemTime(request.created_at,{includeYear:true})}`));
-      if (request.status !== "handled") {
+      if (request.status === "requested") {
         const handled = node("button","clinician-callback-button","Mark request as handled"); handled.type = "button";
         const feedback = node("p","review-extra"); feedback.setAttribute("role","status");
         handled.addEventListener("click",async () => {
@@ -2321,16 +2321,18 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
       }
     }
     if (results[0].status === "rejected") throw results[0].reason;
-    state.view = results[0].value;
     // 界面语言不是英文时，取回已核对通过的病历内容译文（只读，不触发翻译）。
+    // 先等译文，再一次性写入病历和通知：中途若有别处触发重画，不能看到“有新病历、没有通知”的半截状态。
     const i18n = globalThis.PathwayI18n;
     if (state.role === "patient" && i18n && !i18n.isDefault) {
       try {
         const translated = await api(`/api/patients/${id}/translations?lang=${encodeURIComponent(i18n.lang)}`);
+        if (token !== state.loadToken || refreshingId !== state.patientId) return;
         i18n.setContent(translated?.translations);
       } catch { i18n.setContent({}); }
       if (token !== state.loadToken || refreshingId !== state.patientId) return;
     }
+    state.view = results[0].value;
     if (state.journeyResetContext?.patientId === refreshingId) {
       const reset = state.journeyResetContext;
       const samePublication = state.view?.version === reset.version && state.view?.publication_id === reset.publicationId;

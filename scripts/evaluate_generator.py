@@ -92,10 +92,8 @@ def clinical_fact_identity(fact):
     # fact-id calculation. Applicability is derived metadata, not a clinical
     # fact identity; including it here makes every valid projection look like
     # a changed fact to the offline evaluator.
-    enriched = {"care_track_title", "concept_keys", "patient_title", "patient_text",
-                "episode_id", "responsible_party", "responsibility_text",
-                "instruction_scope", "scope_transition", "report_events", "report_events_verified"}
-    return {key: value for key, value in fact.items() if key not in enriched}
+    from pathway_generator.fact_identity import IDENTITY_EXCLUDED_FIELDS
+    return {key: value for key, value in fact.items() if key not in IDENTITY_EXCLUDED_FIELDS}
 
 
 def check_view(view: dict, history: list[dict], current: list, as_of: str, catalog: dict, *, extractions: dict | None = None) -> list[dict]:

@@ -100,7 +100,7 @@ globalThis.PathwayI18n = (() => {
 
   // 页面画完后再扫一遍：直接写进页面、没经过 t() 的文字，以及读屏用的 aria-label、输入框提示等，
   // 仍是英文的就换成译文；没有译文的记下来交给页面按需补翻。人名、地名等由服务器译文规则保留原样。
-  const SKIP_SWEEP = "script,style,textarea,input,select,code,pre,[data-no-translate],[contenteditable='true']";
+  const SKIP_SWEEP = "script,style,textarea,input,select,code,pre,[data-no-translate],[translate='no'],[contenteditable='true']";
   const SWEEP_ATTRIBUTES = ["aria-label", "placeholder", "title", "alt"];
   function translateTree(root) {
     if (lang === "en" || !root || !globalThis.document) return;

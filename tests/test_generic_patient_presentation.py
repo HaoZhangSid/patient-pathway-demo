@@ -284,7 +284,11 @@ class GenericPatientPresentationTests(unittest.TestCase):
         for booking in (first, second):
             self.assertNotIn("Bring your current medicine list to your appointment.", booking["patient_display"]["preparation"])
             self.assertNotIn("bring-medicines", booking["patient_display"]["fact_ids"])
-        self.assertIsNone(view["patient_summary"]["next_arrangement"])
+        # 2026-11-25 起首页显示最早的已约安排（Figma 首页卡片）；它照常出现，但不能带上这条归属不明的准备事项。
+        upcoming = view["patient_summary"]["next_arrangement"]
+        self.assertEqual(upcoming["activity_id"], "first-review")
+        self.assertNotIn("bring-medicines", upcoming.get("fact_ids") or [])
+        self.assertNotIn("medicine list", str(upcoming.get("preparation") or ""))
 
     def test_saved_view_rebuild_refreshes_preparation_in_the_nested_summary(self):
         booking = arrangement("hearing-booking", status="booked")

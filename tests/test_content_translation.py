@@ -1,10 +1,38 @@
 """内容翻译的检查：数字必须一致，否定和不确定说法不能在译文里丢失。"""
 import unittest
 
-from pathway_generator.content_translation import check_translation, collect_texts
+from pathway_generator.content_translation import (
+    apply_place_glossary, check_translation, collect_notification_texts, collect_texts, system_prompt,
+)
 
 
 class TranslationCheckTests(unittest.TestCase):
+    def test_before_turned_into_then_is_rejected(self):
+        source = ("If you still need medicine after this time, request a nurse callback before taking more "
+                  "medicine under this instruction.")
+        wrong = check_translation(source, "如果此时间之后仍需要，请申请护士回电，然后再按照此说明服用更多药物。",
+                                  "If you still need medicine after this time, request a nurse callback, then take more medicine.")
+        self.assertIn("order_or_condition_lost", wrong)
+        right = check_translation(source, "如果此时间之后仍需要，在按此说明继续服药前，请申请护士回电。",
+                                  "If you still need it after this time, request a nurse callback before taking more medicine.")
+        self.assertEqual(right, [])
+
+    def test_before_turned_into_first_then_is_rejected(self):
+        self.assertIn("order_or_condition_lost", check_translation(
+            "Request a nurse callback before taking more medicine under this instruction.",
+            "请先申请护士回电，然后再按照本说明服用更多药物。",
+            "First request a nurse callback, then take more medicine under this instruction."))
+
+    def test_each_before_must_survive_not_just_one(self):
+        self.assertIn("order_or_condition_lost", check_translation(
+            "Request a callback before taking more medicine. If unsure, request a callback before taking more medicine.",
+            "请申请回电，然后再继续服药。如果不确定，请在继续服药之前申请回电。",
+            "Request a callback, then continue taking medicine. If unsure, request a callback before continuing medicine."))
+
+    def test_dose_limits_must_survive(self):
+        self.assertIn("order_or_condition_lost", check_translation(
+            "Take no more than 3 doses in 24 hours.", "24小时内服用3次。", "Take 3 doses in 24 hours."))
+
     def test_month_names_and_spelled_numbers_may_become_digits(self):
         self.assertEqual(check_translation(
             "A nurse will call you on 10 February 2026 between 10:00 and 11:00.",
@@ -39,6 +67,24 @@ class TranslationCheckTests(unittest.TestCase):
             {"title": "Doctor's appointment", "summary": {"text": "You saw the doctor."},
              "actions": [{"text": "Rest."}], "detail_sections": [{"text": "You saw the doctor."}]}]}}
         self.assertEqual(collect_texts(view), ["Doctor's appointment", "You saw the doctor.", "Rest."])
+
+
+
+class TranslationNameAndNumberRuleTests(unittest.TestCase):
+    def test_ukrainian_name_stays_uninflected_after_a_case_marked_generic_noun(self):
+        text = apply_place_glossary("Зателефонуйте до закладу North Health Centre сьогодні.", "uk")
+        self.assertEqual(text, "Зателефонуйте до закладу «Північний центр здоров'я» (North Health Centre) сьогодні.")
+        self.assertIn("generic noun", system_prompt("uk"))
+        self.assertNotIn("generic noun", system_prompt("zh"))
+
+    def test_every_language_is_told_to_keep_numbers_as_digits(self):
+        for lang in ("zh", "ar", "uk", "bn"):
+            self.assertIn("type 1 diabetes", system_prompt(lang))
+
+    def test_appointment_count_suffix_leaves_only_the_name_to_translate(self):
+        texts = collect_notification_texts([{"title": "New appointment: Blood and urine collection and 1 other appointment",
+                                             "body": ""}])
+        self.assertEqual(texts, ["Blood and urine collection"])
 
 
 if __name__ == "__main__":

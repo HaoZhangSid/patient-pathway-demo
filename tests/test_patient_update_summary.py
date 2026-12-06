@@ -62,7 +62,8 @@ class PatientUpdateSummaryTests(unittest.TestCase):
     def test_dispensing_is_supply_and_uses_the_actual_event_sentence(self):
         text = ("Discharge-pharmacy dispensing record. The pharmacist supplied 32 labelled tablets to the patient. "
                 "This records supply, not ingestion; no dose was administered.")
-        view = update_view([activity("dispensing", fact_type="order", text=text, activity_type="medication",
+        # 发药按结构化事实类型 dispensing 判断，不再凭文字里的 supplied 猜。
+        view = update_view([activity("dispensing", fact_type="dispensing", text=text, activity_type="medication",
                                     fact={"status": "completed"})])
         result = messages(view)[0]
         self.assertEqual(result["kind"], "supplied")

@@ -38,8 +38,11 @@ def fixture():
                    "kind": "time_window", "ends_at": "2026-09-20", "text": CONTACT, "evidence_quotes": [CONTACT]}}
     conditional = {**deepcopy(atomic), "fact_id": "callback", "fact_type": "instruction", "text": CONDITION,
                    "evidence_quotes": [f"{CONTACT}; {CONDITION}"], "patient_action": True, "status": "conditional",
+                   # 2026-11-19 起，条件本身不能证明说明现在适用；这条回拨是经复核确认的独立条件。
                    "instruction_scope": {"kind": "condition", "condition": "if she has not heard by then",
-                                         "text": CONDITION, "evidence_quotes": [CONDITION]}}
+                                         "text": CONDITION, "evidence_quotes": [CONDITION],
+                                         "context_basis": "standalone_condition",
+                                         "context_evidence": [f"{CONTACT}; {CONDITION}"]}}
     future = {**deepcopy(atomic), "fact_id": "future", "fact_type": "work_plan", "text": UNSET,
               "evidence_quotes": [UNSET], "patient_action": False,
               "instruction_scope": {"kind": "time_window", "starts_at": "2026-10", "text": UNSET,

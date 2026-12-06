@@ -27,7 +27,8 @@ class PatientNextCallCallbackContractTests(unittest.TestCase):
         attachment = match.group(0)
         self.assertIn("const service = contactServiceFor(activity);", attachment)
         self.assertIn("if (!service) return;", attachment)
-        self.assertIn('button(service.label || "Request a callback"', attachment)
+        # 回拨按钮已统一由 contactButton 生成；仍然只有在有已发布联系方式时才出现。
+        self.assertIn('contactButton(service.label || "Request a callback", activity, service', attachment)
 
 
 if __name__ == "__main__":

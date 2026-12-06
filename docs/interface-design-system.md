@@ -24,7 +24,7 @@
 | --- | --- | --- | --- |
 | `P` Home | Home | 不需要 | 保留现状和患者品牌回首页行为。 |
 | `P/updates` New information | Updates | 不需要 | 复用现有更新收件箱和未读数字。采用 `Updates` 而不是 `Messages`，保留直接消息，同时准确涵盖预约、报告及护理变更。 |
-| `P/my-profile` Profile（新增目录页） | Profile | 不需要 | 页面仅提供项目已有患者功能的入口，不加入尚不存在的账号或隐私设置。 |
+| `P/my-profile` Profile（新增目录页） | Profile | 不需要 | 2026-12-05 按 Figma 改为两组 11 行：有功能的行接到已有页面（路径、预约、报告、健康档案、联系）和语言选择；账号、无障碍、条款、隐私、关于只有外观，点开在行下方说明“暂未提供”，不跳转、不假装可用。 |
 | `P/care` My care | Profile | My care | 保留独立护理页及深链接。 |
 | `P/appointments` Appointments | Profile | Appointments | 保留独立预约页及深链接。 |
 | `P/reports` Test reports | Profile | Test reports | 保留独立报告页及深链接。 |
@@ -55,7 +55,7 @@ Care history 采用带状态的纵向卡片。每张卡保留记录时间、状�
 
 参考[预约详情](https://www.figma.com/design/VC6I326KuUy9hUi715PCVV/Pathway-app?node-id=72-4305)、[消息列表](https://www.figma.com/design/VC6I326KuUy9hUi715PCVV/Pathway-app?node-id=72-4902)、[消息正文](https://www.figma.com/design/VC6I326KuUy9hUi715PCVV/Pathway-app?node-id=72-4954)和[档案](https://www.figma.com/design/VC6I326KuUy9hUi715PCVV/Pathway-app?node-id=72-4748)。患者共用阅读窗口在手机占满页面、桌面居中，正文独立滚动。相邻的时间、到达、地点和责任信息使用紧凑的连续行。查看原文时可逐层返回，从详情进入新目录时关闭窗口并聚焦新标题。
 
-Updates 按未读和已读分组，采用类型图标、明确标题、分享时间、原文和详情入口。通知在刷新或转入已读分组后仍按同一条通知返回。Profile 借鉴分组、图标、分隔线与行内箭头，保留六个真实入口。健康档案继续使用患者已分享的长期情况、设备和过敏信息。
+Updates 按未读和已读分组，采用类型图标、明确标题、分享时间、原文和详情入口。通知在刷新或转入已读分组后仍按同一条通知返回。Profile 按 Figma 的两组 11 行、线条图标、分隔线与行内箭头；其中五个页面入口和语言选择可用，其余五行标明暂未提供。健康档案继续使用患者已分享的长期情况、设备和过敏信息。
 
 已核对的新版 UI 画板覆盖患者端。医护、知识库与双语手册共用设计库的字号、侧栏和页头。医护手机首屏并排提供逐步模拟与只读回看，极窄时恢复单列。知识库复用共用标题及按钮区，搜索框提供可读名称。审核和知识编辑的内部工作区仍按既有任务结构组织。
 

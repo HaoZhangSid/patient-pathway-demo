@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import AsyncMock
 
 from pathway_generator.config import Settings
-from pathway_generator.extraction import Extractor, ScopeSupplement, validate_extraction, validated_patient_wording
+from pathway_generator.extraction import Extractor, SourceScopeSupplement as ScopeSupplement, validate_extraction, validated_patient_wording
 from pathway_generator.instruction_applicability import fact_is_current_patient_task
 from pathway_generator.models import BoundFact, Detail, Extraction, Fact, SourceEnvelope
 from pathway_generator.projection import build_pathway
@@ -193,7 +193,8 @@ class LegacyCacheTests(unittest.IsolatedAsyncioTestCase):
         extractor = Extractor(settings, store)
         try:
             src = source()
-            payload = Extraction(document_kind="Note", title="Call", facts=[fact(src, bound=False)]).model_dump()
+            # 旧缓存里的事实也要满足现在的角色规则（预约本身是医护安排，不是患者待办），否则会被丢弃重读，不走补充范围信息。
+            payload = Extraction(document_kind="Note", title="Call", facts=[fact(src, bound=False, patient_action=False)]).model_dump()
             old_key = extractor.cache_key(src, prompt_version="source-facts-2.0", schema_version="facts-2.0")
             store.put_cached(old_key, deepcopy(payload), {})
             parse = AsyncMock(return_value=self.scope_response(src))
@@ -210,7 +211,7 @@ class LegacyCacheTests(unittest.IsolatedAsyncioTestCase):
             self.assertNotEqual(metrics["cache_key"], old_key)
             saved = store.get_cached(metrics["cache_key"])["extraction"]["facts"][0]
             self.assertEqual({key: value for key, value in saved.items() if key not in {"instruction_scope", "scope_transition"}},
-                             fact(src, bound=False).model_dump(exclude={"instruction_scope", "scope_transition"}))
+                             fact(src, bound=False, patient_action=False).model_dump(exclude={"instruction_scope", "scope_transition"}))
             parse.assert_awaited_once()
             self.assertEqual([item["task"] for item in store.get_calls()], ["scope_enrichment"])
         finally:
@@ -223,7 +224,8 @@ class LegacyCacheTests(unittest.IsolatedAsyncioTestCase):
         extractor = Extractor(settings, store)
         try:
             src = source()
-            cached_fact = fact(src, bound=False).model_dump(exclude={"care_track_title", "concept_keys", "patient_title", "patient_text",
+            # 旧缓存里的事实也要满足现在的角色规则（预约本身是医护安排，不是患者待办），否则会被丢弃重读，不走补充范围信息。
+            cached_fact = fact(src, bound=False, patient_action=False).model_dump(exclude={"care_track_title", "concept_keys", "patient_title", "patient_text",
                 "episode_id", "responsible_party", "responsibility_text"})
             payload = {"document_kind": "Note", "title": "Call", "facts": [cached_fact]}
             old_key = extractor.cache_key(src, prompt_version="source-facts-1.0", schema_version="facts-1.0")
@@ -254,7 +256,8 @@ class LegacyCacheTests(unittest.IsolatedAsyncioTestCase):
             text = "The patient must keep the wound dry."
             src = source(content=text)
             clinical_fact = fact(src, bound=False, fact_type="instruction", activity_type="care",
-                activity_name="Wound care", status="active", patient_action=True, scheduled_start=None)
+                activity_name="Wound care", status="active", patient_action=True, scheduled_start=None,
+                responsible_party="patient", responsibility_text=text)
             payload = Extraction(document_kind="Note", title="Wound care", facts=[clinical_fact]).model_dump()
             old_key = extractor.cache_key(src, prompt_version="source-facts-2.0", schema_version="facts-2.0")
             store.put_cached(old_key, deepcopy(payload), {})
@@ -290,7 +293,8 @@ class LegacyCacheTests(unittest.IsolatedAsyncioTestCase):
         extractor = Extractor(settings, store)
         try:
             src = source()
-            payload = Extraction(document_kind="Note", title="Call", facts=[fact(src, bound=False)]).model_dump()
+            # 旧缓存里的事实也要满足现在的角色规则（预约本身是医护安排，不是患者待办），否则会被丢弃重读，不走补充范围信息。
+            payload = Extraction(document_kind="Note", title="Call", facts=[fact(src, bound=False, patient_action=False)]).model_dump()
             old_key = extractor.cache_key(src, prompt_version="source-facts-2.0", schema_version="facts-2.0")
             store.put_cached(old_key, deepcopy(payload), {})
             malformed = ScopeSupplement.model_validate({"facts": [{"fact_index": 1,

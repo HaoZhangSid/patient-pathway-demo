@@ -89,6 +89,18 @@ class NotificationActivityApiTests(unittest.TestCase):
 
         self.assertEqual(self.get_activity().json()["status"], "unchanged")
 
+    def test_internal_only_change_is_not_shown_as_a_changed_care_step(self):
+        earlier = self.activity("Same care", "Rest and drink fluids.")
+        later = self.activity("Same care", "Rest and drink fluids.")
+        later["source_keys"] = ["care-source", "later-source"]
+        later["facts"][0]["source_key"] = "later-source"
+        self.publish("publication-old", 1, earlier)
+        self.notice()
+        self.publish("publication-new", 2, later)
+
+        # 患者能看到的内容一字未变，不能出现两段一样的“当时/当前”详情。
+        self.assertEqual(self.get_activity().json()["status"], "unchanged")
+
     def test_removed_target_and_missing_snapshot_are_not_replaced_with_current_content(self):
         self.publish("publication-old", 1, self.activity("Earlier home care", "Rest before your review."))
         self.notice()

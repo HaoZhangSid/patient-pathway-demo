@@ -32,6 +32,10 @@ def arrangement(identifier="sample-booking", *, start="2026-02-04T09:45:00+02:00
         "status": "planned", "patient_action": True, "text": "Bring your identification.",
         "evidence_quotes": ["Bring your identification."], "authored_at": RECORDED,
         "clinical_time": RECORDED, "explicit_id": identifier,
+        # 2026-11-16 起，没有范围记录的准备事项不会因预约已约就当作这次预约的准备；
+        # 这里按现行合同写明它属于这次预约。
+        "instruction_scope": {"kind": "event", "reference_id": identifier,
+                              "text": "Bring your identification.", "evidence_quotes": ["Bring your identification."]},
     }
     return {
         "id": identifier, "title": title, "track_id": track, "activity_type": "test",

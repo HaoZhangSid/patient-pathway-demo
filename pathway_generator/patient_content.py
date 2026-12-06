@@ -301,6 +301,66 @@ def _merge_copy_items(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return merged
 
 
+_NEGATED_WORD = re.compile(r"\b(?:no|not|never|without|cannot|can't|don't|do not)\s+(?:be\s+|is\s+|was\s+|need\s+)?([a-z]+)", re.I)
+_CLOCK_TIMES = re.compile(r"(?<!\d)(\d{1,2})[:.](\d{2})(?!\d)")
+
+
+# 只是“去、参加”的动词，不带新信息。
+_RESTATEMENT_VERBS = {"attend", "come", "go", "visit", "please", "booked", "book", "scheduled", "appointment"}
+
+
+def _restatement_parts(text: str) -> tuple[set[str], set[str]]:
+    from .event_wording import _content_tokens
+    clocks = {f"{int(hour):02d}:{minute}" for hour, minute in _CLOCK_TIMES.findall(text or "")}
+    # 被否定的词单独成词：“no fasting”与“fasting is needed”不能互相顶替。
+    marked = _NEGATED_WORD.sub(lambda match: f"negated{match.group(1).casefold()}", text or "")
+    return _content_tokens(marked) - _RESTATEMENT_VERBS, clocks
+
+
+def _drop_restated_copy(merged: dict[str, Any], fact_index: dict[str, dict[str, Any]]) -> None:
+    """同一预约被两份记录（就诊记录＋医院预约记录）各写一遍时，患者只读到一遍。
+
+    只在“同一预约”合并后的这一步里做：某条待办或详情的内容词和钟点都已经被这一步其它句子
+    完整说过（被否定的词按否定算），它就不再单独显示；它引用的事实并入说得最完整的那句，来源仍可追溯。
+    概述（claims）不删。优先去掉没有预约编号的转述句（就诊记录里的“已预约…”），保留预约记录本身。
+    """
+    fields = ("actions", "detail_sections")
+    pool: list[tuple[str, dict[str, Any]]] = [("claims", item) for item in merged.get("claims", [])]
+    pool += [(field, item) for field in fields for item in merged.get(field, [])]
+    if len(pool) < 2:
+        return
+
+    def explicit(item: dict[str, Any]) -> bool:
+        return any((fact_index.get(fact_id) or {}).get("explicit_id") for fact_id in item.get("fact_ids") or [])
+
+    parts = {id(item): _restatement_parts(str(item.get("text") or "")) for _, item in pool}
+    title_tokens = _restatement_parts(str(merged.get("title") or ""))[0]
+    dropped: set[int] = set()
+    # 没有预约编号的转述句先考虑；同类里短句先考虑（长句通常更完整）。
+    candidates = sorted((entry for entry in pool if entry[0] in fields),
+                        key=lambda entry: (explicit(entry[1]), len(str(entry[1].get("text") or ""))))
+    for field, item in candidates:
+        tokens, clocks = parts[id(item)]
+        if not tokens:
+            continue
+        others = [other for _, other in pool if other is not item and id(other) not in dropped]
+        # 这一步的标题也算已经告诉患者的内容（“Blood and urine collection”）。
+        covered_tokens = set().union(title_tokens, *(parts[id(other)][0] for other in others))
+        covered_clocks = set().union(*(parts[id(other)][1] for other in others)) if others else set()
+        if not tokens <= covered_tokens or not clocks <= covered_clocks:
+            continue
+        dropped.add(id(item))
+        keeper = max(others, key=lambda other: len(parts[id(other)][0] & tokens))
+        keeper["fact_ids"] = list(dict.fromkeys([*(keeper.get("fact_ids") or []), *(item.get("fact_ids") or [])]))
+        refs = [*(keeper.get("source_revision_refs") or [])]
+        for ref in item.get("source_revision_refs") or []:
+            if ref not in refs:
+                refs.append(ref)
+        keeper["source_revision_refs"] = refs
+    for field in fields:
+        merged[field] = [item for item in merged.get(field, []) if id(item) not in dropped]
+
+
 def _collapse_same_arrangement_events(events: list[dict[str, Any]],
                                       fact_index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Show one patient card for linked versions of a booking and its fulfillment."""
@@ -412,6 +472,9 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
                 *(row["summary"] for row in rows if row is not primary and row.get("summary")),
                 *(item for row in rows if row is not primary and not row.get("summary") for item in row.get("claims", [])),
                 *merged["detail_sections"]])
+        for field in ("claims", "actions", "detail_sections"):
+            merged[field] = [dict(item) for item in merged.get(field, [])]
+        _drop_restated_copy(merged, fact_index)
         relation_rows = [relation for row in rows for relation in row.get("relations", [])]
         merged["relations"] = [relation for relation in relation_rows
                                if relation.get("kind") != "corroborates-same-arrangement"

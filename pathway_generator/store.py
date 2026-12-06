@@ -32,6 +32,16 @@ def _timestamp(value: str) -> None:
         raise ValueError("received_at must include a UTC offset")
 
 
+def _patient_own_words(message: str) -> str:
+    """回电请求里患者自己写的话：经助手发送的消息是“芬兰语 + 原话”，只取原话给患者看。"""
+    text = message.strip()
+    if not text.startswith("Potilaan viesti hoitoavustajan kautta"):
+        return text
+    if "\nAlkuperäinen viesti" in text:
+        return text.split("\nAlkuperäinen viesti", 1)[1].split(":\n", 1)[-1].strip()
+    return text.split("\n", 1)[1].strip() if "\n" in text else ""
+
+
 def _now() -> str:
     return datetime.now(timezone.utc).isoformat()
 
@@ -2013,7 +2023,11 @@ class Store:
                     if current_activity is None:
                         status = "removed"
                     else:
-                        status = "unchanged" if _digest(historical_activity) == _digest(current_activity) else "changed"
+                        # 只比较患者能看到的内容：内部字段（来源键、修订号等）变了但页面一字未变时，
+                        # 不能让患者看到两段一模一样的“当时/当前”详情。
+                        visible = lambda activity: {key: value for key, value in
+                            _notification_activity_summary(activity).items() if key != "activity_id"}
+                        status = "unchanged" if _digest(visible(historical_activity)) == _digest(visible(current_activity)) else "changed"
 
             return {
                 "patient_id": patient_id,
@@ -2464,6 +2478,7 @@ class Store:
         item["report_context"] = json.loads(context) if context else None
         medication = item.pop("medication_context_json", None)
         item["medication_context"] = json.loads(medication) if medication else None
+        item["patient_text"] = _patient_own_words(item.get("message") or "")
         return item
 
     def contact_requests(self, patient_id: str) -> list[dict]:
@@ -2510,6 +2525,16 @@ class Store:
                  _json(report_context) if report_context else None, _json(medication_context) if medication_context else None, _now()))
             row = db.execute("SELECT * FROM patient_contact_requests WHERE request_id=?", (request_id,)).fetchone()
             return {"request": self._contact_dict(row), "created": True}
+
+    def withdraw_contact_request(self, patient_id: str, request_id: str) -> dict:
+        """患者撤回还没处理的回电请求：状态改为“已撤回”，医护端看得到，不会再去回电。"""
+        with self._transaction() as db:
+            row = db.execute("SELECT * FROM patient_contact_requests WHERE patient_id=? AND request_id=?", (patient_id, request_id)).fetchone()
+            if not row:
+                raise ValueError("Contact request not found.")
+            if row["status"] == "requested":
+                db.execute("UPDATE patient_contact_requests SET status='withdrawn',handled_at=? WHERE patient_id=? AND request_id=?", (_now(), patient_id, request_id))
+            return self._contact_dict(db.execute("SELECT * FROM patient_contact_requests WHERE patient_id=? AND request_id=?", (patient_id, request_id)).fetchone())
 
     def complete_contact_request(self, patient_id: str, request_id: str) -> dict:
         with self._transaction() as db:
