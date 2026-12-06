@@ -153,6 +153,15 @@ class SharedPatientVoiceTests(unittest.TestCase):
         self.assertEqual(patient_voice("Visit record: Reason for visit: The patient had a cough."), "You had a cough.")
         self.assertEqual(patient_voice("Diagnosis: Influenza A."), "Diagnosis: Influenza A.")
 
+    def test_internal_markers_handover_titles_and_pronouns(self):
+        self.assertEqual(patient_voice("Your potassium was 4.1 mmol/L [fact-1a2b3c4d5e6f]."), "Your potassium was 4.1 mmol/L.")
+        self.assertEqual(patient_voice("Handover note: Document: Ward handover summary. Wound care: The nurses changed the dressing daily."),
+                         "The nurses changed the dressing daily.")
+        self.assertEqual(patient_voice("The clinic will phone you. If she has not heard by Friday, she is to call the clinic."),
+                         "The clinic will phone you. If you have not heard by Friday, you are to call the clinic.")
+        self.assertEqual(patient_voice("The nurse said she would phone you."), "The nurse said she would phone you.")
+        self.assertEqual(patient_voice("Temperature was 38.4 C."), "Temperature was 38.4 °C.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

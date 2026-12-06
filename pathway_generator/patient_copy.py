@@ -214,6 +214,9 @@ _META_CLAUSE = re.compile(
     r"|(?:the |this )?(?:source|note|record|document|message|entry)s? (?:identifies|identified|lists|names|labels|refers to)\b"
     r"|this (?:message|note|record|document|report|entry|letter) was (?:authored|written|created|signed|recorded|sent|dated)\b"
     r"|this(?: [a-z]+)? (?:does|did) not (?:record|document|state|confirm in the record)\b"
+    r"|no [\w\s-]{1,30}? (?:is|are|was|were) (?:given|stated|provided|specified)(?: for\b|\.|$)"
+    # 说明文书本身的句子（“Document: Community nursing handover summary.”）
+    r"|(?:document|source document|record type|document type)\s*:"
     r")", re.I)
 # 内部编号（episode-syn-flu-001、doc-flu-004-pcr-report 等）只给系统用。
 _INTERNAL_ID = re.compile(r"\b(?:doc|arr|episode|source|fact|act|report|event|syn)-[a-z0-9]+(?:-[a-z0-9]+)+\b", re.I)
@@ -284,7 +287,33 @@ def _patient_pronouns(value: str) -> str:
     return "".join(parts)
 
 
+_STAFF_OR_RELATIVE = re.compile(r"(?<![\w-])(?:nurse|doctor|physician|surgeon|clinician|midwife|therapist|physiotherapist|pharmacist|"
+                                r"anaesthetist|anesthetist|radiologist|staff|daughter|son|wife|husband|partner|spouse|mother|father|"
+                                r"parent|carer|caregiver|child|friend|relative|colleague|Mrs?|Ms|Dr)(?![\w-])", re.I)
+_AUX = {"is": "are", "was": "were", "has": "have", "does": "do"}
+
+
+def _whole_text_pronouns(value: str) -> str:
+    if not re.search(r"\byou\b", value, re.I) or _STAFF_OR_RELATIVE.search(value):
+        return value
+    if not re.search(r"\b(?:she|her|hers|herself|he|him|his|himself)\b", value, re.I):
+        return value
+    value = re.sub(r"\b(?:She|He) (is|was|has|does)\b", lambda m: "You " + _AUX[m.group(1)], value)
+    value = re.sub(r"\b(?:she|he) (is|was|has|does)\b", lambda m: "you " + _AUX[m.group(1)], value)
+    value = re.sub(r"\b(?:She|He)\b(?= (?:can|could|cannot|should|must|will|would|may|might|did|had|[a-z]+ed)\b)", "You", value)
+    value = re.sub(r"\b(?:she|he)\b(?= (?:can|could|cannot|should|must|will|would|may|might|did|had|[a-z]+ed)\b)", "you", value)
+    value = re.sub(r"\b(?:herself|himself)\b", "yourself", value)
+    value = re.sub(r"\b(contact|call|tell|ask|remind|send|give|phone|book|see|help|show|invite) (?:her|him)\b", r"\1 you", value)
+    value = re.sub(r"\b(?:Her|His)\b(?= [a-z])", "Your", value)
+    value = re.sub(r"\b(?:her|his)\b(?= [a-z])", "your", value)
+    return value
+
+
 def _drop_record_meta(value: str) -> str:
+    # 含 “Document: …” 的句子是在说明文书本身（交接摘要的标题），不是给患者的内容。
+    stripped = re.sub(r"[^.!?]*\bDocument\s*:[^.!?]*[.!?]\s*", "", value)
+    if stripped.strip():
+        value = stripped
     sentences = re.split(r"(?<=[.!?])\s+", value)
     kept = []
     for sentence in sentences:
@@ -313,6 +342,20 @@ def _drop_record_meta(value: str) -> str:
     return " ".join(kept)
 
 
+def _strip_markers(value: str) -> str:
+    """模型偶尔把内部事实编号（“[fact-35ff…]”）和“芬兰本地时间”这类说明带进患者文字。"""
+    value = re.sub(r"\s*\[(?:fact|event|act|source)-[0-9a-f]{6,}\]", "", value, flags=re.I)
+    value = re.sub(r"\s*\((?:Finnish|Finland|Helsinki) (?:local )?time\)|,?\s*(?:Finnish|Finland|Helsinki) local time\b", "", value, flags=re.I)
+    value = re.sub(r"\b(\d{2}(?:[.,]\d)?) C\b", "\\1 °C", value)
+    # 前面已经说过的时间再来一句 “Scheduled local time: …” 时删掉这句重复。
+    def repeat(match):
+        times = re.findall(r"\d{1,2}:\d{2}", match.group(0))
+        before = value[:match.start()]
+        return "" if times and all(time in before for time in times) else match.group(0)
+    value = re.sub(r"\s*Scheduled (?:local )?time:[^.]*\.", repeat, value)
+    return value
+
+
 def _strip_offsets(value: str) -> str:
     """时间后的时区写法（“12:42 (UTC+02:00)”“12:42+02:00”）对患者没有意义；芬兰时间已按本地显示。"""
     value = re.sub(r"\s*\(UTC[+-]\d{2}:?\d{2}\)", "", value)
@@ -322,15 +365,18 @@ def _strip_offsets(value: str) -> str:
 
 def _voice(value: str, original: str) -> str:
     # 记录说明（来源编号、记录何时写成）里的数字不是医学内容；比较数字前原句也去掉同样的部分。
-    baseline = _strip_offsets(_SOURCE_REF.sub("", original))
+    baseline = _strip_markers(_strip_offsets(_SOURCE_REF.sub("", original)))
     baseline = _drop_record_meta(_unknowns_in_plain_words(baseline)) or baseline
-    value = _strip_offsets(_SOURCE_REF.sub("", value))
+    value = _strip_markers(_strip_offsets(_SOURCE_REF.sub("", value)))
     # 没有说明是哪些时间的“those hours”改成“营业时间以外”。
     if not re.search(r"\b\d{1,2}[:.]\d{2}\b|\bweekdays?\b", value, re.I):
         value = re.sub(r"\boutside (?:those|these|its|their) (?:opening )?hours\b", "outside opening hours", value)
     value = _unknowns_in_plain_words(value)
     value = _drop_record_meta(value) or value
     # 记录里的栏目标签（“Referral destination: …”）不是给患者的话；后面是完整句子时去掉标签。
+    # 交接原文常把标签放在每句开头（“… handover: Document: …. Dressing care: The …”）。
+    value = re.sub(r"(?:(?<=^)|(?<=[.!?]\s))(?:[A-Z][a-z]+(?:[ -](?:and|or|of|in|[a-z]+)){0,5}):\s+(?=(?:The|Your|You|A|An|This|These|No|On|At|In)\b)",
+                   "", value)
     for _ in range(3):  # 连续的栏目标签（“Completion record: Reason for visit: …”）
         label = re.match(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:the|your|you|a|an|this|these|no|on|at|in)\b|[A-Z][a-z]+(?:[ -][a-z]+){0,4}:\s)", value, re.I)
         if not label:
@@ -368,7 +414,8 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
     value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted|booked|referred|sent|"
                    r"transferred|admitted|discharged|examined|saw|seen|gave|given|offered|invited|phoned|met|helped|showed|taught|"
-                   r"expecting|expects|expected|allowing|allows|allowed|requiring|requires|required) the patient\b",
+                   r"expecting|expects|expected|allowing|allows|allowed|requiring|requires|required|placed|put|added|kept|moved|"
+                   r"registered|enrolled|listed) the patient\b",
                    r"\1 you", value)
     value = re.sub(r"\b(will|would) contact the patient\b", r"\1 contact you", value)
     value = re.sub(r"\b(with|to|for|from) the patient\b(?!'s)", r"\1 you", value)
@@ -386,6 +433,7 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"\bNursing staff\b", "The nursing staff", value)
     value = _own_possessives(value)
     value = _patient_pronouns(value)
+    value = _whole_text_pronouns(value)
     # 并列结果里第二项不应带句首大写的冠词（“A and The COVID-19 virus”）。
     value = re.sub(r"\b(and|or) The\b", r"\1 the", value)
     # 两项并列的检测结果用复数动词（“B virus and the COVID-19 virus were not detected”）。

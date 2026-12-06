@@ -192,6 +192,34 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
     return closed_targets, valid_by_event
 
 
+def retire_arrangement_conditions(events: list[dict], step_time, fact_index: dict) -> None:
+    """依附于某次安排的条件提醒（“电话 11:00 前没打来就申请回电”），之后已有就诊或联系发生时，移到以前的计划。"""
+    happened = {"completed", "recorded", "ended"}
+    for index, event in enumerate(events):
+        actions = event.get("actions") or []
+        if not actions:
+            continue
+        mine = step_time(event)
+        later_contact = any(other.get("kind") in {"appointment", "contact"} and other.get("status") in happened
+                            and step_time(other)[:2] > mine[:2] for other in events[index + 1:])
+        if not later_contact:
+            continue
+        keep, retire = [], []
+        for item in actions:
+            facts = [fact_index.get(fact_id) or {} for fact_id in item.get("fact_ids", [])]
+            text = str(item.get("text") or "")
+            conditional = (facts and all(fact.get("status") == "conditional" for fact in facts)) or re.match(r"\s*If\b", text)
+            # 依附于安排（提到电话、预约或具体时刻）的条件；“病情加重就联系”这类安全提醒不动。
+            tied = re.search(r"\b\d{1,2}[:.]\d{2}\b|\b(?:call|calls|appointment|visit|booking|slot|arrive|arrival)\b", text, re.I)
+            if conditional and tied and not re.search(r"\b(?:worse|worsen|emergency|112|116117|breathing difficulty|urgent)\b", text, re.I):
+                retire.append(item)
+            else:
+                keep.append(item)
+        if retire:
+            event["actions"] = keep
+            event["historical_plan_details"] = [*event.get("historical_plan_details", []), *retire]
+
+
 def retire_past_plans(events: list[dict], step_time, cutoff) -> None:
     """计划时间早于这一版内容、之后又有已发生步骤的“计划中”步骤，是以前的计划，不是当前一步。
 
@@ -703,6 +731,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     events.sort(key=step_time)
     retire_superseded_waiting(events, step_time)
     retire_past_plans(events, step_time, content.cutoff)
+    retire_arrangement_conditions(events, step_time, fact_index)
     for event in events:
         summary = event.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("text"), str):

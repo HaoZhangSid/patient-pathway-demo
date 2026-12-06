@@ -538,7 +538,8 @@ test("医生评估详情使用已审核患者文案和知识库内容，不复�
   assert.match(page.textContent, /No focal finding suggesting pneumonia was recorded/);
   assert.match(page.textContent, /A nose sample test was ordered to check for influenza A, influenza B and COVID-19/);
   assert.match(page.textContent, /stable enough to wait at home/);
-  assert.match(page.textContent, /The sample was collected and sent to the laboratory/);
+  // 全局“首要待办”不属于这次评估，不能贴到这一步的“接下来”里（验收发现的过期内容问题）。
+  assert.doesNotMatch(page.textContent, /The sample was collected and sent to the laboratory/);
   assert.match(page.textContent, /secure message/);
   assert.match(page.querySelector(".patient-knowledge").textContent, /Only this Library text appears as general health information/);
   assert.doesNotMatch(page.textContent, /RAW SOURCE TEXT MUST NOT APPEAR/);

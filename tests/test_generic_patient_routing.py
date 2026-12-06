@@ -306,3 +306,21 @@ class NamedRecapFoldTests(unittest.TestCase):
         conflict = self.report("clinical_recap", "c1", "2026-05-03T15:00:00+03:00", ["The X-ray showed pneumothorax."], title="Note")
         other = self.report("clinical_recap", "c2", "2026-05-03T15:00:00+03:00", ["Spirometry was normal."], title="Note")
         self.assertEqual(len(_fold_named_recaps([formal, conflict, other])), 3)
+
+
+class ArrangementConditionTests(unittest.TestCase):
+    def test_call_condition_retires_after_the_call_but_safety_advice_stays(self):
+        from pathway_generator.patient_content import retire_arrangement_conditions
+        facts = {"f1": {"status": "conditional"}, "f2": {"status": "conditional"}}
+        events = [
+            {"event_id": "msg", "kind": "message", "status": "recorded", "occurred_time": {"value": "2026-05-01T12:00:00+03:00"},
+             "planned_time": {}, "historical_plan_details": [],
+             "actions": [{"text": "If no call has come by 11:00, request a callback.", "fact_ids": ["f1"]},
+                         {"text": "Contact the clinic if your symptoms get worse.", "fact_ids": ["f2"]}]},
+            {"event_id": "call", "kind": "contact", "status": "completed", "occurred_time": {"value": "2026-05-05T10:30:00+03:00"},
+             "planned_time": {}, "actions": []},
+        ]
+        step_time = lambda event: (0, event["occurred_time"]["value"], 0, event["event_id"])
+        retire_arrangement_conditions(events, step_time, facts)
+        self.assertEqual([item["text"] for item in events[0]["actions"]], ["Contact the clinic if your symptoms get worse."])
+        self.assertEqual(len(events[0]["historical_plan_details"]), 1)

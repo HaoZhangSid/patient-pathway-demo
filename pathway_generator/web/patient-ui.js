@@ -1985,6 +1985,17 @@ const PatientUI = (() => {
       if (!previous || (isCurrent && previous.arrangement_context?.is_current_arrangement !== true)) byActivity.set(item.activity_id, item);
     });
     const values = [...byActivity.values()];
+    // 日期已经早于这一版内容的预约不再算“即将到来”（例如导入的去年复诊），归入以前，标“以前的计划”。
+    const asOfDay = textValue(state.view?.as_of).slice(0, 10);
+    const pastDated = (item) => {
+      const day = textValue(item.scheduled_start).slice(0, 10);
+      return Boolean(asOfDay && /^\d{4}-\d{2}-\d{2}$/.test(day) && day < asOfDay);
+    };
+    values.forEach((item) => {
+      if (item.arrangement_context?.is_current_arrangement === true && pastDated(item)) {
+        item.arrangement_context = {...item.arrangement_context, is_current_arrangement:false, status_label:"Earlier plan", state:"past_plan"};
+      }
+    });
     const current = values.filter((item) => item.arrangement_context?.is_current_arrangement === true);
     const history = values.filter((item) => item.arrangement_context?.is_current_arrangement !== true);
     const order = (left, right) => String(left.scheduled_start || "9999").localeCompare(String(right.scheduled_start || "9999"));
@@ -4422,7 +4433,9 @@ ${copy.textContent}`;
     appendAssessmentCopy(page, "What happened?", contextHighlights);
 
     const nextItems = assessmentCopyItems(approvedCopy, "waiting", facts);
-    if (summary.primary_next_action?.text) nextItems.push({text:summary.primary_next_action.text});
+    // 全局的“当前首要待办”只在它就属于这次评估时才放进来；否则会把别的时间点的事贴到这一步上。
+    const ownActivityIds = new Set(activities.map((activity) => activity.id));
+    if (summary.primary_next_action?.text && ownActivityIds.has(summary.primary_next_action.activity_id)) nextItems.push({text:summary.primary_next_action.text});
     appendAssessmentCopy(page, "What happens next?", nextItems);
 
     page.append(termHelpSlot(page, event.id || event.event_id || "assessment"));
@@ -5437,7 +5450,8 @@ ${copy.textContent}`;
       page: ["What does this page mean for me?", "What do I need to do next?"],
     })[context?.kind] || ["What does this step mean?", "What do I need to do next?"];
   }
-  const medicineWords = /\b(?:medicine|medication|medicines|tablet|tablets|dose|doses|mg|paracetamol|antibiotic|antiviral|insulin|prescription)\b/i;
+  // “mg/L”“mmol/mol”这类化验单位不是用药；只认剂量写法的 mg（后面不跟斜杠）。
+  const medicineWords = /\b(?:medicine|medication|medicines|tablet|tablets|dose|doses|paracetamol|antibiotic|antiviral|insulin|prescription)\b|\bmg\b(?!\s*\/)/i;
   function assistantContextForEvent(event) {
     if (!event) return null;
     const texts = [event.title, event.summary?.text, ...list(event.actions).map((item) => item?.text),

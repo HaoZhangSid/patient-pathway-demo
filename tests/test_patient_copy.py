@@ -275,7 +275,7 @@ class PatientCopyTests(unittest.TestCase):
 
         self.assertIn("September 2026", result)
         self.assertIn("15 August", result)
-        self.assertIn("if she has not heard by then", result)
+        self.assertIn("if you have not heard by then, you are to request", result)
         self.assertIn("A day and time have not yet been agreed.", result)
         self.assertEqual(patient_text("If the patient has not heard from the clinic by 15 August 2026, request a callback."),
                          "If you have not heard from the clinic by 15 August 2026, request a callback.")

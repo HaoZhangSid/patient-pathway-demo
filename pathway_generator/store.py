@@ -116,6 +116,13 @@ def _case_shared_at(view: dict | None) -> str | None:
     return value
 
 
+def _appointment_before(facts: list[dict], as_of) -> bool:
+    """预约的计划日期都早于这一版内容的日期（例如导入的去年预约）。"""
+    day = str(as_of or "")[:10]
+    starts = [str(fact.get("scheduled_start") or "")[:10] for fact in facts if fact.get("scheduled_start")]
+    return bool(day and starts) and all(start < day for start in starts)
+
+
 def _no_appointment(fact: dict) -> bool:
     """“没有安排后续预约”是关于预约的说明，不是一个新预约，不能发“New appointment”。"""
     return bool(fact.get("is_negated")) or bool(re.match(r"\s*no\b", str(fact.get("text") or ""), re.I))
@@ -539,6 +546,11 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         source_refs = activity["source_keys"]
         # A notification without a source-backed target cannot be explained to a patient.
         if not source_refs:
+            continue
+        if (detail["type"] == "added" and group["category"] == "appointment"
+                and _appointment_before(appointments or [primary], (current or {}).get("as_of"))
+                and not any(fact.get("status") in {"completed", "performed", "cancelled"} for fact in appointments)):
+            # 一次导入里时间早于这一版内容的“已约”预约是历史，不是新预约；不发“New appointment”。
             continue
         kind, activity_type = _notification_kind(detail, activity, source_operations)
         target = _notification_target(kind, {**activity, "facts": []}, activity_type)

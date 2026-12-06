@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.22.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.23.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -4060,6 +4060,7 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
     buckets["ongoing"] = [item for item in buckets["ongoing"] if item.get("activity_id") not in today_ids]
     recent = _recent_completed(all_activities, results)
     alerts = _corrected_report_alert(view, all_activities, results)
+    buckets["waiting"] = _drop_stale_waiting(buckets["waiting"], all_activities)
     primary = None
     if arranged:
         buckets["scheduled"].sort(key=arrangement_key)
@@ -4134,6 +4135,51 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
         "recent_completed": recent,
         "updates": _patient_updates(view, activities),
     }, result_availability=result_availability)
+
+
+def _drop_stale_waiting(items: list[dict], activities: list[dict]) -> list[dict]:
+    """“正在等……”只在它之后还没有更新消息时才算等待。
+
+    等检查结果：同一病程线之后已有正式结果，就不再等。其它等待：之后同一病程线的照护
+    又持续了一周以上而它没有任何新消息，就是以前的状态，不再当作现在的等待。
+    """
+    def instant(value):
+        stamp = _activity_instant(value)
+        if stamp:
+            return stamp.timestamp()
+        # 只有日期时按当天开始比较（只用于判断先后，不显示虚构的时刻）。
+        if isinstance(value, str) and re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+            return datetime.fromisoformat(value).replace(tzinfo=FINNISH_TIME).timestamp()
+        return None
+
+    done = []
+    for activity in activities:
+        if activity.get("status") not in _ACTUAL_STATUSES | {"final", "amended"}:
+            continue
+        times = [instant(fact.get("occurred_at") or fact.get("performed_start") or fact.get("clinical_time"))
+                 for fact in activity.get("facts", []) if not fact.get("is_historical")]
+        times = [value for value in times if value is not None]
+        if times:
+            has_result = any(fact.get("fact_type") == "result" and fact.get("status") in {"final", "completed", "amended"}
+                             for fact in activity.get("facts", []))
+            done.append((activity.get("track_id"), max(times), has_result))
+    if not done:
+        return items
+    kept = []
+    for item in items:
+        when = instant(item.get("clinical_time"))
+        if when is None:
+            kept.append(item)
+            continue
+        track = item.get("track_id")
+        later = [(stamp, result) for track_id, stamp, result in done if track_id == track and stamp > when]
+        is_test_wait = item.get("activity_type") in {"test", "measurement"} or item.get("item_type") == "test"
+        if is_test_wait and any(result for _, result in later):
+            continue
+        if later and max(stamp for stamp, _ in later) - when > 7 * 86400:
+            continue
+        kept.append(item)
+    return kept
 
 
 _WINDOW_REFERENCE = re.compile(r"\b(?:this|that|the) (?:time )?(?:window|period|course)\b", re.I)
