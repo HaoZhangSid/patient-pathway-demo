@@ -440,7 +440,7 @@ def _voice(value: str, original: str) -> str:
     # 并列结果里第二项不应带句首大写的冠词（“A and The COVID-19 virus”）。
     value = re.sub(r"\b(and|or) The\b", r"\1 the", value)
     # 同一次看医生只用一个日常说法：记录里的 “physician assessment/visit” 就是看医生。
-    value = re.sub(r"\b([Pp])hysician(?:'s)? (?:assessment|appointment|visit)\b",
+    value = re.sub(r"\b([Pp])hysician(?:'s)? (?:assessment|appointment|visit)(?: (?:appointment|visit))?\b",
                    lambda match: ("D" if match.group(1) == "P" else "d") + "octor's appointment", value)
     value = re.sub(r"\b([Pp])hysician\b", lambda match: ("D" if match.group(1) == "P" else "d") + "octor", value)
     # 两项并列的检测结果用复数动词（“B virus and the COVID-19 virus were not detected”）。

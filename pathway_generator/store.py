@@ -377,10 +377,12 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     elif kind == "appointment" and activity.get("status") in {"completed", "performed"}:
         prefix = "Appointment completed"
         # 前缀已经说“已完成”，名称里不再重复（“Nurse follow-up call completed”）。
-        title_base = re.sub(r"\s+(?:was\s+)?(?:completed|performed|done)$", "", str(title_base), flags=re.I) or title_base
+        title_base = re.sub(r"(?:\s+(?:was\s+)?(?:completed|performed|done|booking|booked))+$", "", str(title_base), flags=re.I) or title_base
     elif kind == "appointment" and detail.get("type") == "added":
         prefix = "New appointment"
-        title_base = re.sub(r"\s+(?:was\s+)?booked$", "", str(title_base), flags=re.I) or title_base
+        title_base = re.sub(r"(?:\s+(?:was\s+)?(?:booked|booking))+$", "", str(title_base), flags=re.I) or title_base
+    # 生成的名称偶尔把同一个词写两遍（“Doctor's appointment appointment”）。
+    title_base = re.sub(r"\b(\w+)(?:\s+\1\b)+", r"\1", str(title_base), flags=re.I)
     title = f"{prefix}: {title_base}"
     return title, str(body)
 

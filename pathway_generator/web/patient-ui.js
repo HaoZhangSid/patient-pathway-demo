@@ -3349,6 +3349,27 @@ ${copy.textContent}`;
     const precision = occurred ? event.occurred_time?.precision : event.planned_time?.precision;
     return precision === "month" || precision === "year" ? `${label} · time to be confirmed` : label;
   }
+  // 电话、视频联系没有“地点”：记录里的 location 常写着 “Telephone”，显示成“地点：电话”会让人困惑。
+  // 改为“方式”一行，优先用记录里“谁联系谁”的说法（如 “The nurse will call you.”）。
+  function appointmentPlaceRow(activity, rowFn) {
+    if (!activity) return null;
+    const contact = display(activity).contact || activity.contact || {};
+    const where = textValue(display(activity).location || activity.location);
+    const phone = contact.mode === "phone" || /^(?:by )?(?:tele)?phone$/i.test(where.trim());
+    const video = contact.mode === "video" || /^video(?: call)?$/i.test(where.trim());
+    if (phone) return rowFn("phone", "How it happens", textValue(contact.who_contacts_whom) || "By phone");
+    if (video) return rowFn("phone", "How it happens", textValue(contact.who_contacts_whom) || "By video call");
+    return where ? rowFn("pin", "Where", where) : null;
+  }
+  // 预约记录写了结束时间（如电话时段 10:00–11:00）时显示整个时段，不只显示开始时间。
+  function appointmentWindowRow(event, activity, rowFn, label) {
+    const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
+    const fact = list(activity?.facts).filter((item) => item.fact_type === "appointment" && list(event.fact_ids).includes(item.fact_id))
+      .find((item) => textValue(item.scheduled_start).slice(0, 16) === plannedStart && item.scheduled_end);
+    if (!fact) return null;
+    const contact = display(activity).contact || activity.contact || {};
+    return rowFn("clock", contact.period_label || label, timeLabel(fact));
+  }
   function patientEventStatusClass(status) {
     return ["completed", "planned", "waiting", "cancelled", "ended"].includes(status) ? `patient-event-status-${status}` : "";
   }
@@ -3589,14 +3610,14 @@ ${copy.textContent}`;
     if (appointment) {
       header.prepend(node("p", "patient-detail-eyebrow", "Appointment details"));
       header.querySelector("time.patient-story-date")?.remove();
-      content.append(row("clock", "Appointment time", patientEventTime(event)));
+      content.append(appointmentWindowRow(event, appointment, row, "Appointment time") || row("clock", "Appointment time", patientEventTime(event)));
       // 到达时间取这一步最新那版预约事实自己的到达时间；旧版本的到达时间不当作现在的安排。
       const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
       const latestFact = list(appointment.facts).filter((fact) => fact.fact_type === "appointment" && list(event.fact_ids).includes(fact.fact_id))
         .find((fact) => textValue(fact.scheduled_start).slice(0, 16) === plannedStart);
       if (latestFact?.arrival_time) content.append(row("clock", "Please arrive", formatDate(latestFact.arrival_time).replace(/^.* at /, "")));
-      const where = textValue(display(appointment).location || appointment.location);
-      if (where) content.append(row("pin", "Where", where));
+      const place = appointmentPlaceRow(appointment, row);
+      if (place) content.append(place);
     }
     appendPatientStepSections(content, event);
     if (appointment) {
@@ -4210,13 +4231,14 @@ ${copy.textContent}`;
     const change = patientEventChangeBox(event); if (change) contents.append(change);
     if (upcoming) {
       const planned = event.planned_time?.value;
-      if (planned) contents.append(homeStepRow("clock", event.kind === "appointment" ? "Appointment time" : "When", patientEventTime({planned_time:event.planned_time})));
       const next = summary.next_arrangement;
       const sameTime = next && planned && textValue(next.scheduled_start).slice(0, 16) === textValue(planned).slice(0, 16);
       const own = patientEventActivity(event);
-      const where = own ? textValue(display(own).location || own.location)
-        : sameTime ? textValue(display(next).location || next.location) : "";
-      if (where) contents.append(homeStepRow("pin", "Where", where));
+      const timeName = event.kind === "appointment" ? "Appointment time" : "When";
+      if (planned) contents.append((own && appointmentWindowRow(event, own, homeStepRow, timeName))
+        || homeStepRow("clock", timeName, patientEventTime({planned_time:event.planned_time})));
+      const place = appointmentPlaceRow(own || (sameTime ? next : null), homeStepRow);
+      if (place) contents.append(place);
       const waiting = patientEventItems(event, "waiting")[0];
       if (!planned && waiting) contents.append(node("p", "patient-now-description", waiting.text));
     } else {
@@ -5048,7 +5070,9 @@ ${copy.textContent}`;
     if (item.contact.who_contacts_whom) body.append(row("phone", historicalArrangement ? "Recorded contact" : "How it happens", item.contact.who_contacts_whom));
     if (item.historical_contact_text) body.append(row("phone", "Earlier contact plan", item.historical_contact_text));
     if (item.contact.modality_note) body.append(row("info", "To be confirmed", item.contact.modality_note));
-    if (item.location) body.append(row("pin", historicalArrangement ? "Recorded location" : "Where", item.location));
+    // 电话、视频联系的“地点”写的是联系方式（Telephone），上面“已记录的联系”已经说明，不再当作地点显示。
+    if (item.location && !/^(?:by )?(?:tele)?phone$|^video(?: call)?$/i.test(String(item.location).trim()))
+      body.append(row("pin", historicalArrangement ? "Recorded location" : "Where", item.location));
     if (item.preparation.length && !historicalArrangement && !earlierInstructions && !unconfirmedScope && !["completed", "performed", "final", "stopped", "cancelled", "refuted"].includes(activity.status)) { const s = drawerSection("How to prepare"); s.append(listText(item.preparation)); body.append(s); }
     if (list(item.historical_preparation).length) {
       const earlier = node("div", "patient-appointment-preparation-history-body");

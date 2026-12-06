@@ -243,6 +243,28 @@ _MONTH_NUMBERS = {name: index for index, name in enumerate(
      "december"), start=1)}
 
 
+_TIME_TOKEN = re.compile(
+    r"\b\d{1,2}[:.]\d{2}\b|\b\d{1,2} (?:January|February|March|April|May|June|July|August|September|October|"
+    r"November|December)\b", re.I)
+
+
+def dedupe_same_time_waiting(events: list[dict]) -> None:
+    """同一步里两条“正在等……”写的是同一个日期和时段时（不同记录各复述一次），只留第一条。
+    没有具体日期时间的等待各自保留，不按措辞猜是否相同。"""
+    for event in events:
+        seen: set[tuple[str, ...]] = set()
+        kept = []
+        for item in event.get("waiting") or []:
+            tokens = tuple(sorted({value.casefold().replace(".", ":") for value in _TIME_TOKEN.findall(str(item.get("text") or ""))}))
+            if tokens and any(":" in value for value in tokens) and tokens in seen:
+                continue
+            if tokens:
+                seen.add(tokens)
+            kept.append(item)
+        if event.get("waiting"):
+            event["waiting"] = kept
+
+
 def mark_ended_instructions(events: list[dict], cutoff) -> None:
     """说明自己写了有效期（“until 6 February 2026 at 23:59”）而这一版内容已过了这个时间：
     标出已结束，页面不再把它当成“您需要做的事”。没有写结束时间的说明不动。"""
@@ -552,6 +574,7 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
             # 标题末尾的状态词（“…call completed”“…booked”）不改变它是哪件事。
             name = re.sub(r"\W+", " ", str(event.get("title") or "")).strip().casefold()
             name = re.sub(r"(?:\s+(?:completed|done|booked|booking|scheduled|arranged|recorded|confirmed))+$", "", name)
+            name = re.sub(r"^(?:(?:completed|booked|scheduled|arranged|planned|confirmed)\s+)+", "", name)
             titled[name].append(event)
     for title, rows in titled.items():
         if not title or len(rows) < 2:
@@ -782,6 +805,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     retire_past_plans(events, step_time, content.cutoff)
     retire_arrangement_conditions(events, step_time, fact_index)
     mark_ended_instructions(events, content.cutoff)
+    dedupe_same_time_waiting(events)
     for event in events:
         summary = event.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("text"), str):

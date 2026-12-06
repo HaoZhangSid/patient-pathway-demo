@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.25.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.26.1"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -2211,7 +2211,11 @@ def _arrangement_context(activity: dict, view: dict) -> dict | None:
     if status in _ACTUAL_STATUSES:
         state, label, historical = "completed", "Completed", True
         # 只有记录里真有到达或准备说明时才提它们；电话随访没有“到达说明”。
-        has_arrival = any(re.search(r"\barriv|\bprepar|\bfasting\b", str(fact.get("text") or ""), re.I)
+        # “无需出行或禁食”说的是不需要准备，不算到达或准备说明。
+        # “电话没打来（call arrives）”不是到达说明；只认“请您到达 / arrival”这类写法。
+        has_arrival = any(re.search(r"\barrive\b|\barrival\b|\bprepar|\bfasting\b", str(fact.get("text") or ""), re.I)
+                          and not fact.get("is_negated")
+                          and not re.match(r"\s*(?:no|not|none)\b", str(fact.get("text") or ""), re.I)
                           for fact in activity.get("facts", []))
         notice = ("This step is complete. The earlier arrival and preparation instructions no longer apply."
                   if has_arrival else "This step is complete.")

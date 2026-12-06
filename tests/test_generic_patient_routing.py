@@ -347,3 +347,17 @@ class EndedInstructionTests(unittest.TestCase):
         self.assertEqual(ended["instruction_ended_at"], "2026-02-06T23:59:00+02:00")
         self.assertNotIn("instruction_ended_at", current)
         self.assertNotIn("instruction_ended_at", open_ended)
+
+
+class WaitingDedupeTests(unittest.TestCase):
+    def test_two_restatements_of_the_same_call_window_show_once(self):
+        from pathway_generator.patient_content import dedupe_same_time_waiting
+        event = {"waiting": [
+            {"text": "You are waiting for the nurse to call on 10 February between 10:00 and 11:00."},
+            {"text": "Please wait for the nurse's follow-up call on 10 February at 10:00-11:00."},
+            {"text": "You are waiting for the test result."},
+            {"text": "You are waiting for the doctor on 12 February at 09:00."},
+        ]}
+        dedupe_same_time_waiting([event])
+        self.assertEqual([item["text"][:30] for item in event["waiting"]],
+                         ["You are waiting for the nurse ", "You are waiting for the test r", "You are waiting for the doctor"])
