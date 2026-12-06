@@ -316,6 +316,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "physician_assessment",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "in_person",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
           "disposition": "pathway_fact",
@@ -371,6 +387,8 @@
         "arrivalTime": "2026-02-04T09:10:00+02:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
+        "serviceType": "physician_assessment",
+        "contactMode": "in_person",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "content": "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.",
         "originDocumentId": "doc-flu-001-triage",
@@ -380,7 +398,7 @@
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "535ee31eaaec62a4987e7cedab1f107235a01acce7d90ebf931d0850caba9cab"
+      "payloadHash": "d4c726961f0f8841853f38d18c95bfbea8046602ae994e82c9404f06167054c6"
     },
     {
       "key": "arr-flu-physician-fulfilled",
@@ -479,6 +497,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "physician_assessment",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "in_person",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
           "disposition": "pathway_fact",
@@ -560,6 +594,8 @@
         "arrivalTime": "2026-02-04T09:10:00+02:00",
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
+        "serviceType": "physician_assessment",
+        "contactMode": "in_person",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "content": "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nCompletion record: Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
         "originDocumentId": "doc-flu-001-triage",
@@ -573,7 +609,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4."
       },
-      "payloadHash": "fe7191d3d4b0af9601ae4a398eb7e9cf5914985e84deec068468911bf36e34de",
+      "payloadHash": "4df18884816c690b53715f3401dd9a842dc1a4468566a19bd60145ba09b6cb8a",
       "revisionEffectiveAt": "2026-02-04T09:28:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -674,6 +710,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "specimen_collection",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "in_person",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
           "disposition": "pathway_fact",
@@ -729,6 +781,8 @@
         "arrivalTime": null,
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Same building ground-floor sampling reception",
+        "serviceType": "specimen_collection",
+        "contactMode": "in_person",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "content": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "originDocumentId": "doc-flu-002-physician-assessment",
@@ -738,7 +792,7 @@
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "6e5d437b67013cfe2eb31922f3a99f12c0155731a08ad83e8b11b1b5b59f9994"
+      "payloadHash": "c897f1536419a26f6d24ad3866e885d94fef1bd9ffaf98794b7c8b7decb3f9e1"
     },
     {
       "key": "arr-flu-sample-fulfilled",
@@ -837,6 +891,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "specimen_collection",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "in_person",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
           "disposition": "pathway_fact",
@@ -918,6 +988,8 @@
         "arrivalTime": null,
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Same building ground-floor sampling reception",
+        "serviceType": "specimen_collection",
+        "contactMode": "in_person",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "content": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.\nCompletion record: Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.",
         "originDocumentId": "doc-flu-002-physician-assessment",
@@ -931,7 +1003,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026."
       },
-      "payloadHash": "d57a94b63df5a073e461bb7210cde801334baa5bc67e8f198a3b9073b26a19a3",
+      "payloadHash": "86d49520d0160a6f65a5327d4dd84876629a8b9e41dac7fee469391179c5f554",
       "revisionEffectiveAt": "2026-02-04T09:48:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1032,6 +1104,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -1087,6 +1175,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1094,7 +1184,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "c36fabd8b86a2a714f512b640b016bdecd1c0ed1bef6bd43d36e6a746217c3d2"
+      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
     },
     {
       "key": "arr-flu-follow-up-fulfilled",
@@ -1193,6 +1283,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -1274,6 +1380,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nCompletion record: Planned nurse follow-up call completed on 10 February 2026.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1285,7 +1393,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Planned nurse follow-up call completed on 10 February 2026."
       },
-      "payloadHash": "4d5ca538f659e4adc36f227ca96ec935e33ec87d8ba8f1cb2192a201981cdd44",
+      "payloadHash": "67c3b9daea8723eacd266683925293501d9c23cc2c9e9e6b560d90b7845d51ef",
       "revisionEffectiveAt": "2026-02-10T10:20:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1657,6 +1765,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "No travel or fasting is needed; use the existing callback route if the agreed call is missed.",
           "disposition": "pathway_fact",
@@ -1720,6 +1844,8 @@
         "arrivalTime": null,
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "No travel or fasting is needed; use the existing callback route if the agreed call is missed.",
         "content": "Booking correction signed by the scheduling nurse: the earlier booking time was transcribed incorrectly. The agreed appointment is 2026-02-10T09:30:00+02:00. The patient was informed of the corrected record. Other recorded care remains unchanged.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1728,7 +1854,7 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
       },
-      "payloadHash": "bf557b62603d299af22ec9aa0fb289ad279bc086016e0d0e43926f8b605893a4",
+      "payloadHash": "ee66f5d3b8c1e536cec15e6bdac01a65d2612e90ff2facc13bec25b5912d39c8",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1829,6 +1955,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "No travel or fasting is needed; the existing nurse callback remains available.",
           "disposition": "pathway_fact",
@@ -1892,6 +2034,8 @@
         "arrivalTime": null,
         "periodMeaning": "planned_start_only_end_unknown",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "No travel or fasting is needed; the existing nurse callback remains available.",
         "content": "Rescheduling notice: the service and patient agreed to move the appointment to 2026-02-11T10:00:00+02:00. The old slot is replaced. No additional medicine or fasting instruction was issued.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1900,7 +2044,7 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "Service moved the booking and agreed the replacement with the patient."
       },
-      "payloadHash": "845d7e3caa8113d1d659af2892043829fc68db139f7ffaf59901166feed3daab",
+      "payloadHash": "ea3c28b4c73ba2483cac1cdcedde7f351daef367465f969c382a89b4b940ac07",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -2001,6 +2145,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": null,
           "disposition": "documented_unknown",
@@ -2072,6 +2232,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": null,
         "content": "Cancellation notice: the booked slot is cancelled. The service will contact the patient to agree a replacement; there is no new date. Existing clinical care and urgent-contact instructions remain in force. This does not record recovery or completion.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2081,7 +2243,7 @@
         "changeReason": "Patient and service cancelled this slot; replacement date not yet agreed.",
         "replacementBooking": null
       },
-      "payloadHash": "d2bb1299ed09b0c7a1337bee20aaad8ae81bdc419396e576899841a5cfa64e8b",
+      "payloadHash": "f8cf174604436251d36ed86056c7462fb262cf9aca9d6cf94c4bb3c8721f9069",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -2182,6 +2344,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2237,6 +2415,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2244,7 +2424,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "c36fabd8b86a2a714f512b640b016bdecd1c0ed1bef6bd43d36e6a746217c3d2"
+      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
     },
     {
       "key": "influenza-same-revision-different-payload",
@@ -2343,6 +2523,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2398,6 +2594,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nAn incompatible second payload was transmitted under the same revision ID.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2405,7 +2603,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "6ba9bf1a760677949f87b45d089576d72277c2cdea1a7d7471c5fdbe07deda35"
+      "payloadHash": "06d0318c799a26122e597ede5ef94594b55e935543a8a89ab674542965ca70ae"
     },
     {
       "key": "influenza-unlinked-patient",
@@ -2504,6 +2702,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2559,6 +2773,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2566,7 +2782,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "c36fabd8b86a2a714f512b640b016bdecd1c0ed1bef6bd43d36e6a746217c3d2"
+      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
     },
     {
       "key": "influenza-different-system-same-local-ids",
@@ -2665,6 +2881,22 @@
           ]
         },
         {
+          "pointer": "/serviceType",
+          "value": "nurse_follow_up",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
+          "pointer": "/contactMode",
+          "value": "phone",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2720,6 +2952,8 @@
         "arrivalTime": null,
         "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2727,7 +2961,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "c36fabd8b86a2a714f512b640b016bdecd1c0ed1bef6bd43d36e6a746217c3d2"
+      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
     },
     {
       "key": "influenza-report-amended",

@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.26.1"
+PRESENTATION_VERSION = "generic-patient-overview-2.27.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -362,6 +362,11 @@ def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
     approved = activity.get("patient_wording_overrides") or {}
     if approved.get("title"):
         return approved["title"]
+    # 预约和电话的名称取自名称表（按结构化的服务类型和联系方式），同一次预约在各处同名。
+    from .appointment_phrases import arrangement_name
+    table_name = arrangement_name(activity)
+    if table_name:
+        return table_name
     title = activity.get("title") or "Care information"
     patient_title = _activity_patient_title(activity)
     # A rescheduling fact can carry a generic patient title such as

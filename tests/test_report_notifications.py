@@ -332,12 +332,23 @@ class NotificationWordingTests(unittest.TestCase):
         content = "Nurse call is booked for 10 February at 10:00.\nNo travel or fasting is needed."
         row = source(key="arr-1", kind=None, texts=content.splitlines())
         row["sourcePayload"] = {"recordType": "HospitalArrangement", "kind": "appointment", "status": status,
-                                "content": content, "unknowns": []}
+                                "content": content, "unknowns": [], "arrangementId": "arr-1"}
         values = facts(row, fact_type="instruction", activity_type="care", status=status)
         values[0].update(fact_type="appointment", activity_type="contact", patient_title="Nurse call")
-        values[0]["details"] = [{"name": "unknowns", "value": "[]", "evidence_quote": "[]"}]
+        values[0]["details"] = [{"name": "unknowns", "value": "[]", "evidence_quote": "[]"},
+                                {"name": "arrangementId", "value": "arr-1", "evidence_quote": "arr-1"}]
         values[1]["patient_title"] = "Before the call"
         return row, values
+
+    def test_appointment_mentioned_only_in_a_document_uses_the_generic_name(self):
+        # 预约记录还没到，只有分诊记录提到预约：名称用名称表里的通用名，不用 AI 起的名字，也不数 AI 拆出的条数。
+        row, values = self.arrangement()
+        for value in values:
+            value.update(fact_type="appointment", activity_type="contact", details=[])
+        values[0]["patient_title"], values[1]["patient_title"] = "Booked physician", "Face-to-face assessment"
+        notices = _notification_candidates(None, view([row], values, split=True), {}, [row])
+        self.assertEqual([notice["title"] for notice in notices if notice["kind"] == "appointment"],
+                         ["New appointment: Appointment details"])
 
     def test_structured_empty_field_quote_is_certified(self):
         from pathway_generator.report_notifications import certified_notification_facts

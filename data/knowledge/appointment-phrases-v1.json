@@ -1,0 +1,52 @@
+{
+  "version": "appointment-phrases-1.0",
+  "purpose": "预约和电话的名称表与固定句式。页面上的预约名称、时间、地点、方式和状态都由代码按结构化字段填进这些句式，不经 AI 改写，也不经机器翻译；时态（已预约 / 已完成 / 已取消 / 时间已过但没有记录）在打开页面时按当时的状态选择。",
+  "review": {
+    "status": "drafted_not_externally_reviewed",
+    "note": "由开发者起草。项目没有外部帮助，中英文都未经医护人员或专业译者审核；正式使用前需要一次性审核（审核一次，所有病人通用）。",
+    "drafted": "2026-12-06"
+  },
+  "generic_name": {
+    "en": "Appointment details",
+    "zh": "预约信息",
+    "note": "记录里提到了预约，但还没有带服务类型和联系方式的预约记录时用这个名字，不用 AI 起的名字，也不按 AI 拆出的条数说“几个预约”。"
+  },
+  "services": {
+    "physician_assessment": {
+      "caller": {"en": "The doctor", "zh": "医生"},
+      "names": {
+        "in_person": {"en": "Doctor's appointment", "zh": "看医生"},
+        "phone": {"en": "Doctor's phone appointment", "zh": "医生电话问诊"},
+        "video": {"en": "Doctor's video appointment", "zh": "医生视频问诊"}
+      }
+    },
+    "nurse_follow_up": {
+      "caller": {"en": "A nurse", "zh": "护士"},
+      "names": {
+        "in_person": {"en": "Nurse follow-up appointment", "zh": "护士随访"},
+        "phone": {"en": "Nurse follow-up call", "zh": "护士随访电话"},
+        "video": {"en": "Nurse follow-up video call", "zh": "护士随访视频通话"}
+      }
+    },
+    "specimen_collection": {
+      "names": {
+        "in_person": {"en": "Sample collection appointment", "zh": "采样预约"}
+      }
+    }
+  },
+  "sentences": {
+    "status_planned": {"en": "{name}, {when}: booked.", "zh": "{name}，{when}：已预约。"},
+    "status_completed": {"en": "{name}, {when}: completed.", "zh": "{name}，{when}：已完成。"},
+    "status_cancelled": {"en": "{name}, {when}: cancelled.", "zh": "{name}，{when}：已取消。"},
+    "status_unconfirmed": {"en": "{name}, {when}: the planned time has passed. The record does not yet say whether it took place.", "zh": "{name}，{when}：计划的时间已过，记录里还没有写明是否已进行。"},
+    "arrive": {"en": "Please arrive at {arrival}.", "zh": "请于{arrival}到达。"},
+    "place": {"en": "Place: {place}.", "zh": "地点：{place}。"},
+    "phone_planned": {"en": "{caller} will call you. You do not need to travel.", "zh": "{caller}会给您打电话，您不需要前往。"},
+    "video_planned": {"en": "This is a video appointment. You do not need to travel.", "zh": "这是视频问诊，您不需要前往。"}
+  },
+  "when": {
+    "at": {"en": "{date} at {time}", "zh": "{date} {time}"},
+    "window": {"en": "{date}, {start}–{end}", "zh": "{date} {start}–{end}"},
+    "date_only": {"en": "{date}", "zh": "{date}"}
+  }
+}

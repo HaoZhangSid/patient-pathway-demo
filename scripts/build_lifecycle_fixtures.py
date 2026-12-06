@@ -249,6 +249,8 @@ def build_case(path, name, audit, directory):
                    "patientIdAtSource": name + "-local-001", "kind": norm["kind"], "status": norm["status"],
                    "scheduledStart": norm["start"], "scheduledEnd": norm["end"], "arrivalTime": norm["arrival"],
                    "periodMeaning": norm["periodMeaning"], "location": norm["location"],
+                   # 服务类型和联系方式对应 FHIR Appointment.serviceType 与是否远程；作者没写就不出现（未知）。
+                   **{field: norm[field] for field in ("serviceType", "contactMode") if norm.get(field)},
                    "preparation": norm["preparation"], "content": arrangement["quote"],
                    "originDocumentId": sid, "originQuote": arrangement["quote"],
                    "unknowns": arrangement_unknowns(norm),

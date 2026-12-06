@@ -290,7 +290,9 @@ def _notification_kind(detail: dict, activity: dict, source_operations: dict[str
     facts = _notification_facts(activity)
     fact_types = {fact.get("fact_type") for fact in facts}
     activity_type = activity.get("activity_type")
-    if "appointment" in fact_types or activity_type == "appointment":
+    # “没有安排后续预约”这类否定说明不是预约，不能让整条通知变成“预约已完成”。
+    if activity_type == "appointment" or any(fact.get("fact_type") == "appointment" and not _no_appointment(fact)
+                                             for fact in facts):
         kind = "appointment"
     elif "communication" in fact_types or activity_type in {"communication", "contact"}:
         kind = "message"
@@ -560,6 +562,27 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         body_text = " ".join(dict.fromkeys(text for text in (_fact_patient_text(fact) for fact in appointments) if text))             if len(appointments) > 1 else _fact_patient_text(primary)
         if len(appointments) > 1:
             primary_title += f" and {len(appointments) - 1} other appointment{'s' if len(appointments) > 2 else ''}"
+        if group["category"] == "appointment":
+            # 名称表里有的预约：名称和正文都由状态加句式生成；同一次预约的几条记录不算“其它预约”。
+            from .appointment_phrases import arrangement_fact, arrangement_state, generic_name, notification_text
+            # 预约记录还没到、只有医护文档里提到预约时，名称用名称表里的通用名，不用 AI 起的名字，
+            # 也不按 AI 拆出的活动条数说“另外几个预约”（同一次就诊常被拆成两条）。
+            # 有预约记录但名称表里还没有这种服务时，保持原来的显示。
+            if not any(arrangement_fact(row) for row in group["activities"].values()):
+                primary_title = generic_name()
+            states = {}
+            for candidate_activity in group["activities"].values():
+                state = arrangement_state(candidate_activity, (current or {}).get("as_of"))
+                if state:
+                    states[state["arrangement_id"]] = state
+            covered = all(fact.get("fact_type") != "appointment" or any(
+                fact in (activity_row.get("facts") or []) and arrangement_state(activity_row, (current or {}).get("as_of"))
+                for activity_row in group["activities"].values()) for fact in facts)
+            if len(states) == 1 and covered:
+                state = next(iter(states.values()))
+                primary_title, body_text = notification_text(state)
+                if state["status"] in {"completed", "cancelled"}:
+                    primary = {**primary, "status": state["status"]}
         if group["category"] != "appointment":
             others = len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
                           for fact in facts if fact is not primary} - {primary_title})

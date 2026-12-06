@@ -15,6 +15,7 @@ import json
 import re
 from typing import Any, Iterable
 
+from .appointment_phrases import arrangement_state, phrase_lines, restates_arrangement, service_name
 from .models import BoundFact, SourceEnvelope
 from .patient_content_models import PatientContent, PatientCopy, PatientEvent
 from .patient_events import EVENT_BUILDER_VERSION, build_patient_content_draft
@@ -308,6 +309,64 @@ def retire_past_plans(events: list[dict], step_time, cutoff) -> None:
             if event.get("waiting"):
                 event["historical_plan_details"] = [*event.get("historical_plan_details", []), *event["waiting"]]
                 event["waiting"] = []
+
+
+def apply_arrangement_phrases(events: list[dict], view: dict[str, Any], cutoff) -> None:
+    """预约和电话改用“状态加句式”：AI 复述预约时间、状态的句子换成按此刻状态生成的固定句式。
+
+    只处理名称表里有、且带服务类型和联系方式的预约；其余句子不动。预约本身所在的步骤用名称表里的名字。
+    """
+    activities = {activity["id"]: activity for track in view.get("tracks") or []
+                  for activity in track.get("activities") or [] if activity.get("id")}
+    states = {}
+    for activity_id, activity in activities.items():
+        state = arrangement_state(activity, cutoff)
+        if state:
+            states[activity_id] = state
+    if not states:
+        return
+    # 同一活动里的预约事实（包括 AI 从消息里提取、说的是同一次预约的那条）都归这次预约。
+    owner = {fact.get("fact_id"): activity_id for activity_id in states
+             for fact in activities[activity_id].get("facts") or []
+             if fact.get("fact_type") == "appointment" and not fact.get("is_negated")}
+    for event in events:
+        own = [activity_id for activity_id, state in states.items() if state["fact_id"] in event.get("fact_ids", [])]
+        placement: dict[str, tuple[str, list[str]]] = {}
+        for field in ("claims", "actions", "waiting", "detail_sections"):
+            kept = []
+            for item in event.get(field) or []:
+                ids = item.get("fact_ids") or []
+                about = {owner.get(fact_id) for fact_id in ids}
+                if ids and None not in about and any(restates_arrangement(str(item.get("text") or ""), states[activity_id])
+                                                     for activity_id in about):
+                    for activity_id in about:
+                        where, evidence = placement.get(activity_id, (field, []))
+                        placement[activity_id] = (where, [*evidence, *ids])
+                    continue
+                kept.append(item)
+            event[field] = kept
+        for activity_id in own:
+            placement.setdefault(activity_id, ("detail_sections", []))
+        for activity_id, (field, evidence) in placement.items():
+            state = states[activity_id]
+            lines = phrase_lines(state)
+            fact_ids = list(dict.fromkeys([*evidence, state["fact_id"]]))
+            make = lambda text, visibility: {"text": text, "fact_ids": fact_ids, "source_revision_refs": [],
+                                             "visibility": visibility, "phrase": "appointment"}
+            # 状态句放在被替换句子原来所在的位置；地点等说明紧跟其后；还要做的事放进“您需要做的事”。
+            status_field = "detail_sections" if field == "waiting" else field
+            block = [make(text, "summary") for text in lines["status"]]
+            if status_field == "detail_sections":
+                block += [make(text, "detail") for text in lines["details"]]
+            elif lines["details"]:
+                event["detail_sections"] = [make(text, "detail") for text in lines["details"]] + list(
+                    event.get("detail_sections") or [])
+            event[status_field] = block + list(event.get(status_field) or [])
+            if lines["actions"]:
+                event["actions"] = [make(text, "summary") for text in lines["actions"]] + list(event.get("actions") or [])
+        if len(own) == 1 and event.get("kind") not in {"message", "result", "medication"}:
+            state = states[own[0]]
+            event["title"] = service_name(state["service"], state["mode"]) or event["title"]
 
 
 def retire_superseded_waiting(events: list[dict], step_time) -> None:
@@ -805,6 +864,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     retire_past_plans(events, step_time, content.cutoff)
     retire_arrangement_conditions(events, step_time, fact_index)
     mark_ended_instructions(events, content.cutoff)
+    apply_arrangement_phrases(events, view, content.cutoff)
     dedupe_same_time_waiting(events)
     for event in events:
         summary = event.get("summary")

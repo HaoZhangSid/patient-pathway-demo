@@ -333,9 +333,13 @@ def apply_place_glossary(translation: str, lang: str) -> str:
             continue
         token = f"\x00{len(pairs)}\x00"
         if entry.get("pair") is False:
-            # 入口、服务台这类标识：只把残留的英文换成统一译法，字母和编号本来就保留。
-            if name in translation:
-                translation = translation.replace(name, token)
+            # 入口、服务台这类标识：把残留的英文和模型的其他译法（例如把 ground-floor 译成“底层”）
+            # 都换成统一译法，字母和编号本来就保留。
+            found = False
+            for variant in [name, *entry.get("aliases", {}).get(lang, [])]:
+                if variant in translation:
+                    translation, found = translation.replace(variant, token), True
+            if found:
                 pairs.append((token, localized))
             continue
         paired = f"{localized}（{name}）" if lang == "zh" else f"{localized} ({name})"
@@ -367,8 +371,15 @@ def apply_place_glossary(translation: str, lang: str) -> str:
 
 def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> dict[str, str]:
     """只读缓存：通过检查的译文，按英文原句索引。"""
+    from .appointment_phrases import fixed_translation
     result = {}
     texts = list(dict.fromkeys(texts))
+    # 预约名称和按句式生成的预约句子有一次性写好的译文，直接使用，不读机器翻译缓存。
+    for text in texts:
+        fixed = fixed_translation(text, lang)
+        if fixed:
+            result[text] = fixed
+    texts = [text for text in texts if text not in result]
     keys = {text: cache_key(text, lang, model) for text in texts}
     many = getattr(store, "get_cached_many", None)
     rows = many(keys.values()) if many else {key: store.get_cached(key) for key in keys.values()}
@@ -392,7 +403,9 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         cached = store.get_cached(cache_key(text, lang, settings.model))
         return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
 
-    unique = list(dict.fromkeys(texts))
+    from .appointment_phrases import fixed_translation
+    # 有固定译文的预约句子不送机器翻译。
+    unique = [text for text in dict.fromkeys(texts) if not fixed_translation(text, lang)]
     many = getattr(store, "get_cached_many", None)
     if many:
         rows = many(cache_key(text, lang, settings.model) for text in unique)

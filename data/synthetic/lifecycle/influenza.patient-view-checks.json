@@ -18,7 +18,7 @@
     {"id": "nurse-call-no-place", "kind": "page_block_forbidden", "pages": ["appointments"], "start": "Nurse follow-up call", "end": "View appointment details", "patterns": ["\\bWhere\\b", "North Health Centre", "floor"], "why": "电话的预约卡不显示地点、院区地址和楼层"},
     {"id": "nurse-call-completed", "kind": "page_required", "pages": ["appointments"], "pattern": "Completed\\s+Nurse follow-up call", "why": "10:15 已完成"},
     {"id": "no-upcoming-appointments", "kind": "no_upcoming", "why": "预约页没有即将到来的预约"},
-    {"id": "appointment-names", "kind": "appointment_names", "allowed": ["Doctor's appointment", "Sample collection appointment", "Nurse follow-up call"], "why": "同一次就诊在路径、预约页和通知里用同一个名字；预约类通知只能用名称表里的名字"},
+    {"id": "appointment-names", "kind": "appointment_names", "allowed": ["Doctor's appointment", "Sample collection appointment", "Nurse follow-up call", "Appointment details"], "why": "同一次就诊在路径、预约页和通知里用同一个名字；预约类通知只能用名称表里的名字（预约记录到达前用名称表里的通用名 Appointment details）"},
 
     {"id": "result-flu-a", "kind": "result_polarity", "name": "influenza A", "expected": "detected"},
     {"id": "result-flu-b", "kind": "result_polarity", "name": "influenza B", "expected": "not_detected"},

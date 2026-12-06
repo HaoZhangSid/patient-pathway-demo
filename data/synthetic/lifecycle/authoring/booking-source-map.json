@@ -27,6 +27,8 @@
         "end": null,
         "arrival": "2026-02-04T09:10:00+02:00",
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
+        "serviceType": "physician_assessment",
+        "contactMode": "in_person",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "nodeIds": [
           "pathnode-flu-assessment-001"
@@ -54,6 +56,8 @@
         "end": null,
         "arrival": null,
         "location": "Same building ground-floor sampling reception",
+        "serviceType": "specimen_collection",
+        "contactMode": "in_person",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "nodeIds": [
           "pathnode-flu-specimen-001"
@@ -81,6 +85,8 @@
         "end": "2026-02-10T11:00:00+02:00",
         "arrival": null,
         "location": "Telephone",
+        "serviceType": "nurse_follow_up",
+        "contactMode": "phone",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "nodeIds": [
           "pathnode-flu-follow-up-001"
