@@ -191,3 +191,25 @@ class PathwayStepRuleTests(unittest.TestCase):
         facts = [{"scheduled_start": "2026-05-03T09:20:00+03:00"}, {"clinical_time": "2026-05-04T08:00:00+03:00"}]
         self.assertEqual(same_day_time("2026-05-03", facts), "2026-05-03T09:20:00+03:00")
         self.assertEqual(same_day_time("2026-05-05", facts), "2026-05-05")
+
+
+class SameRecordStepMergeTests(unittest.TestCase):
+    def event(self, event_id, sources, occurred, title="Physiotherapy call"):
+        return {"event_id": event_id, "kind": "contact", "status": "completed", "title": title,
+                "source_keys": sources, "fact_ids": [event_id + "-fact"], "recorded_at": occurred,
+                "occurred_time": {"value": occurred}, "planned_time": {"value": None},
+                "claims": [{"text": event_id, "fact_ids": [event_id + "-fact"], "source_revision_refs": [{"source_key": sources[0]}]}],
+                "actions": [], "waiting": [], "changes": [], "detail_sections": [], "missing_fields": [],
+                "historical_plan_details": [], "relations": [], "summary": None}
+
+    def test_same_title_from_one_record_is_one_step(self):
+        from pathway_generator.patient_content import _collapse_same_arrangement_events
+        events = [self.event("a", ["call-note"], "2026-05-01"), self.event("b", ["call-note", "booking"], "2026-05-08")]
+        merged = _collapse_same_arrangement_events(events, {})
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(sorted(merged[0]["member_event_ids"]), ["a", "b"])
+
+    def test_two_calls_with_their_own_records_stay_apart(self):
+        from pathway_generator.patient_content import _collapse_same_arrangement_events
+        events = [self.event("a", ["plan", "call-1"], "2026-05-01"), self.event("b", ["plan", "call-2"], "2026-05-08")]
+        self.assertEqual(len(_collapse_same_arrangement_events(events, {})), 2)

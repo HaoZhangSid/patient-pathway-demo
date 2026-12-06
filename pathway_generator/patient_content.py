@@ -431,6 +431,23 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
                     union(event["event_id"], target_id)
                     fulfilled_roots.add(event["event_id"])
 
+    # 同一份记录被分成两个同名步骤（如随访电话本身，和同一份电话记录里的结果复述、痊愈判断）：
+    # 对患者是同一件事。只在标题相同、都已发生，且一方的来源记录全部包含在另一方之中时合并；
+    # 两次各有完成记录的电话来源互不包含，不会被合并。
+    happened = {"completed", "recorded", "ended"}
+    titled: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for event in events:
+        if event.get("kind") in {"appointment", "contact", "assessment"} and event.get("status") in happened:
+            titled[re.sub(r"\W+", " ", str(event.get("title") or "")).strip().casefold()].append(event)
+    for title, rows in titled.items():
+        if not title or len(rows) < 2:
+            continue
+        for index, left in enumerate(rows):
+            for right in rows[index + 1:]:
+                left_sources, right_sources = set(left.get("source_keys") or []), set(right.get("source_keys") or [])
+                if left_sources and right_sources and (left_sources <= right_sources or right_sources <= left_sources):
+                    union(left["event_id"], right["event_id"])
+
     components: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for event in events:
         components[find(event["event_id"])].append(event)
