@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.8",
+  "version": "patient-language-1.0.10",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -196,13 +196,12 @@
       "checkedAt": "2026-11-15"
     },
     {
-      "sourceId": "nci-sars-cov-2",
-      "title": "SARS-CoV-2 — NCI Dictionary of Cancer Terms",
-      "publisher": "US National Cancer Institute",
-      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/sars-cov-2",
-      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/sars-cov-2",
-      "evidenceExcerpts": ["The virus that causes a respiratory disease called coronavirus disease 19 (COVID-19)."],
-      "supportNote": "只把病毒正式名换成患者熟悉的叫法，不改变检出或未检出。",
+      "sourceId": "cdc-about-covid",
+      "title": "About COVID-19",
+      "publisher": "CDC",
+      "url": "https://www.cdc.gov/covid/about/index.html",
+      "evidenceExcerpts": ["COVID-19 (coronavirus disease 2019) is a disease caused by the SARS-CoV-2 virus."],
+      "supportNote": "只把病毒正式名换成患者熟悉的叫法，不改变检出或未检出。原先用的是美国国家癌症研究所的癌症词典，对流感患者容易引起不必要的担心，2026-12-06 换成 CDC 的 COVID-19 说明。",
       "checkedAt": "2026-12-06"
     },
     {
@@ -277,7 +276,7 @@
       "replacement": "COVID-19 virus",
       "plainHints": ["COVID-19 virus", "virus that causes COVID-19"],
       "explanation": "SARS-CoV-2 is the virus that causes COVID-19.",
-      "sourceId": "nci-sars-cov-2"
+      "sourceId": "cdc-about-covid"
     },
     {
       "termId": "virus-rna",
@@ -344,7 +343,7 @@
     },
     {
       "termId": "nasopharyngeal-specimen-article",
-      "pattern": "an? nasopharyngeal (?:secretion |swab )?(?:specimen|sample)",
+      "pattern": "an? nasopharyngeal (?:(?:secretion|swab)(?: sample| specimen)?|sample|specimen)",
       "mode": "replace",
       "replacement": "a sample from the back of the nose",
       "plainHints": ["back of the nose", "behind the nose"],
@@ -353,9 +352,18 @@
     },
     {
       "termId": "nasopharyngeal-sample",
-      "pattern": "(?<!the )(?<!a )nasopharyngeal (?:secretion|swab|sample|specimen)",
+      "pattern": "(?<!the )(?<!a )(?<!your )(?<!his )(?<!her )(?<!their )(?<!'s )nasopharyngeal (?:(?:secretion|swab)(?: sample| specimen)?|sample|specimen)",
       "mode": "replace",
       "replacement": "a sample from the back of the nose",
+      "plainHints": ["back of the nose", "behind the nose"],
+      "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
+      "sourceId": "medline-nasopharyngeal-culture"
+    },
+    {
+      "termId": "nasopharyngeal-sample-owned",
+      "pattern": "(?:(?<=the )|(?<=your )|(?<=his )|(?<=her )|(?<=their )|(?<='s ))nasopharyngeal (?:(?:secretion|swab)(?: sample| specimen)?|sample|specimen)",
+      "mode": "replace",
+      "replacement": "sample from the back of the nose",
       "plainHints": ["back of the nose", "behind the nose"],
       "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
       "sourceId": "medline-nasopharyngeal-culture"

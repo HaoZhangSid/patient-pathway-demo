@@ -530,7 +530,7 @@ test("医生评估详情使用已审核患者文案和知识库内容，不复�
   assert.ok(page);
   assert.ok(page.classList.contains("patient-page-content"), "评估详情复用患者页的共同布局基础");
   assert.match(page.textContent, /Doctor's assessment/);
-  assert.match(page.textContent, /4 February 2026 · 9:20/);
+  assert.match(page.textContent, /4 February 2026 · 09:20/);
   assert.match(page.textContent, /Care recorded/);
   assert.deepEqual([...page.querySelectorAll(".patient-assessment-measurement .patient-info-value")].map((item) => item.textContent),
     ["37.8 °C", "92/min", "18/min", "138/82 mmHg", "97% on room air"]);

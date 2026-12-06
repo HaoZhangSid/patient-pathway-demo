@@ -1127,7 +1127,7 @@ test("更正预约的已核准备不再被未知旧说明污染整张有效预�
   assert.doesNotMatch(prepare.textContent, /old appointment letter/);
   assert.match(r.body().textContent, /Current instructions/);
   assert.doesNotMatch(r.body().textContent, /These instructions were recorded for a specific part of your care/);
-  assert.match(r.body().textContent, /This earlier instruction is kept as a record, not a new task/);
+  assert.match(r.body().textContent, /Instructions from this earlier step — kept as a record, not a new task/);
 });
 
 test("仅有更正操作不能把未知准备升为Current instructions，预约本身仍有效", async (t) => {

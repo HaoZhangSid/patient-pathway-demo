@@ -322,7 +322,7 @@ class RealSourceReportEventTests(unittest.TestCase):
         self.assertEqual(row["patient_discussion"]["state"], "not_recorded")
         self.assertIn("A message about these results was sent to you.", row["review_summary_text"])
         self.assertNotIn("plans to send", row["review_summary_text"])
-        self.assertIn("Your records do not show that this result was discussed with you. If you have questions, ask your care team.", row["review_summary_text"])
+        self.assertNotIn("Your records do not show", row["review_summary_text"])
 
     def test_planned_secure_result_message_is_linked_to_the_only_report_in_its_episode(self):
         report, note = self.inputs.flu()

@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 
 from collections import defaultdict
 from copy import deepcopy
@@ -192,6 +193,20 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
     return closed_targets, valid_by_event
 
 
+def message_title(event: dict) -> str:
+    """消息类步骤的标题要让人看出是一条消息；“Influenza A test result”会被当成又做了一次检测。"""
+    title = str(event.get("title") or "")
+    if event.get("kind") != "message" or not title:
+        return title
+    if re.search(r"\b(?:message|letter|e-?mail|note|call|reply|contact)\b", title, re.I):
+        return title
+    first = title.split()[0]
+    # 只把普通单词的首字母变小写；HbA1c、CRP 这类缩写保持原样。
+    if first[1:].islower():
+        title = title[0].lower() + title[1:]
+    return "Message: " + title
+
+
 def retire_arrangement_conditions(events: list[dict], step_time, fact_index: dict) -> None:
     """依附于某次安排的条件提醒（“电话 11:00 前没打来就申请回电”），之后已有就诊或联系发生时，移到以前的计划。"""
     happened = {"completed", "recorded", "ended"}
@@ -218,6 +233,35 @@ def retire_arrangement_conditions(events: list[dict], step_time, fact_index: dic
         if retire:
             event["actions"] = keep
             event["historical_plan_details"] = [*event.get("historical_plan_details", []), *retire]
+
+
+_INSTRUCTION_END = re.compile(
+    r"\b(?:until|through|up to and including)\s+(\d{1,2}) (January|February|March|April|May|June|July|August|September|"
+    r"October|November|December) (\d{4})(?: at (\d{1,2}):(\d{2}))?", re.I)
+_MONTH_NUMBERS = {name: index for index, name in enumerate(
+    ("january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november",
+     "december"), start=1)}
+
+
+def mark_ended_instructions(events: list[dict], cutoff) -> None:
+    """说明自己写了有效期（“until 6 February 2026 at 23:59”）而这一版内容已过了这个时间：
+    标出已结束，页面不再把它当成“您需要做的事”。没有写结束时间的说明不动。"""
+    try:
+        reference = datetime.fromisoformat(str(cutoff or "").replace("Z", "+00:00"))
+    except ValueError:
+        return
+    helsinki = ZoneInfo("Europe/Helsinki")
+    if reference.tzinfo is None:
+        reference = reference.replace(tzinfo=helsinki)
+    for event in events:
+        ends = []
+        for item in event.get("actions") or []:
+            for day, month, year, hour, minute in _INSTRUCTION_END.findall(str(item.get("text") or "")):
+                hour_value, minute_value = (int(hour), int(minute)) if hour else (23, 59)
+                ends.append(datetime(int(year), _MONTH_NUMBERS[month.lower()], int(day), hour_value, minute_value,
+                                     tzinfo=helsinki))
+        if ends and max(ends) < reference:
+            event["instruction_ended_at"] = max(ends).isoformat()
 
 
 def retire_past_plans(events: list[dict], step_time, cutoff) -> None:
@@ -505,7 +549,10 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
     titled: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for event in events:
         if event.get("kind") in {"appointment", "contact", "assessment"} and event.get("status") in happened:
-            titled[re.sub(r"\W+", " ", str(event.get("title") or "")).strip().casefold()].append(event)
+            # 标题末尾的状态词（“…call completed”“…booked”）不改变它是哪件事。
+            name = re.sub(r"\W+", " ", str(event.get("title") or "")).strip().casefold()
+            name = re.sub(r"(?:\s+(?:completed|done|booked|booking|scheduled|arranged|recorded|confirmed))+$", "", name)
+            titled[name].append(event)
     for title, rows in titled.items():
         if not title or len(rows) < 2:
             continue
@@ -729,9 +776,12 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             key = value + "T23:59:59"
         return (0, key, pending, event["event_id"])
     events.sort(key=step_time)
+    for event in events:
+        event["title"] = message_title(event)
     retire_superseded_waiting(events, step_time)
     retire_past_plans(events, step_time, content.cutoff)
     retire_arrangement_conditions(events, step_time, fact_index)
+    mark_ended_instructions(events, content.cutoff)
     for event in events:
         summary = event.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("text"), str):

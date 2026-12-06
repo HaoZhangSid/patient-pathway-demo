@@ -1110,7 +1110,15 @@ const PatientUI = (() => {
     const slot = node("div", "patient-term-help-slot");
     loadTermHelp().then(() => {
       if (!slot.isConnected) return;
-      const text = scope.textContent || "";
+      // 页面已译成别的语言时，按英文原句匹配词条（词条认的是病历里的医学原词）。
+      const i18n = globalThis.PathwayI18n;
+      let text = scope.textContent || "";
+      if (i18n && !i18n.isDefault && i18n.sourceText) {
+        const parts = [];
+        const walker = document.createTreeWalker(scope, NodeFilter.SHOW_TEXT);
+        for (let current = walker.nextNode(); current; current = walker.nextNode()) parts.push(i18n.sourceText(current.nodeValue));
+        text = parts.join(" ");
+      }
       const found = [];
       list(termHelpTerms).forEach((term) => {
         try {
@@ -3035,6 +3043,10 @@ ${copy.textContent}`;
     return providerSitesRequest;
   }
   function appointmentSite(activity, sites) {
+    // 电话、视频或消息联系不用去现场：不显示地址、路线和楼层图，免得患者以为本该到场。
+    const mode = activity?.patient_display?.contact?.mode || activity?.contact?.mode;
+    const place = String(activity?.patient_display?.location || activity?.location || "");
+    if (["phone", "video", "message"].includes(mode) || /^(?:by )?(?:tele)?phone\b|^video\b|^remote\b/i.test(place)) return null;
     const documents = state.view?.source_documents || {};
     const systems = new Set(list(activity?.facts).filter((fact) => fact.fact_type === "appointment")
       .map((fact) => list(documents[fact.source_key]?.source_identity)[0]).filter(Boolean));
@@ -3244,12 +3256,7 @@ ${copy.textContent}`;
         comparison.append(node("p", "patient-change-current", `Current record: ${item.current_text}`), node("p", "patient-change-previous", `Earlier record: ${item.previous_text}`));
         copy.append(rememberedDetails(`change-comparison-${entityKey(item)}-${item.previous_start || item.previous_source_key || ""}`, "Read the earlier and current information", comparison));
       }
-      // 医护写给同事的更正原因：保留可追溯，但收起并标明是医院原话，不当作给患者的说明。
-      if (item.hospital_note) {
-        const note = node("div", "patient-hospital-note");
-        note.append(node("p", "patient-hospital-note-label", "The hospital's own wording, written for staff (not an instruction for you):"), node("p", "", item.hospital_note));
-        copy.append(rememberedDetails(`hospital-note-${entityKey(item)}`, "Read the hospital's note about this change", note));
-      }
+      // 医护写给同事的更正原因不放在首页：患者读不懂，原文仍可在原始病历里查到。
       const activity = findActivity(item.activity_id);
       const report = item.kind === "corrected" ? reportForActivity(item.activity_id, item.report_id) : null;
       if (report) copy.append(navigationButton("View this report", reportRoute(report)));
@@ -3529,6 +3536,13 @@ ${copy.textContent}`;
       slot.replaceChildren(group);
     });
   }
+  // 说明写了有效期且已经过了：先说清它已结束，再列出当时的说明，免得患者以为现在仍照此做。
+  function appendEndedInstructionNotice(parent, event) {
+    if (!event?.instruction_ended_at) return;
+    const notice = node("p", "patient-detail-note patient-instruction-ended");
+    notice.textContent = `This instruction applied until ${formatDate(event.instruction_ended_at)}. It is no longer current. Ask your care team before following it again.`;
+    parent.append(notice);
+  }
   function appendPatientEventDetails(parent, event, options = {}) {
     if (options.includeMetadata !== false) {
       parent.append(node("p", "patient-detail-note", event.status_label || "Status not recorded"));
@@ -3537,7 +3551,8 @@ ${copy.textContent}`;
     const closureNotice = patientEventClosureNotice(event, state.view?.patient_content?.events);
     if (closureNotice && options.includeClosureNotice !== false) parent.append(node("p", "patient-detail-note", closureNotice));
     patientEventListSection(parent, "What happened", {items:patientEventNarrative(event)});
-    patientEventListSection(parent, "What you need to do", {items:patientEventItems(event, "actions")});
+    appendEndedInstructionNotice(parent, event);
+    patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(parent, "What you are waiting for", {items:patientEventItems(event, "waiting")});
     patientEventListSection(parent, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
     patientEventListSection(parent, "More details", {items:patientEventItems(event, "detail_sections")});
@@ -3618,7 +3633,8 @@ ${copy.textContent}`;
     const change = patientEventChangeBox(event); if (change) parent.append(change);
     patientEventListSection(parent, "Overview", {items:narrative.length > 1
       ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative});
-    patientEventListSection(parent, "What you need to do", {items:patientEventItems(event, "actions")});
+    appendEndedInstructionNotice(parent, event);
+    patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
     const notes = node("details", "patient-clinical-notes");
     const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "clinical-notes", event.event_id, event.event_revision || ""]);
@@ -3904,7 +3920,7 @@ ${copy.textContent}`;
     if (uncertainScoped.length) {
       const earlierActivity = earlierRecord || ["completed", "performed", "final", "stopped", "cancelled", "refuted"].includes(activity.status);
       const note = earlierActivity
-        ? "This earlier instruction is kept as a record, not a new task. The record does not say whether it still applies. Ask your care team before treating it as current."
+        ? "Instructions from this earlier step — kept as a record, not a new task."
         : "The record does not say whether this instruction applies now. It is shown for information, not as a new task. Ask your care team before treating it as current.";
       section.append(node("p", "patient-record-context", note), listText(uncertainScoped.map(wording)));
       facts = facts.filter((fact) => !uncertainScoped.includes(fact));
@@ -4352,7 +4368,7 @@ ${copy.textContent}`;
   function assessmentPageDate(value) {
     const label = formatDate(value);
     return label.replace(/^(?:Monday|Tuesday|Wednesday|Thursday|Friday|Saturday|Sunday)\s+/i, "")
-      .replace(/ at /, " · ").replace(/( · )0([0-9]:[0-9]{2})$/, "$1$2");
+      .replace(/ at /, " · ");
   }
   function renderAssessmentPage(summary, tracks) {
     const page = detailPage("patient-detail-content patient-assessment-page");
@@ -5456,17 +5472,20 @@ ${copy.textContent}`;
       page: ["What does this page mean for me?", "What do I need to do next?"],
     })[context?.kind] || ["What does this step mean?", "What do I need to do next?"];
   }
-  // “mg/L”“mmol/mol”这类化验单位不是用药；只认剂量写法的 mg（后面不跟斜杠）。
-  const medicineWords = /\b(?:medicine|medication|medicines|tablet|tablets|dose|doses|paracetamol|antibiotic|antiviral|insulin|prescription)\b|\bmg\b(?!\s*\/)/i;
+  // 只有真正的用药说明（写了药名、剂量、片数）才问“对用药说明有疑问？”；“按讨论的方式缓解症状”不算。
+  const dosingWords = /\b(?:tablet|tablets|dose|doses|paracetamol|ibuprofen|insulin|antibiotic course)\b|\bmg\b(?!\s*\/)/i;
   function assistantContextForEvent(event) {
     if (!event) return null;
+    // “不需要抗病毒药”这类否定句不是用药说明，不能因此出现“对用药说明有疑问？”。
+    const notNeeded = /\b(?:not|no|never|without)\b[^.]*\b(?:needed|required|necessary|prescribed|started)\b|\bno need\b|\bdo(?:es)? not need\b/i;
     const texts = [event.title, event.summary?.text, ...list(event.actions).map((item) => item?.text),
-      ...list(event.claims).map((item) => item?.text)].filter(Boolean).join(" ");
+      ...list(event.claims).map((item) => item?.text)].filter(Boolean).join(" ")
+      .split(/(?<=[.!?])\s+/).filter((sentence) => event.kind === "medication" || !notNeeded.test(sentence)).join(" ");
     // 已取消或已完成的预约不再问“带什么、怎么去”。
     const kind = event.kind === "result" ? "result"
       : event.kind === "appointment" && event.status === "cancelled" ? "cancelled-appointment"
       : event.kind === "appointment" && !["completed", "ended"].includes(event.status) ? "appointment"
-      : medicineWords.test(texts) ? "medicine" : "step";
+      : event.kind === "medication" || dosingWords.test(texts) ? "medicine" : "step";
     return {type:"step", step_id:event.event_id, title:event.title || "Care record", kind};
   }
   // 页头“问助手”按钮：当前看的是步骤页就带上这一步；报告和其他详情页带上页面标题。

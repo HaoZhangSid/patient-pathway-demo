@@ -1265,9 +1265,12 @@ def _review_summary(report):
     for event in partial:
         target = "your caregiver" if event.get("recipient") == "caregiver" else "you"
         lines.append(f"{_role_label(event.get('responsible_role'))} discussed part of this report with {target}.")
+    # 已经有电话或消息把结果告诉了患者：再说“看不出和您讨论过”只会让人以为还欠一次解释。
     if discussion["state"] != "recorded" and not planned_contact:
-        lines.append("Discussion of the full report is not recorded here." if partial
-                     else "Your records do not show that this result was discussed with you. If you have questions, ask your care team.")
+        if partial:
+            lines.append("Discussion of the full report is not recorded here.")
+        elif not contacts:
+            lines.append("Your records do not show that this result was discussed with you. If you have questions, ask your care team.")
     return " ".join(dict.fromkeys(lines))
 
 

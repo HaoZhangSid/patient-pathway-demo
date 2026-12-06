@@ -344,6 +344,10 @@ def _notification_target(kind: str, activity: dict, activity_type: str) -> tuple
     return route, str(identity or activity["id"])
 
 
+_RECORD_MANAGEMENT = re.compile(
+    r"\breplaces only\b|\bremains? part of the (?:care )?record\b|\bis no longer the current\b|\bsupersedes\b", re.I)
+
+
 def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, str]:
     title_base = (activity.get("patient_display") or {}).get("patient_title") or activity.get("title") \
         or detail.get("title") or activity.get("id") or "Updated care information"
@@ -355,6 +359,13 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
             if body:
                 break
     body = body or next((item.get("text") for item in detail.get("evidence", []) if item.get("text")), None)
+    if body and _RECORD_MANAGEMENT.search(body):
+        # 更正说明（“本条只替换……原记录仍保留”）是写给病历系统的；患者要看的是现在该怎么做。
+        body = next((fact.get("patient_text") or fact.get("text") for fact in _notification_facts(activity)
+                     if fact.get("fact_type") in {"instruction", "medication", "order", "work_plan"}
+                     and (fact.get("patient_text") or fact.get("text"))
+                     and not _RECORD_MANAGEMENT.search(fact.get("patient_text") or fact.get("text"))),
+                    "Your care team clarified this information. Open it to see what applies now.")
     body = body or "The published care information has changed."
     prefixes = {"result": "New test result", "appointment": "Appointment updated",
                 "care": "Care information updated", "message": "Message from your care team",

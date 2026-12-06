@@ -324,3 +324,26 @@ class ArrangementConditionTests(unittest.TestCase):
         retire_arrangement_conditions(events, step_time, facts)
         self.assertEqual([item["text"] for item in events[0]["actions"]], ["Contact the clinic if your symptoms get worse."])
         self.assertEqual(len(events[0]["historical_plan_details"]), 1)
+
+
+class MessageTitleTests(unittest.TestCase):
+    def test_message_step_title_says_it_is_a_message(self):
+        from pathway_generator.patient_content import message_title
+        self.assertEqual(message_title({"kind": "message", "title": "Influenza A test result"}), "Message: influenza A test result")
+        self.assertEqual(message_title({"kind": "message", "title": "HbA1c result"}), "Message: HbA1c result")
+        self.assertEqual(message_title({"kind": "message", "title": "Message from the nurse"}), "Message from the nurse")
+        self.assertEqual(message_title({"kind": "result", "title": "Influenza A test result"}), "Influenza A test result")
+
+
+class EndedInstructionTests(unittest.TestCase):
+    def test_instruction_with_a_past_end_date_is_marked_ended(self):
+        from pathway_generator.patient_content import mark_ended_instructions
+        text = "Take one tablet if needed. This instruction applies only from 4 February 2026 at 13:00 until 6 February 2026 at 23:59."
+        ended = {"event_id": "a", "actions": [{"text": text}]}
+        current = {"event_id": "b", "actions": [{"text": text}]}
+        open_ended = {"event_id": "c", "actions": [{"text": "Rest and drink plenty of fluids."}]}
+        mark_ended_instructions([ended, open_ended], "2026-02-10T10:27:00+02:00")
+        mark_ended_instructions([current], "2026-02-05T09:00:00+02:00")
+        self.assertEqual(ended["instruction_ended_at"], "2026-02-06T23:59:00+02:00")
+        self.assertNotIn("instruction_ended_at", current)
+        self.assertNotIn("instruction_ended_at", open_ended)

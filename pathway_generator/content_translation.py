@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .event_wording import _UNCERTAIN_OUTPUT, _UNCERTAIN_SOURCE, _number_key, _spelled_numbers, _standalone_numbers
 
-TRANSLATION_PROMPT_VERSION = "content-translation-0.13"
+TRANSLATION_PROMPT_VERSION = "content-translation-0.15"
 LANGUAGES = {"zh": "Simplified Chinese", "ar": "Arabic", "uk": "Ukrainian", "bn": "Bengali"}
 _BATCH = 12
 _PARALLEL = 5
@@ -82,7 +82,9 @@ _NAME_RULES = {
 - Chinese style: always address the patient as 您, never 你. Write "health centre"
   (when it is not part of a kept proper name) as 健康中心, never 医疗中心. When a
   medicine name such as Paracetamol is kept in Latin letters, add its common Chinese
-  name in brackets right after it, for example Paracetamol（对乙酰氨基酚）.""",
+  name in brackets right after it, for example Paracetamol（对乙酰氨基酚）. Write rates
+  in words, for example "pulse 92/min" as 脉搏每分钟92次, never 92/分钟. "Flu" or
+  "influenza" on its own is 流感; only "influenza A" is 甲型流感 and "influenza B" is 乙型流感.""",
     "uk": """
 - In Ukrainian a kept organisation or service name cannot take case endings. When the
   sentence needs a case (after a preposition or as an object), put a fitting generic noun
@@ -208,6 +210,11 @@ def check_translation(source: str, translation: str, back_translation: str) -> l
     allowed |= {number for name, number in _MONTHS.items() if re.search(rf"\b{name}\b", source, re.I)}
     if any(number not in allowed for number in translated_numbers):
         issues.append("number_added")
+    # 数字都在，但日和月对调了（“4 February”译成“4月2日”）：中文日期必须是原句里的某个日期。
+    source_dates = {(int(_MONTHS[month.lower()]), int(day)) for day, month, _ in _ENGLISH_DATE.findall(source)}
+    translated_dates = {(int(month), int(day)) for month, day in re.findall(r"(\d{1,2})月(\d{1,2})日", translation)}
+    if source_dates and translated_dates - source_dates:
+        issues.append("date_changed")
     # 回译必须是英文，否则否定和不确定说法无法核对，只能不显示这句译文。
     letters = [char for char in back_translation if char.isalpha()]
     if letters and sum(char.isascii() for char in letters) / len(letters) < 0.9:

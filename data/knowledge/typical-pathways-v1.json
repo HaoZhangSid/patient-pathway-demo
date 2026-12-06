@@ -1,6 +1,6 @@
 {
   "catalogId": "typical-care-pathways",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "status": "draft_general_information_pending_clinical_review",
   "maintainedIn": "repository",
   "createdAt": "2026-12-03",
@@ -15,7 +15,7 @@
       "sourceLabel": "Terveyskirjasto: Influenssa (Finnish)",
       "steps": [
         {"stepId": "contact", "title": "Contact about symptoms", "description": "A nurse asks about your symptoms and decides whether you need to be seen.", "doneWhen": {"kinds": ["contact", "assessment"]}},
-        {"stepId": "assessment", "title": "Doctor's assessment", "description": "A doctor examines you and decides whether a test is needed.", "doneWhen": {"kinds": ["assessment", "encounter"]}},
+        {"stepId": "assessment", "title": "Doctor's appointment", "description": "A doctor examines you and decides whether a test is needed.", "doneWhen": {"kinds": ["assessment", "encounter"]}},
         {"stepId": "test", "title": "Test sample", "description": "If a test is needed, a sample is taken from your nose or throat.", "doneWhen": {"kinds": ["procedure", "test", "care", "appointment"], "titlePattern": "sample|swab|test"}},
         {"stepId": "result", "title": "Test result", "description": "The laboratory reports the result to your care team.", "doneWhen": {"kinds": ["result"]}},
         {"stepId": "plan", "title": "Care instructions and treatment", "description": "Your care team tells you the result and how to look after yourself at home.", "doneWhen": {"kinds": ["message", "medication", "diagnosis"]}},

@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.24.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.25.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -2210,7 +2210,11 @@ def _arrangement_context(activity: dict, view: dict) -> dict | None:
     status = activity.get("status")
     if status in _ACTUAL_STATUSES:
         state, label, historical = "completed", "Completed", True
-        notice = "This step is complete. The earlier arrival and preparation instructions no longer apply."
+        # 只有记录里真有到达或准备说明时才提它们；电话随访没有“到达说明”。
+        has_arrival = any(re.search(r"\barriv|\bprepar|\bfasting\b", str(fact.get("text") or ""), re.I)
+                          for fact in activity.get("facts", []))
+        notice = ("This step is complete. The earlier arrival and preparation instructions no longer apply."
+                  if has_arrival else "This step is complete.")
     elif status in {"cancelled", "stopped"}:
         state, label, historical = status, "Cancelled" if status == "cancelled" else "Earlier plan ended", True
         notice = ("This arrangement was cancelled. The earlier time and preparation instructions are kept only as a record."
@@ -2540,7 +2544,7 @@ def _journey_source_kind(label: str) -> tuple[str, str | None]:
         (r"MRI appointment|MRI .{0,30}device", "scan", "Preparing for your MRI scan"),
         (r"emergency department physician", "assessment", "Emergency department assessment"),
         (r"urgent health.centre physician", "assessment", "Health-centre assessment"),
-        (r"same.day physician assessment", "assessment", "Doctor's assessment"),
+        (r"same.day physician assessment", "assessment", "Doctor's appointment"),
         (r"surgical consultation", "assessment", "Surgical team review"),
         (r"vascular assessment", "assessment", "Blood circulation check"),
         (r"postoperative ward progress", "ward", "Recovery on the ward"),
@@ -3261,7 +3265,7 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
         }
         if event_kind == "report" and report_operations.intersection({"correct", "amend"}):
             card_kind = "corrected"
-        label = {"reported_history": "Reported history", "planned": "Planned", "earlier_plan": "Earlier plan", "completed": "Completed", "cancelled": "Cancelled", "corrected": "Corrected report", "recorded_visit": "Care recorded"}.get(card_kind, "Care recorded")
+        label = {"reported_history": "Reported history", "planned": "Planned", "earlier_plan": "Earlier plan", "completed": "Completed", "cancelled": "Cancelled", "corrected": "Corrected report", "recorded_visit": "Completed"}.get(card_kind, "Care recorded")
         if (instruction_facts and len(instruction_facts) == len(event_facts) and instruction_states
                 and all(state in {"ended", "unknown"} for state in instruction_states)):
             label = "Earlier care record"

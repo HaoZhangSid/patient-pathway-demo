@@ -41,6 +41,8 @@ globalThis.PathwayI18n = (() => {
   let onDemand = {};
   let contentUsed = false;
   let renderMisses = new Set();
+  // 译文 → 英文原句：页面上已翻译的文字仍能按原文匹配（例如“解释这些词”的医学原词）。
+  const sourceOf = new Map();
   const ORIGINAL_KEY = "pathway-show-original";
   function showOriginal() {
     try { return sessionStorage.getItem(ORIGINAL_KEY) === "1"; } catch { return false; }
@@ -57,6 +59,14 @@ globalThis.PathwayI18n = (() => {
   // 已经是目标语言文字的片段（中文、阿拉伯文、乌克兰文、孟加拉文）：只在整句里还夹着英文时才再查一次句式，不记为漏译。
   const OTHER_SCRIPT = /[Ѐ-ӿ؀-ۿঀ-৿぀-ヿ㐀-鿿＀-￯]/;
   function translate(text) {
+    const result = translateOnce(text);
+    if (typeof text === "string" && result !== text) {
+      const shown = result.trim();
+      if (shown && !sourceOf.has(shown)) sourceOf.set(shown, text.trim());
+    }
+    return result;
+  }
+  function translateOnce(text) {
     if (lang === "en" || typeof text !== "string") return text;
     const trimmed = text.trim();
     if (!trimmed || !/[A-Za-z]/.test(trimmed)) return text;
@@ -136,6 +146,7 @@ globalThis.PathwayI18n = (() => {
     requestedInUrl,
     t: translate,
     translateTree,
+    sourceText(value) { const shown = String(value || "").trim(); return sourceOf.get(shown) || value; },
     // 页面重新加载已发布内容的译文时，保留按需补翻得到的句子（通知、消息等不在已发布内容清单里），
     // 否则刚补上的译文会被整表替换掉，同一句又不会再请求，页面就一直停在英文。
     setContent(map) { content = {...onDemand, ...(map && typeof map === "object" ? map : {})}; },

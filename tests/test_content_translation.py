@@ -7,6 +7,12 @@ from pathway_generator.content_translation import (
 
 
 class TranslationCheckTests(unittest.TestCase):
+    def test_day_and_month_cannot_swap(self):
+        source = "The nurse booked the appointment for 4 February at 09:20."
+        back = "The nurse booked the appointment for 4 February at 09:20."
+        self.assertIn("date_changed", check_translation(source, "护士为您预约了4月2日09:20的就诊。", back))
+        self.assertNotIn("date_changed", check_translation(source, "护士为您预约了2月4日09:20的就诊。", back))
+
     def test_before_turned_into_then_is_rejected(self):
         source = ("If you still need medicine after this time, request a nurse callback before taking more "
                   "medicine under this instruction.")

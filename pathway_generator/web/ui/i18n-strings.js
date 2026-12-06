@@ -181,6 +181,7 @@ globalThis.PathwayI18nStrings = {
   "Back to pathway": "返回就诊路径",
   "Overview": "概述",
   "What you need to do": "您需要做的事",
+  "What the instruction said": "当时的说明",
   "What happens next?": "接下来会怎样？",
   "Clinical Notes": "临床记录",
   "What was recorded": "记录了什么",
@@ -213,6 +214,7 @@ globalThis.PathwayI18nStrings = {
   "Back to appointments": "返回预约",
   "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record.": "这一步已记录为完成。之前的到达和准备说明只作为记录保留。",
   "This step is complete. The earlier arrival and preparation instructions no longer apply.": "这一步已经完成。之前的到达和准备说明不再适用。",
+  "This step is complete.": "这一步已经完成。",
   "Recorded planned time": "记录的计划时间",
   "Recorded arrival instruction": "记录的到达说明",
   "Recorded location": "记录的地点",
@@ -221,7 +223,7 @@ globalThis.PathwayI18nStrings = {
   "What your care team recorded": "医护团队记录的内容",
   "This section keeps some of the wording used in your care record.": "这一部分保留了护理记录里的部分原话。",
   "Earlier arrangement and preparation — recorded at the time, not a new task.": "之前的安排和准备——当时的记录，不是新任务。",
-  "This earlier instruction is kept as a record, not a new task. The record does not say whether it still applies. Ask your care team before treating it as current.": "这条之前的说明作为记录保留，不是新任务。记录里没说它是否仍然适用。把它当作当前说明之前，请先问医护团队。",
+  "Instructions from this earlier step — kept as a record, not a new task.": "这一步当时的说明——作为记录保留，不是新任务。",
   "The plan and its completion note": "计划及完成记录",
   "Back to test reports": "返回化验报告",
   "Care record": "护理记录",
@@ -574,6 +576,7 @@ globalThis.PathwayI18nStrings = {
   "Back to pathway": "العودة إلى المسار",
   "Overview": "نظرة عامة",
   "What you need to do": "ما عليك فعله",
+  "What the instruction said": "ما قالته التعليمات",
   "What happens next?": "ماذا سيحدث بعد ذلك؟",
   "Clinical Notes": "الملاحظات السريرية",
   "What was recorded": "ما الذي تم تسجيله",
@@ -606,6 +609,7 @@ globalThis.PathwayI18nStrings = {
   "Back to appointments": "العودة إلى المواعيد",
   "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record.": "سُجّلت هذه الخطوة كمكتملة. تُحفظ تعليمات الوصول والتحضير السابقة كسجل فقط.",
   "This step is complete. The earlier arrival and preparation instructions no longer apply.": "اكتملت هذه الخطوة. لم تعد تعليمات الوصول والتحضير السابقة سارية.",
+  "This step is complete.": "اكتملت هذه الخطوة.",
   "Recorded planned time": "الوقت المخطط المسجّل",
   "Recorded arrival instruction": "تعليمات الوصول المسجّلة",
   "Recorded location": "المكان المسجّل",
@@ -614,7 +618,7 @@ globalThis.PathwayI18nStrings = {
   "What your care team recorded": "ما سجّله فريق رعايتك",
   "This section keeps some of the wording used in your care record.": "يحتفظ هذا القسم ببعض العبارات المستخدمة في سجل رعايتك.",
   "Earlier arrangement and preparation — recorded at the time, not a new task.": "ترتيبات وتحضير سابقة — سُجّلت في حينها، وليست مهمة جديدة.",
-  "This earlier instruction is kept as a record, not a new task. The record does not say whether it still applies. Ask your care team before treating it as current.": "تُحفظ هذه التعليمات السابقة كسجل وليست مهمة جديدة. لا يذكر السجل ما إذا كانت لا تزال سارية. اسأل فريق رعايتك قبل اعتبارها سارية.",
+  "Instructions from this earlier step — kept as a record, not a new task.": "تعليمات من هذه الخطوة السابقة — محفوظة كسجل وليست مهمة جديدة.",
   "The plan and its completion note": "الخطة وملاحظة إتمامها",
   "Back to test reports": "العودة إلى تقارير الفحوصات",
   "Care record": "سجل الرعاية",
@@ -967,6 +971,7 @@ globalThis.PathwayI18nStrings = {
   "Back to pathway": "Назад до маршруту",
   "Overview": "Огляд",
   "What you need to do": "Що вам потрібно зробити",
+  "What the instruction said": "Що було в інструкції",
   "What happens next?": "Що буде далі?",
   "Clinical Notes": "Клінічні записи",
   "What was recorded": "Що записано",
@@ -999,6 +1004,7 @@ globalThis.PathwayI18nStrings = {
   "Back to appointments": "Назад до прийомів",
   "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record.": "Цей крок записано як завершений. Попередні інструкції щодо прибуття й підготовки збережено лише як запис.",
   "This step is complete. The earlier arrival and preparation instructions no longer apply.": "Цей крок завершено. Попередні вказівки щодо прибуття та підготовки більше не діють.",
+  "This step is complete.": "Цей крок завершено.",
   "Recorded planned time": "Записаний запланований час",
   "Recorded arrival instruction": "Записана інструкція щодо прибуття",
   "Recorded location": "Записане місце",
@@ -1007,7 +1013,7 @@ globalThis.PathwayI18nStrings = {
   "What your care team recorded": "Що записала команда лікарів",
   "This section keeps some of the wording used in your care record.": "У цьому розділі збережено частину формулювань із медичного запису.",
   "Earlier arrangement and preparation — recorded at the time, not a new task.": "Попередня домовленість і підготовка — записано тоді, це не нове завдання.",
-  "This earlier instruction is kept as a record, not a new task. The record does not say whether it still applies. Ask your care team before treating it as current.": "Цю попередню інструкцію збережено як запис, а не нове завдання. У записі не сказано, чи вона ще діє. Перш ніж вважати її чинною, запитайте команду лікарів.",
+  "Instructions from this earlier step — kept as a record, not a new task.": "Інструкції з цього попереднього кроку — збережено як запис, а не нове завдання.",
   "The plan and its completion note": "План і запис про виконання",
   "Back to test reports": "Назад до результатів аналізів",
   "Care record": "Медичний запис",
@@ -1360,6 +1366,7 @@ globalThis.PathwayI18nStrings = {
   "Back to pathway": "পথে ফিরে যান",
   "Overview": "সংক্ষেপে",
   "What you need to do": "আপনাকে যা করতে হবে",
+  "What the instruction said": "নির্দেশনায় যা বলা ছিল",
   "What happens next?": "এরপর কী হবে?",
   "Clinical Notes": "ক্লিনিক্যাল নোট",
   "What was recorded": "কী লিপিবদ্ধ হয়েছে",
@@ -1392,6 +1399,7 @@ globalThis.PathwayI18nStrings = {
   "Back to appointments": "অ্যাপয়েন্টমেন্টে ফিরে যান",
   "This step is recorded as completed. Earlier arrival and preparation instructions are kept only as a record.": "এই ধাপটি সম্পন্ন হিসেবে লিপিবদ্ধ। আগের পৌঁছানো ও প্রস্তুতির নির্দেশনা শুধু রেকর্ড হিসেবে রাখা আছে।",
   "This step is complete. The earlier arrival and preparation instructions no longer apply.": "এই ধাপ শেষ হয়েছে। আগের পৌঁছানো ও প্রস্তুতির নির্দেশনা আর প্রযোজ্য নয়।",
+  "This step is complete.": "এই ধাপ শেষ হয়েছে।",
   "Recorded planned time": "লিপিবদ্ধ পরিকল্পিত সময়",
   "Recorded arrival instruction": "লিপিবদ্ধ পৌঁছানোর নির্দেশনা",
   "Recorded location": "লিপিবদ্ধ স্থান",
@@ -1400,7 +1408,7 @@ globalThis.PathwayI18nStrings = {
   "What your care team recorded": "আপনার চিকিৎসা দল যা লিপিবদ্ধ করেছে",
   "This section keeps some of the wording used in your care record.": "এই অংশে আপনার রেকর্ডের কিছু মূল শব্দ রাখা হয়েছে।",
   "Earlier arrangement and preparation — recorded at the time, not a new task.": "আগের ব্যবস্থা ও প্রস্তুতি — তখনকার রেকর্ড, নতুন কাজ নয়।",
-  "This earlier instruction is kept as a record, not a new task. The record does not say whether it still applies. Ask your care team before treating it as current.": "আগের এই নির্দেশনাটি রেকর্ড হিসেবে রাখা, নতুন কাজ নয়। এটি এখনও প্রযোজ্য কি না রেকর্ডে বলা নেই। চলতি হিসেবে মানার আগে আপনার চিকিৎসা দলকে জিজ্ঞেস করুন।",
+  "Instructions from this earlier step — kept as a record, not a new task.": "এই আগের ধাপের নির্দেশনা — রেকর্ড হিসেবে রাখা, নতুন কাজ নয়।",
   "The plan and its completion note": "পরিকল্পনা ও সম্পন্ন হওয়ার নোট",
   "Back to test reports": "পরীক্ষার রিপোর্টে ফিরে যান",
   "Care record": "চিকিৎসার রেকর্ড",
@@ -1671,6 +1679,10 @@ globalThis.PathwayI18nStrings = {
     "最后一步——{t:$1}：{t:$2}"
    ],
    [
+    "^This instruction applied until (.+)\\. It is no longer current\\. Ask your care team before following it again\\.$",
+    "此说明的有效期到 $1 为止，现在已不再适用。再次照此做之前，请先问医护团队。"
+   ],
+   [
     "^Recorded: (.+)$",
     "记录于：$1"
    ],
@@ -1867,6 +1879,10 @@ globalThis.PathwayI18nStrings = {
    [
     "^Last step — (.+?): (.+)$",
     "الخطوة الأخيرة — {t:$1}: {t:$2}"
+   ],
+   [
+    "^This instruction applied until (.+)\\. It is no longer current\\. Ask your care team before following it again\\.$",
+    "كانت هذه التعليمات سارية حتى $1. لم تعد سارية الآن. اسأل فريق الرعاية قبل اتباعها مرة أخرى."
    ],
    [
     "^Recorded: (.+)$",
@@ -2067,6 +2083,10 @@ globalThis.PathwayI18nStrings = {
     "Останній крок — {t:$1}: {t:$2}"
    ],
    [
+    "^This instruction applied until (.+)\\. It is no longer current\\. Ask your care team before following it again\\.$",
+    "Ця інструкція діяла до $1. Зараз вона вже не чинна. Перш ніж знову її виконувати, запитайте свою команду лікування."
+   ],
+   [
     "^Recorded: (.+)$",
     "Записано: $1"
    ],
@@ -2263,6 +2283,10 @@ globalThis.PathwayI18nStrings = {
    [
     "^Last step — (.+?): (.+)$",
     "শেষ ধাপ — {t:$1}: {t:$2}"
+   ],
+   [
+    "^This instruction applied until (.+)\\. It is no longer current\\. Ask your care team before following it again\\.$",
+    "এই নির্দেশনা $1 পর্যন্ত প্রযোজ্য ছিল। এখন এটি আর প্রযোজ্য নয়। আবার অনুসরণ করার আগে আপনার চিকিৎসা দলকে জিজ্ঞাসা করুন।"
    ],
    [
     "^Recorded: (.+)$",
