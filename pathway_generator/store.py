@@ -17,6 +17,7 @@ import uuid
 
 from .models import SourceEnvelope
 from .patient_visibility import patient_safe_activity_copy, source_only_ids_in_view
+from .patient_copy import patient_voice, voice_display_tree
 
 
 def _json(value) -> str:
@@ -108,7 +109,8 @@ def _notification_activity_summary(activity: dict) -> dict:
         facts = [fact.get("patient_text") or fact.get("text") for fact in _notification_facts(activity)]
     lines = list(dict.fromkeys(str(text).strip() for text in facts if text and str(text).strip()))
     contact = display.get("contact") if isinstance(display.get("contact"), dict) else {}
-    return {
+    lines = [patient_voice(line) for line in lines]
+    summary = {
         "activity_id": activity.get("id"),
         "title": display.get("patient_title") or activity.get("title"),
         "explanation": display.get("patient_text") or activity.get("patient_explanation") or activity.get("text"),
@@ -127,6 +129,11 @@ def _notification_activity_summary(activity: dict) -> dict:
         "contact": {key: contact[key] for key in ("period_label", "who_contacts_whom", "modality_note", "mode") if contact.get(key)},
         "responsibility_text": display.get("responsibility_text"),
     }
+    for key in ("title", "explanation", "responsibility_text"):
+        if isinstance(summary.get(key), str):
+            summary[key] = patient_voice(summary[key])
+    summary["preparation"] = [patient_voice(row) if isinstance(row, str) else row for row in summary["preparation"]]
+    return summary
 
 
 def _notification_facts(activity: dict | None) -> list[dict]:
@@ -1667,6 +1674,10 @@ class Store:
         item.pop("created_at", None)
         item["source_refs"] = json.loads(row["source_refs_json"])
         item["read_at"] = read_at
+        # 通知正文在发布时存下；读取时再走同一套患者口吻规则，旧通知也不会留着第三人称或内部编号。
+        for key in ("title", "body"):
+            if isinstance(item.get(key), str):
+                item[key] = patient_voice(item[key])
         return item
 
     @staticmethod

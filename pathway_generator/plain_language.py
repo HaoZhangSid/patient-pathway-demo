@@ -10,7 +10,7 @@ import re
 
 
 _CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "patient-language-v1.json"
-LANGUAGE_VERSION = "patient-language-1.0.4"
+LANGUAGE_VERSION = "patient-language-1.0.5"
 _WORD = re.compile(r"\b[\w]+(?:[-'][\w]+)*\b")
 _ABBREVIATION = re.compile(r"\b[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9]{1,5})?\b")
 _COMMON_ABBREVIATIONS = {"MRI", "CT", "NHS", "COVID", "COVID-19", "ID", "SMS", "PDF", "URL", "UK", "FI", "GB", "GP", "AM", "PM"}

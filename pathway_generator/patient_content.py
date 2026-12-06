@@ -191,6 +191,19 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
     return closed_targets, valid_by_event
 
 
+def brief_text(text: str, limit: int = 200) -> str:
+    """首页卡只放开头一两句完整的话；全文仍在步骤详情里，不在句子中间截断。"""
+    sentences = [part for part in re.split(r"(?<=[.!?])\s+", text.strip()) if part]
+    if not sentences:
+        return text
+    kept = [sentences[0]]
+    for sentence in sentences[1:]:
+        if len(" ".join(kept + [sentence])) > limit:
+            break
+        kept.append(sentence)
+    return " ".join(kept)
+
+
 def _copy_items(items: list[Any]) -> list[dict[str, Any]]:
     return [item.model_dump(mode="json") for item in items
             if item.visibility != "source_only"]
@@ -603,6 +616,10 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             key = value + "T23:59:59"
         return (0, key, event["event_id"])
     events.sort(key=step_time)
+    for event in events:
+        summary = event.get("summary")
+        if isinstance(summary, dict) and isinstance(summary.get("text"), str):
+            summary["brief"] = brief_text(summary["text"])
     return {
         "schema_version": PATIENT_HISTORY_SCHEMA_VERSION,
         "patient_id": content.patient_id,

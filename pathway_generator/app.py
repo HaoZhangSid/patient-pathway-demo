@@ -22,6 +22,7 @@ from .service import GeneratorService
 from .projection import PROJECTION_VERSION, build_pathway, source_document_metadata
 from .report_association import retained_report_versions
 from .presentation import add_care_steps, PRESENTATION_VERSION, build_profile_items
+from .patient_copy import voice_display_tree
 from .contacts import published_contacts, validate_contact_request
 from .patient_explanations import load_patient_explanations, patient_explanations_version
 from .knowledge_admin import DraftStore, create_knowledge_admin_router
@@ -104,6 +105,15 @@ def _patient_view_copy(view: dict) -> dict:
             activity.pop("identity_aliases", None)
     patient_view.get("last_update", {}).pop("change_details", None)
     patient_view.pop("generation", None)
+    # 首页卡、步骤、列表和详情的显示文字最后统一经过同一套患者口吻规则；
+    # 证据原文、医院原话和来源文档不在整理范围内。
+    voice_display_tree(patient_view.get("patient_summary"))
+    voice_display_tree(patient_view.get("patient_content"))
+    for track in patient_view.get("tracks", []):
+        for key in ("journey", "steps"):
+            voice_display_tree(track.get(key))
+        for activity in track.get("activities", []):
+            voice_display_tree(activity.get("patient_display"))
     return patient_view
 
 

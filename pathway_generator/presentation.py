@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.17.2"
+PRESENTATION_VERSION = "generic-patient-overview-2.18.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 

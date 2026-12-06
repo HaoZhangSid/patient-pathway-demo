@@ -6,7 +6,8 @@
 import unittest
 
 from pathway_generator.meaning_guard import polarity_conflicts
-from pathway_generator.patient_copy import patient_text, patient_title
+from pathway_generator.patient_content import brief_text
+from pathway_generator.patient_copy import patient_text, patient_title, patient_voice, voice_display_tree
 from pathway_generator.presentation import (
     _merge_same_topic_instructions, _patient_result_detail_lines, _subject_words, _suspected_subject,
 )
@@ -58,6 +59,66 @@ class UnseenCaseWordingTests(unittest.TestCase):
         self.assertEqual(merged[0]["texts"], ["Wear the boot when standing.", "Do not walk barefoot."])
         self.assertEqual(merged[0]["fact_ids"], ["f1", "f2"])
         self.assertEqual(merged[1]["patient_title"], "Eye drops")
+
+
+class SharedPatientVoiceTests(unittest.TestCase):
+    """列表、通知、首页卡共用的患者口吻：同样的句子在哪里显示都一样。"""
+
+    def test_internal_source_ids_are_never_shown(self):
+        text = patient_voice("The nurse discussed the 2 March asthma review letter (source doc-ast-002-letter, revision original) with the patient.")
+        self.assertEqual(text, "The nurse discussed the 2 March asthma review letter with you.")
+
+    def test_clauses_about_what_the_record_says_are_removed(self):
+        self.assertEqual(patient_voice("The source says inhaler technique was reviewed; it does not record a new prescription."),
+                         "Inhaler technique was reviewed.")
+        self.assertEqual(patient_voice("The scan showed no fracture. No scan time is stated in the note."),
+                         "The scan showed no fracture.")
+        self.assertEqual(patient_voice("The result was final when reviewed, but its original finalization time is not provided."),
+                         "The result was final when reviewed.")
+
+    def test_safety_note_about_an_unnamed_medicine_is_kept(self):
+        text = "This record does not name a medicine or dose. Ask a nurse before using a medicine."
+        self.assertEqual(patient_voice(text), text)
+
+    def test_negative_results_survive_meta_clause_removal(self):
+        source = "Streptococcus A antigen not detected; the source does not name the specific test."
+        self.assertEqual(polarity_conflicts(source, patient_voice(source)), [])
+        self.assertIn("not detected", patient_voice(source))
+
+    def test_patient_possessives_only_change_when_the_clause_is_about_the_patient(self):
+        self.assertEqual(patient_voice("Bring identification and her inhaler"), "Bring identification and your inhaler")
+        self.assertEqual(patient_voice("The appointment was booked; the patient confirmed his preferred phone number."),
+                         "The appointment was booked; you confirmed your preferred phone number.")
+        # 句中还有别人时“her”可能指那个人，不改。
+        self.assertEqual(patient_voice("The nurse told her daughter to bring her inhaler."),
+                         "The nurse told her daughter to bring her inhaler.")
+        self.assertEqual(patient_voice("Your doctor called her yesterday."), "Your doctor called her yesterday.")
+
+    def test_voice_is_idempotent_and_leaves_titles_and_other_languages_alone(self):
+        for text in ("Bring identification and her inhaler", "Walking boot fitting",
+                     "The source says rest is advised; it does not record a sick note.", "请带上身份证。"):
+            self.assertEqual(patient_voice(patient_voice(text)), patient_voice(text))
+        self.assertEqual(patient_voice("Walking boot fitting"), "Walking boot fitting")
+        self.assertEqual(patient_voice("请带上身份证。"), "请带上身份证。")
+
+    def test_display_tree_changes_display_text_but_not_evidence(self):
+        tree = {"patient_text": "The physician told the patient to rest.",
+                "record_roles": {"f1": {"evidence_quotes": ["The physician told the patient to rest."]}},
+                "preparation": ["Bring her inhaler"],
+                "hospital_note": "Told the patient to rest."}
+        voice_display_tree(tree)
+        self.assertEqual(tree["patient_text"], "Your doctor told you to rest.")
+        self.assertEqual(tree["preparation"], ["Bring your inhaler"])
+        self.assertEqual(tree["record_roles"]["f1"]["evidence_quotes"], ["The physician told the patient to rest."])
+        self.assertEqual(tree["hospital_note"], "Told the patient to rest.")
+
+    def test_home_brief_keeps_whole_sentences(self):
+        text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
+                "Your energy is returning and a mild cough remains but is improving after several days of rest, "
+                "and you can return to your usual activities when you feel well enough.")
+        self.assertEqual(brief_text(text), "The nurse completed a follow-up call on 10 February. You reported that your fever resolved.")
+        long_first = "A" * 200 + ". Second."
+        self.assertEqual(brief_text(long_first), "A" * 200 + ".")
 
 
 if __name__ == "__main__":

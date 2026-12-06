@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.4",
+  "version": "patient-language-1.0.5",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -327,6 +327,15 @@
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
       "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "nasopharyngeal-specimen-article",
+      "pattern": "an? nasopharyngeal (?:secretion |swab )?(?:specimen|sample)",
+      "mode": "replace",
+      "replacement": "a sample from the back of the nose",
+      "plainHints": ["back of the nose", "behind the nose"],
+      "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
+      "sourceId": "nci-nasopharynx"
     },
     {
       "termId": "nasopharyngeal-sample",

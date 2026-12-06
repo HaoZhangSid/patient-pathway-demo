@@ -114,6 +114,8 @@ def collect_texts(view: dict[str, Any]) -> list[str]:
         summary = event.get("summary")
         if isinstance(summary, dict) and summary.get("text"):
             texts.append(summary["text"])
+        if isinstance(summary, dict) and summary.get("brief"):
+            texts.append(summary["brief"])
         for field in ("claims", "actions", "waiting", "changes", "detail_sections", "historical_plan_details"):
             for item in event.get(field) or []:
                 if isinstance(item, dict) and item.get("text"):

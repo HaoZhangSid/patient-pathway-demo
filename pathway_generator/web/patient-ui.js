@@ -4131,7 +4131,8 @@ ${copy.textContent}`;
       const waiting = patientEventItems(event, "waiting")[0];
       if (!planned && waiting) contents.append(node("p", "patient-now-description", waiting.text));
     } else {
-      const lead = textValue(event.summary?.text) || patientEventItems(event, "claims").map((item) => item.text)[0];
+      // 首页卡只放开头一两句（后端按整句截取的 brief），全文在“View details”的步骤详情里。
+      const lead = textValue(event.summary?.brief) || textValue(event.summary?.text) || patientEventItems(event, "claims").map((item) => item.text)[0];
       if (lead) contents.append(node("p", "patient-now-description", lead));
       const actions = patientEventItems(event, "actions");
       if (actions.length) {

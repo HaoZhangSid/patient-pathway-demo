@@ -6,7 +6,7 @@ Unknown wording is preserved, with its full source fact still available.
 """
 from datetime import date, datetime
 from contextvars import ContextVar
-from functools import wraps
+from functools import lru_cache, wraps
 import re
 from zoneinfo import ZoneInfo
 from .plain_language import plain_terms
@@ -193,6 +193,83 @@ def _patient_text(value: str) -> str:
     value = _rescheduling_text(value)
     value = _preparation_text(value)
     value = re.sub(r"^(?:Review|Plan|Decision|Assessment|Transfer instructions|Continuing follow-up|Recall responsibility|Communication):\s*", "", value, flags=re.I)
+    return _voice(value, original)
+
+
+# ---- 共用的患者口吻：列表、通知、首页卡、步骤详情都经过同一套规则 ----
+
+# 内部来源编号（如 “(source doc-flu-004-pcr-report, revision original)”）只给医护核对用。
+_SOURCE_REF = re.compile(r"\s*\((?:source|sources|revision)\b[^()]*\)", re.I)
+# “来源说……”只是转述的引子，去掉后剩下的才是对患者有用的内容。
+_META_PREFIX = re.compile(r"^(?:The|This) (?:source|note|record|document)s? (?:says|states|shows|records|notes|documents|indicates) (?:that )?", re.I)
+# 只讲“记录本身写没写”的分句：对患者没有可做的事，也不是医学结论。
+_META_CLAUSE = re.compile(
+    r"^(?:(?:and|but|although|however),?\s+)?(?:"
+    # 不含 “This record does not name a medicine”：那句提醒患者先问清用药，是安全说明，不是空话。
+    r"(?:the |this |that )?(?:source|note|document)s? (?:does|do|did) not (?:name|state|say|record|specify|give|provide|mention|include|list)\b"
+    r"|it does not (?:name|state|record|specify|provide|mention|list)\b"
+    r"|no [\w\s-]{1,40}? (?:is|are|was|were) (?:stated|named|specified|given|provided|documented) in the (?:note|source|record|document)\b"
+    r"|(?:its|the|this) [\w\s-]{1,40}? (?:is|are|was|were) not (?:stated|provided|named|specified|documented)\b"
+    r")", re.I)
+# 句中出现这些人时，“her/his”可能指别人，不改成“your”。
+_OTHER_PERSON = re.compile(
+    r"\b(?:she|he|him|spouse|wife|husband|partner|daughter|son|mother|father|parent|carer|caregiver|child|friend|"
+    r"relative|nurse|doctor|physician|surgeon|clinician|midwife|therapist|staff|team|Mr|Mrs|Ms|Dr)\b", re.I)
+_IMPERATIVE = re.compile(r"^(?:Please |Also )?(?:bring|take|wear|use|go|call|arrive|contact|keep|check|avoid|ask|tell|"
+                         r"remember|return|show|put|leave|pack)\b", re.I)
+_OBJECT_VERB = re.compile(r"\b(?:told|asked|called|gave|give|sent|send|helped|showed|reminded|contacted|advised|instructed|"
+                          r"for|to|with|about|from|met|saw|examined)\s+$", re.I)
+
+
+def _own_possessives(text: str) -> str:
+    """说给患者本人听的分句里，“her/his + 名词”就是患者自己的东西。"""
+    parts = re.split(r"((?<=[.!?])\s+|;\s+)", text)
+    for index, part in enumerate(parts):
+        if (not re.search(r"\b(?:her|his)\b", part, re.I) or _OTHER_PERSON.search(part)
+                or not (re.search(r"\byour?\b", part, re.I) or _IMPERATIVE.match(part))):
+            continue
+
+        def own(match, part=part):
+            if _OBJECT_VERB.search(part[:match.start()]):
+                return match.group(0)
+            return "Your" if match.group(0)[0].isupper() else "your"
+        parts[index] = re.sub(r"\b(?:her|his)\b(?= (?:own |current |usual |preferred )?[a-z])", own, part, flags=re.I)
+    return "".join(parts)
+
+
+def _drop_record_meta(value: str) -> str:
+    sentences = re.split(r"(?<=[.!?])\s+", value)
+    kept = []
+    for sentence in sentences:
+        pieces = re.split(r"(;\s+|,\s+(?=but\b))", sentence)
+        clauses = [(pieces[i - 1] if i else "", pieces[i]) for i in range(0, len(pieces), 2)]
+        result = []
+        for separator, clause in clauses:
+            stripped = clause.strip()
+            if _META_CLAUSE.match(stripped):
+                continue
+            prefix = _META_PREFIX.match(stripped)
+            if prefix and stripped[prefix.end():]:
+                rest = stripped[prefix.end():]
+                stripped = rest[0].upper() + rest[1:] if not result else rest
+            result.append((separator if result else "", stripped))
+        if not result:
+            continue
+        if len(result) == len(clauses) and all(clause == raw.strip() for (_, clause), (_, raw) in zip(result, clauses)):
+            kept.append(sentence)  # 没有删改：标题、准备事项不补句号
+            continue
+        joined = "".join(separator + clause for separator, clause in result).strip()
+        joined = re.sub(r"[\s,;]+$", "", joined)
+        if joined and joined[-1] not in ".!?:":
+            joined += "."
+        kept.append(joined[0].upper() + joined[1:] if joined else joined)
+    return " ".join(kept)
+
+
+def _voice(value: str, original: str) -> str:
+    baseline = _SOURCE_REF.sub("", original)
+    value = _SOURCE_REF.sub("", value)
+    value = _drop_record_meta(value) or value
     # These are grammatical changes to the recorded subject, not summaries.
     changes = [
         (r"^The patient and spouse\b", "You and your spouse"),
@@ -218,9 +295,14 @@ def _patient_text(value: str) -> str:
     value = re.sub(r"(?<=[.!?]\s)The patient (is|was|has)\b", lambda match: "You " + verbs[match.group(1)], value)
     value = re.sub(r"(?<=[;,]\s)the patient (is|was|has)\b", lambda match: "you " + verbs[match.group(1)], value)
     value = re.sub(r"\band the patient (is|was|has)\b", lambda match: "and you " + verbs[match.group(1)], value)
+    value = re.sub(r"(?<=[.!?]\s)The patient ([a-z]+ed)\b", r"You \1", value)
+    value = re.sub(r"(?<=[;,]\s)the patient ([a-z]+ed)\b", r"you \1", value)
+    value = re.sub(r"\band the patient ([a-z]+ed)\b", r"and you \1", value)
     value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
     value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted) the patient\b", r"\1 you", value)
     value = re.sub(r"\b(will|would) contact the patient\b", r"\1 contact you", value)
+    value = re.sub(r"\b(with|to|for|from) the patient\b(?!'s)", r"\1 you", value)
+    value = re.sub(r"\b(?:The|the) patient's\b", lambda m: "Your" if m.group(0)[0] == "T" else "your", value)
     value = re.sub(r"\b(?:If|if) the patient has not heard\b", lambda m: ("If" if m.group(0)[0] == "I" else "if") + " you have not heard", value)
     # Keep the possessive aligned only when this exact patient's own packing
     # instruction was changed to "You" above. Do not reinterpret "their" in an
@@ -232,19 +314,76 @@ def _patient_text(value: str) -> str:
     value = re.sub(r"\bphysician documented\b", "doctor recorded", value)
     value = re.sub(r"\bYour doctor documented\b", "Your doctor recorded", value)
     value = re.sub(r"\bNursing staff\b", "The nursing staff", value)
+    value = _own_possessives(value)
+    # 并列结果里第二项不应带句首大写的冠词（“A and The COVID-19 virus”）。
+    value = re.sub(r"\b(and|or) The\b", r"\1 the", value)
     # No display rule may lose, add, or reorder a recorded numeric value.
     def clinical_numbers(text):
         text = re.sub(r"\bSARS-CoV-2\b|\bCOVID-19\b", "virus", text, flags=re.I)
         return re.findall(r"\d+(?:[.,]\d+)*", text)
     plain = plain_terms(value)
-    if clinical_numbers(original) != clinical_numbers(plain):
-        return _format_patient_times(original)
+    if clinical_numbers(baseline) != clinical_numbers(plain):
+        return _format_patient_times(baseline)
     # Conditions and absolute restrictions remain present even when a rule
     # above changes the subject from "the patient" to "you".
     for token in ("if", "unless", "only", "never", "without"):
-        if len(re.findall(r"\b" + token + r"\b", original, re.I)) > len(re.findall(r"\b" + token + r"\b", plain, re.I)):
-            return _format_patient_times(original)
+        if len(re.findall(r"\b" + token + r"\b", baseline, re.I)) > len(re.findall(r"\b" + token + r"\b", plain, re.I)):
+            return _format_patient_times(baseline)
     return _format_patient_times(plain)
+
+
+@lru_cache(maxsize=8192)
+def patient_voice(value: str) -> str:
+    """任何患者能看到的句子最后都经过这里：同一句话在哪里显示都一样。
+
+    只去掉内部编号和“记录写没写”的说明、把第三人称改成“你”、套用有来源的词库；
+    数字、条件词或检测结果的有/无一旦变化就退回原句（仅去掉内部编号）。
+    """
+    if not isinstance(value, str) or not value.strip() or not re.search(r"[A-Za-z]", value):
+        return value
+    result = _tidy_clause_end(_voice(value, value))
+    if result != value:
+        from .meaning_guard import keeps_result_polarity
+        if not keeps_result_polarity(value, result):
+            result = _tidy_clause_end(_SOURCE_REF.sub("", value))
+    # 原句以句号结尾时保留句号；_tidy_clause_end 只去逗号分号。
+    return result or value
+
+
+# 患者界面显示的文字字段；证据原文、医院原话和内部状态不在其中，保持原样。
+_VOICE_KEYS = frozenset({
+    "patient_text", "patient_title", "text", "detail", "headline", "description", "title", "body",
+    "responsibility_text", "preparation", "result_lines", "lines", "texts", "notice", "facts_text",
+    "summary", "reason", "message", "scope_text", "lead", "brief",
+})
+_VOICE_SKIP = frozenset({
+    "record_roles", "evidence", "evidence_quotes", "evidence_text", "source_documents", "facts", "sources",
+    "source_text", "quote", "quotes", "hospital_note", "language_status", "language_explanations",
+    "field_changes", "previous_text", "current_text", "source_evidence", "explanations",
+})
+
+
+def voice_display_tree(node):
+    """就地整理一棵患者展示数据里的显示文字；返回同一对象。"""
+    def walk(item, key):
+        if isinstance(item, dict):
+            for child_key, child in item.items():
+                if child_key in _VOICE_SKIP:
+                    continue
+                if isinstance(child, str):
+                    if child_key in _VOICE_KEYS:
+                        item[child_key] = patient_voice(child)
+                else:
+                    walk(child, child_key)
+        elif isinstance(item, list):
+            for index, child in enumerate(item):
+                if isinstance(child, str):
+                    if key in _VOICE_KEYS:
+                        item[index] = patient_voice(child)
+                else:
+                    walk(child, key)
+    walk(node, "")
+    return node
 
 
 def source_responsibility(facts: list[dict]) -> tuple[str | None, str | None]:
