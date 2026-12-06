@@ -213,3 +213,40 @@ class SameRecordStepMergeTests(unittest.TestCase):
         from pathway_generator.patient_content import _collapse_same_arrangement_events
         events = [self.event("a", ["plan", "call-1"], "2026-05-01"), self.event("b", ["plan", "call-2"], "2026-05-08")]
         self.assertEqual(len(_collapse_same_arrangement_events(events, {})), 2)
+
+
+class PanelWordingVariantTests(unittest.TestCase):
+    def test_single_analyte_report_lines_and_quoted_recaps_parse(self):
+        from pathway_generator.report_association import _panel_results
+        self.assertEqual(_panel_results({"text": "RSV RNA was detected by the respiratory PCR panel."}), {"rsv": "positive"})
+        recap = _panel_results({"text": "The 2 May report states that RSV RNA was detected and metapneumovirus RNA was not detected."})
+        self.assertEqual(recap, {"rsv": "positive", "metapneumovirus": "negative"})
+
+
+class SameSlotBookingMergeTests(unittest.TestCase):
+    def fact(self, kind, status, source, start=None, track="eyes"):
+        from types import SimpleNamespace
+        return SimpleNamespace(fact_type=kind, status=status, source_key=source, scheduled_start=start,
+                               care_track=track, is_negated=False)
+
+    def test_booking_split_from_the_completed_visit_is_merged_back(self):
+        from pathway_generator.projection import _merge_same_slot_bookings
+        groups = [
+            [self.fact("appointment", "booked", "triage")],                                   # “已约医生”，无时间
+            [self.fact("appointment", "booked", "triage", "2026-05-03T09:20:00+03:00")],      # 当面评估 09:20
+            [self.fact("instruction", "planned", "triage"),
+             self.fact("appointment", "completed", "visit-record", "2026-05-03T09:20:00+03:00")],
+        ]
+        merged = _merge_same_slot_bookings(groups)
+        self.assertEqual(len(merged), 1)
+        self.assertEqual(len(merged[0]), 4)
+
+    def test_different_time_or_unrelated_record_stays_separate(self):
+        from pathway_generator.projection import _merge_same_slot_bookings
+        groups = [
+            [self.fact("appointment", "booked", "triage", "2026-05-10T09:20:00+03:00")],
+            [self.fact("appointment", "booked", "other-note")],
+            [self.fact("instruction", "planned", "triage"),
+             self.fact("appointment", "completed", "visit-record", "2026-05-03T09:20:00+03:00")],
+        ]
+        self.assertEqual(len(_merge_same_slot_bookings(groups)), 3)

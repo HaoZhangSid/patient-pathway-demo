@@ -2016,12 +2016,12 @@ const PatientUI = (() => {
   function renderAppointmentsPage(summary) {
     const section = node("section", "patient-appointments-page");
     // 页标题已是 Appointments，正文直接从说明开始，不再重复同义大标题。
-    section.append(node("p", "patient-section-intro", "Formal appointments and calls from your care record. Dates mentioned only in care notes stay with those notes, not as bookings."));
+    section.append(node("p", "patient-section-intro", "Appointments and calls that have been booked for you."));
     const groups = appointmentItems(summary);
     if (groups.current.length) {
       const current = node("section", "patient-appointment-group");
       current.append(node("h2", "", "Upcoming or being arranged"),
-        node("p", "patient-section-intro", "Planned now. A month or missing time is shown exactly as recorded."),
+        node("p", "patient-section-intro", "Planned now. If only a month is known, or no time is set yet, that is how it is shown."),
         renderAppointmentList(groups.current));
       section.append(current);
     } else {
@@ -2092,7 +2092,7 @@ const PatientUI = (() => {
       group.append(listNode); section.append(group);
     });
     const note = node("p", "patient-detail-note");
-    note.append("For your care instructions and medicines, go to ", pageLink("My care", "care"),
+    note.append("For your care instructions and medicines, go to ", pageLink("Learn", "care"),
       ". Ask your care team if anything here is unclear or needs updating.");
     section.append(note);
     return section;
@@ -3230,7 +3230,7 @@ ${copy.textContent}`;
       // 医护写给同事的更正原因：保留可追溯，但收起并标明是医院原话，不当作给患者的说明。
       if (item.hospital_note) {
         const note = node("div", "patient-hospital-note");
-        note.append(node("p", "patient-hospital-note-label", "The hospital's own wording:"), node("p", "", item.hospital_note));
+        note.append(node("p", "patient-hospital-note-label", "The hospital's own wording, written for staff (not an instruction for you):"), node("p", "", item.hospital_note));
         copy.append(rememberedDetails(`hospital-note-${entityKey(item)}`, "Read the hospital's note about this change", note));
       }
       const activity = findActivity(item.activity_id);
@@ -4170,7 +4170,9 @@ ${copy.textContent}`;
     const event = events[currentPatientEventIndex(events)];
     const upcoming = ["planned", "waiting"].includes(event.status);
     const panel = node("section", "patient-now patient-now-step");
-    panel.append(node("p", "patient-now-label", upcoming ? "What’s next" : "Current situation"), node("h2", "", event.title || "Your care"));
+    const ended = patientPathwayEnded(events);
+    panel.append(node("p", "patient-now-label", upcoming ? "What’s next" : ended ? "Pathway ended" : "Current situation"),
+      node("h2", "", ended ? "This care pathway has ended" : event.title || "Your care"));
     const contents = node("div", "patient-now-content");
     const change = patientEventChangeBox(event); if (change) contents.append(change);
     if (upcoming) {
@@ -4187,7 +4189,9 @@ ${copy.textContent}`;
     } else {
       // 首页卡只放开头一两句（后端按整句截取的 brief），全文在“View details”的步骤详情里。
       const lead = textValue(event.summary?.brief) || textValue(event.summary?.text) || patientEventItems(event, "claims").map((item) => item.text)[0];
-      if (lead) contents.append(node("p", "patient-now-description", lead));
+      // 路径结束时先说结束，再给最后一步的简述。
+      if (ended && textValue(state.view?.patient_summary?.home?.description)) contents.append(node("p", "patient-now-description", textValue(state.view.patient_summary.home.description)));
+      if (lead) contents.append(node("p", "patient-now-description", ended ? `Last step — ${event.title || "Your care"}: ${lead}` : lead));
       const actions = patientEventItems(event, "actions");
       if (actions.length) {
         const help = node("ul", "patient-now-alerts");

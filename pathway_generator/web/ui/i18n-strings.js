@@ -21,6 +21,10 @@ globalThis.PathwayI18nStrings = {
   "Doctor's appointment": "看医生",
   "What’s next": "接下来",
   "Current situation": "目前情况",
+  "Appointments and calls that have been booked for you.": "为您预约好的就诊和电话。",
+  "Planned now. If only a month is known, or no time is set yet, that is how it is shown.": "目前已安排。如果只知道月份或还没定时间，这里就照实显示。",
+  "What you told your care team": "您告诉医护团队的情况",
+  "The hospital's own wording, written for staff (not an instruction for you):": "医院写给医护人员的原话（不是给您的指示）：",
   "When will I get a new appointment?": "我什么时候会有新的预约？",
   "What should I do until then?": "在那之前我应该做什么？",
   "Pathway ended": "路径已结束",
@@ -409,6 +413,10 @@ globalThis.PathwayI18nStrings = {
   "Doctor's appointment": "موعد الطبيب",
   "What’s next": "الخطوة التالية",
   "Current situation": "الوضع الحالي",
+  "Appointments and calls that have been booked for you.": "المواعيد والمكالمات التي حُجزت لك.",
+  "Planned now. If only a month is known, or no time is set yet, that is how it is shown.": "مخطط له الآن. إذا كان الشهر فقط معروفًا أو لم يُحدَّد وقت بعد، فهكذا يُعرض.",
+  "What you told your care team": "ما أخبرت به فريق رعايتك",
+  "The hospital's own wording, written for staff (not an instruction for you):": "الصياغة الأصلية للمستشفى، مكتوبة للطاقم (وليست تعليمات لك):",
   "When will I get a new appointment?": "متى سأحصل على موعد جديد؟",
   "What should I do until then?": "ماذا يجب أن أفعل حتى ذلك الحين؟",
   "Pathway ended": "انتهى المسار",
@@ -797,6 +805,10 @@ globalThis.PathwayI18nStrings = {
   "Doctor's appointment": "Прийом у лікаря",
   "What’s next": "Що далі",
   "Current situation": "Поточна ситуація",
+  "Appointments and calls that have been booked for you.": "Прийоми та дзвінки, заплановані для вас.",
+  "Planned now. If only a month is known, or no time is set yet, that is how it is shown.": "Заплановано зараз. Якщо відомий лише місяць або час ще не призначено, так і показано.",
+  "What you told your care team": "Те, що ви повідомили своїй команді лікування",
+  "The hospital's own wording, written for staff (not an instruction for you):": "Власне формулювання лікарні для персоналу (це не вказівка для вас):",
   "When will I get a new appointment?": "Коли мені призначать новий прийом?",
   "What should I do until then?": "Що мені робити до того часу?",
   "Pathway ended": "Шлях завершено",
@@ -1185,6 +1197,10 @@ globalThis.PathwayI18nStrings = {
   "Doctor's appointment": "ডাক্তারের অ্যাপয়েন্টমেন্ট",
   "What’s next": "এরপর কী",
   "Current situation": "বর্তমান অবস্থা",
+  "Appointments and calls that have been booked for you.": "আপনার জন্য বুক করা অ্যাপয়েন্টমেন্ট ও কল।",
+  "Planned now. If only a month is known, or no time is set yet, that is how it is shown.": "এখন পরিকল্পিত। শুধু মাস জানা থাকলে বা সময় এখনও ঠিক না হলে সেভাবেই দেখানো হয়।",
+  "What you told your care team": "আপনি আপনার চিকিৎসা দলকে যা জানিয়েছেন",
+  "The hospital's own wording, written for staff (not an instruction for you):": "হাসপাতালের নিজস্ব ভাষা, কর্মীদের জন্য লেখা (আপনার জন্য নির্দেশ নয়):",
   "When will I get a new appointment?": "আমি কবে নতুন অ্যাপয়েন্টমেন্ট পাব?",
   "What should I do until then?": "ততক্ষণ আমার কী করা উচিত?",
   "Pathway ended": "পথ শেষ হয়েছে",
@@ -1647,6 +1663,10 @@ globalThis.PathwayI18nStrings = {
     "$1 条关于此事的较早更新"
    ],
    [
+    "^Last step — (.+?): (.+)$",
+    "最后一步——{t:$1}：{t:$2}"
+   ],
+   [
     "^Recorded: (.+)$",
     "记录于：$1"
    ],
@@ -1839,6 +1859,10 @@ globalThis.PathwayI18nStrings = {
    [
     "^(\\d+) earlier updates? about this$",
     "$1 تحديثات سابقة بشأن هذا"
+   ],
+   [
+    "^Last step — (.+?): (.+)$",
+    "الخطوة الأخيرة — {t:$1}: {t:$2}"
    ],
    [
     "^Recorded: (.+)$",
@@ -2035,6 +2059,10 @@ globalThis.PathwayI18nStrings = {
     "Попередні оновлення щодо цього: $1"
    ],
    [
+    "^Last step — (.+?): (.+)$",
+    "Останній крок — {t:$1}: {t:$2}"
+   ],
+   [
     "^Recorded: (.+)$",
     "Записано: $1"
    ],
@@ -2227,6 +2255,10 @@ globalThis.PathwayI18nStrings = {
    [
     "^(\\d+) earlier updates? about this$",
     "এ বিষয়ে আগের $1টি আপডেট"
+   ],
+   [
+    "^Last step — (.+?): (.+)$",
+    "শেষ ধাপ — {t:$1}: {t:$2}"
    ],
    [
     "^Recorded: (.+)$",

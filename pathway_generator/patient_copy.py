@@ -313,16 +313,28 @@ def _drop_record_meta(value: str) -> str:
     return " ".join(kept)
 
 
+def _strip_offsets(value: str) -> str:
+    """时间后的时区写法（“12:42 (UTC+02:00)”“12:42+02:00”）对患者没有意义；芬兰时间已按本地显示。"""
+    value = re.sub(r"\s*\(UTC[+-]\d{2}:?\d{2}\)", "", value)
+    # ISO 时间（“…T10:00+03:00”）由后面的时间格式化按时区换算，这里不动。
+    return re.sub(r"(?<![T\d:])(\d{1,2}:\d{2})\+\d{2}:\d{2}\b", r"\1", value)
+
+
 def _voice(value: str, original: str) -> str:
     # 记录说明（来源编号、记录何时写成）里的数字不是医学内容；比较数字前原句也去掉同样的部分。
-    baseline = _SOURCE_REF.sub("", original)
+    baseline = _strip_offsets(_SOURCE_REF.sub("", original))
     baseline = _drop_record_meta(_unknowns_in_plain_words(baseline)) or baseline
-    value = _SOURCE_REF.sub("", value)
+    value = _strip_offsets(_SOURCE_REF.sub("", value))
+    # 没有说明是哪些时间的“those hours”改成“营业时间以外”。
+    if not re.search(r"\b\d{1,2}[:.]\d{2}\b|\bweekdays?\b", value, re.I):
+        value = re.sub(r"\boutside (?:those|these|its|their) (?:opening )?hours\b", "outside opening hours", value)
     value = _unknowns_in_plain_words(value)
     value = _drop_record_meta(value) or value
     # 记录里的栏目标签（“Referral destination: …”）不是给患者的话；后面是完整句子时去掉标签。
-    label = re.match(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:the|your|you|a|an|this|these|no|on|at|in)\b)", value, re.I)
-    if label:
+    for _ in range(3):  # 连续的栏目标签（“Completion record: Reason for visit: …”）
+        label = re.match(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:the|your|you|a|an|this|these|no|on|at|in)\b|[A-Z][a-z]+(?:[ -][a-z]+){0,4}:\s)", value, re.I)
+        if not label:
+            break
         rest = value[label.end():]
         value = rest[0].upper() + rest[1:]
     # These are grammatical changes to the recorded subject, not summaries.
@@ -422,6 +434,7 @@ _VOICE_SKIP = frozenset({
     "record_roles", "evidence", "evidence_quotes", "evidence_text", "source_documents", "facts", "sources",
     "source_text", "quote", "quotes", "hospital_note", "language_status", "language_explanations",
     "field_changes", "previous_text", "current_text", "source_evidence", "explanations",
+    "original_records", "control_records", "source_records", "content",
 })
 
 

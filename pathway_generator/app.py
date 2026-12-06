@@ -1180,7 +1180,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         snapshot = service.store.notification_activity_snapshot(patient_id, notification_id)
         if snapshot is None:
             raise HTTPException(404, "This update is not available for this patient.")
-        return snapshot
+        return voice_display_tree(snapshot)
 
     @app.get("/api/patients/{patient_id}/notifications/{notification_id}/report")
     def patient_notification_report(patient_id: str, notification_id: str):
@@ -1193,7 +1193,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             raise HTTPException(404, str(exc)) from None
         if snapshot is None:
             raise HTTPException(404, "This update is not available for this patient.")
-        return resolve_notification_report(snapshot)
+        # 当时分享的报告同样用患者口吻显示；原始记录（original/control records）保持原样。
+        return voice_display_tree(resolve_notification_report(snapshot))
 
     @app.post("/api/patients/{patient_id}/notifications/{notification_id}/read")
     @app.patch("/api/patients/{patient_id}/notifications/{notification_id}/read")
@@ -1203,13 +1204,13 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         except ValueError as exc:
             raise HTTPException(404, str(exc)) from None
         return {"notification": notification,
-                "unread_count": service.store.unread_notification_count(patient_id)}
+                "unread_count": service.store.unread_notification_count(patient_id, grouped=True)}
 
     @app.post("/api/patients/{patient_id}/notifications/read-all")
     @app.post("/api/patients/{patient_id}/notifications/mark-all-read")
     def mark_all_patient_notifications_read(patient_id: str):
         updated = service.store.mark_all_notifications_read(patient_id)
-        return {"updated": updated, "unread_count": service.store.unread_notification_count(patient_id)}
+        return {"updated": updated, "unread_count": service.store.unread_notification_count(patient_id, grouped=True)}
 
     @app.get("/api/provider-sites")
     def provider_sites():

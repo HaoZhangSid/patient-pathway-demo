@@ -21,7 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .event_wording import _UNCERTAIN_OUTPUT, _UNCERTAIN_SOURCE, _number_key, _spelled_numbers, _standalone_numbers
 
-TRANSLATION_PROMPT_VERSION = "content-translation-0.12"
+TRANSLATION_PROMPT_VERSION = "content-translation-0.13"
 LANGUAGES = {"zh": "Simplified Chinese", "ar": "Arabic", "uk": "Ukrainian", "bn": "Bengali"}
 _BATCH = 12
 _PARALLEL = 5
@@ -78,6 +78,11 @@ written in English, never in {language}; the application uses it to check meanin
 # 乌克兰语名词要变格：保留的英文机构名会被统一换成“译名（原名）”，译名是原形。
 # 让模型在名称前加一个已变格的通称（до закладу …），名称本身保持原形，句子才通顺。
 _NAME_RULES = {
+    "zh": """
+- Chinese style: always address the patient as 您, never 你. Write "health centre"
+  (when it is not part of a kept proper name) as 健康中心, never 医疗中心. When a
+  medicine name such as Paracetamol is kept in Latin letters, add its common Chinese
+  name in brackets right after it, for example Paracetamol（对乙酰氨基酚）.""",
     "uk": """
 - In Ukrainian a kept organisation or service name cannot take case endings. When the
   sentence needs a case (after a preposition or as an object), put a fitting generic noun

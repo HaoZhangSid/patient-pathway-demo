@@ -191,6 +191,20 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
     return closed_targets, valid_by_event
 
 
+def retire_superseded_waiting(events: list[dict], step_time) -> None:
+    """“正在等……”只描述那一刻；之后已经有更晚、已发生的步骤时，它成了以前的计划。"""
+    happened = {"completed", "recorded", "ended", "cancelled"}
+    for index, event in enumerate(events):
+        if not event.get("waiting"):
+            continue
+        mine = step_time(event)
+        later = any(other.get("status") in happened and step_time(other)[:2] > mine[:2]
+                    for other in events[index + 1:])
+        if later:
+            event["historical_plan_details"] = [*event.get("historical_plan_details", []), *event["waiting"]]
+            event["waiting"] = []
+
+
 def standing_safety_item(text: str, facts: list[dict]) -> bool:
     """步骤结束后仍然有效的按条件安全提醒（“病情加重就联系……”）。
 
@@ -662,6 +676,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
             key = value + "T23:59:59"
         return (0, key, pending, event["event_id"])
     events.sort(key=step_time)
+    retire_superseded_waiting(events, step_time)
     for event in events:
         summary = event.get("summary")
         if isinstance(summary, dict) and isinstance(summary.get("text"), str):

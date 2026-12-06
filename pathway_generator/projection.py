@@ -846,6 +846,47 @@ def _presentation_kind(fact: BoundFact, source_map: dict[str, SourceEnvelope]) -
     return None
 
 
+def _merge_same_slot_bookings(groups: list[list[BoundFact]]) -> list[list[BoundFact]]:
+    """同一次预约被拆成几组（“已约医生”“当面评估”“到达说明＋完成记录”）时并回已完成的那一组。
+
+    只并只含预约、且全部仍是“已约／计划”的组；它的来源记录必须也出现在那个已完成的组里，
+    时间相同到分钟，或它本身没有时间而能对上的已完成预约正好一个。否则不猜。
+    """
+    def minute(value):
+        return str(value)[:16] if value and "T" in str(value) else None
+
+    done = []
+    for index, group in enumerate(groups):
+        completed = [fact for fact in group if fact.fact_type == "appointment" and fact.status in {"completed", "performed"}
+                     and minute(fact.scheduled_start)]
+        if completed:
+            done.append((index, {minute(fact.scheduled_start) for fact in completed},
+                         {fact.source_key for fact in group}, {fact.care_track for fact in group}))
+    if not done:
+        return groups
+    target_of: dict[int, int] = {}
+    for index, group in enumerate(groups):
+        if any(index == item[0] for item in done):
+            continue
+        if not group or any(fact.fact_type != "appointment" or fact.status not in {"booked", "planned"} or fact.is_negated
+                            for fact in group):
+            continue
+        times = {minute(fact.scheduled_start) for fact in group} - {None}
+        sources = {fact.source_key for fact in group}
+        tracks = {fact.care_track for fact in group}
+        candidates = [item for item in done if sources <= item[2] and tracks & item[3]
+                      and (not times or (len(times) == 1 and times <= item[1]))]
+        if len(candidates) == 1:
+            target_of[index] = candidates[0][0]
+    if not target_of:
+        return groups
+    merged = [list(group) for group in groups]
+    for index, target in target_of.items():
+        merged[target].extend(merged[index])
+        merged[index] = []
+    return [group for group in merged if group]
+
+
 def _compact_presentations(groups: list[list[BoundFact]], source_map: dict[str, SourceEnvelope]) -> list[tuple[list[BoundFact], str | None]]:
     bundles: dict[tuple, list[list[BoundFact]]] = {}
     result = []
@@ -961,6 +1002,14 @@ def _status(group: list[BoundFact], documents: dict | None = None) -> tuple[str,
     if latest.status in {"planned", "ordered", "booked", "reported", "unknown"} and actual:
         latest = max(actual, key=_sort_fact)
     return latest.status, latest
+
+
+def _stable_activity_name(group: list[BoundFact], controlling: BoundFact) -> str:
+    """预约沿用患者最早知道的名称；后来的完成记录可能被起成别的名字（如 “Missed … callback”）。"""
+    appointments = [fact for fact in group if fact.fact_type == "appointment" and not fact.is_negated and fact.activity_name]
+    if controlling.fact_type == "appointment" and len(appointments) > 1:
+        return min(appointments, key=_sort_fact).activity_name
+    return controlling.activity_name
 
 
 def _covered_preparation_instruction(fact: dict, activity: dict, activities: list[dict]) -> bool:
@@ -1289,10 +1338,10 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
     prior_by_id = {a["id"]: a for a in prior_activities}
     source_documents = source_document_metadata(sources, set(source_map), lineage=lineage, alias_sources=alias_sources)
     activities, used = [], set()
-    for group, presentation_kind in _compact_presentations(_group_facts(visible, source_map, result_issues,
+    for group, presentation_kind in _compact_presentations(_merge_same_slot_bookings(_group_facts(visible, source_map, result_issues,
             lineage=lineage, alias_sources=alias_sources,
             historical_versions=[*covered_identity_versions,
-                                 *_historical_appointment_versions(historical_evidence, as_of, version)]), source_map):
+                                 *_historical_appointment_versions(historical_evidence, as_of, version)])), source_map):
         identifier, aliases = _activity_id(patient_id, group, prior_activities, used, source_map)
         if presentation_kind:
             presentation_alias = "presentation|" + _identity(group[0]) + "|" + group[0].care_track + "|" + group[0].phase + "|" + presentation_kind
@@ -1329,7 +1378,7 @@ def build_pathway(patient_id: str, facts: list[BoundFact], sources: list[SourceE
         actual_arrivals = [f for f in group if f.arrival_time and f.status in _ACTUAL and (not plan or _sort_fact(f) >= _sort_fact(plan))]
         arrival = max(actual_arrivals, key=_sort_fact).arrival_time if actual_arrivals else plan.arrival_time if plan else _latest_field(group, "arrival_time")
         activity = {
-            "id": identifier, "title": "Recorded findings and background" if presentation_kind == "context" else "Recorded care instructions" if presentation_kind == "instructions" else controlling.activity_name,
+            "id": identifier, "title": "Recorded findings and background" if presentation_kind == "context" else "Recorded care instructions" if presentation_kind == "instructions" else _stable_activity_name(group, controlling),
             "activity_type": "background" if presentation_kind == "context" else "communication" if presentation_kind == "instructions" else controlling.activity_type, "track_id": track,
             "display_kind": presentation_kind or "activity",
             "concept_keys": sorted({concept for fact in group for concept in fact.concept_keys}),

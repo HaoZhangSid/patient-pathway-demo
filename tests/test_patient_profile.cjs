@@ -137,10 +137,10 @@ test("每条事实的全部原始来源可以独立打开，不混入另一条�
   assert.deepEqual(r.writes, []);
 });
 
-test("My care 链接在正式页和回看页都保持当前患者和对应过程", async (t) => {
+test("Learn 链接在正式页和回看页都保持当前患者和对应过程", async (t) => {
   for (const playback of [false, true]) {
     const r = await runtime([{ category: "device", title: "Recorded device", patient_text: "Device fact." }], { playback }); t.after(r.close);
-    const link = r.page().querySelector("a.patient-link"); assert.ok(link); assert.match(link.textContent, /My care/);
+    const link = r.page().querySelector("a.patient-link"); assert.ok(link); assert.match(link.textContent, /Learn/);
     const url = new URL(link.href);
     assert.equal(url.pathname, playback ? "/patient/profile-patient/playback" : "/patient/profile-patient/care");
     if (playback) assert.deepEqual(Object.fromEntries(url.searchParams), {

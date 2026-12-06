@@ -4090,6 +4090,7 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
                         item["applicability"][field] = values[0]
             care_team_records.append(item)
     completed_count = sum(1 for activity in activities.values() if activity.get("status") in _ACTUAL_STATUSES)
+    buckets["conditional"] = _drop_window_bound_conditions(buckets.get("conditional", []), all_activities)
     return _attach_overview(view, {
         "current_stage": current_stage,
         "primary_next_action": primary,
@@ -4127,6 +4128,41 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
         "recent_completed": recent,
         "updates": _patient_updates(view, activities),
     }, result_availability=result_availability)
+
+
+_WINDOW_REFERENCE = re.compile(r"\b(?:this|that|the) (?:time )?(?:window|period|course)\b", re.I)
+
+
+def _drop_window_bound_conditions(items: list[dict], activities: list[dict]) -> list[dict]:
+    """回指“这个时段”的条件说明，随同一份记录里已经全部结束的限时用药说明一起结束。
+
+    例如“过了这个时段还需要吃药就申请回电”：时段（2 月 4–6 日）已过，这条不再是现行规则。
+    只在同一份来源记录的全部限时条款都已结束、且这条说明确实回指时段时才去掉。
+    """
+    ended_sources, live_sources = set(), set()
+    for activity in activities:
+        for fact_id, temporal in (activity.get("temporal_instructions") or {}).items():
+            if not temporal.get("resolved"):
+                continue
+            fact = next((f for f in activity.get("facts", []) if f.get("fact_id") == fact_id), {})
+            states = [item.get("state") for item in temporal.get("context_items", [])]
+            if temporal.get("current_lines") or any(state != "ended" for state in states):
+                live_sources.add(fact.get("source_key"))
+            elif states:
+                ended_sources.add(fact.get("source_key"))
+    ended_sources -= live_sources
+    if not ended_sources:
+        return items
+    facts = {fact.get("fact_id"): fact for activity in activities for fact in activity.get("facts", [])}
+    kept = []
+    for item in items:
+        rows = [facts.get(fact_id) or {} for fact_id in item.get("fact_ids", [])]
+        bound = rows and all(row.get("source_key") in ended_sources
+                             and _WINDOW_REFERENCE.search(" ".join([row.get("text") or "", row.get("patient_text") or ""]))
+                             for row in rows)
+        if not bound:
+            kept.append(item)
+    return kept
 
 
 def build_profile_items(view: dict) -> list[dict]:
@@ -4236,7 +4272,7 @@ def build_profile_items(view: dict) -> list[dict]:
                         or fact.get("is_negated"))
         items.append(make_item("allergy", "Medication allergies",
                                "No known medication allergies are recorded." if negative else copy,
-                               fact, "Patient-reported record" if negative else "Recorded allergy information",
+                               fact, "What you told your care team" if negative else "Recorded allergy information",
                                negated=negative))
 
     order = {"condition": 0, "device": 1, "allergy": 2, "care_relevant_note": 3}

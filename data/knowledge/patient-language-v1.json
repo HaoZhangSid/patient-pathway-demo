@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.7",
+  "version": "patient-language-1.0.8",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -206,36 +206,6 @@
       "checkedAt": "2026-12-06"
     },
     {
-      "sourceId": "nci-rna",
-      "title": "RNA — NCI Dictionary of Cancer Terms",
-      "publisher": "US National Cancer Institute",
-      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/rna",
-      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/rna",
-      "evidenceExcerpts": ["RNA is also the genetic material of some viruses instead of DNA."],
-      "supportNote": "检测里写的某病毒 RNA 即该病毒的遗传物质；患者文字说“病毒”，有无判断保持原样。",
-      "checkedAt": "2026-12-06"
-    },
-    {
-      "sourceId": "nci-pcr",
-      "title": "Polymerase chain reaction — NCI Dictionary of Cancer Terms",
-      "publisher": "US National Cancer Institute",
-      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/polymerase-chain-reaction",
-      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/polymerase-chain-reaction",
-      "evidenceExcerpts": ["A laboratory method used to make many copies of a specific piece of DNA"],
-      "supportNote": "PCR 是实验室检测方法；患者文字只说“检测”，不改变结果。",
-      "checkedAt": "2026-12-06"
-    },
-    {
-      "sourceId": "nci-nasopharynx",
-      "title": "Nasopharynx — NCI Dictionary of Cancer Terms",
-      "publisher": "US National Cancer Institute",
-      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/nasopharynx",
-      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/nasopharynx",
-      "evidenceExcerpts": ["The upper part of the throat behind the nose."],
-      "supportNote": "只说明取样部位，不推断取样方式或检查结论。",
-      "checkedAt": "2026-12-06"
-    },
-    {
       "sourceId": "medline-breath-sounds",
       "title": "Breath sounds",
       "publisher": "MedlinePlus / US National Library of Medicine",
@@ -260,6 +230,24 @@
       "url": "https://medlineplus.gov/breathingproblems.html",
       "evidenceExcerpts": ["When you're short of breath, it's hard or uncomfortable for you to take in the oxygen your body needs."],
       "supportNote": "respiratory distress 改为呼吸困难的日常说法；否定和观察时间保持原句。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "cdc-flu-testing-methods",
+      "title": "Overview of Influenza Testing Methods",
+      "publisher": "US Centers for Disease Control and Prevention",
+      "url": "https://www.cdc.gov/flu/hcp/testing-methods/index.html",
+      "evidenceExcerpts": ["RT-PCR and other molecular assays can identify the presence of influenza viral RNA or nucleic acids in respiratory specimens"],
+      "supportNote": "PCR 是查找病毒遗传物质（RNA）的实验室检测；患者文字只说“检测／病毒”，检出或未检出保持原样。替换原先的癌症术语词典来源，免得流感患者看到“癌症”字样。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "medline-nasopharyngeal-culture",
+      "title": "Nasopharyngeal culture",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/ency/article/003747.htm",
+      "evidenceExcerpts": ["examines a sample of secretions from the uppermost part of the throat, behind the nose"],
+      "supportNote": "只说明取样部位（喉咙最上端、鼻子后面），不推断检测方法或结论。",
       "checkedAt": "2026-12-06"
     },
     {
@@ -299,7 +287,7 @@
       "replacement": "virus",
       "plainHints": ["genetic material"],
       "explanation": "In a virus test, RNA means the virus's genetic material. Finding it means the virus was found in the sample.",
-      "sourceId": "nci-rna"
+      "sourceId": "cdc-flu-testing-methods"
     },
     {
       "termId": "pcr-tests",
@@ -308,7 +296,7 @@
       "replacement": "tests",
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
-      "sourceId": "nci-pcr"
+      "sourceId": "cdc-flu-testing-methods"
     },
     {
       "termId": "pcr-testing",
@@ -317,7 +305,7 @@
       "replacement": "testing",
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
-      "sourceId": "nci-pcr"
+      "sourceId": "cdc-flu-testing-methods"
     },
     {
       "termId": "pcr-test",
@@ -326,7 +314,7 @@
       "replacement": "test",
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
-      "sourceId": "nci-pcr"
+      "sourceId": "cdc-flu-testing-methods"
     },
     {
       "termId": "pcr",
@@ -335,7 +323,7 @@
       "replacement": "test",
       "plainHints": [],
       "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
-      "sourceId": "nci-pcr"
+      "sourceId": "cdc-flu-testing-methods"
     },
     {
       "termId": "haemodynamic-stability",
@@ -361,7 +349,7 @@
       "replacement": "a sample from the back of the nose",
       "plainHints": ["back of the nose", "behind the nose"],
       "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
-      "sourceId": "nci-nasopharynx"
+      "sourceId": "medline-nasopharyngeal-culture"
     },
     {
       "termId": "nasopharyngeal-sample",
@@ -370,7 +358,7 @@
       "replacement": "a sample from the back of the nose",
       "plainHints": ["back of the nose", "behind the nose"],
       "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
-      "sourceId": "nci-nasopharynx"
+      "sourceId": "medline-nasopharyngeal-culture"
     },
     {
       "termId": "nasopharyngeal",
@@ -378,7 +366,7 @@
       "mode": "explain",
       "plainHints": ["back of the nose", "behind the nose"],
       "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
-      "sourceId": "nci-nasopharynx"
+      "sourceId": "medline-nasopharyngeal-culture"
     },
     {
       "termId": "clear-to-auscultation",

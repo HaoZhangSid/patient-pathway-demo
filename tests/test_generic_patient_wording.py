@@ -144,6 +144,15 @@ class SharedPatientVoiceTests(unittest.TestCase):
         self.assertEqual(patient_voice("Your HbA1c was 58 mmol/mol. This record was signed on 5 March."),
                          "Your HbA1c was 58 mmol/mol.")
 
+    def test_offsets_hours_and_stacked_labels(self):
+        self.assertEqual(patient_voice("The nurse wrote at 12:42 (UTC+02:00)."), "The nurse wrote at 12:42.")
+        self.assertEqual(patient_voice("Weekdays 08:00-15:00; outside those hours use 116117."),
+                         "Weekdays 08:00-15:00; outside those hours use 116117.")
+        self.assertEqual(patient_voice("For urgent advice outside those hours use 116117."),
+                         "For urgent advice outside opening hours use 116117.")
+        self.assertEqual(patient_voice("Visit record: Reason for visit: The patient had a cough."), "You had a cough.")
+        self.assertEqual(patient_voice("Diagnosis: Influenza A."), "Diagnosis: Influenza A.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

@@ -453,6 +453,7 @@ def resolve_notification_report(snapshot: dict) -> dict:
     notification = snapshot.get("notification") or {}
     output = {"notification_id": notification.get("notification_id"), "patient_id": notification.get("patient_id"),
               "publication_id": notification.get("publication_id"), "available_at": notification.get("available_at"),
+              "case_shared_at": notification.get("case_shared_at"),
               "status": "unavailable", "change_kind": "updated", "report": None, "original_records": [], "control_records": [],
               "current": {"relationship": "unavailable", "report_id": None, "report_revision": None,
                           "publication_ref": snapshot.get("current_publication_ref")}}

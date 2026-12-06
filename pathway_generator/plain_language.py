@@ -10,7 +10,7 @@ import re
 
 
 _CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "patient-language-v1.json"
-LANGUAGE_VERSION = "patient-language-1.0.7"
+LANGUAGE_VERSION = "patient-language-1.0.8"
 _WORD = re.compile(r"\b[\w]+(?:[-'][\w]+)*\b")
 _ABBREVIATION = re.compile(r"\b[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9]{1,5})?\b")
 _COMMON_ABBREVIATIONS = {"MRI", "CT", "NHS", "COVID", "COVID-19", "ID", "SMS", "PDF", "URL", "UK", "FI", "GB", "GP", "AM", "PM"}
@@ -117,7 +117,16 @@ def term_explanations(text: str) -> list[dict]:
             "source_url": source["url"],
             "publisher": source["publisher"],
         }))
-    return [item for _, item in sorted(found, key=lambda item: item[0])]
+    # 同一个词（如 PCR）会被几条词条匹配；患者只需要看到一次解释。
+    seen, unique = set(), []
+    for _, item in sorted(found, key=lambda item: item[0]):
+        key = item["term"].casefold()
+        common = {"test", "tests", "testing", "blood", "sample", "samples", "the", "of", "a", "and", "virus", "level"}
+        words = set(re.findall(r"[\w-]+", key)) - common
+        if not words or not any(words & set(re.findall(r"[\w-]+", other)) for other in seen):
+            seen.add(key)
+            unique.append(item)
+    return unique
 
 
 def language_issues(text: str) -> list[str]:

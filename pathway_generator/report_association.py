@@ -272,11 +272,14 @@ def _panel_results_text(text):
 
 def _panel_results_uncached(text):
     found = {}
+    # “报告写明 A 检出，B 和 C 未检出”：去掉引子，并在两个结论之间拆开。
+    text = re.sub(r"^.*?\b(?:states|stated|shows|showed|reports|reported|confirms|confirmed|says|said) that\s+", "", text, flags=re.I)
+    text = re.sub(r"\b(detected|found|identified|positive|negative)\s+and\s+", r"\1; ", text, flags=re.I)
     for clause in re.split(r";|\r?\n|(?<=[.!?])\s+", text):
         clause = clause.strip().rstrip(".")
         if not clause or re.search(r"\b(?:possible|possibly|suspected|uncertain|may|might|equivocal|indeterminate|inconclusive)\b", clause, re.I):
             continue
-        passive = re.search(r"(?:\b(?:was|were|is|are)\s+)?\b(not\s+)?(detected|found|identified|positive|negative)\b(?:\s+in\b.*)?$", clause, re.I)
+        passive = re.search(r"(?:\b(?:was|were|is|are)\s+)?\b(not\s+)?(detected|found|identified|positive|negative)\b(?:\s+(?:in|by|on|from|using|with)\b.*)?$", clause, re.I)
         active = re.search(r"\b(detected|showed|shows|confirms|confirmed|found)\s+(.+)$", clause, re.I)
         if passive and passive.start() > 0:
             subject = clause[:passive.start()]

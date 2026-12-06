@@ -116,6 +116,11 @@ def _case_shared_at(view: dict | None) -> str | None:
     return value
 
 
+def _no_appointment(fact: dict) -> bool:
+    """“没有安排后续预约”是关于预约的说明，不是一个新预约，不能发“New appointment”。"""
+    return bool(fact.get("is_negated")) or bool(re.match(r"\s*no\b", str(fact.get("text") or ""), re.I))
+
+
 def _appointment_slot(facts: list[dict]) -> str | None:
     """预约的计划时间：有具体时刻的优先，否则只有日期。"""
     starts = [str(fact.get("scheduled_start")) for fact in facts
@@ -450,7 +455,8 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             identity = identity_of(fact)
             if fact.get("fact_type") == "communication":
                 category = "message"
-            elif fact.get("fact_type") == "appointment" or _json(identity) in booking_identities:
+            elif ((fact.get("fact_type") == "appointment" and not _no_appointment(fact))
+                  or _json(identity) in booking_identities):
                 category = "appointment"
             else:
                 category = "care"
