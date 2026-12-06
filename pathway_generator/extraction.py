@@ -661,6 +661,10 @@ def _validated_patient_wording(fact: dict) -> dict[str, str | None]:
                 continue
         if re.search(r"\bconfirmed\b", candidate, re.I) and not re.search(r"\bconfirmed\b", original, re.I):
             continue
+        # 每项结果的“有/无”必须和原文同一项一致；否定词数量相同也可能指错了项。
+        from .meaning_guard import keeps_result_polarity
+        if not keeps_result_polarity(original, candidate):
+            continue
         result[field] = candidate
     return result
 

@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.16.21"
+PRESENTATION_VERSION = "generic-patient-overview-2.16.23"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -1471,26 +1471,48 @@ def _patient_result_detail_lines(lines: list[str]) -> list[str]:
     repeat a generic "final report" line that is already expressed by the
     result status.
     """
+    # 一行原文常把几项结果写在一起（“A 检出；B 和 C 未检出”）。按分句拆开逐项保留，
+    # 每项只做通用的术语通俗化，不按检查项名称改写整行；改写后的“有/无”与原分句
+    # 不一致时退回原分句。旧做法只要整行出现“not detected”就把 A 写成未检出。
+    from .meaning_guard import keeps_result_polarity, result_subject
     details: list[str] = []
     seen: set[str] = set()
     for raw in lines:
-        value = _patient_text(raw).strip()
-        if not value:
-            continue
-        lowered = value.casefold()
-        if re.fullmatch(r"(?:final\s+)?(?:respiratory[- ]virus\s+)?(?:pcr\s+)?report(?:\s+(?:is\s+)?(?:final|available|complete|completed))?[.!]?", lowered):
-            continue
-        if re.search(r"\binfluenza\s+a\b", lowered):
-            value = "Influenza A was not detected." if re.search(r"not\s+detected|negative", lowered) else "Influenza A was detected."
-        elif re.search(r"\binfluenza\s+b\b", lowered):
-            value = "Influenza B was not detected." if re.search(r"not\s+detected|negative", lowered) else "Influenza B was detected."
-        elif re.search(r"sars[- ]cov[- ]2", lowered):
-            value = "COVID-19 was not detected." if re.search(r"not\s+detected|negative", lowered) else "COVID-19 was detected."
-        elif re.search(r"respiratory[- ]virus\s+pcr\s+panel", lowered):
-            value = "A respiratory virus test was performed."
-        if value not in seen:
-            details.append(value)
-            seen.add(value)
+        for clause in re.split(r";\s+|(?<=[.!?])\s+", _patient_text(raw).strip()):
+            clause = clause.strip().rstrip(".;").strip()
+            if not clause:
+                continue
+            # 报告状态为最终的这一句由结果状态表达，不再单列。
+            if re.fullmatch(r"(?:report\s+status:?\s*final|(?:final\s+)?(?:[\w-]+\s+){0,3}report(?:\s+(?:is\s+)?(?:final|available|complete|completed))?)",
+                            clause.casefold()):
+                continue
+            # “检查名称: 结果”只保留冒号后的结果；名称不含结果动词时才视为标题。
+            heading = re.match(r"^([^:]{3,120}):\s+(.+)$", clause)
+            # 冒号后的结果自己写明了是哪一项（“Influenza A RNA detected”）才去掉标题；
+            # “Blood culture: no growth”去掉标题就不知道是什么没长菌，保留整句。
+            if (heading and not re.search(r"\b(?:detected|found|showed|seen|positive|negative|normal)\b", heading.group(1), re.I)
+                    and result_subject(heading.group(2))):
+                clause = heading.group(2)
+            # 表格式“名称: Detected / Not detected / Positive / Negative”写成完整短句。
+            tabular = re.fullmatch(r"(.{2,120}?):\s*(not\s+detected|detected|positive|negative)", clause, re.I)
+            if tabular:
+                negative = re.match(r"not|negative", tabular.group(2), re.I)
+                clause = tabular.group(1) + (" was not detected" if negative else " was detected")
+            # 报告里的省略句“X detected / X and Y not detected”补上 was / were。
+            bare = re.fullmatch(r"(.{2,120}?)\s+(not\s+)?(detected|found|isolated)", clause, re.I)
+            if bare and not re.search(r"\b(?:was|were|is|are|been|has|have)\s*$", bare.group(1), re.I):
+                verb = "were" if re.search(r"\band\b", bare.group(1), re.I) else "was"
+                clause = f"{bare.group(1)} {verb} {bare.group(2) or ''}{bare.group(3)}"
+            # 结果行只换检查名称的说法（RNA、PCR、SARS-CoV-2 等），不套用整句改写表，
+            # 这样同一份报告里每一项的句式一致。
+            from .patient_copy import _plain_test_words
+            sentence = clause[0].upper() + clause[1:] + "."
+            plain = _plain_test_words(sentence)
+            plain = plain[0].upper() + plain[1:]
+            value = plain if keeps_result_polarity(sentence, plain) else sentence
+            if value not in seen:
+                details.append(value)
+                seen.add(value)
     return details
 
 

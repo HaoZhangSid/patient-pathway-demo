@@ -156,6 +156,9 @@ class GeneratorService:
     def __init__(self, settings: Settings, store=None, extractor=None, wording=None):
         self.settings = settings
         self.store = store if store is not None else Store(settings.database)
+        if store is None:
+            # 主服务启动时修正旧规则写坏的已存结果通知（幂等，正确的不改）。
+            self.store.repair_result_notification_bodies()
         self.extractor = extractor if extractor is not None else Extractor(settings, self.store)
         # Scripted/fake extractors stay offline. Real extraction (including an
         # old extraction cache) can add patient wording independently of facts.

@@ -289,6 +289,11 @@ def patient_text(value: str) -> str:
     if scope is not None and value in scope["values"]:
         return scope["values"][value]
     result = _tidy_clause_end(_patient_text(value))
+    # 通俗化规则只能换说法：某项结果的“有/无”变了就不用改写，退回原句。
+    if isinstance(value, str) and isinstance(result, str) and result != value:
+        from .meaning_guard import keeps_result_polarity
+        if not keeps_result_polarity(value, result):
+            result = _tidy_clause_end(value)
     if scope is not None and isinstance(value, str) and isinstance(result, str):
         size = len(value.encode("utf-8")) + len(result.encode("utf-8"))
         if size <= 16 * 1024 and len(scope["values"]) < 4096 and scope["bytes"] + size <= 2 * 1024 * 1024:

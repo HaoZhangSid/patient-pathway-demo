@@ -2099,6 +2099,47 @@ class Store:
                     "current_view": current_view, "current_publication_ref": reference,
                     "sources": self._source_history_db(db, patient_id)}
 
+    def repair_result_notification_bodies(self) -> int:
+        """已存的检测结果通知按当前规则重新核对正文；每项结果的“有/无”必须与报告一致。
+
+        旧规则会把“A 检出；B、C 未检出”整行写成“A 未检出”。正文从通知当时批准页面里
+        同一份报告的原结果行重新生成，并再过一遍有/无核对，不一致就用原结果行。
+        只改正文，不改通知身份、已读状态和发布记录。
+        """
+        from .meaning_guard import keeps_result_polarity
+        from .presentation import _patient_result_detail_lines
+        changed = 0
+        with self._transaction() as db:
+            rows = db.execute("""SELECT notification.notification_id, notification.patient_id, notification.body,
+                       notification.target_identity, snapshot.view_json
+                FROM patient_notifications notification
+                JOIN published_view_snapshots snapshot
+                  ON snapshot.patient_id=notification.patient_id AND snapshot.proposal_id=notification.publication_id
+                WHERE notification.event_id LIKE 'report-change:%'
+                GROUP BY notification.notification_id""").fetchall()
+            for row in rows:
+                try:
+                    target = json.loads(row["target_identity"] or "null")
+                    view = json.loads(row["view_json"] or "null")
+                except ValueError:
+                    continue
+                if not isinstance(target, dict) or target.get("type") != "report" or not isinstance(view, dict):
+                    continue
+                cards = [card for card in (view.get("patient_summary") or {}).get("results") or []
+                         if card.get("report_id") == target.get("report_id")]
+                if len(cards) != 1:
+                    continue
+                lines = cards[0].get("result_lines") or [cards[0].get("patient_text") or ""]
+                source = " ".join(lines)
+                body = " ".join(_patient_result_detail_lines(lines))
+                if not keeps_result_polarity(source, body):
+                    body = source
+                if body and body != row["body"]:
+                    db.execute("UPDATE patient_notifications SET body=? WHERE patient_id=? AND notification_id=?",
+                               (body, row["patient_id"], row["notification_id"]))
+                    changed += 1
+        return changed
+
     def unread_notification_count(self, patient_id: str) -> int:
         with self._read() as db:
             return self._unread_notification_count_db(db, patient_id)

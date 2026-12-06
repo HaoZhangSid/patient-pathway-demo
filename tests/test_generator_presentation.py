@@ -483,8 +483,8 @@ class PresentationTests(unittest.TestCase):
             'Influenza B RNA was not detected.',
         ])
         self.assertEqual(cards[0]['patient_detail_lines'], [
-            'Influenza A was detected.',
-            'Influenza B was not detected.',
+            'Influenza A virus was detected.',
+            'Influenza B virus was not detected.',
         ])
         self.assertNotIn('message says', ' '.join(cards[0]['result_lines']).lower())
 
@@ -507,7 +507,7 @@ class PresentationTests(unittest.TestCase):
         }
         card = _result_cards([report])[0]
         self.assertEqual(card['patient_detail_lines'], [
-            'Influenza A was detected.', 'COVID-19 was not detected.',
+            'Influenza A virus was detected.', 'COVID-19 virus was not detected.',
         ])
 
     def test_cached_patient_wording_gets_the_same_plain_language_rules(self):

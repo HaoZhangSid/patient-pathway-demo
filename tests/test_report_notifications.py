@@ -116,7 +116,8 @@ class ReportNotificationTests(unittest.TestCase):
     def test_pcr_notice_has_all_plain_results_without_method_or_abbreviations(self):
         row = source(texts=["Influenza A RNA detected.", "Influenza B RNA not detected.", "SARS-CoV-2 RNA not detected."])
         notice = self.changes(None, view([row]), [row])[0]
-        self.assertEqual(notice["body"], "Influenza A was detected. Influenza B was not detected. COVID-19 was not detected.")
+        self.assertEqual(notice["body"], "Influenza A virus was detected. Influenza B virus was not detected. "
+                                         "COVID-19 virus was not detected.")
         self.assertNotIn("RNA", notice["body"])
 
     def test_raw_type_authority_and_no_final_fallback(self):

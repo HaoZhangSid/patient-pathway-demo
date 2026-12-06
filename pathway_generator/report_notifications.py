@@ -395,8 +395,13 @@ def _candidate(report, change_kind, previous=None, control=None):
         target.update(control_revision=control["revisionId"], control_source_keys=[control["key"]])
     prefixes = {"new": "New test result", "corrected": "Test result corrected", "amended": "Test result supplemented",
                 "updated": "Test result information updated", "withdrawn": "Test result withdrawn"}
+    source_lines = safe.get("result_lines") or [safe["patient_text"]]
     body = ("This report was withdrawn. Use your current care information for what to do next."
-            if control else " ".join(_patient_result_detail_lines(safe.get("result_lines") or [safe["patient_text"]])))
+            if control else " ".join(_patient_result_detail_lines(source_lines)))
+    # 通知正文是患者最先看到的一句话：每项结果的“有/无”和报告原文不一致时，直接用原文。
+    from .meaning_guard import keeps_result_polarity
+    if not control and not keeps_result_polarity(" ".join(source_lines), body):
+        body = " ".join(source_lines)
     content = {"rule": RULE_VERSION, "target": target, "previous_fingerprint": (previous or {}).get("fingerprint")}
     # A report correction is a change to the record, not proof that the patient
     # must take a new action. Any patient task remains in the certified facts

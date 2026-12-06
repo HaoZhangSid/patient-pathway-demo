@@ -207,6 +207,10 @@ def check_translation(source: str, translation: str, back_translation: str) -> l
         issues.append("back_translation_not_english")
     if _NEGATION.search(source) and not _NEGATION.search(back_translation):
         issues.append("negation_lost")
+    # 回译里某项结果的“有/无”和原文同一项相反（A 检出被译成 A 未检出）。
+    from .meaning_guard import keeps_result_polarity
+    if not keeps_result_polarity(source, back_translation):
+        issues.append("result_polarity_changed")
     if _UNCERTAIN_SOURCE.search(source.casefold()) and not _UNCERTAIN_OUTPUT.search(back_translation.casefold()):
         issues.append("uncertainty_lost")
     # 先后和条件（之前、之后、直到、除非、只有……才、至少、最多）：用药说明里错一个词意思就反了。

@@ -437,7 +437,12 @@ def validate_patient_copy(copy: PatientCopy, event: PatientEvent, facts: Iterabl
     if copy.summary is not None:
         items.append(copy.summary)
     text_by_fact: dict[str, list[str]] = defaultdict(list)
+    from .meaning_guard import polarity_conflicts
     for item in items:
+        # 这句话引用的事实里，每项结果的“有/无”必须保持原样。
+        cited_text = " ".join(fact_map[fact_id].text for fact_id in item.fact_ids if fact_id in fact_map)
+        if cited_text and polarity_conflicts(cited_text, item.text):
+            issues.append("claim_changes_result_polarity")
         if not item.fact_ids:
             issues.append("claim_without_fact")
         if any(fact_id not in allowed for fact_id in item.fact_ids):
