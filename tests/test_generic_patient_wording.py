@@ -162,6 +162,11 @@ class SharedPatientVoiceTests(unittest.TestCase):
         self.assertEqual(patient_voice("The nurse said she would phone you."), "The nurse said she would phone you.")
         self.assertEqual(patient_voice("Temperature was 38.4 C."), "Temperature was 38.4 °C.")
 
+    def test_unattributed_pronouns_and_mid_sentence_patient(self):
+        self.assertEqual(patient_voice("The clinic will contact her by 1 June."), "The clinic will contact you by 1 June.")
+        self.assertEqual(patient_voice("Resume the plan when the patient is awake and eating."),
+                         "Resume the plan when you are awake and eating.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

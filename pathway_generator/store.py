@@ -7,7 +7,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from contextlib import contextmanager
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import hashlib
 import json
 from pathlib import Path
@@ -114,6 +114,30 @@ def _case_shared_at(view: dict | None) -> str | None:
     except ValueError:
         return None
     return value
+
+
+def _appointment_ahead(facts: list[dict], as_of) -> bool:
+    """预约可能还在将来：有不早于这一版内容的计划日期；或没有日期、但记录时间离现在不到一周。"""
+    day = str(as_of or "")[:10]
+    if not day:
+        return True
+    starts = [str(fact.get("scheduled_start") or "")[:10] for fact in facts if fact.get("scheduled_start")]
+    if starts:
+        return any(start >= day for start in starts if len(start) >= 7)
+    try:
+        reference = datetime.fromisoformat(str(as_of).replace("Z", "+00:00"))
+    except ValueError:
+        return True
+    recorded = []
+    for fact in facts:
+        value = fact.get("clinical_time") or fact.get("authored_at")
+        try:
+            stamp = datetime.fromisoformat(str(value).replace("Z", "+00:00")) if value else None
+        except ValueError:
+            stamp = None
+        if stamp and stamp.tzinfo and reference.tzinfo:
+            recorded.append(stamp)
+    return not recorded or max(recorded) >= reference - timedelta(days=7)
 
 
 def _appointment_before(facts: list[dict], as_of) -> bool:
@@ -546,6 +570,11 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         source_refs = activity["source_keys"]
         # A notification without a source-backed target cannot be explained to a patient.
         if not source_refs:
+            continue
+        if (detail["type"] == "added" and group["category"] == "appointment" and previous is None
+                and not _appointment_ahead(appointments or [primary], (current or {}).get("as_of"))
+                and not any(fact.get("status") in {"completed", "performed", "cancelled"} for fact in appointments)):
+            # 病人的第一次发布（如整份导入）只宣布确定在将来的预约；没有时间或已过去的是历史。
             continue
         if (detail["type"] == "added" and group["category"] == "appointment"
                 and _appointment_before(appointments or [primary], (current or {}).get("as_of"))

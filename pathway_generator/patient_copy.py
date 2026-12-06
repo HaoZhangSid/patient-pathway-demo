@@ -294,7 +294,8 @@ _AUX = {"is": "are", "was": "were", "has": "have", "does": "do"}
 
 
 def _whole_text_pronouns(value: str) -> str:
-    if not re.search(r"\byou\b", value, re.I) or _STAFF_OR_RELATIVE.search(value):
+    # 没有出现任何其他人（医护、亲属）时，没有先行词的 she/her 就是患者本人。
+    if _STAFF_OR_RELATIVE.search(value):
         return value
     if not re.search(r"\b(?:she|her|hers|herself|he|him|his|himself)\b", value, re.I):
         return value
@@ -412,6 +413,8 @@ def _voice(value: str, original: str) -> str:
     value = re.sub(r"(?<=[;,]\s)the patient ([a-z]+ed)\b", r"you \1", value)
     value = re.sub(r"\band the patient ([a-z]+ed)\b", r"and you \1", value)
     value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
+    value = re.sub(r"\bthe patient (is|was|has)\b", lambda match: "you " + verbs[match.group(1)], value)
+    value = re.sub(r"\bthe patient (can|cannot|could|should|must|will|would|may|might|needs to|had)\b", r"you \1", value)
     value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted|booked|referred|sent|"
                    r"transferred|admitted|discharged|examined|saw|seen|gave|given|offered|invited|phoned|met|helped|showed|taught|"
                    r"expecting|expects|expected|allowing|allows|allowed|requiring|requires|required|placed|put|added|kept|moved|"
