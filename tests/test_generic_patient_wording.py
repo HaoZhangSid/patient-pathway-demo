@@ -134,6 +134,16 @@ class SharedPatientVoiceTests(unittest.TestCase):
         self.assertEqual(patient_voice("The nurse will call if he cannot attend."),
                          "The nurse will call if he cannot attend.")
 
+    def test_record_metadata_and_internal_ids_are_not_shown(self):
+        text = ("The eye drops were started. The source identifies the episode as episode-syn-eye-002. "
+                "This note was authored on 3 May 2026 at 10:15+03:00.")
+        self.assertEqual(patient_voice(text), "The eye drops were started.")
+        self.assertEqual(patient_voice("Booking notice: the slot is cancelled. This does not record recovery."),
+                         "The slot is cancelled.")
+        # 医学数字仍受保护。
+        self.assertEqual(patient_voice("Your HbA1c was 58 mmol/mol. This record was signed on 5 March."),
+                         "Your HbA1c was 58 mmol/mol.")
+
     def test_home_brief_keeps_whole_sentences(self):
         text = ("The nurse completed a follow-up call on 10 February. You reported that your fever resolved. "
                 "Your energy is returning and a mild cough remains but is improving after several days of rest, "

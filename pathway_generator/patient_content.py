@@ -191,6 +191,23 @@ def _valid_closed_targets(content: PatientContent, view: dict[str, Any]) -> tupl
     return closed_targets, valid_by_event
 
 
+def standing_safety_item(text: str, facts: list[dict]) -> bool:
+    """步骤结束后仍然有效的按条件安全提醒（“病情加重就联系……”）。
+
+    依附于这次安排本身的条件（“电话 11:00 前没打来就……”）随安排结束而失效。
+    """
+    tied = re.search(r"\b\d{1,2}[:.]\d{2}\b|\b(?:call|calls|appointment|visit|booking|slot|arrive|arrival)\b", text, re.I)
+    return bool(facts) and not tied and all(fact.get("status") == "conditional" for fact in facts)
+
+
+def same_day_time(date_value: str, facts: list[dict]) -> str:
+    """只有日期时，用这一步自己的事实里同一天带时刻的时间排序（如预约 09:20）；没有就保持日期，不虚构时刻。"""
+    timed = sorted(str(fact.get(key)) for fact in facts
+                   for key in ("performed_start", "scheduled_start", "occurred_at", "clinical_time")
+                   if str(fact.get(key) or "").startswith(date_value) and "T" in str(fact.get(key)))
+    return timed[0] if timed else date_value
+
+
 def brief_text(text: str, limit: int = 200) -> str:
     """首页卡只放开头一两句完整的话；全文仍在步骤详情里，不在句子中间截断。"""
     sentences = [part for part in re.split(r"(?<=[.!?])\s+", text.strip()) if part]
@@ -545,14 +562,20 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
                                  and event.clinical_status in {"completed", "ended", "cancelled"})
         closed = closure_status is not None or completed_appointment
         status = closure_status or event.clinical_status
-        actions = [] if closed else _visible_copy_items(copy.actions, hidden_ids)
+        # 步骤结束后，按条件执行的安全提醒（“病情加重就联系……”）仍然有效，不归入以前的计划。
+        still_valid = ([item for item in copy.actions
+                        if standing_safety_item(item.text, [fact_index.get(fact_id) or {} for fact_id in item.fact_ids])]
+                       if closed else [])
+        actions = (_visible_copy_items(still_valid, hidden_ids) if closed
+                   else _visible_copy_items(copy.actions, hidden_ids))
         waiting = [] if closed else _visible_copy_items(copy.waiting, hidden_ids)
         summary = (copy.summary.model_dump(mode="json") if copy.summary
                    and copy.summary.visibility != "source_only"
                    and not (set(copy.summary.fact_ids) & hidden_ids) else None)
         claims = ([] if summary or copy.wording_edited
                   else _visible_copy_items(copy.claims, hidden_ids))
-        historical_plan_details = (_visible_copy_items([*copy.actions, *copy.waiting], hidden_ids)
+        historical_plan_details = (_visible_copy_items([item for item in [*copy.actions, *copy.waiting]
+                                                        if item not in still_valid], hidden_ids)
                                    if closed else [])
         changes = _visible_copy_items(copy.changes, hidden_ids)
         details = _visible_copy_items(copy.detail_sections, hidden_ids)
@@ -608,6 +631,8 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
         planned = (event.get("planned_time") or {}).get("value")
         # 还没发生的步骤按计划发生的时间排，而不是按预约被记下的时间。
         value = (planned or occurred) if event.get("status") in {"planned", "waiting"} else (occurred or planned)
+        if value and "T" not in value:
+            value = same_day_time(value, [fact_index.get(fact_id) or {} for fact_id in event.get("fact_ids", [])])
         pending = 1 if event.get("status") in {"planned", "waiting"} else 0
         if not value:
             return (1, "", pending, event["event_id"])

@@ -175,3 +175,19 @@ class OrderCollectionTests(unittest.TestCase):
         self.assertFalse(_order_collection_referenced(acts["order"], acts))
         acts = self.acts("The requested blood sample collection was booked.", booking_source="other-note")
         self.assertFalse(_order_collection_referenced(acts["order"], acts))
+
+
+class PathwayStepRuleTests(unittest.TestCase):
+    def test_standing_safety_advice_survives_a_closed_step_but_arrangement_conditions_do_not(self):
+        from pathway_generator.patient_content import standing_safety_item
+        conditional = [{"status": "conditional"}]
+        self.assertTrue(standing_safety_item("Contact the clinic if the swelling gets worse.", conditional))
+        self.assertFalse(standing_safety_item("If the call does not come by 14:00, phone the ward.", conditional))
+        self.assertFalse(standing_safety_item("Bring your glasses to the appointment.", conditional))
+        self.assertFalse(standing_safety_item("Contact the clinic if the swelling gets worse.", [{"status": "active"}]))
+
+    def test_date_only_step_uses_a_same_day_time_from_its_own_facts(self):
+        from pathway_generator.patient_content import same_day_time
+        facts = [{"scheduled_start": "2026-05-03T09:20:00+03:00"}, {"clinical_time": "2026-05-04T08:00:00+03:00"}]
+        self.assertEqual(same_day_time("2026-05-03", facts), "2026-05-03T09:20:00+03:00")
+        self.assertEqual(same_day_time("2026-05-05", facts), "2026-05-05")

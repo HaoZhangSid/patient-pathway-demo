@@ -5429,6 +5429,7 @@ ${copy.textContent}`;
       result: ["What does this result mean for me?", "Do I need any more tests?"],
       medicine: ["Can I still take this medicine now?", "How much can I take, and how often?"],
       appointment: ["What should I bring or prepare?", "How do I get there?"],
+      "cancelled-appointment": ["When will I get a new appointment?", "What should I do until then?"],
       page: ["What does this page mean for me?", "What do I need to do next?"],
     })[context?.kind] || ["What does this step mean?", "What do I need to do next?"];
   }
@@ -5437,7 +5438,10 @@ ${copy.textContent}`;
     if (!event) return null;
     const texts = [event.title, event.summary?.text, ...list(event.actions).map((item) => item?.text),
       ...list(event.claims).map((item) => item?.text)].filter(Boolean).join(" ");
-    const kind = event.kind === "result" ? "result" : event.kind === "appointment" ? "appointment"
+    // 已取消或已完成的预约不再问“带什么、怎么去”。
+    const kind = event.kind === "result" ? "result"
+      : event.kind === "appointment" && event.status === "cancelled" ? "cancelled-appointment"
+      : event.kind === "appointment" && !["completed", "ended"].includes(event.status) ? "appointment"
       : medicineWords.test(texts) ? "medicine" : "step";
     return {type:"step", step_id:event.event_id, title:event.title || "Care record", kind};
   }

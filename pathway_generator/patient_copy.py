@@ -210,7 +210,13 @@ _META_CLAUSE = re.compile(
     r"|it does not (?:name|state|record|specify|provide|mention|list)\b"
     r"|no [\w\s-]{1,40}? (?:is|are|was|were) (?:stated|named|specified|given|provided|documented) in the (?:note|source|record|document)\b"
     r"|(?:its|the|this) [\w\s-]{1,40}? (?:is|are|was|were) not (?:stated|provided|named|specified|documented)\b"
+    # 讲记录本身的句子：来源怎样标记、这条记录何时由谁写成、记录“没有记载”什么。
+    r"|(?:the |this )?(?:source|note|record|document|message|entry)s? (?:identifies|identified|lists|names|labels|refers to)\b"
+    r"|this (?:message|note|record|document|report|entry|letter) was (?:authored|written|created|signed|recorded|sent|dated)\b"
+    r"|this(?: [a-z]+)? (?:does|did) not (?:record|document|state|confirm in the record)\b"
     r")", re.I)
+# 内部编号（episode-syn-flu-001、doc-flu-004-pcr-report 等）只给系统用。
+_INTERNAL_ID = re.compile(r"\b(?:doc|arr|episode|source|fact|act|report|event|syn)-[a-z0-9]+(?:-[a-z0-9]+)+\b", re.I)
 # 句中出现这些人时，“her/his”可能指别人，不改成“your”。
 _OTHER_PERSON = re.compile(
     r"\b(?:she|he|him|spouse|wife|husband|partner|daughter|son|mother|father|parent|carer|caregiver|child|friend|"
@@ -287,7 +293,7 @@ def _drop_record_meta(value: str) -> str:
         result = []
         for separator, clause in clauses:
             stripped = clause.strip()
-            if _META_CLAUSE.match(stripped):
+            if _META_CLAUSE.match(stripped) or _INTERNAL_ID.search(stripped):
                 continue
             prefix = _META_PREFIX.match(stripped)
             if prefix and stripped[prefix.end():]:
@@ -308,12 +314,17 @@ def _drop_record_meta(value: str) -> str:
 
 
 def _voice(value: str, original: str) -> str:
+    # 记录说明（来源编号、记录何时写成）里的数字不是医学内容；比较数字前原句也去掉同样的部分。
     baseline = _SOURCE_REF.sub("", original)
+    baseline = _drop_record_meta(_unknowns_in_plain_words(baseline)) or baseline
     value = _SOURCE_REF.sub("", value)
     value = _unknowns_in_plain_words(value)
     value = _drop_record_meta(value) or value
     # 记录里的栏目标签（“Referral destination: …”）不是给患者的话；后面是完整句子时去掉标签。
-    value = re.sub(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:The|Your|You|A|An|This|These|No|On|At|In)\b)", "", value)
+    label = re.match(r"^(?:[A-Z][a-z]+(?:[ -](?:and|or|of|[a-z]+)){0,4}):\s+(?=(?:the|your|you|a|an|this|these|no|on|at|in)\b)", value, re.I)
+    if label:
+        rest = value[label.end():]
+        value = rest[0].upper() + rest[1:]
     # These are grammatical changes to the recorded subject, not summaries.
     changes = [
         (r"^The patient and spouse\b", "You and your spouse"),
