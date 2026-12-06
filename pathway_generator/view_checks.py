@@ -72,9 +72,147 @@ def _polarity(sentence: str) -> str | None:
     return None
 
 
-def _check(check: dict, view: dict, notifications: dict | list, translations: dict[str, str]) -> tuple[bool, str]:
+def _page_keys(pages: dict[str, str], wanted) -> list[str]:
+    """题目里的页面名：home、appointments 这类固定页；step:medication 指这一种步骤的全部步骤页；
+    step:* 指全部步骤页；report:* 指全部报告详情页；* 指采集到的全部页面。"""
+    keys = []
+    for name in ([wanted] if isinstance(wanted, str) else wanted or ["*"]):
+        if name == "*":
+            keys.extend(pages)
+        elif name.endswith(":*"):
+            keys.extend(key for key in pages if key.startswith(name[:-1]))
+        elif name.startswith("step:"):
+            keys.extend(key for key in pages if key.startswith(name + ":"))
+        elif name in pages:
+            keys.append(name)
+    return list(dict.fromkeys(keys))
+
+
+def _lang_pages(check: dict, pages: dict | None) -> dict[str, str]:
+    if pages is None:
+        raise LookupError("没有采集页面文字（需要运行中的服务和 Playwright）")
+    lang = check.get("lang", "en")
+    if lang not in pages:
+        raise LookupError(f"没有采集 {lang} 页面")
+    return pages[lang]
+
+
+def _block(text: str, start: str, end: str | None) -> str | None:
+    found = re.search(start, text, re.I)
+    if not found:
+        return None
+    rest = text[found.end():]
+    stop = re.search(end, rest, re.I) if end else None
+    return rest[:stop.start()] if stop else rest
+
+
+def _sentences(text: str) -> list[str]:
+    return [part.strip() for line in text.splitlines()
+            for part in re.split(r"(?<=[.!?。！？])\s+", line) if part.strip()]
+
+
+_APPOINTMENT_TITLE = re.compile(r"^(?:New appointment|Appointment (?:completed|updated|cancelled|changed)):\s*(.+?)"
+                                r"(?:\s+and \d+ other (?:updates?|appointments?))?$")
+
+
+def _page_check(kind: str, check: dict, pages: dict | None, notifications) -> tuple[bool, str] | None:
+    if kind == "page_required":
+        lang_pages = _lang_pages(check, pages)
+        keys = _page_keys(lang_pages, check.get("pages"))
+        if not keys:
+            return False, f"没有采集到页面 {check.get('pages')}"
+        patterns = [re.compile(value, re.I) for value in check.get("patterns") or [check["pattern"]]]
+        missing = [f"{key} 缺「{pattern.pattern}」" for key in keys for pattern in patterns
+                   if not pattern.search(lang_pages[key])]
+        return not missing, "；".join(missing[:3]) if missing else f"{len(keys)} 个页面都有"
+    if kind == "page_forbidden":
+        lang_pages = _lang_pages(check, pages)
+        patterns = [re.compile(value, re.I) for value in check.get("patterns") or [check["pattern"]]]
+        bad = []
+        for key in _page_keys(lang_pages, check.get("pages")):
+            for pattern in patterns:
+                for sentence in _sentences(lang_pages[key]):
+                    if pattern.search(sentence):
+                        bad.append(f"{key}：「{sentence[:100]}」")
+                        break
+        return not bad, f"{len(bad)} 处，例如 " + "；".join(bad[:2]) if bad else "没有出现"
+    if kind == "page_only_on":
+        lang_pages = _lang_pages(check, pages)
+        allowed = set(_page_keys(lang_pages, check["pages"]))
+        pattern = re.compile(check["pattern"], re.I)
+        shown = [key for key, text in lang_pages.items() if pattern.search(text)]
+        outside = [key for key in shown if key not in allowed]
+        missing = [key for key in allowed if key not in shown]
+        ok = not outside and not missing
+        return ok, f"出现在：{shown or '无'}" + (f"；不该出现：{outside}" if outside else "") + (
+            f"；该有却没有：{missing}" if missing else "")
+    if kind == "page_block_forbidden":
+        lang_pages = _lang_pages(check, pages)
+        patterns = [re.compile(value, re.I) for value in check["patterns"]]
+        keys = _page_keys(lang_pages, check["pages"])
+        bad, seen = [], 0
+        for key in keys:
+            block = _block(lang_pages[key], check["start"], check.get("end"))
+            if block is None:
+                continue
+            seen += 1
+            bad.extend(f"{key}：{pattern.pattern}" for pattern in patterns if pattern.search(block))
+        if not seen:
+            return False, f"页面里找不到区块开头「{check['start']}」"
+        return not bad, "区块里出现了 " + "；".join(bad[:3]) if bad else f"{seen} 个区块都没有"
+    if kind == "term_variants":
+        lang_pages = _lang_pages(check, pages)
+        texts = list(lang_pages.values())
+        if check.get("lang", "en") == "en":
+            texts += notification_texts(notifications)
+        used = {}
+        for variant in check["variants"]:
+            pattern = re.compile(variant, re.I)
+            count = sum(len(pattern.findall(text)) for text in texts)
+            if count:
+                used[variant] = count
+        limit = check.get("max", 1)
+        return len(used) <= limit, f"用了 {len(used)} 种说法：" + "、".join(f"{k}×{v}" for k, v in used.items())
+    if kind == "appointment_names":
+        items = notifications.get("notifications") if isinstance(notifications, dict) else notifications
+        allowed = {name.casefold() for name in check["allowed"]}
+        bad = []
+        for item in items or []:
+            if item.get("kind") != "appointment":
+                continue
+            match = _APPOINTMENT_TITLE.match(str(item.get("title") or ""))
+            subject = match.group(1) if match else str(item.get("title") or "")
+            if subject.casefold() not in allowed:
+                bad.append(subject)
+        return not bad, f"名称表以外的预约名：{bad}" if bad else "预约通知都用名称表里的名字"
+    if kind == "repeated_sentences":
+        lang_pages = _lang_pages(check, pages)
+        min_words = check.get("min_words", 6)
+        bad = []
+        for key in _page_keys(lang_pages, check.get("pages")):
+            seen = {}
+            for sentence in _sentences(lang_pages[key]):
+                if len(sentence.split()) < min_words:
+                    continue
+                norm = re.sub(r"\W+", " ", sentence).strip().casefold()
+                seen[norm] = seen.get(norm, 0) + 1
+            bad.extend(f"{key}：「{text[:80]}」×{count}" for text, count in seen.items() if count > 1)
+        return not bad, f"{len(bad)} 句在同一页重复，例如 " + "；".join(bad[:2]) if bad else "同一页没有重复的句子"
+    return None
+
+
+def _check(check: dict, view: dict, notifications: dict | list, translations: dict[str, str],
+           pages: dict | None = None) -> tuple[bool, str]:
     kind = check["kind"]
+    page_result = _page_check(kind, check, pages, notifications)
+    if page_result is not None:
+        return page_result
     events = _events(view)
+    if kind == "no_upcoming":
+        summary = view.get("patient_summary") or {}
+        upcoming = [item for item in summary.get("arrangements") or []] + (
+            [summary["next_arrangement"]] if summary.get("next_arrangement") else [])
+        return not upcoming, f"仍有 {len(upcoming)} 个即将到来的预约" if upcoming else "没有即将到来的预约"
     if kind == "event_count":
         return len(events) == check["expected"], f"实际 {len(events)} 步：" + "；".join(str(e.get("title")) for e in events)
     if kind == "unique_event_titles":
@@ -151,11 +289,13 @@ def _check(check: dict, view: dict, notifications: dict | list, translations: di
     return False, f"未知的题型 {kind}"
 
 
-def run_checks(spec: dict, view: dict, notifications: dict | list, translations: dict[str, str]) -> list[dict]:
+def run_checks(spec: dict, view: dict, notifications: dict | list, translations: dict[str, str],
+               pages: dict | None = None) -> list[dict]:
+    """pages 是患者实际看到的页面文字：{语言: {页面名: 文字}}，由 collect_pages 采集。"""
     results = []
     for check in spec["checks"]:
         try:
-            passed, detail = _check(check, view, notifications, translations)
+            passed, detail = _check(check, view, notifications, translations, pages)
         except Exception as exc:  # 一道题出错不影响其他题
             passed, detail = False, f"检查出错：{type(exc).__name__}: {exc}"
         results.append({"id": check["id"], "passed": passed, "detail": detail, "why": check.get("why", "")})
@@ -167,6 +307,54 @@ def _fetch(url: str):
         return json.load(response)
 
 
+_FIXED_PAGES = ("home", "history", "appointments", "reports", "updates", "care", "contact")
+_PAGE_CHECKS = {"page_required", "page_forbidden", "page_only_on", "page_block_forbidden", "term_variants",
+                "repeated_sentences"}
+
+
+def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, dict[str, str]]:
+    """用无界面浏览器打开患者页面，展开所有折叠区，读出患者能看到的文字。"""
+    from playwright.sync_api import sync_playwright  # 只在需要页面题时才用
+
+    root = f"{base}/patient/{patient_id}"
+    steps = [(f"step:{event.get('kind')}:{index}", f"step?event_id={event['event_id']}")
+             for index, event in enumerate(_events(view), start=1)]
+    pages: dict[str, dict[str, str]] = {}
+    with sync_playwright() as playwright:
+        browser = playwright.chromium.launch()
+        page = browser.new_page()
+
+        def read(path: str, lang: str) -> str:
+            page.goto(f"{root}/{path}{'&' if '?' in path else '?'}lang={lang}")
+            return settle()
+
+        def settle() -> str:
+            try:  # 中文页可能还在等翻译；等不到也读当前显示的文字，由题目判断对错
+                page.wait_for_load_state("networkidle", timeout=90_000)
+            except Exception:
+                pass
+            page.wait_for_timeout(500)
+            page.evaluate("document.querySelectorAll('details').forEach((d) => { d.open = true; })")
+            main_node = page.query_selector("main")
+            return main_node.inner_text() if main_node else page.inner_text("body")
+
+        for lang in langs:
+            texts = {}
+            for name in _FIXED_PAGES:
+                texts[name] = read("" if name == "home" else name, lang)
+            for key, path in steps:
+                texts[key] = read(path, lang)
+            read("reports", lang)
+            buttons = page.locator("text=" + ("查看结果和解释" if lang == "zh" else "View result and explanation"))
+            for index in range(buttons.count()):
+                read("reports", lang)
+                page.locator("text=" + ("查看结果和解释" if lang == "zh" else "View result and explanation")).nth(index).click()
+                texts[f"report:{index + 1}"] = settle()
+            pages[lang] = texts
+        browser.close()
+    return pages
+
+
 def main(argv: list[str]) -> int:
     spec_path = Path(argv[0]) if argv else Path("data/synthetic/lifecycle/influenza.patient-view-checks.json")
     base = argv[1] if len(argv) > 1 else "http://127.0.0.1:8782"
@@ -175,7 +363,9 @@ def main(argv: list[str]) -> int:
     view = _fetch(f"{patient}/pathway?audience=patient")
     notifications = _fetch(f"{patient}/notifications")
     translations = _fetch(f"{patient}/translations?lang=zh").get("translations", {})
-    results = run_checks(spec, view, notifications, translations)
+    langs = sorted({check.get("lang", "en") for check in spec["checks"] if check["kind"] in _PAGE_CHECKS})
+    pages = collect_pages(base, spec["patientId"], view, langs) if langs else None
+    results = run_checks(spec, view, notifications, translations, pages)
     sys.stdout.reconfigure(encoding="utf-8")
     for row in results:
         print(("通过  " if row["passed"] else "不通过") + f" {row['id']}: {row['detail']}")
