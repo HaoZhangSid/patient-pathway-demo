@@ -1,0 +1,27 @@
+{
+  "formatVersion": "1.0",
+  "purpose": "回归题库：流感病例全部记录发布后，患者页面应当呈现的事实。由作者根据原始病历整理，不是生成结果；只用于开发时自动对答案。",
+  "patientId": "syn-patient-flu-001",
+  "asOf": "2026-02-10T10:27:00+02:00",
+  "checks": [
+    {"id": "steps-count", "kind": "event_count", "expected": 8, "why": "联系护士、看医生、采样、检测结果、医生查看结果、安全消息、用药说明、随访电话"},
+    {"id": "no-duplicate-steps", "kind": "unique_event_titles", "why": "同一件事不能出现两个步骤"},
+    {"id": "pathway-ended", "kind": "no_next_action", "why": "随访电话后已痊愈，不再安排预约"},
+    {"id": "doctor-appointment", "kind": "appointment_slot", "start": "2026-02-04T09:20", "why": "看医生 4 February 09:20"},
+    {"id": "sample-appointment", "kind": "appointment_slot", "start": "2026-02-04T09:45", "why": "采样预约 09:45"},
+    {"id": "nurse-call-window", "kind": "appointment_slot", "start": "2026-02-10T10:00", "end": "2026-02-10T11:00", "why": "护士电话 10:00–11:00"},
+    {"id": "nurse-call-by-phone", "kind": "contact_mode", "start": "2026-02-10T10:00", "expected": "phone", "why": "电话随访显示方式，不显示地点"},
+    {"id": "result-flu-a", "kind": "result_polarity", "name": "influenza A", "expected": "detected"},
+    {"id": "result-flu-b", "kind": "result_polarity", "name": "influenza B", "expected": "not_detected"},
+    {"id": "result-sars-cov-2", "kind": "result_polarity", "name": "SARS-CoV-2|COVID-19", "expected": "not_detected"},
+    {"id": "result-was-told", "kind": "review_summary_not", "phrase": "do not show that this result was discussed", "why": "12:42 的安全消息已告知结果"},
+    {"id": "paracetamol-ended", "kind": "instruction_ended", "event_kind": "medication", "until": "2026-02-06T23:59", "why": "有效期到 6 February 23:59"},
+    {"id": "no-stale-call", "kind": "forbidden_current_text", "pattern": "\\bwill call you\\b", "why": "电话 10:15 已打过，不能再作为当前安排"},
+    {"id": "no-antivirals", "kind": "required_text", "pattern": "(?:not need|not needed|no) (?:antiviral|antibiotic)|antiviral[^.]*not (?:need|needed|prescribed)", "why": "不需要抗病毒药或抗生素，否定不能丢"},
+    {"id": "helpline-116117", "kind": "required_text", "pattern": "116117"},
+    {"id": "emergency-112", "kind": "required_text", "pattern": "\\b112\\b"},
+    {"id": "no-internal-wording", "kind": "forbidden_text", "patterns": ["\\bthe patient\\b", "\\[fact-", "\\(source\\b", "Finnish local time", "UTC\\+0[23]:00", "replaces only", "remains? part of the (?:care )?record", "Clarify the exact report"], "why": "写给医护或系统的话不能出现在患者页面"},
+    {"id": "zh-dates", "kind": "translation_dates", "lang": "zh", "why": "中文译文的月和日不能对调"},
+    {"id": "zh-fallback-rate", "kind": "translation_fallback_metric", "lang": "zh", "why": "只记录指标，不判定失败"}
+  ]
+}
