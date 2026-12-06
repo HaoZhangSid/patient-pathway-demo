@@ -87,147 +87,14 @@ def _format_patient_times(value: str) -> str:
                   "on ", formatted)
 
 
-_TITLES = {
-    "reported symptoms and findings": "Symptoms you reported",
-    "health background and findings": "Your health background",
-    "physician assessment": "Doctor's assessment",
-    "physician assessment booking": "Doctor's appointment",
-    "physician call window": "Doctor's call",
-    "physician result review": "Doctor's review of your results",
-    "respiratory results message": "Message about your test results",
-    "glucose monitoring after handover": "Blood glucose checks by the nurse",
-    "perioperative capillary glucose monitoring": "Blood glucose checks around surgery",
-    "foot magnetic resonance imaging": "MRI scan of your foot",
-    "left-foot mri": "MRI scan of your foot",
-    "foot radiograph": "Foot X-ray",
-    "left-foot radiograph": "Foot X-ray",
-    "foot soft-tissue ultrasound": "Foot ultrasound scan",
-    "foot ultrasound": "Foot ultrasound scan",
-    "deep tissue culture": "Wound sample results",
-    "flucloxacillin susceptibility testing": "Which antibiotic the sample responds to",
-    "preoperative solid-food fasting": "Food before your procedure",
-    "preoperative clear-water permission": "Water before your procedure",
-    "pre-transfer fasting and diabetes confirmation": "Waiting to go to your procedure",
-    "pump basal prescription": "Your background insulin from the pump",
-    "meal bolus prescription": "Your mealtime insulin",
-    "pump correction prescription": "Your insulin correction instructions",
-    "additional insulin dose restriction": "Do not calculate extra insulin yourself",
-    "lantus and pump basal overlap prevention": "Lantus and your pump: do not overlap",
-    "fasting meal-bolus instruction": "Mealtime insulin while fasting",
-    "novorapid pump plan": "Your NovoRapid pump plan",
-    "capillary glucose use during sensor absence and warmup": "Glucose checks while your sensor is unavailable",
-    "sick leave and return-to-work reassessment": "Time off work and review before returning",
-    "flucloxacillin posture instruction": "After taking your tablet",
-    "flucloxacillin food timing": "Taking your tablet around food",
-    "flucloxacillin administration with water": "Water with your tablet",
-    "off-loading device use": "Using your protective shoe",
-    "off-loading and wound dressings": "Your protective shoe and wound dressings",
-    "off-loading and nursing dressing plan": "Your protective shoe and nurse visits",
-    "wound dressing care": "Wound dressing changes",
-    "daily wound dressing care": "Daily wound dressing changes",
-    "flucloxacillin course completion": "Finishing your antibiotic course",
-    "plantar wound healing": "Your foot wound recovery",
-    "diabetes review and sampling preparation": "Preparing for your diabetes visit and tests",
-    "regular medication reconciliation": "Checking your regular medicines",
-    "insulin and device review": "Review of your insulin and devices",
-    "take-home analgesia request": "Pain medicine to take home",
-    "community nursing referral": "Nursing care after you leave hospital",
-    "safe use of mobility aids": "Using your walking aids safely",
-    "discharge counselling understanding": "Checking your care plan before you go home",
-    "written dressing-care instructions": "Your written wound-care instructions",
-    "respiratory symptom improvement": "Your symptoms are improving",
-    "acute influenza episode resolution": "This flu episode has ended",
-    "antibiotic prescribing decision": "The doctor's decision about antibiotics",
-    "antiviral prescribing decision": "The doctor's decision about antiviral medicine",
-}
-
-
-_SENTENCES = {
-    "No fasting was requested.": "You do not need to fast.",
-    "You were instructed to remain on the ward for theatre transfer.": "Stay on the ward until staff take you to your procedure.",
-    "The patient was instructed to ask the ward nurse about any unclear instructions.": "Ask the ward nurse about any unclear instructions.",
-    "You were instructed to ask the ward nurse about any unclear instructions.": "Ask the ward nurse about any unclear instructions.",
-    "Staff will escort you when theatre is ready.": "Staff will take you to the operating theatre when it is ready.",
-    "The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.": "After your assessment, go to the ground-floor sampling reception in the same building. Your sample is booked for 09:45 on 4 February. You do not need to fast.",
-    "The MRI did not show findings diagnostic of osteomyelitis.": "The MRI did not show signs that confirm a bone infection.",
-    "The MRI did not show findings diagnostic of bone infection or a remaining drainable collection.": "The MRI did not show signs that confirm a bone infection or another pocket of fluid needing drainage.",
-    "MRI did not show findings diagnostic of bone infection or a remaining drainable collection.": "The MRI did not show signs that confirm a bone infection or another pocket of fluid needing drainage.",
-    "Influenza A RNA detected.": "Influenza A was detected in your sample.",
-    "Influenza A RNA was not detected.": "Influenza A was not detected in your sample.",
-    "Influenza A RNA not detected.": "Influenza A was not detected in your sample.",
-    "Influenza B RNA not detected.": "Influenza B was not detected in your sample.",
-    "Influenza B RNA was not detected.": "Influenza B was not detected in your sample.",
-    "SARS-CoV-2 RNA not detected.": "The COVID-19 virus was not detected in your sample.",
-    "SARS-CoV-2 RNA was not detected.": "The COVID-19 virus was not detected in your sample.",
-    "SARS-CoV-2 was not detected in your sample.": "The COVID-19 virus was not detected in your sample.",
-    "The message reports that influenza A RNA was detected in the sample.": "The message says influenza A was detected in your sample.",
-    "The message reports that influenza B RNA was not detected in the sample.": "The message says influenza B was not detected in your sample.",
-    "The message reports that SARS-CoV-2 RNA was not detected in the sample.": "The message says the COVID-19 virus was not detected in your sample.",
-    "Lungs are clear to auscultation.": "The doctor did not hear unusual sounds in your lungs.",
-    "Influenza A is suspected and not yet confirmed.": "Your doctor suspects influenza A. It is not confirmed yet.",
-    "Influenza A is confirmed for this episode.": "Your doctor confirmed influenza A for this illness.",
-    "The physician records the acute influenza episode as resolved.": "Your doctor recorded that this flu episode has ended.",
-    "Physician assessed acute influenza-like respiratory illness.": "Your doctor recorded an influenza-like respiratory illness.",
-    "Patient is stable for home while results are pending.": "Your doctor said you can wait at home for the results.",
-    "Patient is alert and speaking in full sentences.": "You were alert and able to speak in full sentences.",
-    "No respiratory distress observed.": "No signs of struggling to breathe were seen.",
-    "The specimen was sent to the clinical microbiology laboratory for analysis.": "Your sample was sent to the laboratory for testing.",
-    "A secure message was sent to the patient.": "A secure message was sent to you.",
-    "The patient was instructed to remain on the ward for theatre transfer.": "Stay on the ward until staff take you to your procedure.",
-    "Staff will escort the patient when theatre is ready.": "Staff will take you to the operating theatre when it is ready.",
-    "Independent travel and self-check-in are not required.": "You do not need to travel there or check in yourself.",
-    "The exact theatre transfer time was not yet recorded.": "The time for staff to take you to the operating theatre was not yet recorded.",
-    "The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.": "The ward nurse told you to stay on the ward for your procedure. Staff would take you when the operating theatre was ready and confirm your fasting and diabetes arrangements before you left. No independent travel or self-check-in was required.",
-    "The surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.": "Your surgeon opened, drained and cleaned the wound and abscess under the front of your left foot using regional anaesthesia with monitored sedation.",
-    "Non-viable infected soft tissue was removed until viable tissue was seen.": "Dead, infected soft tissue was removed until living tissue was seen.",
-    "A deep tissue specimen from the cleaned wound bed was sent for microbiology.": "A sample of tissue from the cleaned wound was sent to the laboratory for testing.",
-    "The wound was left open and covered with a dressing for continued wound care.": "Your wound was left open and covered with a dressing for ongoing wound care.",
-    "The patient remained afebrile after surgery.": "You had no fever after surgery.",
-    "The patient's energy is returning.": "Your energy is returning.",
-    "She uses a continuous subcutaneous insulin infusion pump.": "Your insulin pump delivers insulin continuously under the skin.",
-    "No purulence was recorded at this review.": "No pus was recorded at this review.",
-    "No purulence, spreading erythema or fever was recorded.": "No pus, spreading redness or fever was recorded.",
-    "No purulence or spreading erythema was recorded during the nursing visits.": "No pus or spreading redness was recorded during the nursing visits.",
-    "No bone was removed.": "No bone was removed.",
-    "The physiotherapist fitted a removable forefoot off-loading shoe and crutches.": "The physiotherapist fitted a removable protective shoe for the front of your foot and crutches.",
-    "Wear the off-loading shoe whenever standing or walking, limit walking to essential short distances, use heel weight-bearing as demonstrated, and do not walk barefoot.": "Wear the protective shoe whenever standing or walking, limit walking to essential short distances, use heel weight-bearing as demonstrated, and do not walk barefoot.",
-    "The wound-care team documented the acute foot-wound episode as resolved.": "Your wound-care team recorded that this episode of foot-wound care has ended.",
-    "The team ended the temporary off-loading plan.": "Your team ended the temporary plan to keep weight off the wound.",
-    "Continue off-loading and the nursing dressing plan until reassessment by the wound team.": "Continue reducing pressure on your foot and follow the nursing dressing plan until the wound team reviews it.",
-    "Continue off-loading and wound dressings.": "Continue reducing pressure on your foot and follow the wound dressing plan.",
-    "The ward physician will reassess at 19:30.": "The ward doctor will review you again at 19:30.",
-    "The district nurse will receive the discharge wound plan.": "The district nurse will receive your wound-care plan for after you leave hospital.",
-    "The community service accepted the updated plan.": "The community nursing service accepted the updated care plan.",
-    "The physician issued sick leave through 19 October. Reassessment is required before return to the standing job.": "Your doctor gave you sick leave through 19 October. You need a review before returning to your standing job.",
-}
-
-
 def patient_title(value: str) -> str:
-    title = _TITLES.get((value or "").casefold(), value)
-    simple_tests = {
-        "influenza a rna pcr": "Influenza A test",
-        "influenza b rna pcr": "Influenza B test",
-        "sars-cov-2 rna pcr": "COVID-19 virus test",
-    }
-    return _format_patient_times(plain_terms(_plain_shoe_words(_plain_test_words(simple_tests.get((title or "").casefold(), title)))))
-
-
-def _plain_shoe_words(value: str) -> str:
-    return re.sub(r"(?<![\w-])off-loading shoe\b", lambda m: "Protective shoe" if m.group(0)[0].isupper() else "protective shoe", value, flags=re.I)
+    """标题只换词库里有来源的等义说法和时间格式；不按病例逐条对照改写。"""
+    return _format_patient_times(plain_terms(value)) if value else value
 
 
 def _plain_test_words(value: str) -> str:
-    value = re.sub(r"\bSARS-CoV-2(?: virus)?(?: RNA)?\b", "COVID-19 virus", value, flags=re.I)
-    value = re.sub(r"\b(influenza [AB]) RNA\b", r"\1 virus", value, flags=re.I)
-    value = re.sub(r"\bNasopharyngeal(?: laboratory)? PCR panel\b", "Nose swab test", value, flags=re.I)
-    # 先识别完整检查名称。“PCR test”中的 test 已经是普通词，
-    # 单独替换 PCR 会变成 test test；复数和 testing 也保留原语法。
-    value = re.sub(r"\bPCR[ -]+(?P<noun>tests?|testing)\b",
-                   lambda match: match.group("noun").capitalize() if match.start() == 0 else match.group("noun"), value, flags=re.I)
-    value = re.sub(r"\bLaboratory PCR\b",
-                   lambda match: "Laboratory test" if match.group(0)[0].isupper() else "laboratory test", value, flags=re.I)
-    value = re.sub(r"\bPCR\b", lambda match: "Test" if match.start() == 0 else "test", value, flags=re.I)
-    return value
+    """检测名称的通俗说法统一来自患者词库（SARS-CoV-2、RNA、PCR 等）。"""
+    return plain_terms(value or "")
 
 
 def _complex_insulin(value: str) -> bool:
@@ -313,42 +180,19 @@ def _tidy_clause_end(value):
 
 
 def _patient_text(value: str) -> str:
+    """把记录句的语法主语改成“你/您的医生”，术语只用词库替换。
+
+    这里只有跨病例的语法规则；具体病例句子的通俗化由 AI 患者措辞完成并经核对，
+    不在代码里按原句逐条写死。
+    """
     if not value:
         return value
     original = value
-    # Keep complex insulin instructions source-bound, but address the patient
-    # directly when the source itself contains this exact safety restriction.
-    # No dose, condition, timing, or escalation rule is changed.
-    value = value.replace(
-        "The patient must not calculate an extra bridge or correction herself.",
-        "Do not work out an extra insulin dose or correction yourself.",
-    )
-    value = value.replace(
-        "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "Check in at 09:40. Bring identification and your glucose meter. You do not need to fast for these tests.",
-    )
-    value = re.sub(r"\bThe patient was told to\b", "You were told to", value)
-    value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
-    value = re.sub(r"\bher glucose meter\b", "your glucose meter", value)
-    # Convert this recorded recall arrangement into direct patient language.
-    # The source still supplies the month, deadline and fallback route; this
-    # only changes the grammatical subject and keeps the conditional intact.
-    value = re.sub(r"^(?:Recall responsibility:\s*)?The diabetes clinic placed the patient on\b", "You are on", value)
-    value = re.sub(r"\bThe clinic will contact her\b", "The clinic will contact you", value)
-    value = re.sub(r"\bif she has not heard\b", "if you have not heard", value)
-    value = re.sub(r"\bshe is to request\b", "you can request", value)
-    value = re.sub(r"\bIf the patient has not heard from the clinic\b", "If you have not heard from the clinic", value)
-    value = re.sub(r"\bThe diabetes clinic will contact the patient\b", "The diabetes clinic will contact you", value)
     if _complex_insulin(value):
         return _format_patient_times(value)
     value = _rescheduling_text(value)
     value = _preparation_text(value)
     value = re.sub(r"^(?:Review|Plan|Decision|Assessment|Transfer instructions|Continuing follow-up|Recall responsibility|Communication):\s*", "", value, flags=re.I)
-    value = _SENTENCES.get(value, value)
-    for source, replacement in _SENTENCES.items():
-        if source != replacement and source in value:
-            value = value.replace(source, replacement)
-    value = _plain_shoe_words(value)
     # These are grammatical changes to the recorded subject, not summaries.
     changes = [
         (r"^The patient and spouse\b", "You and your spouse"),
@@ -356,13 +200,14 @@ def _patient_text(value: str) -> str:
         (r"^The patient reported that her\b", "You reported that your"),
         (r"^The patient reports that she\b", "You report that you"),
         (r"^The patient reported that she\b", "You reported that you"),
+        (r"^The patient was told to\b", "You were told to"),
         (r"^The patient has\b", "You have"),
         (r"^The patient was\b", "You were"),
         (r"^The patient is\b", "You are"),
         (r"^The patient (had|can|must|should)\b", r"You \1"),
+        (r"^The patient ([a-z]+ed)\b", r"You \1"),
         (r"^The physician\b", "Your doctor"),
-        (r"^The emergency physician\b", "The emergency doctor"),
-        (r"^The ward physician\b", "The ward doctor"),
+        (r"^The (emergency|ward) physician\b", r"The \1 doctor"),
         (r"^The surgeon\b", "Your surgeon"),
     ]
     for pattern, replacement in changes:
@@ -373,6 +218,10 @@ def _patient_text(value: str) -> str:
     value = re.sub(r"(?<=[.!?]\s)The patient (is|was|has)\b", lambda match: "You " + verbs[match.group(1)], value)
     value = re.sub(r"(?<=[;,]\s)the patient (is|was|has)\b", lambda match: "you " + verbs[match.group(1)], value)
     value = re.sub(r"\band the patient (is|was|has)\b", lambda match: "and you " + verbs[match.group(1)], value)
+    value = re.sub(r"\bthe patient was asked to\b", "you were asked to", value)
+    value = re.sub(r"\b(directed|asked|told|advised|instructed|reminded|called|contacted) the patient\b", r"\1 you", value)
+    value = re.sub(r"\b(will|would) contact the patient\b", r"\1 contact you", value)
+    value = re.sub(r"\b(?:If|if) the patient has not heard\b", lambda m: ("If" if m.group(0)[0] == "I" else "if") + " you have not heard", value)
     # Keep the possessive aligned only when this exact patient's own packing
     # instruction was changed to "You" above. Do not reinterpret "their" in an
     # already second-person sentence or a relative/carer's belongings.
@@ -383,36 +232,19 @@ def _patient_text(value: str) -> str:
     value = re.sub(r"\bphysician documented\b", "doctor recorded", value)
     value = re.sub(r"\bYour doctor documented\b", "Your doctor recorded", value)
     value = re.sub(r"\bNursing staff\b", "The nursing staff", value)
-    value = re.sub(r"\bcapillary glucose\b", "blood glucose", value, flags=re.I)
-    value = re.sub(r"\bcapillary blood glucose\b", "blood glucose", value, flags=re.I)
-    value = re.sub(r"\buse heel weight-bearing as demonstrated\b",
-                   "put weight on your heel, as you were shown", value, flags=re.I)
-    value = re.sub(r"\boperative drainage and debridement\b",
-                   lambda match: ("Surgery" if match.group(0)[0].isupper() else "surgery") + " to drain and clean the wound", value, flags=re.I)
-    value = re.sub(r"\bincision, drainage and surgical debridement\b",
-                   "opening, draining and cleaning", value, flags=re.I)
-    value = re.sub(r"\bof the left plantar forefoot ulcer and abscess\b",
-                   "of the wound and abscess under the front of your left foot", value, flags=re.I)
-    value = re.sub(r"\bperformed opening, draining and cleaning of\b",
-                   "opened, drained and cleaned", value, flags=re.I)
-    value = re.sub(r"\bher fever\b", "your fever", value) if value.startswith("You ") else value
-    value = re.sub(r"\bher preferred telephone contact\b", "your preferred telephone contact", value) if value.startswith("You ") else value
-    value = re.sub(r"\bNasopharyngeal secretion was collected\b", "A nose sample was collected", value)
-    value = re.sub(r"\bNo purulence\b", "No pus", value)
-    value = re.sub(r"\bspreading erythema\b", "spreading redness", value)
-    value = _plain_test_words(value)
     # No display rule may lose, add, or reorder a recorded numeric value.
     def clinical_numbers(text):
         text = re.sub(r"\bSARS-CoV-2\b|\bCOVID-19\b", "virus", text, flags=re.I)
         return re.findall(r"\d+(?:[.,]\d+)*", text)
-    if clinical_numbers(original) != clinical_numbers(value):
-        return _format_patient_times(plain_terms(original))
+    plain = plain_terms(value)
+    if clinical_numbers(original) != clinical_numbers(plain):
+        return _format_patient_times(original)
     # Conditions and absolute restrictions remain present even when a rule
     # above changes the subject from "the patient" to "you".
     for token in ("if", "unless", "only", "never", "without"):
-        if len(re.findall(r"\b" + token + r"\b", original, re.I)) > len(re.findall(r"\b" + token + r"\b", value, re.I)):
-            return _format_patient_times(plain_terms(original))
-    return _format_patient_times(plain_terms(value))
+        if len(re.findall(r"\b" + token + r"\b", original, re.I)) > len(re.findall(r"\b" + token + r"\b", plain, re.I)):
+            return _format_patient_times(original)
+    return _format_patient_times(plain)
 
 
 def source_responsibility(facts: list[dict]) -> tuple[str | None, str | None]:

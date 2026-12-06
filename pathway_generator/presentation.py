@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.16.23"
+PRESENTATION_VERSION = "generic-patient-overview-2.17.2"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -179,6 +179,9 @@ def _attach_overview(view: dict, summary: dict, *, result_availability=None) -> 
     return summary
 
 
+# 手术类操作的通用词表（跨疾病），用于把手术和插管、采样等小操作分开。
+_OPERATION = re.compile(r"\b(?:surgery|surgical|operative|operation|incision|drainage|debridement|excision|resection|"
+                        r"repair|amputation|biopsy|fixation)\b|\w+(?:ectomy|otomy|ostomy|plasty)\b", re.I)
 _ACTUAL_STATUSES = {"performed", "final", "completed"}
 # A recorded result is visible before a report is marked final. This does not
 # make a reported diagnosis or a merely planned procedure completed.
@@ -387,42 +390,8 @@ def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
         re.I,
     ):
         return "Nurse follow-up call"
-    plain_names = {
-        "in-person assessment disposition": "Same-day visit arranged",
-        "removable forefoot off-loading device provision": "Protective shoe provided",
-        "off-loading shoe and crutch fitting": "Shoe and crutches fitted",
-        "left plantar wound drainage and operative debridement": "Foot wound surgery",
-        "peripheral intravenous line insertion": "Drip inserted",
-        "hospital discharge home": "Discharged home",
-        "hospital admission for foot infection": "Admission for the foot infection",
-        "discharge wound-plan handover": "Your wound-care plan",
-        "off-loading device use and weight-bearing instructions": "Walking with your protective shoe",
-        "post-anaesthesia recovery assessment": "Recovery after anaesthesia",
-        "diabetes self-management competency review": "Review of your diabetes care skills",
-        "insulin backup safety review": "Review of your backup insulin plan",
-        "fever resolution": "Fever settled",
-        "stable glucose monitoring schedule": "Blood glucose checks in hospital",
-        "mri insulin pump suspension": "Insulin pump pause for MRI",
-    }
-    if title.casefold() in plain_names:
-        return plain_names[title.casefold()]
-    # Names are shortened, without adding an explanation from outside the
-    # maintained knowledge library or changing the recorded result.
-    if re.search(r"nasopharyngeal.*(?:sample|specimen).*collection", title, re.I):
-        return "Nose sample collection"
-    if re.search(r"respiratory.*(?:pcr|virus).*panel|(?:pcr|virus).*respiratory.*panel", title, re.I):
-        return "Respiratory virus test"
-    if re.search(r"influenza", title, re.I) and re.search(r"pcr.*panel|panel.*pcr", title, re.I):
-        return "Respiratory virus test"
-    if activity.get("display_kind") == "instructions" and any(
-        fact.get("activity_name") == "Off-loading and walking restrictions"
-        for fact in activity.get("facts", [])
-    ):
-        return "Walking with your protective shoe"
     if activity.get("display_kind") == "instructions":
         return "Care instructions"
-    if re.search(r"pneumonia assessment", title, re.I) and not any(fact.get("fact_type") == "diagnosis" for fact in activity.get("facts", [])):
-        return "Chest assessment findings"
     if activity.get("display_kind") == "context":
         return "Reported symptoms and findings" if any(fact.get("fact_type") == "symptom" for fact in activity.get("facts", [])) else "Health background and findings"
     if activity.get("status") == "suspected" and activities:
@@ -436,7 +405,7 @@ def _plain_title(activity: dict, activities: list[dict] | None = None) -> str:
                 break
     title = re.sub(r"\bPhysician\b", "Doctor", title, flags=re.I)
     title = re.sub(r"\btelephone\b", "phone", title, flags=re.I)
-    return title
+    return _copy_title(title)
 
 
 def _patient_status_label(activity: dict) -> str | None:
@@ -516,7 +485,7 @@ def _practical_preparation(rows: list[str], activity: dict, location: str | None
             if not sentence:
                 continue
             # These administrative sentences do not ask the patient to prepare.
-            if re.fullmatch(r"The (?:district|community) nurse will receive the discharge wound plan\.?", sentence, re.I):
+            if re.fullmatch(r"The [\w -]{3,40} will receive the [\w -]{0,40}plan\.?", sentence, re.I):
                 continue
             for clause in re.split(r";\s*", sentence):
                 clause = clause.strip()
@@ -568,7 +537,7 @@ def _practical_preparation(rows: list[str], activity: dict, location: str | None
         cleaned = re.sub(r"\s+", " ", cleaned).strip(" ;")
         if cleaned:
             result[index] = cleaned
-    short_no_fasting = any(re.fullmatch(r"No fasting (?:was|is) requested(?: for sample collection| for this (?:wound )?review)?\.?", row, re.I) for row in result)
+    short_no_fasting = any(re.fullmatch(r"No fasting (?:was|is) requested(?: for sample collection| for this (?:[\w-]+ )?review)?\.?", row, re.I) for row in result)
     if short_no_fasting:
         # A semicolon may have separated a duplicated booking paragraph into
         # a long slot-and-fasting clause after the earlier compacting pass.
@@ -577,7 +546,7 @@ def _practical_preparation(rows: list[str], activity: dict, location: str | None
             and re.search(r"no fasting (?:was|is) requested", row, re.I)
             and not re.search(r"bring|wear|metal|implant|food|water|medicine|dose|wheelchair|sedation|contrast|do not walk|unless|\bif\b", row, re.I))]
     if any(re.fullmatch(r"No fasting is requested\.?", row, re.I) for row in result):
-        result = [row for row in result if not re.fullmatch(r"No fasting is requested for this (?:wound )?review\.?", row, re.I)]
+        result = [row for row in result if not re.fullmatch(r"No fasting is requested for this (?:[\w-]+ )?review\.?", row, re.I)]
     return result
 
 
@@ -951,7 +920,7 @@ def _summary_action(action: dict, activity: dict | None, bucket: str, related: l
 
 
 def _completed_specimen_sources(activity: dict, activities: list[dict]) -> list[dict]:
-    if _test_concept(activity) != "respiratory-pcr":
+    if _test_concept(activity) != "molecular-test":
         return []
     sources = []
     for candidate in activities:
@@ -1141,7 +1110,7 @@ def _is_waiting_activity(activity: dict, activities: list[dict]) -> bool:
     if any((fact.get("status") in _ACTUAL_STATUSES or fact.get("fact_type") == "result" and fact.get("status") in _RESULT_STATUSES)
            and not fact.get("is_negated") for fact in facts):
         return False
-    if _test_concept(activity) == "respiratory-pcr" and not _completed_specimen_sources(activity, activities):
+    if _test_concept(activity) == "molecular-test" and not _completed_specimen_sources(activity, activities):
         return False
     return any(fact.get("status") in {"ordered", "unknown", "in-progress", "waiting"} for fact in facts)
 
@@ -1155,8 +1124,8 @@ def _test_concept(activity: dict) -> str | None:
         return "urine-albumin-creatinine-ratio"
     if re.search(r"kidney function|renal function|glomerular filtration|\begfr\b|serum creatinine", text):
         return "kidney-function"
-    if re.search(r"\bpcr\b|polymerase chain reaction|influenza [ab] (?:rna|virus)", text):
-        return "respiratory-pcr"
+    if re.search(r"\bpcr\b|polymerase chain reaction|\b(?:rna|dna)\b", text):
+        return "molecular-test"
     if re.search(r"\bglucose\b", text):
         return "glucose-monitoring"
     return None
@@ -1178,15 +1147,16 @@ def _corrected_report_alert(view: dict, activities: list[dict], reports: list[di
     A negative laboratory value is still a real result, so it can clear an order's
     waiting state. It must not, however, silently rewrite a clinician's diagnosis.
     This alert is shown only when the current projection contains both a corrected
-    respiratory report and a current influenza assessment; an explicit later
-    reassessment removes the current diagnosis and therefore removes this alert.
+    report and a current clinician assessment on the same care track; an explicit
+    later reassessment removes the current diagnosis and therefore removes this alert.
     """
     diagnoses = view.get("summary", {}).get("current_diagnoses", [])
-    if not any(
-        diagnosis.get("status") in {"confirmed", "suspected", "active"}
-        and re.search(r"\binfluenza\b|\bflu\b", diagnosis.get("text", ""), re.I)
-        for diagnosis in diagnoses
-    ):
+    by_id = {activity.get("id"): activity for activity in activities}
+    def diagnosis_track(diagnosis):
+        return (by_id.get(diagnosis.get("activity_id")) or {}).get("track_id")
+    current_tracks = {diagnosis_track(diagnosis) for diagnosis in diagnoses
+                      if diagnosis.get("status") in {"confirmed", "suspected", "active"}} - {None}
+    if not current_tracks:
         return []
     # Report identity and revision are resolved once by the report model. A
     # result repeated in an amended telephone note is not a corrected report.
@@ -1196,7 +1166,7 @@ def _corrected_report_alert(view: dict, activities: list[dict], reports: list[di
                                 view.get("source_documents"), view.get("report_history"))
     corrected_reports = [report for report in reports
                          if report.get("source_kind") == "formal_report" and report.get("corrected")
-                         and report.get("track_id") == "respiratory"]
+                         and report.get("track_id") in current_tracks]
     report_fact_ids = {identifier for report in corrected_reports for identifier in report.get("report_fact_ids", [])}
     corrected = [activity for activity in activities if any(
         fact.get("fact_id") in report_fact_ids and fact.get("fact_type") == "result"
@@ -1210,14 +1180,12 @@ def _corrected_report_alert(view: dict, activities: list[dict], reports: list[di
          if fact.get("fact_id") in report_fact_ids and fact.get("authored_at")),
         default=None,
     )
-    current_influenza_ids = {
-        diagnosis.get("activity_id")
-        for diagnosis in diagnoses
-        if re.search(r"\binfluenza\b|\bflu\b", diagnosis.get("text", ""), re.I)
-    }
+    report_tracks = {report.get("track_id") for report in corrected_reports}
+    current_assessment_ids = {diagnosis.get("activity_id") for diagnosis in diagnoses
+                              if diagnosis_track(diagnosis) in report_tracks}
     if corrected_time:
         for activity in activities:
-            if activity.get("id") not in current_influenza_ids or activity.get("track_id") != "respiratory":
+            if activity.get("id") not in current_assessment_ids:
                 continue
             for fact in activity.get("facts", []):
                 if fact.get("fact_type") != "diagnosis" or not re.search(r"physician|practitioner|doctor|surgeon|consultant|endocrinologist|medical officer", fact.get("author_role", ""), re.I):
@@ -1526,7 +1494,7 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
         rows.sort(key=lambda pair: (bool(pair[1].get("is_negated")), pair[0].get("title", ""), pair[1].get("fact_id", "")))
         activity, fact = rows[0]
         corrected = report["corrected"]
-        title = "Respiratory virus test results" if all(_test_concept(row[0]) == "respiratory-pcr" for row in rows) else _plain_title(activity)
+        title = _plain_title(activity)
         source_title = report["meta"].get("documentType") or report["meta"].get("recordType")
         if report["meta"].get("recordType") == "ClinicalDiagnosisReview":
             source_title = "doctor's updated assessment"
@@ -1534,12 +1502,10 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
         if report["kind"] != "formal_report":
             title = ("Result mentioned in your message" if report["kind"] == "patient_message" else
                      "Result in your " + source_title.lower() if source_title else "Result in your care record")
-        elif title != "Respiratory virus test results" and len({f.get("activity_name") for _, f in rows}) > 1 and source_title:
-            title = source_title
+        elif len({f.get("activity_name") for _, f in rows}) > 1 and source_title:
+            title = _copy_title(source_title)
         lines = list(dict.fromkeys(_patient_text(row[1].get("text", "")) for row in rows if row[1].get("text")))
         text = lines[0] if lines else "Your test report is available."
-        if re.fullmatch(r"(?:Laboratory PCR detected )?Influenza A (?:RNA )?(?:was )?detected\.?", text, re.I):
-            text = "Influenza A was detected in your sample."
         changes = []
         report_fact_ids = {f["fact_id"] for _, f in rows if f.get("fact_id")}
         if corrected:
@@ -1723,7 +1689,7 @@ def _home_status(view: dict, current_track: dict | None, today: list[dict], next
                  if activity.get("activity_type") == "procedure" and activity.get("status") in _ACTUAL_STATUSES
                  and recorded_date(_event_display_time(activity)) == recorded_date(view.get("as_of"))
                  for fact in activity.get("facts", []) if fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES
-                 and not fact.get("is_negated") and re.search(r"surgery|operative|debridement|incision", fact.get("text", ""), re.I)
+                 and not fact.get("is_negated") and _OPERATION.search(fact.get("text", ""))
                  and (not latest_source_keys or fact.get("source_key") in latest_source_keys)
                  and recorded_date(fact.get("occurred_at") or fact.get("clinical_time")) == recorded_date(view.get("as_of"))]
     if procedure:
@@ -1733,7 +1699,7 @@ def _home_status(view: dict, current_track: dict | None, today: list[dict], next
     planned_procedure = next((activity for activity in (current_track or {}).get("activities", [])
                               if activity.get("activity_type") == "procedure" and activity.get("status") in {"planned", "ordered"}
                               and recorded_date(activity.get("planned_start")) == recorded_date(view.get("as_of"))
-                              and re.search(r"surgery|operative|debridement|incision", activity.get("title", ""), re.I)), None)
+                              and _OPERATION.search(activity.get("title", ""))), None)
     if planned_procedure:
         return {**base, **_source_ref(planned_procedure), "kind": "preparation",
                 "headline": "Preparing for your procedure",
@@ -2397,117 +2363,41 @@ def _group_medicine_instructions(items: list[dict], activities: dict, related: l
     return remaining
 
 
-def _patient_dressing_instructions(items: list[dict], activities: dict, related: list[dict] | None = None) -> list[dict]:
-    """Separate patient protection from the care service's technical dressing procedure."""
-    continued_facts = [fact for row in (related or []) for fact in activities.get(row.get("activity_id"), {}).get("facts", [])
-                       if re.search(r"continued one dressing change daily through", fact.get("text", ""), re.I)]
+_TOPIC_STOP = {"your", "the", "a", "an", "and", "of", "for", "to", "with", "you", "care", "instructions",
+               "instruction", "plan", "using", "use", "after", "before", "while", "how", "what", "do", "not"}
+
+
+def _topic_words(title: str) -> set[str]:
+    return {word for word in re.findall(r"[a-z]+", (title or "").casefold()) if len(word) > 2 and word not in _TOPIC_STOP}
+
+
+def _merge_same_topic_instructions(items: list[dict]) -> list[dict]:
+    """同一主题的患者说明（标题主题词相同或一方包含另一方）合成一个入口。
+
+    只按 AI 已核对的患者标题判断，不认具体疾病、器具或句子；每一行原文都保留，
+    不同条件、期限和否定不会被合并成一句。药物卡另有完整处方展示，不参与。
+    """
+    result: list[dict] = []
     for item in items:
-        activity = activities.get(item.get("activity_id"), {})
-        facts = activity.get("facts", [])
-        care_facts = [fact for fact in facts if re.search(r"(?:district nurse|wound-care service) is to change the dressing daily", fact.get("text", ""), re.I)]
-        if not care_facts:
+        words = _topic_words(item.get("patient_title", ""))
+        target = None
+        if len(words) >= 2 and not item.get("medicine_summary"):
+            target = next((other for other in result if not other.get("medicine_summary")
+                           and (other_words := _topic_words(other.get("patient_title", ""))) and len(other_words) >= 2
+                           and (words <= other_words or other_words <= words)), None)
+        if target is None:
+            result.append(item)
             continue
-        patient_facts = [fact for fact in facts if fact.get("fact_type") == "instruction"
-                         and is_patient_action_fact(fact, activity.get("instruction_applicability", {}).get(fact.get("fact_id")))
-                         and not re.search(r"district nurse|wound-care service|remove the old dressing|cleans.{0,20}saline|contact layer", fact.get("text", ""), re.I)]
-        later_dressing_change = any(candidate.get("track_id") == activity.get("track_id")
-                                    and fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES
-                                    and re.search(r"dressing (?:was )?changed", fact.get("text", ""), re.I)
-                                    and (_activity_instant(fact.get("occurred_at") or fact.get("clinical_time") or candidate.get("clinical_time"))
-                                         or datetime.min.replace(tzinfo=timezone.utc)) > (_activity_instant(care_facts[0].get("authored_at")) or datetime.min.replace(tzinfo=timezone.utc))
-                                    for candidate in activities.values() for fact in candidate.get("facts", []))
-        care_text = care_facts[0].get("text", "")
-        until = re.search(r"Until (the .+?review), the (?P<service>district nurse|wound-care service) is to change the dressing daily", care_text, re.I)
-        if not until:
-            continue
-        service = until.group("service")
-        # A daily care order describes frequency, not a booked appointment slot.
-        item["scheduled_start"] = item["scheduled_end"] = item["arrival_time"] = None
-        if continued_facts and later_dressing_change:
-            continued_text = continued_facts[0].get("text", "")
-            through = re.search(r"through (\d{1,2} [A-Za-z]+(?: \d{4})?)", continued_text, re.I)
-            care_summary = f"The {service} changes the dressing daily" + (f" through {through.group(1)}." if through else ".")
-        else:
-            care_summary = f"The {service} is to change the dressing daily until {until.group(1)}."
-        lines = list(dict.fromkeys([care_summary,
-                                   *(fact["text"] for fact in patient_facts)]))
-        current_patient_preparation = item.get("preparation", [])
-        current_care_instructions = list(dict.fromkeys(fact["text"] for fact in care_facts))
-        if continued_facts and later_dressing_change:
-            clinic_day = next((fact for fact in continued_facts
-                               if re.search(r"wound-clinic dressing change counts", fact.get("text", ""), re.I)), None)
-            lines = [care_summary]
-            if clinic_day:
-                lines.append("A wound-clinic dressing change counts as that day's change; a separate nursing change is not needed on clinic days.")
-            lines.extend(fact["text"] for fact in patient_facts)
-            current_patient_preparation = list(dict.fromkeys(fact["text"] for fact in patient_facts))
-            current_care_instructions = []
-            for fact in care_facts:
-                procedure = fact.get("text", "")
-                procedure = re.sub(r"^(?:Dressing plan:\s*)?(?:Until the .+? review,\s*)?(?:the (?:district nurse|wound-care service) is to change the dressing daily[:,]?\s*)?", "", procedure, flags=re.I)
-                procedure = re.sub(r"\s*Do not soak the wound\.?\s*$", "", procedure, flags=re.I).strip()
-                if procedure:
-                    current_care_instructions = [f"Dressing-care steps: {procedure[0].upper() + procedure[1:]}"]
-                    break
-        item.update({"patient_title": "Protect your wound", "patient_text": lines[0], "texts": lines,
-                     "instruction_lines": lines, "responsibility": "Patient: protect the dressing. Wound-care service: dressing changes.",
-                     "responsibility_label": None, "hide_activity_time": True,
-                     "preparation": current_patient_preparation,
-                     "care_team_instruction_lines": current_care_instructions})
-        if continued_facts and later_dressing_change:
-            continued_ids = {fact.get("fact_id") for fact in continued_facts}
-            item["fact_ids"] = sorted(set(item.get("fact_ids", [])) | continued_ids)
-            for row in related or []:
-                row_facts = activities.get(row.get("activity_id"), {}).get("facts", [])
-                if not continued_ids.intersection(fact.get("fact_id") for fact in row_facts):
-                    continue
-                item["activity_ids"] = list(dict.fromkeys([*(item.get("activity_ids") or [item.get("activity_id")]), row.get("activity_id")]))
-                item["fact_ids"] = sorted(set(item.get("fact_ids", [])) | {fact.get("fact_id") for fact in row_facts if fact.get("fact_id")})
-                item["source_keys"] = sorted(set(item.get("source_keys", [])) | set(row.get("source_keys", [])))
-    return items
-
-
-def _merge_protective_shoe_instructions(items: list[dict], activities: dict) -> list[dict]:
-    """Turn repeated discharge and review reminders into one usable action."""
-    shoe = [item for item in items if re.search(r"protective shoe|off.loading device", item.get("patient_title", ""), re.I)]
-    if len(shoe) < 2:
-        return items
-    lines = []
-    for item in shoe:
+        lines = list(target.get("texts") or [target.get("patient_text", "")])
         for line in item.get("texts") or [item.get("patient_text", "")]:
-            if re.search(r"recorded in the attached discharge plan|(?:patient )?was reminded to use the prescribed off.loading device", line, re.I):
-                continue
             if line and line not in lines:
                 lines.append(line)
-    if not lines:
-        return items
-    base = next((item for item in shoe if any(re.search(r"wear|standing|walking|barefoot", line, re.I) for line in item.get("texts", []))), shoe[0])
-    merged = {**base, "patient_title": "Walking with your protective shoe", "patient_text": lines[0], "texts": lines,
-              "instruction_lines": lines,
-              "activity_ids": list(dict.fromkeys(identifier for item in shoe for identifier in (item.get("activity_ids") or [item.get("activity_id")]))) ,
-              "fact_ids": sorted({fact_id for item in shoe for fact_id in item.get("fact_ids", [])}),
-              "source_keys": sorted({key for item in shoe for key in item.get("source_keys", [])})}
-    return [merged if item is base else item for item in items if item not in shoe or item is base]
-
-
-def _merge_dressing_instructions(items: list[dict]) -> list[dict]:
-    """Put the current nurse handover beside wound protection, only once."""
-    wound = next((item for item in items if item.get("patient_title") == "Protect your wound"), None)
-    plan = [item for item in items if item is not wound and re.search(r"dressing (?:care|changes)|daily wound", item.get("patient_title", ""), re.I)]
-    if not wound or not plan:
-        return items
-    lines = list(wound.get("texts") or [wound.get("patient_text", "")])
-    for item in plan:
-        for line in item.get("texts") or [item.get("patient_text", "")]:
-            if re.match(r"Dressing order and coordination:", line, re.I):
-                continue
-            if line and line not in lines:
-                lines.append(line)
-        wound["activity_ids"] = list(dict.fromkeys([*(wound.get("activity_ids") or [wound.get("activity_id")]), *(item.get("activity_ids") or [item.get("activity_id")])]))
-        wound["fact_ids"] = sorted(set(wound.get("fact_ids", [])) | set(item.get("fact_ids", [])))
-        wound["source_keys"] = sorted(set(wound.get("source_keys", [])) | set(item.get("source_keys", [])))
-    wound["texts"] = wound["instruction_lines"] = lines
-    return [item for item in items if item not in plan]
+        target["texts"] = target["instruction_lines"] = lines
+        target["activity_ids"] = list(dict.fromkeys([*(target.get("activity_ids") or [target.get("activity_id")]),
+                                                     *(item.get("activity_ids") or [item.get("activity_id")])]))
+        target["fact_ids"] = sorted(set(target.get("fact_ids", [])) | set(item.get("fact_ids", [])))
+        target["source_keys"] = sorted(set(target.get("source_keys", [])) | set(item.get("source_keys", [])))
+    return result
 
 
 def _group_preoperative_eating_drinking(items: list[dict], activities: dict) -> list[dict]:
@@ -2566,7 +2456,7 @@ def _separate_procedure_responsibilities(buckets: dict, activities: dict) -> Non
         facts = activity.get("facts", [])
         if activity.get("activity_type") != "procedure" or activity.get("status") not in {"planned", "ordered"}:
             continue
-        if not re.search(r"surgery|operative|debridement|incision", activity.get("title", ""), re.I):
+        if not _OPERATION.search(activity.get("title", "")):
             continue
         decisions = [fact for fact in facts if fact.get("fact_type") in {"work_plan", "procedure", "order"}
                      and re.search(r"planned|surgeon|operative", fact.get("text", ""), re.I)]
@@ -2634,27 +2524,27 @@ def _journey_source_kind(label: str) -> tuple[str, str | None]:
         (r"result review and telephone", "result_call", "Doctor's results call"),
         (r"follow.up telephone|interim telephone", "follow_up", "Follow-up call"),
         (r"specimen collection", "sample", "Sample collection"),
-        (r"operative report", "surgery", "Foot wound surgery"),
+        (r"operative report", "surgery", "Surgery"),
         (r"discharge (?:summary|wound|electronic prescription)", "discharge", "Going home and your care plan"),
         (r"emergency.*laboratory report", "report", "Blood test results"),
         (r"(?:laboratory|radiology|ultrasound|MRI|microbiology|PCR) report|final .*PCR report", "report", "Test results"),
         (r"anaesthesia recovery", "recovery", "Recovery after anaesthesia"),
         (r"preoperative|perioperative.*fasting", "preparation", "Preparing for surgery"),
-        (r"MRI appointment|MRI diabetes.device", "scan", "Preparing for your MRI scan"),
+        (r"MRI appointment|MRI .{0,30}device", "scan", "Preparing for your MRI scan"),
         (r"emergency department physician", "assessment", "Emergency department assessment"),
         (r"urgent health.centre physician", "assessment", "Health-centre assessment"),
         (r"same.day physician assessment", "assessment", "Doctor's assessment"),
-        (r"foot.team surgical consultation", "assessment", "Foot team review"),
-        (r"vascular assessment", "assessment", "Foot circulation review"),
+        (r"surgical consultation", "assessment", "Surgical team review"),
+        (r"vascular assessment", "assessment", "Blood circulation check"),
         (r"postoperative ward progress", "ward", "Recovery on the ward"),
-        (r"ward diabetes monitoring", "ward", "Diabetes care in hospital"),
-        (r"reconciled diabetes medication and pump", "medicines", "Insulin and pump plan"),
+        (r"ward .{0,30}monitoring", "ward", "Checks on the ward"),
+        (r"reconciled .{0,40}medication", "medicines", "Your medicines plan"),
         (r"intravenous antimicrobial order|medication administration", "medicines", "Medicines in hospital"),
-        (r"diabetes.*annual review", "review", "Annual diabetes review"),
-        (r"diabetes nurse follow.up", "review", "Diabetes nurse review"),
-        (r"diabetes physician outpatient", "review", "Diabetes review"),
-        (r"wound.clinic (?:review|outcome)", "review", "Wound-clinic review"),
-        (r"community nursing wound.care", "nursing", "Nursing wound care"),
+        (r"annual review", "review", "Annual review"),
+        (r"nurse follow.up", "review", "Nurse review"),
+        (r"physician outpatient", "review", "Doctor's outpatient review"),
+        (r"clinic (?:review|outcome)", "review", "Clinic review"),
+        (r"community nursing", "nursing", "Community nursing care"),
     ]
     return next(((kind, title) for pattern, kind, title in names if re.search(pattern, label, re.I)), ("care", None))
 
@@ -2942,10 +2832,9 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
             # A patient message may repeat the laboratory values already shown
             # in the report node. Keep the message itself in the story, but do
             # not make the patient read the same result a second time.
-            message_subjects = {
-                subject for fact in selected if fact.get("fact_type") == "result"
-                for subject in (re.findall(r"\binfluenza\s+[ab]\b|\bsars-cov-2\b", fact.get("text", ""), re.I))
-            }
+            from .meaning_guard import subject_tokens
+            message_subjects = [subject_tokens(fact.get("text", "")) for fact in selected if fact.get("fact_type") == "result"]
+            message_subjects = [subject for subject in message_subjects if subject]
             has_matching_report = any(
                 candidate.get("id") != activity.get("id")
                 and candidate.get("track_id") == activity.get("track_id")
@@ -2953,7 +2842,7 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
                 and any(
                     fact.get("fact_type") == "result"
                     and fact.get("status") in _ACTUAL_STATUSES
-                    and any(subject.casefold() in fact.get("text", "").casefold() for subject in message_subjects)
+                    and any(subject & subject_tokens(fact.get("text", "")) for subject in message_subjects)
                     for fact in candidate.get("facts", [])
                 )
                 for candidate in all_activities
@@ -2976,7 +2865,7 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
             )]
         selected.sort(key=lambda fact: (
             bool(activity.get("status") in _ACTUAL_STATUSES and fact.get("fact_type") == "appointment" and fact.get("status") not in _ACTUAL_STATUSES),
-            not bool(fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES and re.search(r"performed.{0,40}(?:incision|debridement)|underwent.{0,40}(?:drainage|debridement)", fact.get("text", ""), re.I)),
+            not bool(fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES and re.search(r"\b(?:performed|underwent)\b", fact.get("text", ""), re.I)),
             0 if fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES else
             1 if fact.get("fact_type") == "result" and not fact.get("is_negated") else
             2 if fact.get("fact_type") == "symptom" and not fact.get("is_negated") else 3,
@@ -3038,15 +2927,15 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
                 priority = 0
             if kind == "assessment" and fact.get("fact_type") == "diagnosis" and fact.get("status") == "suspected":
                 priority = -2
-            if kind == "assessment" and re.search(r"stable for home while results", text, re.I):
+            if kind == "assessment" and re.search(r"\bstable for (?:home|discharge)\b", text, re.I):
                 priority = -1
             if kind == "result_call" and fact.get("fact_type") == "diagnosis" and fact.get("status") == "confirmed" and not fact.get("is_negated"):
                 priority = -1
-            if kind == "surgery" and fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES and re.search(r"performed.{0,40}(?:incision|debridement)|underwent.{0,40}(?:drainage|debridement)", text, re.I):
+            if kind == "surgery" and fact.get("fact_type") == "procedure" and fact.get("status") in _ACTUAL_STATUSES and re.search(r"\b(?:performed|underwent)\b", text, re.I):
                 priority = -2
             if kind == "sample" and fact.get("fact_type") == "procedure" and re.search(r"(?:sample|secretion|specimen).{0,20}(?:was )?collected", text, re.I):
                 priority = -1
-            if kind == "message" and re.search(r"influenza A.{0,20}detected", text, re.I) and not re.search(r"not detected", text, re.I):
+            if kind == "message" and fact.get("fact_type") == "result" and not fact.get("is_negated") and re.search(r"\b(?:detected|positive|found)\b", text, re.I) and not re.search(r"\bnot\b|\bno\b|negative", text, re.I):
                 priority = -1
             if kind == "nursing" and re.search(r"daily .+?from|three times weekly|reduced .+?weekly review", text, re.I):
                 priority = -1
@@ -3063,11 +2952,11 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
     candidates.sort(key=lambda item: (item["_priority"], item["_source_order"]))
     if kind == "recovery" and any(item.get("kind") != "measurement" for item in candidates):
         candidates = [item for item in candidates if item.get("kind") != "measurement"]
-    if kind == "assessment" and any(re.search(r"influenza A.{0,45}suspected|suspected.{0,30}influenza A", item["text"], re.I) for item in candidates):
-        # A recorded non-specific syndrome is not confirmation of influenza A.
-        # Its full diagnosis fact remains in the card's source-backed details.
+    if kind == "assessment" and any(item.get("kind") == "diagnosis" and re.search(r"\bsuspect", item["text"], re.I) for item in candidates):
+        # 已记录具体的怀疑诊断时，“某某样疾病”这类笼统综合征不再并列显示，
+        # 免得读起来像已经确认；完整诊断事实仍在卡片的来源详情里。
         candidates = [item for item in candidates if not (item.get("kind") == "diagnosis"
-                      and re.search(r"influenza.like (?:respiratory )?illness", item["text"], re.I))]
+                      and re.search(r"\w[- ]like (?:\w+ ){0,2}(?:illness|syndrome)", item["text"], re.I))]
     if kind == "reported_history":
         if any(re.search(r"\b(?:began|started) on\b", item["text"], re.I) and item.get("kind") == "symptom" for item in candidates):
             # The onset card tells the patient's symptom story. Exposure and
@@ -3088,6 +2977,29 @@ def _journey_highlights(rows: list[dict], all_activities: list[dict], kind: str)
         else:
             unique.append({**item, "_words": words})
     return [{key: value for key, value in item.items() if not key.startswith("_")} for item in unique[:3]]
+
+
+def _suspected_subject(name: str) -> str:
+    """怀疑诊断的名称去掉“suspected/possible/assessment”等标签，剩下的才是被怀疑的病。"""
+    name = re.sub(r"\b(?:suspected|possible|probable|presumed|assessment|diagnosis|clinical)\b", " ", name, flags=re.I)
+    name = " ".join(name.split()).strip(" -:,")
+    # 放在句中时首词改小写（Influenza A → influenza A），缩写（RSV）和其余大小写保持原样。
+    if len(name) > 1 and name[0].isupper() and name[1].islower():
+        name = name[0].lower() + name[1:]
+    return name
+
+
+def _subject_words(text: str) -> set[str]:
+    """病名的比较词：小写词，单个字母或数字跟在前一个词后（influenza a、type 1）。"""
+    words = re.findall(r"[a-z]+|\d+", (text or "").casefold())
+    found = set()
+    for index, word in enumerate(words):
+        if len(word) == 1 or word.isdigit():
+            if index:
+                found.add(words[index - 1] + "_" + word)
+        elif len(word) > 2:
+            found.add(word)
+    return found
 
 
 def _superseded_assessment_note(group_activities: list[dict], all_activities: list[dict]) -> dict | None:
@@ -3115,8 +3027,9 @@ def _superseded_assessment_note(group_activities: list[dict], all_activities: li
     for old_activity, old_fact in suspected:
         old_time = _event_display_time(old_activity) or old_fact.get("clinical_time") or old_fact.get("authored_at") or ""
         old_text = f"{old_activity.get('title', '')} {old_fact.get('text', '')}"
-        subject = next((match.group(0) for match in re.finditer(r"\binfluenza\s+[ab]\b|\btype\s+1\s+diabetes\b", old_text, re.I)), None)
-        if not subject:
+        subject = _suspected_subject(old_fact.get("activity_name") or old_activity.get("title") or "")
+        subject_words = _subject_words(subject)
+        if not subject_words:
             continue
         confirmed_matches = []
         report_matches = []
@@ -3128,7 +3041,7 @@ def _superseded_assessment_note(group_activities: list[dict], all_activities: li
                 continue
             for new_fact in new_activity.get("facts", []):
                 new_text = f"{new_activity.get('title', '')} {new_fact.get('text', '')}"
-                if not re.search(re.escape(subject), new_text, re.I):
+                if not subject_words <= _subject_words(new_text):
                     continue
                 if new_fact.get("fact_type") == "diagnosis" and new_fact.get("status") == "confirmed" and not new_fact.get("is_negated"):
                     confirmed_matches.append((new_time, new_activity, new_fact))
@@ -3269,10 +3182,10 @@ def _journey_cards(track: dict, view: dict) -> list[dict]:
         if key[0] in {"planned", "earlier_plan"} or len(sources) != 1:
             continue
         source = next(iter(sources))
-        if not re.search(r"community nursing wound.care handover summary", labels.get(source, ""), re.I):
+        if not re.search(r"community nursing .{0,30}handover summary", labels.get(source, ""), re.I):
             continue
         for row in rows:
-            period_groups[("nursing", source, "period")].append({**row, "event_kind": "nursing", "title": "Nursing wound care"})
+            period_groups[("nursing", source, "period")].append({**row, "event_kind": "nursing", "title": "Community nursing care"})
         del groups[key]
     groups.update(period_groups)
     cards = []
@@ -3841,7 +3754,7 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
     candidates = specific_tracks or candidates
     procedure_tracks = [track for track in candidates if any(
         activity.get("activity_type") == "procedure"
-        and re.search(r"surgery|operative|debridement|incision", activity.get("title", ""), re.I)
+        and _OPERATION.search(activity.get("title", ""))
         and ((activity.get("status") in {"planned", "ordered"} and recorded_date(activity.get("planned_start")) == recorded_date(view.get("as_of")))
              or (activity.get("status") in _ACTUAL_STATUSES and recorded_date(_event_display_time(activity)) == recorded_date(view.get("as_of"))))
         for activity in track.get("activities", []))]
@@ -3997,7 +3910,7 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
             _is_date_only_discharge_follow_up(activities.get(item.get("activity_id"), {}), all_activities)
             and any(activity.get("track_id") == item.get("track_id") and activity.get("status") in _ACTUAL_STATUSES
                     and recorded_date(_event_display_time(activity)) == planned_day
-                    and any(fact.get("status") in _ACTUAL_STATUSES and re.search(r"wound(?:.clinic)? review", fact.get("text", ""), re.I)
+                    and any(fact.get("status") in _ACTUAL_STATUSES and re.search(r"\breview\b", fact.get("text", ""), re.I)
                             for fact in activity.get("facts", []))
                     for activity in all_activities)
         )
@@ -4055,11 +3968,9 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
                 today.append(task)
     today = _merge_repeated_instructions(today)
     today = _group_medicine_instructions(today, activities, buckets["ongoing"])
-    today = _patient_dressing_instructions(today, activities, [*today, *buckets["ongoing"], *buckets["conditional"]])
     combined_ids = {identifier for item in today for identifier in item.get("activity_ids", [])}
     buckets["conditional"] = [item for item in buckets["conditional"] if item.get("activity_id") not in combined_ids]
-    today = _merge_protective_shoe_instructions(today, activities)
-    today = _merge_dressing_instructions(today)
+    today = _merge_same_topic_instructions(today)
     today = _group_preoperative_eating_drinking(today, activities)
     # A vague symptom-relief note is evidence that advice was discussed, not a
     # prescription the patient can carry out from this page. Keep it visible in
@@ -4135,9 +4046,7 @@ def build_patient_summary(view: dict, *, _display_context=None) -> dict:
     buckets["conditional"] = [item for raw in buckets["conditional"]
                               if (item := conditional_patient_item(raw, activities))]
     today.sort(key=lambda item: (
-        0 if item.get("patient_title") == "Protect your wound" else
-        1 if item.get("medicine_summary") else
-        2 if item.get("patient_title") == "Walking with your protective shoe" else 3,
+        0 if item.get("medicine_summary") else 1,
         _today_priority(item, activities), item.get("track_id") != current_track_id, item.get("clinical_time") or ""))
     today_ids = {identifier for item in today for identifier in item.get("activity_ids") or [item.get("activity_id")]}
     # The home card already contains the complete prescription and its linked
@@ -4240,7 +4149,11 @@ def build_profile_items(view: dict) -> list[dict]:
                 rows.append((track, activity, fact))
 
     def raw_text(fact):
-        return str(fact.get("patient_text") or fact.get("text") or "").strip()
+        # 健康档案只放患者本人的病情和器具，开头的 She/He/The patient 就是患者本人，改成“你”。
+        text = str(fact.get("patient_text") or fact.get("text") or "").strip()
+        verbs = {"uses": "use", "has": "have", "takes": "take", "wears": "wear", "is": "are", "was": "were"}
+        return re.sub(r"^(?:She|He|The patient) (uses|has|takes|wears|is|was)\b",
+                      lambda match: "You " + verbs[match.group(1)], text)
 
     def recorded_time(fact):
         return fact.get("occurred_at") or fact.get("clinical_time") or fact.get("authored_at")
@@ -4278,8 +4191,6 @@ def build_profile_items(view: dict) -> list[dict]:
     for _track, _activity, fact in conditions:
         copy = raw_text(fact)
         title = fact.get("patient_title") or fact.get("activity_name") or "Long-term condition"
-        if re.search(r"type\s*1\s*diabetes", copy, re.I):
-            title = "Type 1 diabetes"
         key = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
         if not key or key in seen_conditions:
             continue
@@ -4298,19 +4209,17 @@ def build_profile_items(view: dict) -> list[dict]:
         copy = raw_text(fact)
         if re.search(r"\bMRI\b|scan|disconnect|suspend|remove .*sensor|outside the MRI", copy, re.I):
             continue
-        if not re.search(r"(?:insulin|glucose|blood[- ]ketone).{0,70}(?:pump|monitor|meter|sensor|device|reader)|(?:pump|monitor|meter|sensor|reader).{0,70}(?:insulin|glucose|blood[- ]ketone)", copy, re.I):
+        # 只收明确写到在用器具的记录；名称和患者说法来自已核对的 AI 患者措辞，不按疾病写死。
+        if not re.search(r"\b(?:pump|monitor|meter|sensor|reader|device|inhaler|nebuli[sz]er|CPAP|pacemaker|hearing aid|catheter|stoma)\b", copy, re.I):
             continue
-        if re.search(r"insulin\s+pump|subcutaneous insulin infusion pump|manual pump", copy, re.I):
-            title, patient_copy = "Insulin pump", "You use an insulin pump."
-        elif re.search(r"continuous glucose monitor|\bCGM\b|Dexcom", copy, re.I):
-            title, patient_copy = "Continuous glucose monitor", "You use a continuous glucose monitor."
-        elif re.search(r"glucose meter|meter|reader", copy, re.I):
-            title, patient_copy = "Glucose monitoring equipment", "You use glucose monitoring equipment."
-        else:
+        title = fact.get("patient_title") or fact.get("activity_name")
+        if not title:
             continue
-        if title in seen_devices:
+        patient_copy = copy
+        key = re.sub(r"[^a-z0-9]+", " ", title.casefold()).strip()
+        if key in seen_devices:
             continue
-        seen_devices.add(title)
+        seen_devices.add(key)
         items.append(make_item("device", title, patient_copy, fact, "Currently recorded"))
 
     # Show a recorded allergy answer, including a patient-reported negative;

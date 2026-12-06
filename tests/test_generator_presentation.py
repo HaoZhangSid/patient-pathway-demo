@@ -2,8 +2,8 @@ from copy import deepcopy
 import unittest
 from pathway_generator.presentation import (
     add_care_steps, build_patient_summary, patient_display, recorded_date,
-    _group_medicine_instructions, _merge_protective_shoe_instructions,
-    _patient_dressing_instructions, _journey_highlights, _summary_action,
+    _group_medicine_instructions, _merge_same_topic_instructions,
+    _journey_highlights, _summary_action,
     _fact_patient_text, _revision_result_changes, _result_change_evidence, _result_cards,
     _recent_completed, _compact_preparation, _practical_preparation,
     _copy_patient_item,
@@ -518,8 +518,9 @@ class PresentationTests(unittest.TestCase):
 
         result = _fact_patient_text(fact)
 
-        self.assertIn('put weight on your heel, as you were shown', result)
-        self.assertNotIn('weight-bearing', result)
+        # AI 措辞已经核对过；再套通用规则时不改写词库之外的说法，原有限制全部保留。
+        self.assertIn('Limit walking to essential short distances', result)
+        self.assertIn('do not walk barefoot', result)
         self.assertEqual(fact['text'], 'Wear the off-loading shoe whenever standing or walking, limit walking to essential short distances, use heel weight-bearing as demonstrated, and do not walk barefoot.')
 
     def test_recent_booked_foot_visit_keeps_focus_on_foot_care_when_tracks_tie(self):
@@ -571,62 +572,10 @@ class PresentationTests(unittest.TestCase):
              'texts': ['Wear the protective shoe whenever standing or walking, and do not walk barefoot.'],
              'fact_ids': ['discharge-fact'], 'source_keys': ['discharge-source']},
         ]
-        merged = _merge_protective_shoe_instructions(items, {})
+        merged = _merge_same_topic_instructions(items)
         self.assertEqual(len(merged), 1)
         self.assertIn('Wear the protective shoe whenever standing or walking, and do not walk barefoot.', merged[0]['texts'])
         self.assertIn('summary-fact', merged[0]['fact_ids'])
-
-    def test_current_dressing_card_uses_recorded_service_without_inventing_home_visits(self):
-        nurse = {
-            'id': 'nurse-handover', 'track_id': 'foot', 'status': 'active',
-            'clinical_time': '2025-10-08T12:50:00+03:00', 'source_keys': ['handover'],
-            'facts': [{
-                'fact_id': 'nurse-plan', 'fact_type': 'instruction', 'patient_action': False,
-                'authored_at': '2025-10-08T12:50:00+03:00',
-                'text': 'Dressing plan: Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily: remove the old dressing, cleanse gently with sterile saline, apply the prescribed non-adherent contact layer and absorbent cover, and replace it earlier if wet or soiled. Do not soak the wound. The record does not assign separate appointment times for each dressing change.',
-                'source_key': 'handover',
-            }, {
-                'fact_id': 'protect', 'fact_type': 'instruction', 'patient_action': True,
-                'text': 'Do not soak the wound.', 'source_key': 'handover',
-            }, {
-                'fact_id': 'nurse-plan-summary', 'fact_type': 'instruction', 'patient_action': False,
-                'authored_at': '2025-10-08T12:50:00+03:00',
-                'text': 'Until the 10 October wound-clinic review, the wound-care service is to change the dressing daily, removing the old dressing, gently cleansing with sterile saline, and applying the prescribed non-adherent contact layer and absorbent cover. Replace earlier if wet or soiled.',
-                'source_key': 'handover',
-            }],
-        }
-        continued = {
-            'id': 'review-plan', 'track_id': 'foot', 'status': 'active',
-            'clinical_time': '2025-10-10T10:00:00+03:00', 'source_keys': ['review'],
-            'facts': [{
-                'fact_id': 'continued-plan', 'fact_type': 'instruction',
-                'text': "Dressing order and coordination: After reviewing the nurse findings, the wound physician continued one dressing change daily through 19 October. A wound-clinic dressing change counts as that day's change, so a second nursing change is not needed on clinic days.",
-                'source_key': 'review',
-            }],
-        }
-        review = {
-            'id': 'review', 'track_id': 'foot', 'status': 'performed',
-            'clinical_time': '2025-10-10T10:00:00+03:00',
-            'facts': [{'fact_id': 'dressing-done', 'fact_type': 'procedure', 'status': 'performed',
-                       'text': 'The wound dressing was changed.', 'clinical_time': '2025-10-10T10:00:00+03:00'}],
-        }
-        item = {'activity_id': 'nurse-handover', 'track_id': 'foot', 'patient_title': 'Wound dressing care',
-                'patient_text': nurse['facts'][0]['text'], 'texts': [nurse['facts'][0]['text']],
-                'preparation': [nurse['facts'][0]['text']], 'source_keys': ['handover'], 'fact_ids': ['nurse-plan', 'protect'],
-                'scheduled_start': '2025-10-09T08:00:00+03:00', 'scheduled_end': '2025-10-09T10:00:00+03:00', 'arrival_time': None}
-        related = [{'activity_id': 'review-plan', 'source_keys': ['review']}]
-        items = _patient_dressing_instructions([item], {a['id']: a for a in (nurse, continued, review)}, related)
-        current = items[0]
-        self.assertIsNone(current['scheduled_start'])
-        self.assertEqual(current['preparation'], ['Do not soak the wound.'])
-        current_nurse_text = ' '.join(current['care_team_instruction_lines'])
-        self.assertNotIn('10 October', current_nurse_text)
-        self.assertNotIn('9 October', current_nurse_text)
-        self.assertIn('wound-care service changes the dressing daily through 19 October', ' '.join(current['instruction_lines']))
-        self.assertNotIn('home visit', ' '.join(current['instruction_lines']).lower())
-        self.assertNotIn('district nurse', ' '.join(current['instruction_lines']).lower())
-        self.assertEqual(len(current['care_team_instruction_lines']), 1)
-        self.assertIn('cleanse gently with sterile saline', ' '.join(current['care_team_instruction_lines']))
 
     def test_unconfirmed_symptom_relief_is_information_not_a_medicine_task(self):
         medicine = {

@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.3",
+  "version": "patient-language-1.0.4",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -194,9 +194,201 @@
       "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/paresthesia",
       "evidenceExcerpts": ["An abnormal touch sensation, such as burning or prickling, that occurs without an outside stimulus."],
       "checkedAt": "2026-11-15"
+    },
+    {
+      "sourceId": "nci-sars-cov-2",
+      "title": "SARS-CoV-2 — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/sars-cov-2",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/sars-cov-2",
+      "evidenceExcerpts": ["The virus that causes a respiratory disease called coronavirus disease 19 (COVID-19)."],
+      "supportNote": "只把病毒正式名换成患者熟悉的叫法，不改变检出或未检出。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "nci-rna",
+      "title": "RNA — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/rna",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/rna",
+      "evidenceExcerpts": ["RNA is also the genetic material of some viruses instead of DNA."],
+      "supportNote": "检测里写的某病毒 RNA 即该病毒的遗传物质；患者文字说“病毒”，有无判断保持原样。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "nci-pcr",
+      "title": "Polymerase chain reaction — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/polymerase-chain-reaction",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/polymerase-chain-reaction",
+      "evidenceExcerpts": ["A laboratory method used to make many copies of a specific piece of DNA"],
+      "supportNote": "PCR 是实验室检测方法；患者文字只说“检测”，不改变结果。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "nci-nasopharynx",
+      "title": "Nasopharynx — NCI Dictionary of Cancer Terms",
+      "publisher": "US National Cancer Institute",
+      "url": "https://www.cancer.gov/publications/dictionaries/cancer-terms/def/nasopharynx",
+      "evidenceUrl": "https://webapis.cancer.gov/glossary/v1/Terms/Cancer.gov/Patient/en/nasopharynx",
+      "evidenceExcerpts": ["The upper part of the throat behind the nose."],
+      "supportNote": "只说明取样部位，不推断取样方式或检查结论。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "medline-breath-sounds",
+      "title": "Breath sounds",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/ency/article/007535.htm",
+      "evidenceExcerpts": ["The lung sounds are best heard with a stethoscope. This is called auscultation."],
+      "supportNote": "只解释“听诊”这种检查方式，不扩大成肺部无病的结论。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "medline-fever",
+      "title": "Fever",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/fever.html",
+      "evidenceExcerpts": ["A fever is a body temperature that is higher than normal."],
+      "supportNote": "afebrile 即没有发热；页面本身不含 afebrile 一词，这里只用发热的定义。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "medline-breathing-problems",
+      "title": "Breathing Problems",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/breathingproblems.html",
+      "evidenceExcerpts": ["When you're short of breath, it's hard or uncomfortable for you to take in the oxygen your body needs."],
+      "supportNote": "respiratory distress 改为呼吸困难的日常说法；否定和观察时间保持原句。",
+      "checkedAt": "2026-12-06"
+    },
+    {
+      "sourceId": "medline-blood-glucose",
+      "title": "Blood Glucose Test",
+      "publisher": "MedlinePlus / US National Library of Medicine",
+      "url": "https://medlineplus.gov/lab-tests/blood-glucose-test/",
+      "evidenceExcerpts": ["Blood glucose meters require you to prick your finger with a small device called a lancet."],
+      "supportNote": "capillary glucose 指指尖采血测的血糖；不改变测量时间、数值或目标。",
+      "checkedAt": "2026-12-06"
     }
   ],
   "terms": [
+    {
+      "termId": "sars-cov-2",
+      "pattern": "SARS-CoV-2(?: virus)?(?: RNA)?",
+      "mode": "replace",
+      "replacement": "COVID-19 virus",
+      "plainHints": ["COVID-19 virus", "virus that causes COVID-19"],
+      "explanation": "SARS-CoV-2 is the virus that causes COVID-19.",
+      "sourceId": "nci-sars-cov-2"
+    },
+    {
+      "termId": "virus-rna",
+      "pattern": "(?<!\\bviral )(?<!\\bvirus )RNA",
+      "contextPattern": "\\b(?:detected|PCR|test|panel|virus|influenza)\\b",
+      "mode": "replace",
+      "replacement": "virus",
+      "plainHints": ["genetic material"],
+      "explanation": "In a virus test, RNA means the virus's genetic material. Finding it means the virus was found in the sample.",
+      "sourceId": "nci-rna"
+    },
+    {
+      "termId": "pcr-tests",
+      "pattern": "PCR[ -]+tests",
+      "mode": "replace",
+      "replacement": "tests",
+      "plainHints": [],
+      "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
+      "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "pcr-testing",
+      "pattern": "PCR[ -]+testing",
+      "mode": "replace",
+      "replacement": "testing",
+      "plainHints": [],
+      "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
+      "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "pcr-test",
+      "pattern": "PCR[ -]+test",
+      "mode": "replace",
+      "replacement": "test",
+      "plainHints": [],
+      "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
+      "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "pcr",
+      "pattern": "PCR|polymerase chain reaction",
+      "mode": "replace",
+      "replacement": "test",
+      "plainHints": [],
+      "explanation": "PCR is a laboratory method used to look for a virus or bacteria in a sample.",
+      "sourceId": "nci-pcr"
+    },
+    {
+      "termId": "nasopharyngeal-sample",
+      "pattern": "(?<!the )(?<!a )nasopharyngeal (?:secretion|swab|sample|specimen)",
+      "mode": "replace",
+      "replacement": "a sample from the back of the nose",
+      "plainHints": ["back of the nose", "behind the nose"],
+      "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
+      "sourceId": "nci-nasopharynx"
+    },
+    {
+      "termId": "nasopharyngeal",
+      "pattern": "nasopharyn(?:geal|x)",
+      "mode": "explain",
+      "plainHints": ["back of the nose", "behind the nose"],
+      "explanation": "Nasopharyngeal means the upper part of the throat behind the nose.",
+      "sourceId": "nci-nasopharynx"
+    },
+    {
+      "termId": "clear-to-auscultation",
+      "pattern": "clear (?:to|on) auscultation",
+      "mode": "replace",
+      "replacement": "clear when listened to with a stethoscope",
+      "plainHints": ["stethoscope"],
+      "explanation": "Auscultation means listening to the lungs or heart with a stethoscope.",
+      "sourceId": "medline-breath-sounds"
+    },
+    {
+      "termId": "auscultation",
+      "pattern": "auscultation",
+      "mode": "explain",
+      "plainHints": ["stethoscope"],
+      "explanation": "Auscultation means listening to the lungs or heart with a stethoscope.",
+      "sourceId": "medline-breath-sounds"
+    },
+    {
+      "termId": "afebrile",
+      "pattern": "afebrile",
+      "mode": "replace",
+      "replacement": "without a fever",
+      "plainHints": ["fever"],
+      "explanation": "Afebrile means not having a fever.",
+      "sourceId": "medline-fever"
+    },
+    {
+      "termId": "respiratory-distress",
+      "pattern": "respiratory distress",
+      "mode": "replace",
+      "replacement": "difficulty breathing",
+      "plainHints": ["difficulty breathing"],
+      "explanation": "Respiratory distress means breathing is hard or uncomfortable.",
+      "sourceId": "medline-breathing-problems"
+    },
+    {
+      "termId": "capillary-glucose",
+      "pattern": "capillary (?:blood )?glucose",
+      "mode": "replace",
+      "replacement": "finger-prick blood glucose",
+      "plainHints": ["finger-prick", "prick your finger"],
+      "explanation": "Capillary glucose is a blood glucose reading from a small drop of blood, usually from a finger prick.",
+      "sourceId": "medline-blood-glucose"
+    },
     {
       "termId": "culture-test",
       "pattern": "(?:(?:bacteri(?:a|al)|blood|urine|wound|tissue|deep[- ]tissue) )?cultures?(?: tests?| results?)?",

@@ -10,7 +10,7 @@ import re
 
 
 _CATALOG_PATH = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "patient-language-v1.json"
-LANGUAGE_VERSION = "patient-language-1.0.3"
+LANGUAGE_VERSION = "patient-language-1.0.4"
 _WORD = re.compile(r"\b[\w]+(?:[-'][\w]+)*\b")
 _ABBREVIATION = re.compile(r"\b[A-Z][A-Z0-9]{1,5}(?:-[A-Z0-9]{1,5})?\b")
 _COMMON_ABBREVIATIONS = {"MRI", "CT", "NHS", "COVID", "COVID-19", "ID", "SMS", "PDF", "URL", "UK", "FI", "GB", "GP", "AM", "PM"}
@@ -75,7 +75,11 @@ def plain_terms(text: str) -> str:
             if _already_explained(result, match, entry):
                 return match.group(0)
             replacement = entry["replacement"]
-            if match.group(0)[0].isupper():
+            word = match.group(0)
+            # 全大写缩写（PCR、RNA）本身总是大写；只有在句首时替换词才大写。
+            acronym = word[:2].isupper()
+            sentence_start = not result[:match.start()].strip() or result[:match.start()].rstrip()[-1] in ".!?:"
+            if word[0].isupper() and (not acronym or sentence_start):
                 replacement = replacement[0].upper() + replacement[1:]
             return replacement
 

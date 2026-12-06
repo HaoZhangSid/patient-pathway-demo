@@ -12,8 +12,8 @@ from test_patient_events import fact as bound_fact, source as source_envelope
 
 
 def fact(fact_id, *, fact_type, activity_type, status, text, phase="ongoing",
-         source_key="record-1", source_revision="rev-1", is_negated=False):
-    return {
+         source_key="record-1", source_revision="rev-1", is_negated=False, activity_name=None):
+    return {"activity_name": activity_name,
         "fact_id": fact_id, "fact_type": fact_type, "activity_type": activity_type,
         "status": status, "phase": phase, "text": text, "source_key": source_key,
         "source_revision": source_revision, "is_negated": is_negated,
@@ -44,14 +44,14 @@ class PatientProfileTests(unittest.TestCase):
         view = {"tracks": [{"id": "diabetes", "activities": [{
             "id": "background", "facts": [
                 fact("condition", fact_type="diagnosis", activity_type="diagnosis", status="active",
-                     text="Type 1 diabetes remains active under specialist follow-up."),
+                     text="Type 1 diabetes remains active under specialist follow-up.", activity_name="Type 1 diabetes"),
                 fact("spouse", fact_type="context", activity_type="background", status="reported",
                      phase="ongoing", text="The patient lives with her spouse."),
                 fact("acute", fact_type="diagnosis", activity_type="diagnosis", status="confirmed",
                      phase="assessment", text="A moderate foot infection was documented."),
             ]}, {"id": "device", "facts": [
                 fact("pump", fact_type="context", activity_type="background", status="active",
-                     text="She uses a continuous subcutaneous insulin infusion pump."),
+                     text="She uses a continuous subcutaneous insulin infusion pump.", activity_name="Insulin pump"),
                 fact("mri", fact_type="order", activity_type="medication", status="confirmed",
                      phase="treatment", text="The insulin pump must be disconnected before the MRI scan."),
             ]}, {"id": "allergy", "facts": [
@@ -63,6 +63,7 @@ class PatientProfileTests(unittest.TestCase):
         self.assertNotIn("The patient lives with her spouse.", [item["patient_text"] for item in items])
         self.assertNotIn("A moderate foot infection was documented.", [item["patient_text"] for item in items])
         self.assertEqual([item["title"] for item in items if item["category"] == "device"], ["Insulin pump"])
+        self.assertTrue(next(item for item in items if item["category"] == "device")["patient_text"].startswith("You use "))
         allergy = next(item for item in items if item["category"] == "allergy")
         self.assertTrue(allergy["is_negated"])
         self.assertTrue(allergy["source_refs"][0]["source_revision"])
@@ -78,9 +79,9 @@ class PatientProfileTests(unittest.TestCase):
         view = {"patient_summary": {"home": {"headline": "Your care"}},
                 "tracks": [{"id": "diabetes", "activities": [{"id": "profile", "facts": [
                     fact("condition", fact_type="diagnosis", activity_type="diagnosis", status="active",
-                         text="Type 1 diabetes remains active under specialist follow-up."),
+                         text="Type 1 diabetes remains active under specialist follow-up.", activity_name="Type 1 diabetes"),
                     fact("pump", fact_type="context", activity_type="background", status="active",
-                         text="The patient uses an insulin pump."),
+                         text="The patient uses an insulin pump.", activity_name="Insulin pump"),
                 ]}]}]}
 
         patient_copy = _patient_view_copy(view)
