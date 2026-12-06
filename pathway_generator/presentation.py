@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.23.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.24.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -241,8 +241,9 @@ def _activity_patient_title(activity: dict) -> str | None:
         return None
     facts = activity.get("facts", [])
     # 预约用它本身的名称（患者最早知道的那条预约），不用附带的“到达说明”“准备事项”的标题。
+    # 带具体时间的那条才是预约本身；“已约医生：某某”这类细节排在后面。
     appointments = sorted((fact for fact in facts if fact.get("fact_type") == "appointment" and not fact.get("is_negated")),
-                          key=lambda fact: fact.get("authored_at") or "")
+                          key=lambda fact: (0 if fact.get("scheduled_start") else 1, fact.get("authored_at") or ""))
     for fact in appointments:
         title = validated_patient_wording(fact).get("patient_title")
         if title:

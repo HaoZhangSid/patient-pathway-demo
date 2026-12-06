@@ -1984,7 +1984,13 @@ const PatientUI = (() => {
       const isCurrent = context.is_current_arrangement === true;
       if (!previous || (isCurrent && previous.arrangement_context?.is_current_arrangement !== true)) byActivity.set(item.activity_id, item);
     });
-    const values = [...byActivity.values()];
+    // “No further appointment is arranged”是关于预约的说明，不是一个预约。
+    const negativeOnly = (item) => {
+      const activity = findActivity(item.activity_id);
+      const appointmentFacts = list(activity?.facts).filter((fact) => fact.fact_type === "appointment");
+      return appointmentFacts.length > 0 && appointmentFacts.every((fact) => /^\s*no\b/i.test(textValue(fact.text)));
+    };
+    const values = [...byActivity.values()].filter((item) => !negativeOnly(item));
     // 日期已经早于这一版内容的预约不再算“即将到来”（例如导入的去年复诊），归入以前，标“以前的计划”。
     const asOfDay = textValue(state.view?.as_of).slice(0, 10);
     const pastDated = (item) => {
