@@ -13,8 +13,10 @@ IDENTITY_EXCLUDED_FIELDS = frozenset({
 })
 
 
-def bind_source_facts(extraction, source, received_at):
+def bind_source_facts(extraction, source, received_at, reviews=None):
+    """reviews：第二个模型对每条事实的复核结果（与 extraction.facts 同序），记在绑定后的事实上供题库统计。"""
     values = []
+    reviews = list(reviews or [])
     for index, fact in enumerate(extraction.facts):
         clinical_identity = fact.model_dump(exclude=set(IDENTITY_EXCLUDED_FIELDS))
         token = json.dumps([source.identity.token(), source.revisionId, index, clinical_identity],
@@ -23,5 +25,6 @@ def bind_source_facts(extraction, source, received_at):
             source_key=source.key, source_revision=source.revisionId, source_identity=source.identity.token(),
             organization_id=source.organizationId, author_role=source.authorRole,
             authored_at=source.authoredAt, clinical_time=source.clinicalTime,
-            received_at=received_at, encounter_id=source.sourcePayload.get("encounterId"), source_links=source.links))
+            received_at=received_at, encounter_id=source.sourcePayload.get("encounterId"), source_links=source.links,
+            judgment_review=reviews[index] if index < len(reviews) else None))
     return values

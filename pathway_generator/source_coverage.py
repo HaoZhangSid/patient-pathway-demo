@@ -38,6 +38,9 @@ def fact_digest(fact: BoundFact | Mapping) -> str:
     # 不能把已确认的 detail/waiting 改成 action 后沿用旧审核依据。
     if value.get("patient_use") is None:
         value.pop("patient_use", None)
+    # 第二模型复核记录只是说明；它的结果（状态、是否以前的情况）已经写在事实本身，指纹不重复计入，
+    # 这样不带复核记录重新绑定的同一事实（范围补充审核等）仍对得上。
+    value.pop("judgment_review", None)
     return sha256(_canonical({key: item for key, item in value.items() if key not in _DISPLAY_FIELDS}).encode("utf-8")).hexdigest()
 
 

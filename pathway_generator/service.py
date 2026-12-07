@@ -322,7 +322,11 @@ class GeneratorService:
                             # erase the successfully extracted source facts.
                             wording_metrics.append({"status": "failed", "error_type": type(exc).__name__, "model_calls": 0})
                     from .fact_identity import bind_source_facts
-                    source_facts = bind_source_facts(extraction, source, received[source.key])
+                    from .judgment_check import apply_text_fallback
+                    reviews = (usage.get("judgment") or {}).get("reviews")
+                    # 两个模型对类别或否定意见不一时，文字退回来源原句；放在患者语言改写之后，免得被覆盖。
+                    extraction = apply_text_fallback(extraction, reviews)
+                    source_facts = bind_source_facts(extraction, source, received[source.key], reviews)
                     outcome = getattr(extraction, "outcome", "facts")
                     result.update(outcome=outcome, primary_outcome=outcome, facts=source_facts,
                                   fact_ids=[fact.fact_id for fact in source_facts], cache_key=cache_key,

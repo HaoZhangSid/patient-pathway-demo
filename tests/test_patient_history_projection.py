@@ -435,7 +435,7 @@ class PatientHistoryProjectionTests(unittest.TestCase):
         self.assertIsNotNone(refreshed_view)
         self.assertEqual(view["patient_content"]["generation_versions"]["event_builder"], "patient-events-0.7")
         self.assertEqual(refreshed_view["patient_content"]["generation_versions"]["event_builder"],
-                         "patient-events-0.9")
+                         "patient-events-0.10")
 
         projection = build_patient_history_projection(refreshed_view)
         sample_items = [event for event in projection["events"]

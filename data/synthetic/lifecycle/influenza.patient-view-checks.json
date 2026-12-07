@@ -20,9 +20,9 @@
     {"id": "no-upcoming-appointments", "kind": "no_upcoming", "why": "预约页没有即将到来的预约"},
     {"id": "appointment-names", "kind": "appointment_names", "allowed": ["Doctor's appointment", "Sample collection appointment", "Nurse follow-up call", "Appointment details"], "why": "同一次就诊在路径、预约页和通知里用同一个名字；预约类通知只能用名称表里的名字（预约记录到达前用名称表里的通用名 Appointment details）"},
 
-    {"id": "result-flu-a", "kind": "result_polarity", "name": "influenza A", "expected": "detected"},
-    {"id": "result-flu-b", "kind": "result_polarity", "name": "influenza B", "expected": "not_detected"},
-    {"id": "result-sars-cov-2", "kind": "result_polarity", "name": "SARS-CoV-2|COVID-19", "expected": "not_detected"},
+    {"id": "result-flu-a", "kind": "result_polarity", "name": "influenza A", "among": "influenza [AB]|SARS-CoV-2|COVID-19", "expected": "detected"},
+    {"id": "result-flu-b", "kind": "result_polarity", "name": "influenza B", "among": "influenza [AB]|SARS-CoV-2|COVID-19", "expected": "not_detected"},
+    {"id": "result-sars-cov-2", "kind": "result_polarity", "name": "SARS-CoV-2|COVID-19", "among": "influenza [AB]|SARS-CoV-2|COVID-19", "expected": "not_detected"},
     {"id": "report-final-time", "kind": "page_required", "pages": ["reports"], "pattern": "11:58", "why": "最终报告 2026-02-04 11:58"},
     {"id": "result-was-told", "kind": "review_summary_not", "phrase": "do not show that this result was discussed", "why": "12:42 的安全消息已告知结果"},
     {"id": "message-verbatim", "kind": "verbatim_message", "why": "护士写给患者的消息原样显示，不经 AI 改写"},
@@ -62,6 +62,7 @@
     {"id": "zh-source-names", "kind": "page_forbidden", "lang": "zh", "pages": ["step:*"], "pattern": "triage note|Appointment record|patient portal message|telephone note|care plan note|specimen collection record|PCR report|medication clarification", "why": "来源文档名在中文页面要翻译"},
     {"id": "zh-sample-site-wording", "kind": "term_variants", "lang": "zh", "variants": ["鼻腔后部", "鼻咽", "鼻子和(?:咽)?喉|鼻和喉"], "why": "中文采样部位只用一种说法"},
     {"id": "zh-floor-wording", "kind": "term_variants", "lang": "zh", "variants": ["一楼", "底层|地面层"], "why": "芬兰的 ground floor 就是一楼，只用一种说法"},
+    {"id": "judgment-second-opinion", "kind": "judgment_review", "why": "AI 对事实类别和时间状态的判断都经第二个模型独立复核；每次分歧都记下，并已取保守做法"},
     {"id": "zh-fallback-rate", "kind": "translation_fallback_metric", "lang": "zh", "why": "只记录指标，不判定失败"}
   ]
 }

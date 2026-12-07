@@ -779,6 +779,47 @@ class PatientEventTests(unittest.TestCase):
         rerun = build_patient_content_draft("patient-1", list(reversed(facts)), [src])
         self.assertEqual(set(content.events_by_id), set(rerun.events_by_id))
 
+    def test_undated_booking_detail_joins_the_only_dated_booking_of_that_record(self):
+        # 分诊记录把一次预约拆成两句：“09:20 看医生”和“预约的医生：Dr K”。后一句没有时间，
+        # 是同一次预约的细节，不能成为第二个“看医生”步骤；同一记录里的准备事项也就只有一个预约可归。
+        booked = "The nurse booked the physician assessment for 4 February at 09:20."
+        doctor = "Clinician booked: General practitioner Dr K."
+        prepare = "Bring identification and a list of medicines."
+        src = source("triage", content="\n".join([booked, prepare, doctor]))
+        facts = [
+            fact(src, "dated", fact_type="appointment", activity_type="contact", status="booked",
+                 activity_name="Physician assessment", scheduled_start="2026-02-04T09:20:00+02:00",
+                 encounter_id="enc-1", text=booked, evidence_quotes=[booked]),
+            fact(src, "detail", fact_type="appointment", activity_type="contact", status="booked",
+                 activity_name="Booked physician", encounter_id="enc-1", text=doctor, evidence_quotes=[doctor]),
+            fact(src, "prepare", fact_type="instruction", activity_type="care", status="planned",
+                 activity_name="Assessment preparation", encounter_id="enc-1", text=prepare,
+                 evidence_quotes=[prepare]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        appointment = [event for event in content.events_by_id.values() if "dated" in event.fact_ids]
+        self.assertEqual(len(appointment), 1)
+        self.assertEqual(set(appointment[0].fact_ids), {"dated", "detail", "prepare"})
+        self.assertEqual(len(content.events_by_id), 1)
+
+    def test_undated_booking_in_another_stage_or_status_stays_separate(self):
+        booked = "Blood collection is booked for 4 March at 09:50."
+        later = "A physiotherapy visit will be arranged."
+        src = source("two-bookings", content="\n".join([booked, later]))
+        facts = [
+            fact(src, "dated", fact_type="appointment", activity_type="test", status="booked",
+                 scheduled_start="2025-03-04T09:50:00+02:00", encounter_id="enc-1",
+                 text=booked, evidence_quotes=[booked]),
+            fact(src, "later", fact_type="appointment", activity_type="contact", status="planned",
+                 encounter_id="enc-1", text=later, evidence_quotes=[later]),
+        ]
+
+        content = build_patient_content_draft("patient-1", facts, [src])
+
+        self.assertEqual(len(content.events_by_id), 2)
+
     def test_two_appointments_in_one_source_paragraph_are_not_joined_by_shared_boundary(self):
         first = "Blood collection is booked for 4 March at 09:50."
         second = "Nurse review is booked for 18 June at 14:00."

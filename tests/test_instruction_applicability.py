@@ -79,7 +79,7 @@ def fact_row(identifier="instruction", *, source_key="order", text=INSTRUCTION, 
     result.update(fact_id=identifier, source_key=source_key, source_revision="r1",
                   source_identity=("offline-clinic", "local-p", source_key), organization_id="offline-clinic",
                   author_role="nurse", authored_at=WHEN, clinical_time=WHEN, received_at=WHEN,
-                  encounter_id="encounter-1", source_links=[])
+                  encounter_id="encounter-1", source_links=[], judgment_review=None)
     result.update(bound)
     return result
 

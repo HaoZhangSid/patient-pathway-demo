@@ -126,6 +126,7 @@ class HistoricalAppointmentCoverageTests(unittest.TestCase):
         legacy_digests = {}
         for raw in [*current, *historical]:
             raw.pop("patient_use")
+            raw.pop("judgment_review", None)
             # 独立复原升级前写入的JSON指纹，不用待测函数生成旧证据。
             clinical = {key: value for key, value in raw.items() if key not in {
                 "patient_title", "patient_text", "responsible_party", "responsibility_text"}}

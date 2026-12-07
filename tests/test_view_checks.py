@@ -88,6 +88,36 @@ class ViewCheckTests(unittest.TestCase):
         self.assertIn("Booked doctor", rows[0]["detail"])
         self.assertIn("请联系", rows[2]["detail"])
 
+    def test_second_opinion_records_disagreements_and_requires_conservative_result(self):
+        spec = {"checks": [{"id": "judgment", "kind": "judgment_review"}]}
+        agreed = {"fact_id": "a", "source_key": "note", "text": "Fever began.", "status": "reported",
+                  "judgment_review": {"status": "agreed", "fields": []}}
+        applied = {"fact_id": "b", "source_key": "note", "text": "Call booked.", "status": "unknown",
+                   "judgment_review": {"status": "disagreed", "fields": ["timing"],
+                                       "first": {"status": "booked"}, "second": {"timing": "happened"}}}
+        structured = {"fact_id": "c", "source_key": "booking", "text": "Visit booked.", "status": "booked"}
+        base = view([], [agreed, applied, structured])
+        base["source_documents"] = {"booking": {"recordType": "HospitalArrangement"}, "note": {}}
+        row = run_checks(spec, base, [], {})[0]
+        self.assertTrue(row["passed"], row["detail"])
+        self.assertIn("一致 1，分歧 1，未复核 0", row["detail"])
+        self.assertIn("timing（booked→happened）", row["detail"])
+        not_applied = view([], [agreed, {**applied, "status": "booked"}])
+        self.assertFalse(run_checks(spec, not_applied, [], {})[0]["passed"])
+        told = {**applied, "status": "booked", "report_events": [{"action": "contact", "recipient": "patient"}],
+                "judgment_review": {"status": "disagreed", "fields": ["result_told"],
+                                    "first": {"result_told": "told"}, "second": {"result_told": "no"}}}
+        self.assertFalse(run_checks(spec, view([], [told]), [], {})[0]["passed"])
+        self.assertTrue(run_checks(spec, view([], [{**told, "report_events": []}]), [], {})[0]["passed"])
+        unchecked = view([], [agreed, {**agreed, "fact_id": "d", "judgment_review": None}])
+        self.assertFalse(run_checks(spec, unchecked, [], {})[0]["passed"])
+
+    def test_pattern_with_backspace_character_is_rejected(self):
+        spec = {"checks": [{"id": "bad", "kind": "required_text", "pattern": chr(8) + "flu" + chr(8)}]}
+        row = run_checks(spec, view([{"claims": [{"text": "flu"}]}]), [], {})[0]
+        self.assertFalse(row["passed"])
+        self.assertIn("退格", row["detail"])
+
     def test_influenza_answer_key_is_well_formed(self):
         path = Path(__file__).resolve().parents[1] / "data/synthetic/lifecycle/influenza.patient-view-checks.json"
         spec = json.loads(path.read_text(encoding="utf-8"))

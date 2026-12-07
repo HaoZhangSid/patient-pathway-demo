@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from datetime import date, datetime
 import re
-from typing import Literal
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, field_validator, model_serializer
 
@@ -237,6 +237,8 @@ class BoundFact(Fact):
     received_at: str
     encounter_id: str | None = None
     source_links: list[dict[str, str]] = Field(default_factory=list)
+    # 第二个模型的独立复核结果（judgment_check）；None 表示这条事实没有经过复核（结构化来源或旧发布）。
+    judgment_review: dict[str, Any] | None = None
 
 
 class PatientBinding(StrictModel):

@@ -68,9 +68,9 @@ def notification_texts(notifications: dict | list) -> list[str]:
 
 
 def _polarity(sentence: str) -> str | None:
-    if re.search(r"\b(?:not detected|not found|negative|was not|were not)\b", sentence, re.I):
+    if re.search(r"\b(?:not detected|not found|negative|was not|were not|did not show|no evidence)\b", sentence, re.I):
         return "not_detected"
-    if re.search(r"\b(?:detected|found|positive|showed|confirms?)\b", sentence, re.I):
+    if re.search(r"\b(?:detected|found|positive|showed|confirms?|grew)\b", sentence, re.I):
         return "detected"
     return None
 
@@ -269,7 +269,9 @@ def _check(check: dict, view: dict, notifications: dict | list, translations: di
         return check["expected"] in modes, f"方式：{sorted(str(mode) for mode in modes)}"
     if kind == "result_polarity":
         name = re.compile(rf"\b(?:{check['name']})\b", re.I)
-        others = re.compile(r"\binfluenza [AB]\b|\bSARS-CoV-2\b|\bCOVID-19\b", re.I)
+        # among：同一病例里会并列出现的几项结果；一句话只提到其中一项时才读它的阳性或阴性，
+        # 避免把“甲阳性、乙阴性”这类并列句判给错误的那一项。
+        others = re.compile(rf"\b(?:{check.get('among') or check['name']})\b", re.I)
         seen = []
         for _, fact in _facts(view):
             if fact.get("fact_type") != "result":
@@ -318,6 +320,56 @@ def _check(check: dict, view: dict, notifications: dict | list, translations: di
         texts = [text for text in collect_texts(view) if text.strip()]
         missing = [text for text in texts if text not in translations]
         return True, f"首屏 {len(texts)} 句中 {len(missing)} 句没有可用译文（显示英文）"
+    if kind == "judgment_review":
+        # 第 6 步：AI 对每条事实的类别、时间状态、否定、是否以前的情况、是否已把结果告诉患者和记录编号，
+        # 要由第二个模型独立复核。
+        # 记下每一次分歧；分歧必须已经取保守做法；没复核或复核失败的算不通过。结构化来源不经 AI 判断，不需要复核。
+        documents = view.get("source_documents") or {}
+        structured = set(check.get("structured_record_types")
+                         or ["HospitalArrangement", "MedicationDispensing", "CommunityNursingClosure"])
+        seen, agreed, missing, unchecked, disagreed, not_applied = set(), 0, [], [], [], []
+        for _, fact in _facts(view):
+            if fact.get("fact_id") in seen:
+                continue
+            seen.add(fact.get("fact_id"))
+            if (documents.get(fact.get("source_key")) or {}).get("recordType") in structured:
+                continue
+            name = f"{fact.get('source_key')}「{(fact.get('text') or '')[:50]}」"
+            review = fact.get("judgment_review")
+            if not review:
+                missing.append(name)
+                continue
+            if review.get("status") != "disagreed":
+                if review.get("status") == "agreed":
+                    agreed += 1
+                else:
+                    unchecked.append(name)
+                continue
+            fields = review.get("fields") or []
+            second = review.get("second") or {}
+            first = review.get("first") or {}
+            disagreed.append(f"{name}：" + "、".join(
+                f"{field}（{first.get('status' if field == 'timing' else field)}→{second.get(field if field != 'timing' else 'timing')}）"
+                for field in fields))
+            told = any(event.get("action") in {"discussion", "contact"} and event.get("recipient") in {"patient", "caregiver"}
+                       for event in fact.get("report_events") or [])
+            applied = {"timing": fact.get("status") == "unknown",
+                       "historical": bool(fact.get("is_historical")),
+                       "result_told": not told,
+                       "identifier": not fact.get("explicit_id"),
+                       "kind": fact.get("patient_text") == " ".join(fact.get("evidence_quotes") or [])}
+            applied["negated"] = applied["kind"]
+            if not all(applied.get(field, False) for field in fields):
+                not_applied.append(name)
+        total = agreed + len(disagreed) + len(unchecked) + len(missing)
+        detail = f"{total} 条 AI 整理的事实：一致 {agreed}，分歧 {len(disagreed)}，未复核 {len(missing) + len(unchecked)}"
+        if not_applied:
+            detail += "；分歧未取保守做法：" + "；".join(not_applied[:3])
+        if missing or unchecked:
+            detail += "；例如未复核：" + "；".join((missing + unchecked)[:2])
+        if disagreed:
+            detail += "\n      分歧：" + "\n      分歧：".join(disagreed)
+        return total > 0 and not (missing or unchecked or not_applied), detail
     return False, f"未知的题型 {kind}"
 
 

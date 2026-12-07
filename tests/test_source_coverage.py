@@ -75,6 +75,7 @@ class FactDigestSchemaCompatibilityTests(unittest.TestCase):
         saved = view([source], [value], version=2)
         raw = saved["tracks"][0]["activities"][0]["facts"][0]
         raw.pop("patient_use")
+        raw.pop("judgment_review")  # 升级前的已存JSON同样没有第二模型复核记录
         # 按升级前的已存JSON独立计算，避免用待测函数制造自证夹具。
         clinical = {key: item for key, item in raw.items() if key not in {
             "patient_title", "patient_text", "responsible_party", "responsibility_text"}}

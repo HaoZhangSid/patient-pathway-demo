@@ -1407,6 +1407,9 @@ class Extractor:
         self._inflight: dict[str, asyncio.Task] = {}
         from .report_event_extraction import ReportEventEnricher
         self.report_events = ReportEventEnricher(settings, cache_store, self.client, self.semaphore)
+        from .judgment_check import JudgmentChecker
+        # 第二个模型独立复核每条事实的类别和时间状态；没有配置第二个模型时不复核（题库会记为未复核）。
+        self.judgments = JudgmentChecker(settings, cache_store, self.client, self.semaphore)             if getattr(settings, "second_model", "") else None
 
     def cache_key(self, source, *, prompt_version=None, schema_version=None):
         record_type = source.sourcePayload.get("recordType")
@@ -1710,7 +1713,21 @@ class Extractor:
             from .report_event_extraction import REPORT_EVENT_VERSION
             event_metrics = {"version": REPORT_EVENT_VERSION, "status": "failed", "model_calls": 0,
                              "cache_hit": False, "event_count": 0, "error_type": type(exc).__name__}
-        return result, dict(metrics, report_events=event_metrics)
+        metrics = dict(metrics, report_events=event_metrics)
+        if self.judgments is not None:
+            self.judgments.client = self.client
+            try:
+                result, judgment_metrics = await self.judgments.check(result, source, patient_id)
+            except asyncio.CancelledError:
+                raise
+            except Exception as exc:
+                # 复核本身出错时不猜：每条事实记为“未核对”，题库算作不通过；整理结果照常保留。
+                from .judgment_check import JUDGMENT_VERSION
+                judgment_metrics = {"version": JUDGMENT_VERSION, "status": "failed", "model_calls": 0,
+                                    "error_type": type(exc).__name__,
+                                    "reviews": [{"version": JUDGMENT_VERSION, "status": "unchecked"} for _ in result.facts]}
+            metrics["judgment"] = judgment_metrics
+        return result, metrics
 
     async def _extract_facts(self, source: SourceEnvelope, patient_id: str | None = None):
         key = self.cache_key(source)

@@ -18,6 +18,7 @@ def legacy_manifest_view(source, *, version):
     saved = view([source], [fact(source)], version=version)
     raw = saved["tracks"][0]["activities"][0]["facts"][0]
     raw.pop("patient_use")
+    raw.pop("judgment_review", None)
     clinical = {key: value for key, value in raw.items() if key not in {
         "patient_title", "patient_text", "responsible_party", "responsibility_text"}}
     digest = sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,

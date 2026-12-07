@@ -20,7 +20,7 @@ from .patient_content_models import (
 
 
 PATIENT_CONTENT_SCHEMA_VERSION = "patient-content-0.5"
-EVENT_BUILDER_VERSION = "patient-events-0.9"
+EVENT_BUILDER_VERSION = "patient-events-0.10"
 
 _PENDING = {"ordered", "planned", "booked", "conditional", "active"}
 _ACTUAL = {"performed", "final", "completed"}
@@ -366,6 +366,37 @@ def _is_explicit_team_contact(fact: BoundFact) -> bool:
     return provider_before_contact is not None or contact_from_provider is not None
 
 
+_BOOKING_STATUS_GROUP = {"booked": "booked", "planned": "planned", "ordered": "planned",
+                         "completed": "done", "performed": "done"}
+
+
+def _fold_undated_booking_details(appointments: list[BoundFact]
+                                  ) -> tuple[list[BoundFact], list[tuple[BoundFact, BoundFact]]]:
+    """同一份记录里，一次有时间的预约常被拆出几句没有时间的补充（“Clinician booked: Dr …”）。
+
+    只有一条预约带时间、其余都没有时间，并且同一次接触、同一阶段、同一状态（都已约好或都只是计划）时，
+    没有时间的那几句是这次预约的细节，不算第二个预约；否则照旧各自成组，由审核决定。
+    返回 (仍按预约分组的事实, [(细节事实, 它所属的有时间预约)])。
+    """
+    dated = [fact for fact in appointments if fact.scheduled_start]
+    undated = [fact for fact in appointments if not fact.scheduled_start]
+    if len(dated) != 1 or not undated:
+        return appointments, []
+    owner = dated[0]
+    status = _BOOKING_STATUS_GROUP.get(owner.status)
+
+    def same_booking(fact: BoundFact) -> bool:
+        return (bool(status) and _BOOKING_STATUS_GROUP.get(fact.status) == status
+                and fact.encounter_id == owner.encounter_id and bool(fact.phase) and fact.phase == owner.phase
+                and not fact.arrival_time and not fact.is_historical)
+
+    details = [fact for fact in undated if same_booking(fact)]
+    if not details:
+        return appointments, []
+    detail_ids = {fact.fact_id for fact in details}
+    return [fact for fact in appointments if fact.fact_id not in detail_ids], [(fact, owner) for fact in details]
+
+
 def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelope]
                   ) -> tuple[list[list[BoundFact]], set[str]]:
     # First keep each source revision isolated. Within one source, an
@@ -397,6 +428,7 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
         # 它和同一记录的其它内容一起留在这次接触里。
         appointments = [fact for fact in rows if fact.fact_type == "appointment" and not fact.explicit_id
                         and not fact.is_negated]
+        appointments, booking_details = _fold_undated_booking_details(appointments)
         appointment_segments: dict[str, frozenset[tuple[int, int]] | None] = {
             fact.fact_id: _fact_source_paragraphs(fact, sources) for fact in appointments
         }
@@ -427,6 +459,11 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
                     candidate_groups.append([fact])
             else:
                 candidate_groups.append(list(appointment_facts))
+        for detail, owner in booking_details:
+            for group in candidate_groups:
+                if any(fact.fact_id == owner.fact_id for fact in group):
+                    group.append(detail)
+                    break
 
         # Explicitly identified appointments also provide a source-text anchor
         # for preparation/reason facts that cite the same exact paragraph.

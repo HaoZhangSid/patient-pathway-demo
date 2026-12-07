@@ -34,6 +34,8 @@ class Settings:
     api_timeout: float = 300
     demo_access_username: str = ""
     demo_access_password: str = ""
+    # 第二个模型：独立复核第一个模型对每条事实的类别、时间状态、否定和是否以前的情况；空值表示不复核。
+    second_model: str = ""
 
     @classmethod
     def load(cls, path: Path | None = None):
@@ -46,7 +48,8 @@ class Settings:
                    max(1, min(8, int(values.get("PATHWAY_MAX_CONCURRENCY", "3")))),
                    float(values.get("PATHWAY_API_TIMEOUT", "300")),
                    values.get("PATHWAY_DEMO_ACCESS_USERNAME", ""),
-                   values.get("PATHWAY_DEMO_ACCESS_PASSWORD", ""))
+                   values.get("PATHWAY_DEMO_ACCESS_PASSWORD", ""),
+                   values.get("PATHWAY_SECOND_MODEL", ""))
 
     def redact(self, value: str) -> str:
         return value.replace(self.api_key, "[redacted]") if self.api_key else value
