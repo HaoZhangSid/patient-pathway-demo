@@ -437,6 +437,93 @@ def apply_medication_phrases(events: list[dict], view: dict[str, Any], cutoff) -
             event.pop("instruction_ended_at", None)
 
 
+def apply_result_phrases(events: list[dict], view: dict[str, Any]) -> None:
+    """检查结果改用“状态加句式”：来源报告随附结构化结果时，结果步骤里 AI 复述各项检出与否的句子
+    换成按报告字段生成的固定句式，摘要换成固定的总结句。
+
+    一份报告附带多份结构化结果、或项目和取值不在名称表里时整步不动；解释、下一步和安全提醒保持原样。
+    """
+    from .result_phrases import phrase_lines, report_state, reports_in, restates_result
+
+    facts = {fact["fact_id"]: fact for track in view.get("tracks") or []
+             for activity in track.get("activities") or [] for fact in activity.get("facts") or []
+             if fact.get("fact_id")}
+    reports: dict[str, dict[str, dict]] = {}
+    for fact in facts.values():
+        for report in reports_in(fact):
+            reports.setdefault(fact.get("source_key"), {})[report["reportId"]] = report
+    states = {}
+    for source_key, by_id in reports.items():
+        if len(by_id) == 1:
+            state = report_state(next(iter(by_id.values())), source_key)
+            if state:
+                states[source_key] = state
+    for event in events:
+        keys = [key for key in states if key in (event.get("source_keys") or [])]
+        if event.get("kind") != "result" or len(keys) != 1:
+            continue
+        source_key, state = keys[0], states[keys[0]]
+
+        def from_source(ids):
+            return bool(ids) and all((facts.get(fact_id) or {}).get("source_key") == source_key for fact_id in ids)
+
+        placement, evidence = None, []
+        for field in ("claims", "actions", "detail_sections"):
+            kept = []
+            for item in event.get(field) or []:
+                ids = item.get("fact_ids") or []
+                if from_source(ids) and restates_result(str(item.get("text") or ""), state):
+                    placement = placement or field
+                    evidence += ids
+                    continue
+                kept.append(item)
+            event[field] = kept
+        lines = phrase_lines(state)
+        fact_ids = list(dict.fromkeys(evidence)) or [fact_id for fact_id in event.get("fact_ids") or []
+                                                     if (facts.get(fact_id) or {}).get("source_key") == source_key]
+        make = lambda text: {"text": text, "fact_ids": fact_ids, "source_revision_refs": [],
+                             "visibility": "summary", "phrase": "result"}
+        field = placement or "claims"
+        event[field] = [make(text) for text in [*lines["results"], *lines["report"]]] + list(event.get(field) or [])
+        summary = event.get("summary") if isinstance(event.get("summary"), dict) else {}
+        event["summary"] = {**summary, "text": lines["summary"][0], "phrase": "result",
+                            "fact_ids": summary.get("fact_ids") if from_source(summary.get("fact_ids") or []) else fact_ids,
+                            "source_revision_refs": summary.get("source_revision_refs") or [],
+                            "visibility": summary.get("visibility") or "summary"}
+
+
+def apply_message_verbatim(events: list[dict], view: dict[str, Any]) -> None:
+    """医护写给患者的消息原样显示：消息步骤带上来源消息的原文（发信人、主题、正文各行），
+    概述换成“谁在什么时候发来”的固定句，不再显示 AI 对这条消息的改写、摘要或拆句。
+
+    原文只来自来源记录本身；来源不是消息、或一步里混有别的来源时整步不动。消息里的安排、
+    提醒和危险信号仍由各自的事实带到首页、护理页等其它地方，这里不删事实，只换这一步的显示。
+    """
+    from .message_phrases import message_document, phrase_lines
+
+    documents = view.get("source_documents") or {}
+    for event in events:
+        keys = list(dict.fromkeys(event.get("source_keys") or []))
+        if event.get("kind") != "message" or len(keys) != 1:
+            continue
+        message = message_document(documents.get(keys[0]))
+        lines = phrase_lines(message) if message else None
+        if not lines:
+            continue
+        event["verbatim_message"] = {"source_key": keys[0], "from_line": message["from_line"],
+                                     "subject_line": message["subject_line"], "lines": message["lines"],
+                                     "sent_at": message["sent_at"]}
+        summary = event.get("summary") if isinstance(event.get("summary"), dict) else {}
+        event["summary"] = {**summary, "text": lines["summary"], "phrase": "message", "brief": lines["summary"],
+                            "fact_ids": summary.get("fact_ids") or list(event.get("fact_ids") or []),
+                            "source_revision_refs": summary.get("source_revision_refs") or [],
+                            "visibility": summary.get("visibility") or "summary"}
+        event["title"] = lines["title"]
+        # 原文已完整显示；AI 从同一条消息拆出来的句子不再并列显示，免得同一页说两遍或说法不一。
+        for field in ("claims", "actions", "waiting", "historical_plan_details", "detail_sections"):
+            event[field] = []
+
+
 def retire_superseded_waiting(events: list[dict], step_time) -> None:
     """“正在等……”只描述那一刻；之后已经有更晚、已发生的步骤时，它成了以前的计划。"""
     happened = {"completed", "recorded", "ended", "cancelled"}
@@ -934,6 +1021,8 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     mark_ended_instructions(events, content.cutoff)
     apply_arrangement_phrases(events, view, content.cutoff)
     apply_medication_phrases(events, view, content.cutoff)
+    apply_result_phrases(events, view)
+    apply_message_verbatim(events, view)
     dedupe_same_time_waiting(events)
     for event in events:
         summary = event.get("summary")

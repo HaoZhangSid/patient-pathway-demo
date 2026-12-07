@@ -136,3 +136,18 @@
 .patient-term-help .patient-term-help-list { padding: 0 1rem 1rem; }
 /* 从右往左的语言里“返回”指向右边：原向右箭头不旋转、不镜像。 */
 [dir="rtl"] .patient-step-back svg { transform: none; }
+/* 医护写给患者的消息原样显示：左侧细线的引文块，逐行照原文排列，不加工。 */
+.patient-verbatim-message .patient-detail-note { margin: 0 0 var(--space-3); color: var(--color-muted); }
+.patient-verbatim-body {
+  margin: 0;
+  padding: var(--space-4);
+  border-left: 4px solid var(--color-teal-200);
+  border-radius: 0 var(--radius-control) var(--radius-control) 0;
+  background: var(--color-brand-surface);
+  font-size: var(--font-size-patient-body);
+  line-height: var(--line-height-patient-body);
+  overflow-wrap: anywhere;
+}
+.patient-verbatim-body p { margin: 0 0 var(--space-2); }
+.patient-verbatim-body p:last-child { margin-bottom: 0; }
+.patient-verbatim-body .patient-verbatim-header { color: var(--color-muted); }

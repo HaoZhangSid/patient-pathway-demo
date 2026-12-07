@@ -3,7 +3,7 @@
   "caseId": "influenza",
   "patientId": "syn-patient-flu-001",
   "baseFixturePath": "../case-a-influenza-v0.1.json",
-  "baseFixtureSha256": "c2ad00a76115b93ebf20c3eb4ba15636466ba5b059bfd867bc9a798707c19c95",
+  "baseFixtureSha256": "54d17d8f7673293b6549e004fea25430c08addd75df8d4846f89448c3d606f33",
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
@@ -136,7 +136,7 @@
         "sourceRecordId": "doc-flu-004-pcr-report",
         "contentHash": "c9e146aed5269109f7f9026f306d019d54a72c0db50f023d862b46303eedd398"
       },
-      "payloadHash": "b0edb03f0f332215459e9c938681079c302310774aad9092ee261007fa14e5d1"
+      "payloadHash": "90f9d944626e4309068c21491abb9641c789676aa0f3724645d3b3f3609888e5"
     },
     {
       "key": "doc-flu-005-physician-result-note",
@@ -332,6 +332,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
           "disposition": "pathway_fact",
@@ -389,6 +397,7 @@
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
         "serviceType": "physician_assessment",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "content": "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.",
         "originDocumentId": "doc-flu-001-triage",
@@ -398,7 +407,7 @@
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "d4c726961f0f8841853f38d18c95bfbea8046602ae994e82c9404f06167054c6"
+      "payloadHash": "605d741bf8b5f3f6fc0e3421f2130ec3058adf11303a7f68a712a51bbd90c655"
     },
     {
       "key": "arr-flu-physician-fulfilled",
@@ -513,6 +522,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
           "disposition": "pathway_fact",
@@ -596,6 +613,7 @@
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
         "serviceType": "physician_assessment",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "content": "Booking and arrival: The nurse booked the physician assessment for 4 February at 09:20 and told the patient to arrive at 09:10 at North Health Centre, main entrance A, ground-floor reception, respiratory desk R.\nCompletion record: Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
         "originDocumentId": "doc-flu-001-triage",
@@ -609,7 +627,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4."
       },
-      "payloadHash": "4df18884816c690b53715f3401dd9a842dc1a4468566a19bd60145ba09b6cb8a",
+      "payloadHash": "e79b1a39a098421d9ba7291d88007a3ee645633163f06db99c3414feed90512d",
       "revisionEffectiveAt": "2026-02-04T09:28:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -726,6 +744,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
           "disposition": "pathway_fact",
@@ -783,6 +809,7 @@
         "location": "Same building ground-floor sampling reception",
         "serviceType": "specimen_collection",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "content": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "originDocumentId": "doc-flu-002-physician-assessment",
@@ -792,7 +819,7 @@
         ],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "c897f1536419a26f6d24ad3866e885d94fef1bd9ffaf98794b7c8b7decb3f9e1"
+      "payloadHash": "b9ef1acd1120758cc4199c729ad3732f5389f597777acb1e188aa86453d13e58"
     },
     {
       "key": "arr-flu-sample-fulfilled",
@@ -907,6 +934,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-specimen-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
           "disposition": "pathway_fact",
@@ -990,6 +1025,7 @@
         "location": "Same building ground-floor sampling reception",
         "serviceType": "specimen_collection",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "content": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.\nCompletion record: Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026.",
         "originDocumentId": "doc-flu-002-physician-assessment",
@@ -1003,7 +1039,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Specimen: Nasopharyngeal secretion collected at 09:47 on 4 February 2026."
       },
-      "payloadHash": "86d49520d0160a6f65a5327d4dd84876629a8b9e41dac7fee469391179c5f554",
+      "payloadHash": "7103312d7cddb23b2737d54102cef63271d6144ec463b4508a8cf740a1daa972",
       "revisionEffectiveAt": "2026-02-04T09:48:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1120,6 +1156,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -1177,6 +1221,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1184,7 +1229,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
+      "payloadHash": "827144775783970fcaf09245858c9f5f7165689dfc32f29144f8931daa554d0f"
     },
     {
       "key": "arr-flu-follow-up-fulfilled",
@@ -1299,6 +1344,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -1382,6 +1435,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nCompletion record: Planned nurse follow-up call completed on 10 February 2026.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -1393,7 +1447,7 @@
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
         "completionQuote": "Planned nurse follow-up call completed on 10 February 2026."
       },
-      "payloadHash": "67c3b9daea8723eacd266683925293501d9c23cc2c9e9e6b560d90b7845d51ef",
+      "payloadHash": "294044893ae8e40699be1320583e1df7676716937635f2f99376efd8d2af61d3",
       "revisionEffectiveAt": "2026-02-10T10:20:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1953,6 +2007,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "No travel or fasting is needed; use the existing callback route if the agreed call is missed.",
           "disposition": "pathway_fact",
@@ -2018,6 +2080,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "No travel or fasting is needed; use the existing callback route if the agreed call is missed.",
         "content": "Booking correction signed by the scheduling nurse: the earlier booking time was transcribed incorrectly. The agreed appointment is 2026-02-10T09:30:00+02:00. The patient was informed of the corrected record. Other recorded care remains unchanged.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2026,7 +2089,7 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "The booking time sent earlier was entered incorrectly; the corrected time is the slot that was actually agreed."
       },
-      "payloadHash": "ee66f5d3b8c1e536cec15e6bdac01a65d2612e90ff2facc13bec25b5912d39c8",
+      "payloadHash": "4260ccb0d931abb7276d4da72914675abc01813992fef6ef1e5c8a7b997f6a27",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -2143,6 +2206,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "No travel or fasting is needed; the existing nurse callback remains available.",
           "disposition": "pathway_fact",
@@ -2208,6 +2279,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "No travel or fasting is needed; the existing nurse callback remains available.",
         "content": "Rescheduling notice: the service and patient agreed to move the appointment to 2026-02-11T10:00:00+02:00. The old slot is replaced. No additional medicine or fasting instruction was issued.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2216,7 +2288,7 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
         "changeReason": "Service moved the booking and agreed the replacement with the patient."
       },
-      "payloadHash": "ea3c28b4c73ba2483cac1cdcedde7f351daef367465f969c382a89b4b940ac07",
+      "payloadHash": "f8415a6a5be90934628d7a221f6c515cd13410851aeb41cb408023601e5fdce5",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -2333,6 +2405,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": null,
           "disposition": "documented_unknown",
@@ -2406,6 +2486,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": null,
         "content": "Cancellation notice: the booked slot is cancelled. The service will contact the patient to agree a replacement; there is no new date. Existing clinical care and urgent-contact instructions remain in force. This does not record recovery or completion.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2415,7 +2496,7 @@
         "changeReason": "Patient and service cancelled this slot; replacement date not yet agreed.",
         "replacementBooking": null
       },
-      "payloadHash": "f8cf174604436251d36ed86056c7462fb262cf9aca9d6cf94c4bb3c8721f9069",
+      "payloadHash": "4cbd008264a01e5624bf5fe4398f84cad8b86914b07737e39098b406ea2f4caa",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -2532,6 +2613,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2589,6 +2678,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2596,7 +2686,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
+      "payloadHash": "827144775783970fcaf09245858c9f5f7165689dfc32f29144f8931daa554d0f"
     },
     {
       "key": "influenza-same-revision-different-payload",
@@ -2711,6 +2801,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2768,6 +2866,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nAn incompatible second payload was transmitted under the same revision ID.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2775,7 +2874,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "06d0318c799a26122e597ede5ef94594b55e935543a8a89ab674542965ca70ae"
+      "payloadHash": "da50f3ae2dfbf0adfff66132a708049469aaa761f553ccfedb746fc9411b9998"
     },
     {
       "key": "influenza-unlinked-patient",
@@ -2890,6 +2989,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -2947,6 +3054,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -2954,7 +3062,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
+      "payloadHash": "827144775783970fcaf09245858c9f5f7165689dfc32f29144f8931daa554d0f"
     },
     {
       "key": "influenza-different-system-same-local-ids",
@@ -3069,6 +3177,14 @@
           ]
         },
         {
+          "pointer": "/fasting",
+          "value": "not_required",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ]
+        },
+        {
           "pointer": "/preparation",
           "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
           "disposition": "pathway_fact",
@@ -3126,6 +3242,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "content": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "originDocumentId": "doc-flu-005-physician-result-note",
@@ -3133,7 +3250,7 @@
         "unknowns": [],
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
-      "payloadHash": "d8aed28c7be525704a63599ef55e129a5a71e24815ff45387431952f7839c200"
+      "payloadHash": "827144775783970fcaf09245858c9f5f7165689dfc32f29144f8931daa554d0f"
     },
     {
       "key": "influenza-report-amended",
@@ -3175,6 +3292,94 @@
           ]
         },
         {
+          "pointer": "/diagnosticReport/reportId",
+          "value": "flu-respiratory-virus-pcr",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/status",
+          "value": "final",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/panel",
+          "value": "respiratory_virus_pcr_panel",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/specimen",
+          "value": "nasopharyngeal_secretion",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/issued",
+          "value": "2026-02-04T11:58:00+02:00",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/code",
+          "value": "influenza_a_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/value",
+          "value": "detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/code",
+          "value": "influenza_b_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/code",
+          "value": "sars_cov_2_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
           "pointer": "/amendmentReason",
           "value": "Added explicit specimen collection-date metadata; the analytical findings and clinical impression are unchanged.",
           "disposition": "pathway_fact",
@@ -3195,10 +3400,31 @@
         "recordType": "ClinicalDocument",
         "documentType": "Final respiratory-virus PCR report",
         "content": "Analysis: Respiratory-virus PCR panel on nasopharyngeal secretion.\nInfluenza A RNA: Detected.\nInfluenza B RNA: Not detected.\nSARS-CoV-2 RNA: Not detected.\nReport status: Final.\nAddendum: The specimen collection date was 4 February 2026, as recorded in the collection note. Analytical findings and clinical impression are unchanged. This does not issue a new diagnosis or treatment order.",
+        "diagnosticReport": {
+          "reportId": "flu-respiratory-virus-pcr",
+          "status": "final",
+          "panel": "respiratory_virus_pcr_panel",
+          "specimen": "nasopharyngeal_secretion",
+          "issued": "2026-02-04T11:58:00+02:00",
+          "results": [
+            {
+              "code": "influenza_a_rna",
+              "value": "detected"
+            },
+            {
+              "code": "influenza_b_rna",
+              "value": "not_detected"
+            },
+            {
+              "code": "sars_cov_2_rna",
+              "value": "not_detected"
+            }
+          ]
+        },
         "amendmentReason": "Added explicit specimen collection-date metadata; the analytical findings and clinical impression are unchanged.",
         "specimenCollectionDate": "2026-02-04"
       },
-      "payloadHash": "6979901657a629bbeed0124cb3c5e637c5146953df9c41279e136b5958cb99f3",
+      "payloadHash": "c9dc27370c9f278e29fd7365cbde93b2be62d4c981a1107483bb04cd13fb457e",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -3242,6 +3468,94 @@
           ]
         },
         {
+          "pointer": "/diagnosticReport/reportId",
+          "value": "flu-respiratory-virus-pcr",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/status",
+          "value": "corrected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/panel",
+          "value": "respiratory_virus_pcr_panel",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/specimen",
+          "value": "nasopharyngeal_secretion",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/issued",
+          "value": "2026-02-04T11:58:00+02:00",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/code",
+          "value": "influenza_a_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/code",
+          "value": "influenza_b_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/code",
+          "value": "sars_cov_2_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
           "pointer": "/correctionReason",
           "value": "The originating service corrected the signed analytical result/impression after source reconciliation.",
           "disposition": "pathway_fact",
@@ -3262,10 +3576,31 @@
         "recordType": "ClinicalDocument",
         "documentType": "Final respiratory-virus PCR report",
         "content": "Analysis: Respiratory-virus PCR panel on nasopharyngeal secretion.\nInfluenza A RNA: Not detected.\nInfluenza B RNA: Not detected.\nSARS-CoV-2 RNA: Not detected.\nReport status: Final.\nCorrection: This revised result replaces the earlier report result. The responsible clinical team has been notified. This report does not itself amend any diagnosis, prescribe medicine or cancel planned care.",
+        "diagnosticReport": {
+          "reportId": "flu-respiratory-virus-pcr",
+          "status": "corrected",
+          "panel": "respiratory_virus_pcr_panel",
+          "specimen": "nasopharyngeal_secretion",
+          "issued": "2026-02-04T11:58:00+02:00",
+          "results": [
+            {
+              "code": "influenza_a_rna",
+              "value": "not_detected"
+            },
+            {
+              "code": "influenza_b_rna",
+              "value": "not_detected"
+            },
+            {
+              "code": "sars_cov_2_rna",
+              "value": "not_detected"
+            }
+          ]
+        },
         "correctionReason": "The originating service corrected the signed analytical result/impression after source reconciliation.",
         "status": "corrected"
       },
-      "payloadHash": "76bbf7da59f219c7a8b3e375d39b76792ec1fd0c9258a64ebed85c77c129ca3e",
+      "payloadHash": "3bb1ac820a2ae9f3477e85365054b6d516a1a7faf2e50891b21002b6364f4247",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -3413,6 +3748,94 @@
           ]
         },
         {
+          "pointer": "/diagnosticReport/reportId",
+          "value": "flu-respiratory-virus-pcr",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/status",
+          "value": "entered-in-error",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/panel",
+          "value": "respiratory_virus_pcr_panel",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/specimen",
+          "value": "nasopharyngeal_secretion",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/issued",
+          "value": "2026-02-04T11:58:00+02:00",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/code",
+          "value": "influenza_a_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/0/value",
+          "value": "detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/code",
+          "value": "influenza_b_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/1/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/code",
+          "value": "sars_cov_2_rna",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
+          "pointer": "/diagnosticReport/results/2/value",
+          "value": "not_detected",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-result-001"
+          ]
+        },
+        {
           "pointer": "/status",
           "value": "entered-in-error",
           "disposition": "pathway_fact",
@@ -3433,10 +3856,31 @@
         "recordType": "ClinicalDocument",
         "documentType": "Final respiratory-virus PCR report",
         "content": "Analysis: Respiratory-virus PCR panel on nasopharyngeal secretion.\nInfluenza A RNA: Detected.\nInfluenza B RNA: Not detected.\nSARS-CoV-2 RNA: Not detected.\nReport status: Final.\nRetraction: This report is withdrawn pending source reconciliation. Its findings must not be presented as a current verified result. Previously documented clinical actions remain in the history.",
+        "diagnosticReport": {
+          "reportId": "flu-respiratory-virus-pcr",
+          "status": "entered-in-error",
+          "panel": "respiratory_virus_pcr_panel",
+          "specimen": "nasopharyngeal_secretion",
+          "issued": "2026-02-04T11:58:00+02:00",
+          "results": [
+            {
+              "code": "influenza_a_rna",
+              "value": "detected"
+            },
+            {
+              "code": "influenza_b_rna",
+              "value": "not_detected"
+            },
+            {
+              "code": "sars_cov_2_rna",
+              "value": "not_detected"
+            }
+          ]
+        },
         "status": "entered-in-error",
         "retractionReason": "The source laboratory/radiology service withdrew this report pending reconciliation; no replacement result is available."
       },
-      "payloadHash": "80e7da824da2eba29975e15fce10f545fe0023a1a474f53705884ac9b8962b41",
+      "payloadHash": "15203a1df8bc8a16e22163c60f0357141db117cba82e7396014a761e7d344be2",
       "revisionEffectiveAt": "2026-02-04T12:55:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },

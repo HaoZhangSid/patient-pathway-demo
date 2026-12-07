@@ -490,6 +490,8 @@ _VOICE_SKIP = frozenset({
     "source_text", "quote", "quotes", "hospital_note", "language_status", "language_explanations",
     "field_changes", "previous_text", "current_text", "source_evidence", "explanations",
     "original_records", "control_records", "source_records", "content",
+    # 医护写给患者的消息原样显示，问候语、落款都不改。
+    "verbatim_message",
 })
 
 

@@ -25,7 +25,7 @@ from .temporal_instructions import temporal_fact_lines, unique_instant, local_da
 
 
 PROJECTION_VERSION = "2.1.16"
-SOURCE_DOCUMENT_METADATA_VERSION = "source-document-metadata-4"
+SOURCE_DOCUMENT_METADATA_VERSION = "source-document-metadata-5"
 
 # 病程线标题优先用记录里的 care_track_title；没有时由病程线名称生成，不按病例写死。
 _TRACK_TITLES = {"general": "Recorded care"}
@@ -1123,6 +1123,8 @@ def source_document_metadata(sources: list[SourceEnvelope], source_keys: set[str
                 "preparation", "scheduledStart", "scheduledEnd", "arrangementId",
                 "status", "completionSourceId", "completionSourceRevision", "completionRevisionId", "completionQuote", "completionEvidenceClinicalTime", "completionTimeMeaning",
                 "kind", "criteriaConfirmed", "implementationEvidenceSourceId", "implementationQuote",
+                # 检验报告随附的结构化结果：页面和通知都从这里读，不依赖它被整理到哪一条事实上。
+                "diagnosticReport",
             ) if field in source_map[key].sourcePayload},
         }
         for key in sorted(source_keys) if key in source_map

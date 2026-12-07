@@ -381,6 +381,21 @@ class NotificationWordingTests(unittest.TestCase):
                          "Take one 500 mg Paracetamol (Panadol) tablet by mouth only if needed for fever or pain. "
                          "Leave at least 4 hours between doses and take no more than 3 doses (1500 mg) in any 24 hours.")
 
+    def test_patient_message_notice_uses_fixed_sentence_not_rewrite(self):
+        # 来源是写给患者的消息：通知和页面同一句“谁在什么时候发来”，不用 AI 对消息内容的改写。
+        row = source(key="msg-1", kind="Secure patient portal message",
+                     texts=["From: Laura Korhonen, registered nurse", "Subject: Your result",
+                            "Rest and drink fluids.", "Call 116117 if you get worse."])
+        row["authorRole"] = "registered nurse"
+        values = facts(row, fact_type="instruction", activity_type="care", status="active")
+        current = view([row], values)
+        current["tracks"][0]["activities"][0]["patient_display"] = {
+            "patient_title": "Home care", "patient_text": "The nose and throat sample said to rest."}
+        notices = _notification_candidates(None, current, {}, [row])
+        self.assertEqual([(notice["kind"], notice["title"], notice["body"]) for notice in notices],
+                         [("message", "Message from your nurse",
+                           "On Sunday 1 February 2026 at 12:00, your nurse sent you the message below.")])
+
     def test_arrangement_preparation_joins_its_appointment_notice(self):
         row, values = self.arrangement()
         notices = _notification_candidates(None, view([row], values), {}, [row])

@@ -232,7 +232,8 @@ def _planned_time(facts: list[BoundFact]) -> tuple[str | None, list[str]]:
 
 
 def _kind(facts: list[BoundFact]) -> str:
-    types = {fact.fact_type for fact in facts}
+    # “不再安排预约”说的是没有预约，不让这一组成为预约步骤。
+    types = {fact.fact_type for fact in facts if not (fact.fact_type == "appointment" and fact.is_negated)}
     activity_types = {fact.activity_type for fact in facts}
     # A formal appointment remains an appointment even though the internal
     # activity family is `contact`. A communication without an appointment is
@@ -392,7 +393,10 @@ def _event_groups(facts: Iterable[BoundFact], sources: Mapping[str, SourceEnvelo
                 source_only.append(fact)
 
         candidate_groups: list[list[BoundFact]] = [values for _, values in sorted(explicit.items())]
-        appointments = [fact for fact in rows if fact.fact_type == "appointment" and not fact.explicit_id]
+        # 被否定的预约（“No further appointment is arranged”）不是一次预约，不能自成一组；
+        # 它和同一记录的其它内容一起留在这次接触里。
+        appointments = [fact for fact in rows if fact.fact_type == "appointment" and not fact.explicit_id
+                        and not fact.is_negated]
         appointment_segments: dict[str, frozenset[tuple[int, int]] | None] = {
             fact.fact_id: _fact_source_paragraphs(fact, sources) for fact in appointments
         }
@@ -827,8 +831,10 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
             kind = "message"
         # 症状开始、既往情况的时间不是这次接触发生的时间；这类事实不决定事件时间，
         # 没有其它实际发生时间时用记录本身的临床时间（如分诊电话的时刻）。
+        # 同理，随访记录里复述的旧检查结果（“2 月 4 日的报告显示……”）是那次检查的时间，不是这次接触的时间。
         occurred, occurred_ids = _first_time(
-            [fact for fact in group if fact.fact_type not in {"symptom", "context"}], "occurred_at")
+            [fact for fact in group if fact.fact_type not in {"symptom", "context"}
+             and (kind == "result" or fact.fact_type != "result")], "occurred_at")
         planned, planned_ids = _planned_time(group)
         clinical, clinical_ids = _first_time(group, "clinical_time")
         if occurred is None:

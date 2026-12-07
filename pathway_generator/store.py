@@ -594,8 +594,19 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             if medication:
                 lines = medication_lines(medication)
                 primary_title, body_text = step_name(), " ".join([*lines["summary"], lines["dose"][0]])
-        if group["category"] != "appointment" and not medication:
-            others = len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
+        message = None
+        if group["category"] != "appointment" and not medication and new is not None:
+            # 来源只有一条写给患者的消息：通知和页面用同一句固定说明，不再用 AI 对消息的改写。
+            from .message_phrases import message_document, phrase_lines as message_lines
+            keys = {fact.get("source_key") for fact in facts if fact.get("source_key")}
+            if len(keys) == 1:
+                document = message_document(((current or {}).get("source_documents") or {}).get(next(iter(keys))))
+                message = message_lines(document) if document else None
+            if message:
+                group = {**group, "category": "message"}
+                primary_title, body_text = message["title"], message["summary"]
+        if group["category"] != "appointment" and not medication and not message:
+            others =len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
                           for fact in facts if fact is not primary} - {primary_title})
             if others:
                 primary_title += f" and {others} other update{'s' if others > 1 else ''}"
@@ -647,7 +658,9 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             target = ("history", "source-history:" + _digest(source_refs)[:24])
             action_label = "View care history"
         title, body = _notification_text(detail, activity, kind)
-        moved = _appointment_moved(old, new) if group["category"] == "appointment" else None
+        if message:
+            title = message["title"]  # “Message from your nurse” 本身已说明是消息，不再加前缀
+        moved =_appointment_moved(old, new) if group["category"] == "appointment" else None
         if moved:
             title, body = moved
         elif kind == "appointment" and new is not None:

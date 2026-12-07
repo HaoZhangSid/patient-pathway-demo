@@ -63,7 +63,10 @@ class PanelResultMatchingTests(unittest.TestCase):
         report = {"text": "Respiratory PCR panel: RSV RNA detected; human metapneumovirus and SARS-CoV-2 RNA not detected."}
         message = {"text": "Your swab showed RSV. Human metapneumovirus and the virus that causes COVID-19 were not found."}
         self.assertEqual(_panel_results(report), {"rsv": "positive", "human metapneumovirus": "negative", "covid-19": "negative"})
-        self.assertEqual(_panel_comparison(report, message), "unknown")  # “the virus that causes COVID-19” 不是同一写法
+        # 患者用语表把 “the virus that causes COVID-19” 统一成 “COVID-19 virus”，与 SARS-CoV-2 是同一个病毒。
+        self.assertEqual(_panel_comparison(report, message), "same")
+        changed = {"text": "Your swab showed RSV. Human metapneumovirus was not found; the virus that causes COVID-19 was found."}
+        self.assertEqual(_panel_comparison(report, changed), "conflict")
         note = {"text": "Laboratory test detected RSV; human metapneumovirus and COVID-19 virus were not detected."}
         self.assertEqual(_panel_comparison(report, note), "same")
 

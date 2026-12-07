@@ -373,7 +373,7 @@ def _safe_report(report):
         raise ValueError("The certified report has no unique patient report representation")
     card = matches[0]
     safe = {key: deepcopy(card.get(key)) for key in ("report_id", "report_revision", "source_kind", "patient_title",
-        "patient_text", "patient_detail_lines", "result_lines", "report_time", "report_time_label")}
+        "patient_text", "patient_detail_lines", "result_lines", "report_time", "report_time_label", "result_phrase")}
     documentary = _patient_result_detail_lines([fact.get("text", "") for fact in report.get("documentary_facts", [])])
     safe["patient_detail_lines"] = list(dict.fromkeys([*(safe.get("patient_detail_lines") or []), *documentary]))
     return safe
@@ -400,7 +400,10 @@ def _candidate(report, change_kind, previous=None, control=None):
             if control else " ".join(_patient_result_detail_lines(source_lines)))
     # 通知正文是患者最先看到的一句话：每项结果的“有/无”和报告原文不一致时，直接用原文。
     from .meaning_guard import keeps_result_polarity
-    if not control and not keeps_result_polarity(" ".join(source_lines), body):
+    if not control and safe.get("result_phrase"):
+        # 结构化结果已是固定句式：总结一句，再逐项列出，不再改写。
+        body = " ".join([safe["patient_text"], *[line for line in source_lines if line != safe["patient_text"]]])
+    elif not control and not keeps_result_polarity(" ".join(source_lines), body):
         body = " ".join(source_lines)
     content = {"rule": RULE_VERSION, "target": target, "previous_fingerprint": (previous or {}).get("fingerprint")}
     # A report correction is a change to the record, not proof that the patient

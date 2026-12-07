@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-language",
-  "version": "patient-language-1.0.10",
+  "version": "patient-language-1.0.11",
   "language": "en",
   "maintainerNotes": "概念演示使用的通用患者词汇。replace 只允许等义词，不加入诊断、状态、数值或护理要求；explain 只作独立旁注。每次改词须保留否定、不确定性、疾病范围和原记录。",
   "reviewType": "AI 辅助核对来源与词义；未经具备资质的临床审核，不代表临床验证。",
@@ -276,6 +276,15 @@
       "replacement": "COVID-19 virus",
       "plainHints": ["COVID-19 virus", "virus that causes COVID-19"],
       "explanation": "SARS-CoV-2 is the virus that causes COVID-19.",
+      "sourceId": "cdc-about-covid"
+    },
+    {
+      "termId": "covid-virus-name",
+      "pattern": "virus that causes COVID-19",
+      "mode": "replace",
+      "replacement": "COVID-19 virus",
+      "plainHints": [],
+      "explanation": "The COVID-19 virus is the virus that causes COVID-19. One name is used everywhere so the same result is not read as two different viruses.",
       "sourceId": "cdc-about-covid"
     },
     {

@@ -152,6 +152,8 @@ def arrangement_state(activity: dict, cutoff: Any) -> dict | None:
         "start": start, "end": end,
         "arrival": fact.get("arrival_time") or details.get("arrivalTime"),
         "place": details.get("location") if mode == "in_person" else None,
+        # 是否需要空腹只认用词表里的取值；其它写法当作未知，不显示。
+        "fasting": details.get("fasting") if details.get("fasting") in {"required", "not_required"} else None,
     }
 
 
@@ -180,6 +182,9 @@ def _render(state: dict, lang: str) -> dict[str, list[str]]:
         place = _place_text(str(state["place"] or ""), lang) if state.get("place") else None
         if place:
             (result["actions"] if planned else result["details"]).append(sentences["place"][lang].format(place=place))
+        if state.get("fasting") and state["status"] != "cancelled":
+            key = "fasting_" + state["fasting"] + ("_planned" if planned else "_past")
+            (result["actions"] if planned else result["details"]).append(sentences[key][lang])
     elif planned and state["mode"] == "phone" and service.get("caller"):
         result["actions"].append(sentences["phone_planned"][lang].format(caller=service["caller"][lang]))
     elif planned and state["mode"] == "video":

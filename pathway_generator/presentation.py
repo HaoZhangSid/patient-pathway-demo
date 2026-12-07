@@ -34,7 +34,7 @@ from .instruction_applicability import (
 # Bump the derived-display contract when patient-facing fields change. This
 # makes already saved demo views rebuild their summary on the next read, so a
 # newly added patient action cannot remain hidden in an older snapshot.
-PRESENTATION_VERSION = "generic-patient-overview-2.31.0"
+PRESENTATION_VERSION = "generic-patient-overview-2.35.0"
 FINNISH_TIME = ZoneInfo("Europe/Helsinki")
 
 
@@ -1495,6 +1495,27 @@ def _patient_result_detail_lines(lines: list[str]) -> list[str]:
     return details
 
 
+def _structured_result_lines(activities: list[dict], source_keys, source_documents: dict | None = None) -> dict | None:
+    """这份报告的来源随附且只附带一份可套句式的结构化报告时，返回句式句子；否则 None。
+    先读来源记录本身（元数据里原样复制的 diagnosticReport），没有时再看事实明细。"""
+    from .result_phrases import phrase_lines, report_state, reports_in
+    sources = set(source_keys or [])
+    found = {}
+    for key in sorted(sources):
+        structured = ((source_documents or {}).get(key) or {}).get("diagnosticReport")
+        if isinstance(structured, dict) and structured.get("reportId"):
+            found[structured["reportId"]] = structured
+    for activity in activities if not found else []:
+        for fact in activity.get("facts") or []:
+            if fact.get("source_key") in sources:
+                for structured in reports_in(fact):
+                    found[structured["reportId"]] = structured
+    if len(found) != 1:
+        return None
+    state = report_state(next(iter(found.values())))
+    return phrase_lines(state) if state else None
+
+
 def _result_cards(activities: list[dict], change_details: list[dict] | None = None,
                   source_documents: dict | None = None, retained_versions: list[dict] | None = None) -> list[dict]:
     """Format the centralized report contract without merging related records."""
@@ -1518,6 +1539,13 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
             title = _copy_title(source_title)
         lines = list(dict.fromkeys(_patient_text(row[1].get("text", "")) for row in rows if row[1].get("text")))
         text = lines[0] if lines else "Your test report is available."
+        # 报告随附结构化结果（检测项目、检出与否）时，结果行和摘要用固定句式，不用 AI 写的句子。
+        phrased = (_structured_result_lines(activities, report["source_keys"], source_documents)
+                   if report["kind"] == "formal_report" else None)
+        if phrased:
+            text, lines = phrased["summary"][0], [*phrased["results"], *phrased["report"]]
+            # 报告名称也用名称表里的固定名称（有一次性写好的译文），不取各医院写法不一的文档类型。
+            title = phrased["name"][0]
         changes = []
         report_fact_ids = {f["fact_id"] for _, f in rows if f.get("fact_id")}
         if corrected:
@@ -1590,7 +1618,8 @@ def _result_cards(activities: list[dict], change_details: list[dict] | None = No
             "result_changes": list(unique.values()),
             "episode_ids": sorted({f["episode_id"] for _, f in rows if f.get("episode_id")}),
             "encounter_ids": sorted({f["encounter_id"] for _, f in rows if f.get("encounter_id")}),
-            "patient_detail_lines": _patient_result_detail_lines(lines),
+            "patient_detail_lines": lines if phrased else _patient_result_detail_lines(lines),
+            "result_phrase": bool(phrased),
         })
     return sorted(cards, key=lambda card: (card.get("clinical_time") or "", card["report_id"]), reverse=True)
 

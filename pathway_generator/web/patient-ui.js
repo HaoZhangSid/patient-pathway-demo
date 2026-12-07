@@ -3564,6 +3564,20 @@ ${copy.textContent}`;
     notice.textContent = `This instruction applied until ${formatDate(event.instruction_ended_at)}. It is no longer current. Ask your care team before following it again.`;
     parent.append(notice);
   }
+  // 医护写给患者的消息原样显示（不经 AI 改写或简化）；其它语言由页面逐句直接翻译。题库的说法统一检查跳过这里的原话。
+  function appendVerbatimMessage(parent, event) {
+    const message = event?.verbatim_message;
+    if (!message || !list(message.lines).length) return;
+    const section = node("section", "patient-event-copy patient-verbatim-message");
+    section.append(node("h4", "", "The message"));
+    section.append(node("p", "patient-detail-note", "This is the message exactly as your care team wrote it."));
+    const quote = node("blockquote", "patient-verbatim-body");
+    quote.dataset.verbatim = "true";
+    [message.from_line, message.subject_line].filter(Boolean).forEach((line) => quote.append(node("p", "patient-verbatim-header", line)));
+    list(message.lines).forEach((line) => quote.append(node("p", "", line)));
+    section.append(quote);
+    parent.append(section);
+  }
   function appendPatientEventDetails(parent, event, options = {}) {
     if (options.includeMetadata !== false) {
       parent.append(node("p", "patient-detail-note", event.status_label || "Status not recorded"));
@@ -3573,6 +3587,7 @@ ${copy.textContent}`;
     if (closureNotice && options.includeClosureNotice !== false) parent.append(node("p", "patient-detail-note", closureNotice));
     patientEventListSection(parent, "What happened", {items:patientEventNarrative(event)});
     appendEndedInstructionNotice(parent, event);
+    appendVerbatimMessage(parent, event);
     patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(parent, "What you are waiting for", {items:patientEventItems(event, "waiting")});
     patientEventListSection(parent, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
@@ -3655,6 +3670,7 @@ ${copy.textContent}`;
     patientEventListSection(parent, "Overview", {items:narrative.length > 1
       ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative});
     appendEndedInstructionNotice(parent, event);
+    appendVerbatimMessage(parent, event);
     patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
     patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
     const notes = node("details", "patient-clinical-notes");

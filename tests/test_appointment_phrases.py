@@ -76,6 +76,20 @@ class AppointmentPhraseTests(unittest.TestCase):
         self.assertEqual(apply_place_glossary("主入口 A，底层接待处，呼吸道服务台R。", "zh"),
                          "主入口 A，一楼接待处，呼吸科服务台 R。")
 
+    def test_fasting_requirement_follows_structured_field_and_tense(self):
+        visit = visit_activity()
+        visit["facts"][0]["details"].append({"name": "fasting", "value": "not_required"})
+        planned = phrase_lines(arrangement_state(visit, "2026-02-04T08:30:00+02:00"))
+        self.assertIn("You do not need to fast before this appointment.", planned["actions"])
+        self.assertEqual(fixed_translation("You do not need to fast before this appointment.", "zh"), "这次预约前不需要空腹。")
+        visit["status"] = "completed"
+        done = phrase_lines(arrangement_state(visit, "2026-02-04T12:00:00+02:00"))
+        self.assertIn("No fasting was needed for this appointment.", done["details"])
+        visit["facts"][0]["details"][-1]["value"] = "maybe"
+        self.assertFalse(any("fast" in line for line in phrase_lines(arrangement_state(visit, "2026-02-04T12:00:00+02:00"))["details"]))
+        call = phrase_lines(arrangement_state(call_activity(), "2026-02-04T12:45:00+02:00"))
+        self.assertFalse(any("fast" in line for part in call.values() for line in part))
+
     def test_unknown_service_keeps_existing_display(self):
         activity = call_activity()
         activity["facts"][0]["details"] = [row for row in activity["facts"][0]["details"] if row["name"] != "serviceType"]

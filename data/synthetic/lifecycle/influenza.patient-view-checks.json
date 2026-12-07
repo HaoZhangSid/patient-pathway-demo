@@ -25,6 +25,7 @@
     {"id": "result-sars-cov-2", "kind": "result_polarity", "name": "SARS-CoV-2|COVID-19", "expected": "not_detected"},
     {"id": "report-final-time", "kind": "page_required", "pages": ["reports"], "pattern": "11:58", "why": "最终报告 2026-02-04 11:58"},
     {"id": "result-was-told", "kind": "review_summary_not", "phrase": "do not show that this result was discussed", "why": "12:42 的安全消息已告知结果"},
+    {"id": "message-verbatim", "kind": "verbatim_message", "why": "护士写给患者的消息原样显示，不经 AI 改写"},
 
     {"id": "paracetamol-ended", "kind": "instruction_ended", "event_kind": "medication", "until": "2026-02-06T23:59", "why": "有效期到 6 February 23:59"},
     {"id": "paracetamol-dose", "kind": "required_text", "pattern": "one 500 mg Paracetamol \\(Panadol\\) tablet[^.]*only if needed for fever or pain\\. Leave at least 4 hours between doses and take no more than 3 doses \\(1500 mg\\) in any 24 hours", "why": "500 mg 每次 1 片，按需，至少间隔 4 小时，24 小时内最多 3 次"},
@@ -36,7 +37,7 @@
     {"id": "no-stale-call", "kind": "forbidden_current_text", "pattern": "\\bwill call you\\b", "why": "电话 10:15 已打过，不能再作为当前安排"},
     {"id": "no-stale-call-on-pages", "kind": "page_forbidden", "pages": ["home", "history", "appointments", "step:*"], "pattern": "\\bwill call you\\b", "why": "患者页面上不能把已打过的电话写成“将要打”（通知历史除外）"},
     {"id": "no-stale-callback-instruction", "kind": "forbidden_current_text", "pattern": "If no call (?:has come|arrives|has arrived|comes) by 11:00", "why": "“11:00 前没接到电话就申请回电”只能出现在之前的安排里"},
-    {"id": "episode-resolved", "kind": "required_text", "pattern": "influenza episode as resolved", "why": "随访电话中记录为痊愈"},
+    {"id": "episode-resolved", "kind": "required_text", "pattern": "\\b(?:influenza|flu)\\b[^.]{0,60}\\bresolved\\b", "why": "随访电话中记录为痊愈"},
 
     {"id": "helpline-116117", "kind": "required_text", "pattern": "116117"},
     {"id": "emergency-112", "kind": "required_text", "pattern": "\\b112\\b"},

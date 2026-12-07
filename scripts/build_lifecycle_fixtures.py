@@ -249,8 +249,9 @@ def build_case(path, name, audit, directory):
                    "patientIdAtSource": name + "-local-001", "kind": norm["kind"], "status": norm["status"],
                    "scheduledStart": norm["start"], "scheduledEnd": norm["end"], "arrivalTime": norm["arrival"],
                    "periodMeaning": norm["periodMeaning"], "location": norm["location"],
-                   # 服务类型和联系方式对应 FHIR Appointment.serviceType 与是否远程；作者没写就不出现（未知）。
-                   **{field: norm[field] for field in ("serviceType", "contactMode") if norm.get(field)},
+                   # 服务类型和联系方式对应 FHIR Appointment.serviceType 与是否远程；是否需要空腹是预约附带的
+                   # 准备要求（not_required / required）。作者没写就不出现（未知）。
+                   **{field: norm[field] for field in ("serviceType", "contactMode", "fasting") if norm.get(field)},
                    "preparation": norm["preparation"], "content": arrangement["quote"],
                    "originDocumentId": sid, "originQuote": arrangement["quote"],
                    "unknowns": arrangement_unknowns(norm),
@@ -608,7 +609,18 @@ def build_case(path, name, audit, directory):
     report = "doc-flu-004-pcr-report" if name == "influenza" else "doc-t1d-014-mri-report"
     reportfork = through("doc-flu-006-patient-message" if name == "influenza" else "doc-t1d-017-discharge-summary")
     reportkeys = prefix_keys(reportfork)
-    amended = revise(report, name + "-report-amended", when, "amend", {
+    # 原报告随附的结构化结果条目在修订版里也要随附，并与修订后的正文一致；分配给错误患者的撤回不带任何结果。
+    structured_report = sources[report].get("diagnosticReport")
+    def structured(status=None, values=None):
+        if not structured_report:
+            return {}
+        entry = copy.deepcopy(structured_report)
+        if status:
+            entry["status"] = status
+        for row in entry["results"]:
+            row["value"] = (values or {}).get(row["code"], row["value"])
+        return {"diagnosticReport": entry}
+    amended = revise(report, name + "-report-amended", when, "amend", {**structured(),
         "amendmentReason": "Added explicit specimen collection-date metadata; the analytical findings and clinical impression are unchanged.",
         "specimenCollectionDate": "2026-02-04" if name == "influenza" else None},
         content=sources[report]["content"] + "\nAddendum: The specimen collection date was 4 February 2026, as recorded in the collection note. Analytical findings and clinical impression are unchanged. This does not issue a new diagnosis or treatment order.", revision="amended-Z")
@@ -628,6 +640,7 @@ def build_case(path, name, audit, directory):
                         "No residual drainable collection was identified on the MRI.",
                         "A small residual postoperative collection cannot be excluded on this review; clinical correlation is required."))
     resultcorrect = revise(report, name + "-report-result-corrected", when, "correct", {
+        **(structured("corrected", {"influenza_a_rna": "not_detected"}) if name == "influenza" else {}),
         "correctionReason": "The originating service corrected the signed analytical result/impression after source reconciliation.",
         "status": "corrected"}, content=changed_text + "\nCorrection: This revised result replaces the earlier report result. The responsible clinical team has been notified. This report does not itself amend any diagnosis, prescribe medicine or cancel planned care.")
     add("report-result-correction", "material_result_correction", reportfork,
@@ -648,7 +661,7 @@ def build_case(path, name, audit, directory):
                          "Current assessment is respiratory illness with cause unconfirmed. Retain the earlier influenza judgment as dated history, not current confirmation. Do not generate a different diagnosis or treatment.", preserved_care),
                     view("diagnosis-knowledge-links", "update_current_disease_attribution_keep_knowledge_history", [diagnosis_review],
                          "Do not attach confirmed-influenza explanation as the patient's current confirmed diagnosis. Keep past link attribution in history and select only an applicable maintained catalog entry; do not invent a new medical article.")])
-    retracted = revise(report, name + "-report-retracted", when, "retract", {"status": "entered-in-error", "retractionReason": "The source laboratory/radiology service withdrew this report pending reconciliation; no replacement result is available."},
+    retracted = revise(report, name + "-report-retracted", when, "retract", {**structured("entered-in-error"), "status": "entered-in-error", "retractionReason": "The source laboratory/radiology service withdrew this report pending reconciliation; no replacement result is available."},
         content=sources[report]["content"] + "\nRetraction: This report is withdrawn pending source reconciliation. Its findings must not be presented as a current verified result. Previously documented clinical actions remain in the history.")
     add("report-retraction", "report_withdrawn", reportfork, [delivery([retracted], shifted(when, minutes=1), "withdraw-report")],
         checks=[view("report-and-current-stage", "withdraw_current_report_flag_dependent_claims", [report, retracted], "Mark the source report withdrawn; do not delete the dated clinician interpretation or independently documented performed care.", preserved_care)])

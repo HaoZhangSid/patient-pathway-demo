@@ -56,6 +56,9 @@ def event_texts(view: dict, current_only: bool = False) -> list[str]:
         texts.append(str(summary.get("text") or ""))
         for key in (_CURRENT_TEXT_KEYS if current_only else _EVENT_TEXT_KEYS):
             texts.extend(_items_text(event.get(key)))
+        if not current_only:
+            # 原样显示的医护消息患者也看得到（发送当时的原话，不算“现在的”安排）。
+            texts.extend(str(line) for line in (event.get("verbatim_message") or {}).get("lines") or [])
     return [text for text in texts if text]
 
 
@@ -162,7 +165,12 @@ def _page_check(kind: str, check: dict, pages: dict | None, notifications) -> tu
         return not bad, "区块里出现了 " + "；".join(bad[:3]) if bad else f"{seen} 个区块都没有"
     if kind == "term_variants":
         lang_pages = _lang_pages(check, pages)
-        texts = list(lang_pages.values())
+        explained = pages.get(check.get("lang", "en") + "#glossary") or {}
+        texts = []
+        for key, text in lang_pages.items():
+            for block in explained.get(key, []):
+                text = text.replace(block, " ")
+            texts.append(text)
         if check.get("lang", "en") == "en":
             texts += notification_texts(notifications)
         used = {}
@@ -208,6 +216,30 @@ def _check(check: dict, view: dict, notifications: dict | list, translations: di
     if page_result is not None:
         return page_result
     events = _events(view)
+    if kind == "verbatim_message":
+        # 写给患者的消息：消息步骤页上逐行显示来源消息的原文（英文页逐字相同）。
+        if pages is None:
+            raise LookupError("没有采集页面文字（需要运行中的服务和 Playwright）")
+        quoted = pages.get(check.get("lang", "en") + "#verbatim") or {}
+        documents = view.get("source_documents") or {}
+        problems, checked = [], 0
+        for index, event in enumerate(events, start=1):
+            if event.get("kind") != "message":
+                continue
+            key = f"step:message:{index}"
+            for source_key in event.get("source_keys") or []:
+                content = str((documents.get(source_key) or {}).get("content") or "")
+                lines = [line.strip() for line in content.splitlines() if line.strip()]
+                if not lines:
+                    continue
+                checked += 1
+                shown = [line.strip() for line in str(quoted.get(key) or "").splitlines() if line.strip()]
+                missing = [line for line in lines if line not in shown]
+                if missing:
+                    problems.append(f"{key} 缺 {len(missing)} 行原文，例如「{missing[0][:60]}」")
+        if not checked:
+            return False, "没有找到消息步骤"
+        return not problems, "；".join(problems) if problems else f"{checked} 条消息逐行照原文显示"
     if kind == "no_upcoming":
         summary = view.get("patient_summary") or {}
         upcoming = [item for item in summary.get("arrangements") or []] + (
@@ -289,12 +321,23 @@ def _check(check: dict, view: dict, notifications: dict | list, translations: di
     return False, f"未知的题型 {kind}"
 
 
+def _strings(value):
+    if isinstance(value, dict):
+        value = list(value.values())
+    if isinstance(value, list):
+        return [text for item in value for text in _strings(item)]
+    return [str(value)]
+
+
 def run_checks(spec: dict, view: dict, notifications: dict | list, translations: dict[str, str],
                pages: dict | None = None) -> list[dict]:
     """pages 是患者实际看到的页面文字：{语言: {页面名: 文字}}，由 collect_pages 采集。"""
     results = []
     for check in spec["checks"]:
         try:
+            if chr(8) in "".join(_strings(check)):
+                # JSON 里单词边界只写一个反斜杠加 b 时会被读成退格字符，模式永远对不上。
+                raise ValueError("题目的模式里有退格字符（JSON 里的单词边界要写成两个反斜杠加 b）")
             passed, detail = _check(check, view, notifications, translations, pages)
         except Exception as exc:  # 一道题出错不影响其他题
             passed, detail = False, f"检查出错：{type(exc).__name__}: {exc}"
@@ -309,7 +352,7 @@ def _fetch(url: str):
 
 _FIXED_PAGES = ("home", "history", "appointments", "reports", "updates", "care", "contact")
 _PAGE_CHECKS = {"page_required", "page_forbidden", "page_only_on", "page_block_forbidden", "term_variants",
-                "repeated_sentences"}
+                "repeated_sentences", "verbatim_message"}
 
 
 def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, dict[str, str]]:
@@ -324,6 +367,9 @@ def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, di
         browser = playwright.chromium.launch()
         page = browser.new_page()
 
+        verbatim: list[str] = []
+        glossary: list[list[str]] = []
+
         def read(path: str, lang: str) -> str:
             page.goto(f"{root}/{path}{'&' if '?' in path else '?'}lang={lang}")
             return settle()
@@ -335,6 +381,14 @@ def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, di
                 pass
             page.wait_for_timeout(500)
             page.evaluate("document.querySelectorAll('details').forEach((d) => { d.open = true; })")
+            # 原样显示的医护原话（[data-verbatim]）不是系统写的文字：另存起来核对是否逐行照原文，
+            # 其余题目（说法统一、重复句、禁用词）只看系统生成的文字。
+            verbatim.append(page.evaluate(
+                "Array.from(document.querySelectorAll('main [data-verbatim]')).map((n) => n.innerText).join('\\n')"))
+            page.evaluate("document.querySelectorAll('main [data-verbatim]').forEach((n) => { n.style.display = 'none'; })")
+            # “解释这些词”区本来就是用一个名称解释另一个名称（如原话里的 SARS-CoV-2），说法统一题不计它；其它题照常看。
+            glossary.append(page.evaluate(
+                "Array.from(document.querySelectorAll('main .patient-word-help-toggle')).map((n) => n.innerText)"))
             main_node = page.query_selector("main")
             return main_node.inner_text() if main_node else page.inner_text("body")
 
@@ -342,8 +396,13 @@ def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, di
             texts = {}
             for name in _FIXED_PAGES:
                 texts[name] = read("" if name == "home" else name, lang)
+            quoted, explained = {}, {}
             for key, path in steps:
                 texts[key] = read(path, lang)
+                if verbatim[-1]:
+                    quoted[key] = verbatim[-1]
+                if glossary[-1]:
+                    explained[key] = glossary[-1]
             read("reports", lang)
             buttons = page.locator("text=" + ("查看结果和解释" if lang == "zh" else "View result and explanation"))
             for index in range(buttons.count()):
@@ -351,6 +410,8 @@ def collect_pages(base: str, patient_id: str, view: dict, langs) -> dict[str, di
                 page.locator("text=" + ("查看结果和解释" if lang == "zh" else "View result and explanation")).nth(index).click()
                 texts[f"report:{index + 1}"] = settle()
             pages[lang] = texts
+            pages[lang + "#verbatim"] = quoted
+            pages[lang + "#glossary"] = explained
         browser.close()
     return pages
 

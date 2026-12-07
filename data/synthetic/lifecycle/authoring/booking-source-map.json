@@ -3,7 +3,7 @@
   "reviewDate": "2026-11-09",
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
-    "case-a-influenza-v0.1.json": "c2ad00a76115b93ebf20c3eb4ba15636466ba5b059bfd867bc9a798707c19c95",
+    "case-a-influenza-v0.1.json": "54d17d8f7673293b6549e004fea25430c08addd75df8d4846f89448c3d606f33",
     "case-b-type1-diabetes-foot-debridement-v0.1.json": "f69c9e2f245a2c2b9f4ce7337e5bbffbb96977834cda9eba24379059ed09d690"
   },
   "limitations": [
@@ -29,6 +29,7 @@
         "location": "North Health Centre, main entrance A, ground-floor reception, respiratory desk R",
         "serviceType": "physician_assessment",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested.",
         "nodeIds": [
           "pathnode-flu-assessment-001"
@@ -58,6 +59,7 @@
         "location": "Same building ground-floor sampling reception",
         "serviceType": "specimen_collection",
         "contactMode": "in_person",
+        "fasting": "not_required",
         "preparation": "Collection instructions: The physician directed the patient to the same building ground-floor sampling reception after the assessment; the sample-collection slot was booked for 09:45 on 4 February and no fasting was requested.",
         "nodeIds": [
           "pathnode-flu-specimen-001"
@@ -87,6 +89,7 @@
         "location": "Telephone",
         "serviceType": "nurse_follow_up",
         "contactMode": "phone",
+        "fasting": "not_required",
         "preparation": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
         "nodeIds": [
           "pathnode-flu-follow-up-001"

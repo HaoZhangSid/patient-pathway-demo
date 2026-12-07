@@ -344,7 +344,29 @@
       "receivedAt": "2026-02-04T12:04:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
       "content": "Analysis: Respiratory-virus PCR panel on nasopharyngeal secretion.\nInfluenza A RNA: Detected.\nInfluenza B RNA: Not detected.\nSARS-CoV-2 RNA: Not detected.\nReport status: Final.",
-      "contentHash": "c9e146aed5269109f7f9026f306d019d54a72c0db50f023d862b46303eedd398"
+      "contentHash": "c9e146aed5269109f7f9026f306d019d54a72c0db50f023d862b46303eedd398",
+      "diagnosticReport": {
+        "reportId": "flu-respiratory-virus-pcr",
+        "status": "final",
+        "panel": "respiratory_virus_pcr_panel",
+        "specimen": "nasopharyngeal_secretion",
+        "issued": "2026-02-04T11:58:00+02:00",
+        "results": [
+          {
+            "code": "influenza_a_rna",
+            "value": "detected"
+          },
+          {
+            "code": "influenza_b_rna",
+            "value": "not_detected"
+          },
+          {
+            "code": "sars_cov_2_rna",
+            "value": "not_detected"
+          }
+        ]
+      },
+      "authoringRevision": "2026-12-07 revision: a structured diagnosticReport entry (FHIR DiagnosticReport/Observation style) mirroring the signed narrative was added so the patient page reads result values from structured fields; the narrative and its findings are unchanged."
     },
     {
       "id": "doc-flu-005-physician-result-note",

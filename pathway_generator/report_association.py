@@ -289,7 +289,9 @@ def _panel_results_uncached(text):
             polarity = "negative" if re.search(r"\bno\s*$", clause[:active.start()], re.I) else "positive"
         else:
             continue
-        subject = subject.rsplit(":", 1)[-1]
+        # “Result: Influenza A RNA detected”取冒号后的名称；表格式“Influenza A RNA: Detected”冒号后为空，取冒号前。
+        heading, _, after = subject.rpartition(":")
+        subject = after if after.strip() or not heading else heading
         for part in re.split(r",|\band\b", subject):
             part_polarity = polarity
             if re.match(r"\s*(?:no|without)\b", part, re.I):

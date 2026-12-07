@@ -42,7 +42,11 @@
     "arrive": {"en": "Please arrive at {arrival}.", "zh": "请于{arrival}到达。"},
     "place": {"en": "Place: {place}.", "zh": "地点：{place}。"},
     "phone_planned": {"en": "{caller} will call you. You do not need to travel.", "zh": "{caller}会给您打电话，您不需要前往。"},
-    "video_planned": {"en": "This is a video appointment. You do not need to travel.", "zh": "这是视频问诊，您不需要前往。"}
+    "video_planned": {"en": "This is a video appointment. You do not need to travel.", "zh": "这是视频问诊，您不需要前往。"},
+    "fasting_not_required_planned": {"en": "You do not need to fast before this appointment.", "zh": "这次预约前不需要空腹。"},
+    "fasting_not_required_past": {"en": "No fasting was needed for this appointment.", "zh": "这次预约不需要空腹。"},
+    "fasting_required_planned": {"en": "You need to fast before this appointment. If you are not sure for how long, ask the unit.", "zh": "这次预约前需要空腹。如果不清楚需要空腹多久，请询问该科室。"},
+    "fasting_required_past": {"en": "Fasting was required for this appointment.", "zh": "这次预约需要空腹。"}
   },
   "when": {
     "at": {"en": "{date} at {time}", "zh": "{date} {time}"},

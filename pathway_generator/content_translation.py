@@ -387,8 +387,16 @@ def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> d
         cached = rows.get(keys[text])
         if cached and not cached["extraction"].get("issues"):
             translation = localize_english_dates(cached["extraction"]["translation"], lang)
-            result[text] = apply_place_glossary(translation, lang)
+            result[text] = apply_floor_wording(text, apply_place_glossary(translation, lang), lang)
     return result
+
+
+def apply_floor_wording(source: str, translation: str, lang: str) -> str:
+    """芬兰的 ground floor 就是一楼。原句写 ground floor 时，中文译文里模型偶尔用的“底层”“地面层”“首层”统一成“一楼”，
+    和标识牌、预约地点的说法一致；原句没提 ground floor 时不动（“底层”也可能是别的意思）。"""
+    if lang == "zh" and re.search(r"\bground[- ]floor\b", source, re.I):
+        return re.sub(r"底层|地面层|首层", "一楼", translation)
+    return translation
 
 
 async def translate_missing(store, settings, texts: list[str], lang: str, patient_id: str | None = None) -> dict:

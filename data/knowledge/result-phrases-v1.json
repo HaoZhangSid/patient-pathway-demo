@@ -1,0 +1,44 @@
+{
+  "version": "result-phrases-1.0",
+  "purpose": "检查结果的固定句式和名称表。检测项目、检出与否、采样部位和报告状态由代码从结构化检验报告（diagnosticReport，对应 FHIR DiagnosticReport / Observation）原样填进句式，不经 AI 改写，也不经机器翻译。名称与患者用词库（patient-language-v1.json）的标准说法一致。名称表里没有的项目、取值或采样部位不套句式，页面保持原来的显示。带数值和参考范围的结果、影像结论不在本句式库的范围内。",
+  "review": {
+    "status": "drafted_not_externally_reviewed",
+    "note": "由开发者起草。项目没有外部帮助，中英文都未经医护人员、检验人员或专业译者审核；正式使用前需要一次性审核（审核一次，所有病人通用）。",
+    "drafted": "2026-12-07"
+  },
+  "panels": {
+    "respiratory_virus_pcr_panel": {"en": "Respiratory virus test", "zh": "呼吸道病毒检测"}
+  },
+  "specimens": {
+    "nasopharyngeal_secretion": {"en": "a sample from the back of the nose", "zh": "鼻腔后部的样本"}
+  },
+  "tests": {
+    "influenza_a_rna": {"en": "Influenza A virus", "zh": "甲型流感病毒"},
+    "influenza_b_rna": {"en": "Influenza B virus", "zh": "乙型流感病毒"},
+    "sars_cov_2_rna": {"en": "COVID-19 virus", "zh": "新冠病毒"}
+  },
+  "values": {
+    "detected": {"en": "found", "zh": "检出"},
+    "not_detected": {"en": "not found", "zh": "未检出"}
+  },
+  "statuses": {
+    "final": {"en": "final", "zh": "最终报告"},
+    "corrected": {"en": "corrected", "zh": "已更正"}
+  },
+  "sentences": {
+    "result": {"en": "{test}: {value}.", "zh": "{test}：{value}。"},
+    "report": {
+      "en": "{panel} on {specimen}. Report status: {status}.",
+      "zh": "{panel}，使用{specimen}。报告状态：{status}。"
+    },
+    "summary_found": {
+      "en": "{panel}: {found} found.",
+      "zh": "{panel}：检出{found}。"
+    },
+    "summary_none": {
+      "en": "{panel}: none of the tested viruses were found.",
+      "zh": "{panel}：所检测的病毒均未检出。"
+    }
+  },
+  "joiners": {"and": {"en": " and ", "zh": "和"}}
+}

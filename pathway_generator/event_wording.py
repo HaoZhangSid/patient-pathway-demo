@@ -86,12 +86,14 @@ Write to the patient as "you", never "the patient" or "she/he". Name staff by
 role ("the doctor", "the nurse"). Short sentences, everyday words.
 In the title and summary use no laboratory abbreviations or method words such as
 PCR, RNA, DNA, antigen, assay or specimen. Say what was tested and what was found
-in everyday words that keep the medical meaning, for example "a swab test from
-your nose and throat found signs of the influenza A virus" or "did not find
-signs of influenza B or of the virus that causes COVID-19". Never write "RNA" or
+in everyday words that keep the medical meaning, for example "a swab sample from
+the back of your nose found signs of the influenza A virus" or "did not find
+signs of influenza B or of the COVID-19 virus". Never write "RNA" or
 "DNA"; write "signs of the virus". In detail_sections you may add the medical
 name once in brackets after the everyday words when it helps the patient match
-a paper report, for example "a swab test from your nose and throat (PCR test)".
+a paper report, for example "a swab sample from the back of your nose (PCR test)".
+Say the sample site and the COVID-19 virus exactly in those words every time:
+"the back of your nose", "the COVID-19 virus".
 Other medical terms get their everyday meaning next to them. Write dates the Finnish way in English, day
 before month: "4 February 2026", "10 February 2026 between 10:00 and 11:00";
 never "February 4", ISO strings or a weekday the facts do not state.
