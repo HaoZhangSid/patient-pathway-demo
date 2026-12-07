@@ -394,6 +394,16 @@ def build_case(path, name, audit, directory):
                 "Supply and use: This written instruction does not record pharmacy dispensing, medicine administration or any dose taken by the patient.",
             ]),
         }
+        # 医院系统里医生录入的用药医嘱本来就是结构化的（FHIR MedicationRequest 的剂量字段）；
+        # 文档随附同一条医嘱的结构化条目，逐项对应上面的正文，患者页面由代码直接读取，不经 AI 改写。
+        clarification_payload["medicationRequest"] = {
+            "requestId": "flu-paracetamol-symptom-relief", "status": "active", "intent": "order",
+            "medication": "Paracetamol (Panadol)", "ingredient": "paracetamol", "form": "tablet", "strength": "500 mg",
+            "route": "oral", "dose": {"value": 1, "unit": "tablet"}, "asNeededFor": ["fever", "pain"],
+            "minIntervalHours": 4, "maxDosesPer24Hours": 3, "maxAmountPer24Hours": "1500 mg",
+            "validityPeriod": {"start": "2026-02-04T13:00:00+02:00", "end": "2026-02-06T23:59:00+02:00"},
+            "additionalInstructions": ["do_not_combine_same_ingredient"],
+        }
         result_note_encounter = sources["doc-flu-005-physician-result-note"].get("encounterId")
         if result_note_encounter:
             clarification_payload["encounterId"] = result_note_encounter

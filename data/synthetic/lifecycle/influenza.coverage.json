@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "c60b861f7658c511af1590707503fa8583e8e0395efa12d2e79399bbe34b55c4",
+  "inputsSha256": "8d873da2b198f7f6b3cb3fbd912ba89926ea5f5048d14d36936146c20550511e",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -1648,6 +1648,204 @@
             "pathnode-flu-management-001"
           ],
           "factId": "flu-medication-clarification-fact-018"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/requestId",
+            "value": "flu-paracetamol-symptom-relief"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-019"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/status",
+            "value": "active"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-020"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/intent",
+            "value": "order"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-021"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/medication",
+            "value": "Paracetamol (Panadol)"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-022"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/ingredient",
+            "value": "paracetamol"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-023"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/form",
+            "value": "tablet"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-024"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/strength",
+            "value": "500 mg"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-025"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/route",
+            "value": "oral"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-026"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/dose/value",
+            "value": 1
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-027"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/dose/unit",
+            "value": "tablet"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-028"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/asNeededFor/0",
+            "value": "fever"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-029"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/asNeededFor/1",
+            "value": "pain"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-030"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/minIntervalHours",
+            "value": 4
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-031"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/maxDosesPer24Hours",
+            "value": 3
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-032"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/maxAmountPer24Hours",
+            "value": "1500 mg"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-033"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/validityPeriod/start",
+            "value": "2026-02-04T13:00:00+02:00"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-034"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/validityPeriod/end",
+            "value": "2026-02-06T23:59:00+02:00"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-035"
+        },
+        {
+          "evidence": {
+            "pointer": "/medicationRequest/additionalInstructions/0",
+            "value": "do_not_combine_same_ingredient"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-management-001"
+          ],
+          "factId": "flu-medication-clarification-fact-036"
         }
       ]
     },

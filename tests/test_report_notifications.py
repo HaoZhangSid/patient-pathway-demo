@@ -359,6 +359,28 @@ class NotificationWordingTests(unittest.TestCase):
         values[0]["details"][0]["evidence_quote"] = '"kind":"appointment"'
         self.assertNotIn(values[0]["fact_id"], certified_notification_facts(view([row], values), [row]))
 
+    def test_medication_request_notice_uses_name_table_and_phrases(self):
+        # 随附结构化用药医嘱的更新：通知名称取名称表，正文是发布时的状态句和剂量句，不用 AI 标题。
+        request = {"requestId": "rx-1", "status": "active", "medication": "Paracetamol (Panadol)",
+                   "ingredient": "paracetamol", "form": "tablet", "strength": "500 mg", "route": "oral",
+                   "dose": {"value": 1, "unit": "tablet"}, "asNeededFor": ["fever", "pain"], "minIntervalHours": 4,
+                   "maxDosesPer24Hours": 3, "maxAmountPer24Hours": "1500 mg",
+                   "validityPeriod": {"start": "2026-02-01T13:00:00+02:00", "end": "2026-02-03T23:59:00+02:00"}}
+        row = source(key="med-1", kind="Physician medication clarification",
+                     texts=["Take one tablet only if needed.", "Other care is unchanged."])
+        row["sourcePayload"]["medicationRequest"] = request
+        values = facts(row, fact_type="instruction", activity_type="medication", status="active")
+        values[0]["patient_title"], values[1]["patient_title"] = "Medication instruction clarified", "Other care"
+        from pathway_generator.extraction import canonical
+        values[0]["details"] = [{"name": "medication Request", "value": canonical(request),
+                                 "evidence_quote": canonical(request)}]
+        notices = _notification_candidates(None, view([row], values), {}, [row])
+        self.assertEqual([notice["title"] for notice in notices], ["Care information updated: Medicine instructions"])
+        self.assertEqual(notices[0]["body"],
+                         "Paracetamol (Panadol): medicine instructions valid from Sunday 1 February 2026 at 13:00. "
+                         "Take one 500 mg Paracetamol (Panadol) tablet by mouth only if needed for fever or pain. "
+                         "Leave at least 4 hours between doses and take no more than 3 doses (1500 mg) in any 24 hours.")
+
     def test_arrangement_preparation_joins_its_appointment_notice(self):
         row, values = self.arrangement()
         notices = _notification_candidates(None, view([row], values), {}, [row])

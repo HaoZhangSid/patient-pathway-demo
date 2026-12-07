@@ -369,6 +369,74 @@ def apply_arrangement_phrases(events: list[dict], view: dict[str, Any], cutoff) 
             event["title"] = service_name(state["service"], state["mode"]) or event["title"]
 
 
+def apply_medication_phrases(events: list[dict], view: dict[str, Any], cutoff) -> None:
+    """用药说明改用“状态加句式”：来源文档随附结构化用药医嘱时，AI 复述药名、剂量、间隔、上限和有效期的句子
+    换成按医嘱字段和此刻状态生成的固定句式；摘要换成状态句，步骤名用名称表里的名字。
+
+    带条件的规则（“如果……就联系护士”）不在句式范围内，保持原样。一份文档附带多条医嘱、或医嘱字段
+    不在用词表里时整步不动。
+    """
+    from .medication_phrases import (RECORD_MANAGEMENT, medication_state, phrase_lines, requests_in,
+                                     restates_medication, step_name)
+
+    facts = {fact["fact_id"]: fact for track in view.get("tracks") or []
+             for activity in track.get("activities") or [] for fact in activity.get("facts") or []
+             if fact.get("fact_id")}
+    requests: dict[str, dict[str, dict]] = {}
+    for fact in facts.values():
+        for request in requests_in(fact):
+            requests.setdefault(fact.get("source_key"), {})[request["requestId"]] = request
+    states = {}
+    for source_key, by_id in requests.items():
+        if len(by_id) == 1:
+            state = medication_state(next(iter(by_id.values())), source_key, cutoff)
+            if state:
+                states[source_key] = state
+    for event in events:
+        keys = [key for key in states if key in (event.get("source_keys") or [])]
+        if event.get("kind") != "medication" or len(keys) != 1:
+            continue
+        source_key, state = keys[0], states[keys[0]]
+
+        def from_source(ids):
+            return bool(ids) and all((facts.get(fact_id) or {}).get("source_key") == source_key for fact_id in ids)
+
+        placement, evidence = None, []
+        for field in ("actions", "claims", "waiting", "historical_plan_details", "detail_sections"):
+            kept = []
+            for item in event.get(field) or []:
+                ids = item.get("fact_ids") or []
+                if from_source(ids) and restates_medication(str(item.get("text") or ""), state):
+                    placement = placement or field
+                    evidence += ids
+                    continue
+                if from_source(ids) and RECORD_MANAGEMENT.search(str(item.get("text") or "")):
+                    # 写给病历系统的替换说明；现在适用的用法已由结构化医嘱给出。
+                    continue
+                kept.append(item)
+            event[field] = kept
+        lines = phrase_lines(state)
+        fact_ids = list(dict.fromkeys(evidence)) or [fact_id for fact_id in event.get("fact_ids") or []
+                                                     if (facts.get(fact_id) or {}).get("source_key") == source_key]
+        make = lambda text: {"text": text, "fact_ids": fact_ids, "source_revision_refs": [],
+                             "visibility": "summary", "phrase": "medication"}
+        # 有效期句在前（患者先知道这份说明现在还管不管用），再是剂量和注意事项；放在被替换句子原来的位置。
+        field = placement or "actions"
+        event[field] = [make(text) for text in [*lines["validity"], *lines["dose"]]] + list(event.get(field) or [])
+        # 这一步的状态完全由结构化医嘱决定：摘要始终用状态句，不取决于 AI 这次有没有写摘要。
+        summary = event.get("summary") if isinstance(event.get("summary"), dict) else {}
+        event["summary"] = {**summary, "text": lines["summary"][0], "phrase": "medication",
+                            "fact_ids": summary.get("fact_ids") if from_source(summary.get("fact_ids") or []) else fact_ids,
+                            "source_revision_refs": summary.get("source_revision_refs") or [],
+                            "visibility": summary.get("visibility") or "summary"}
+        event["title"] = step_name()
+        # 是否已结束以医嘱的有效期字段为准，不再从句子里找日期。
+        if state["status"] == "ended":
+            event["instruction_ended_at"] = state["end"]
+        else:
+            event.pop("instruction_ended_at", None)
+
+
 def retire_superseded_waiting(events: list[dict], step_time) -> None:
     """“正在等……”只描述那一刻；之后已经有更晚、已发生的步骤时，它成了以前的计划。"""
     happened = {"completed", "recorded", "ended", "cancelled"}
@@ -865,6 +933,7 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     retire_arrangement_conditions(events, step_time, fact_index)
     mark_ended_instructions(events, content.cutoff)
     apply_arrangement_phrases(events, view, content.cutoff)
+    apply_medication_phrases(events, view, content.cutoff)
     dedupe_same_time_waiting(events)
     for event in events:
         summary = event.get("summary")

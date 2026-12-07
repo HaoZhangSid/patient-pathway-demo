@@ -208,6 +208,18 @@ def notification_text(state: dict) -> tuple[str, str]:
     return service_name(state["service"], state["mode"]), " ".join([*lines["status"], *lines["actions"], *lines["details"]])
 
 
+def register_fixed(text: str, translations: dict[str, str]) -> None:
+    """登记一条按句式生成的英文和它的固定译文（用药、检查结果等句式库共用这一张表）。
+    一条里有几句时也逐句登记：通知正文按句拼接，拆开后每句都要能找到固定译文。"""
+    _FIXED[text] = translations
+    english = re.split(r"(?<=[.!?])\s+", text)
+    pieces = {lang: [piece for piece in re.split(r"(?<=[。！？])", value) if piece]
+              for lang, value in translations.items()}
+    if len(english) > 1 and all(len(value) == len(english) for value in pieces.values()):
+        for position, sentence in enumerate(english):
+            _FIXED[sentence] = {lang: value[position] for lang, value in pieces.items()}
+
+
 def fixed_translation(text: str, lang: str) -> str | None:
     """句式生成的句子和名称表里的名称有固定译文；其他句子返回 None，照旧走翻译流程。"""
     hit = _FIXED.get(text, {}).get(lang)

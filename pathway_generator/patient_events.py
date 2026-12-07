@@ -820,6 +820,9 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
         event_id = _event_id(patient_id, group, source_map)
         facts_by_event[event_id] = group
         kind = _kind(group)
+        # 来源随附结构化用药医嘱的一组事实就是用药步骤，不看 AI 把其中哪句话归成了“沟通”。
+        if any(detail.name == "medication Request" for fact in group for detail in fact.details):
+            kind = "medication"
         if all(_is_message_source(source_map.get(fact.source_key)) for fact in group):
             kind = "message"
         # 症状开始、既往情况的时间不是这次接触发生的时间；这类事实不决定事件时间，

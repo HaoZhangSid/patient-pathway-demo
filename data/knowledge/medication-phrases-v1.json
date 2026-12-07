@@ -1,0 +1,75 @@
+{
+  "version": "medication-phrases-1.0",
+  "purpose": "用药说明的固定句式和用词表。已结束时页面顶部另有“已不再适用”的提示，句式里不再重复。药名、规格、剂量、途径、按需原因、间隔、每日上限和有效期由代码从结构化用药医嘱（medicationRequest）原样填进句式，不经 AI 改写，也不经机器翻译；有效、已结束等时态在打开页面时按当时的时间选择。用词表里没有的值不套句式，页面保持原来的显示。带阈值的条件规则（例如按血糖调整剂量）不在本句式库的范围内。",
+  "review": {
+    "status": "drafted_not_externally_reviewed",
+    "note": "由开发者起草。项目没有外部帮助，中英文都未经医护人员、药师或专业译者审核；正式使用前需要一次性审核（审核一次，所有病人通用）。",
+    "drafted": "2026-12-07"
+  },
+  "name": {"en": "Medicine instructions", "zh": "用药说明"},
+  "numbers": {"en": {"1": "one", "2": "two", "3": "three", "4": "four"}},
+  "forms": {
+    "tablet": {"en": {"one": "tablet", "many": "tablets"}, "zh": "片"},
+    "capsule": {"en": {"one": "capsule", "many": "capsules"}, "zh": "粒"}
+  },
+  "routes": {
+    "oral": {"en": "by mouth", "zh": "口服"}
+  },
+  "reasons": {
+    "fever": {"en": "fever", "zh": "发烧"},
+    "pain": {"en": "pain", "zh": "疼痛"}
+  },
+  "joiners": {"or": {"en": " or ", "zh": "或"}},
+  "additional_instructions": {
+    "do_not_combine_same_ingredient": {
+      "en": "Do not take another product containing {ingredient} at the same time.",
+      "zh": "不要同时服用其他含有 {ingredient} 的药品。"
+    }
+  },
+  "sentences": {
+    "dose_as_needed": {
+      "en": "Take {dose} {strength} {medication} {form} {route} only if needed for {reasons}.",
+      "zh": "只在{reasons}需要时服用 {medication}：每次{route} {dose} {form}（每{form} {strength}）。"
+    },
+    "interval_and_limit": {
+      "en": "Leave at least {hours} hours between doses and take no more than {count} doses ({amount}) in any 24 hours.",
+      "zh": "两次服药之间至少间隔 {hours} 小时，任何 24 小时内最多服用 {count} 次（共 {amount}）。"
+    },
+    "valid_active": {
+      "en": "This instruction applies from {start} until {end}.",
+      "zh": "这份说明的有效时间：{start}至{end}。"
+    },
+    "valid_not_started": {
+      "en": "This instruction applies from {start} until {end}.",
+      "zh": "这份说明的有效时间：{start}至{end}。"
+    },
+    "valid_ended": {
+      "en": "This instruction applied from {start} until {end}.",
+      "zh": "这份说明的有效时间是{start}至{end}。"
+    },
+    "stopped": {
+      "en": "This medicine instruction has been stopped.",
+      "zh": "这份用药说明已停用。"
+    },
+    "summary_active": {
+      "en": "{medication}: medicine instructions valid until {end}.",
+      "zh": "{medication}：用药说明，有效至{end}。"
+    },
+    "summary_not_started": {
+      "en": "{medication}: medicine instructions valid from {start}.",
+      "zh": "{medication}：用药说明，自{start}起有效。"
+    },
+    "summary_ended": {
+      "en": "{medication}: these medicine instructions ended on {end}.",
+      "zh": "{medication}：这份用药说明已于{end}结束。"
+    },
+    "summary_stopped": {
+      "en": "{medication}: these medicine instructions have been stopped.",
+      "zh": "{medication}：这份用药说明已停用。"
+    }
+  },
+  "moment": {
+    "en": "{date} at {time}",
+    "zh": "{date} {time}"
+  }
+}

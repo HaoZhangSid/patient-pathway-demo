@@ -346,8 +346,7 @@ def _notification_target(kind: str, activity: dict, activity_type: str) -> tuple
     return route, str(identity or activity["id"])
 
 
-_RECORD_MANAGEMENT = re.compile(
-    r"\breplaces only\b|\bremains? part of the (?:care )?record\b|\bis no longer the current\b|\bsupersedes\b", re.I)
+from .medication_phrases import RECORD_MANAGEMENT as _RECORD_MANAGEMENT  # 通知和用药页面共用同一条规则
 
 
 def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, str]:
@@ -583,7 +582,19 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                 primary_title, body_text = notification_text(state)
                 if state["status"] in {"completed", "cancelled"}:
                     primary = {**primary, "status": state["status"]}
+        medication = None
         if group["category"] != "appointment":
+            # 随附结构化用药医嘱的更新：名称取名称表，正文是这次发布时的状态句和剂量句，与页面同一套句式。
+            from .medication_phrases import medication_state, phrase_lines as medication_lines, requests_in, step_name
+            requests = {request["requestId"]: (request, fact.get("source_key"))
+                        for fact in facts for request in requests_in(fact)}
+            if len(requests) == 1:
+                request, source_key = next(iter(requests.values()))
+                medication = medication_state(request, source_key, (current or {}).get("as_of"))
+            if medication:
+                lines = medication_lines(medication)
+                primary_title, body_text = step_name(), " ".join([*lines["summary"], lines["dose"][0]])
+        if group["category"] != "appointment" and not medication:
             others = len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
                           for fact in facts if fact is not primary} - {primary_title})
             if others:
