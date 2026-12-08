@@ -77,7 +77,7 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         raise KeyError(key)
 
     def test_structured_booking_keeps_preparation_in_its_own_fact(self):
-        source = self.source("arr-t1d-labs-2025-original")
+        source = self.source("arr-flu-physician-original")
         content = source.sourcePayload["content"]
         preparation = source.sourcePayload["preparation"]
 
@@ -87,11 +87,18 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(appointment.text, content.replace(preparation, "").strip())
         self.assertEqual(appointment.evidence_quotes, [content])
         self.assertEqual(extraction.facts[1].text, preparation)
-        self.assertNotIn("check in at 09:40", appointment.text)
+        self.assertNotIn("bring identification", appointment.text)
         self.assertIn("no fasting", extraction.facts[1].text)
 
     def test_fulfilled_booking_scope_uses_source_evidence_not_composed_fact_text(self):
-        source = self.source("arr-t1d-labs-2025-fulfilled")
+        source = self.source("arr-flu-physician-fulfilled")
+        # 保留的已完成预约里没有“准备说明夹在正文中间”的原文；这里把流感看医生预约的准备说明
+        # 接在预约句后面构造这种情况，只检验范围引文的取法，不改病例数据。
+        payload = dict(source.sourcePayload)
+        booking, marker, completion = payload["content"].partition("\nCompletion record:")
+        self.assertTrue(marker)
+        payload["content"] = booking + " " + payload["preparation"] + marker + completion
+        source = source.model_copy(update={"sourcePayload": payload})
         content = source.sourcePayload["content"]
         preparation = source.sourcePayload["preparation"]
 
@@ -408,12 +415,12 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
                     _validate_preparation_segmentation(segmentation, text)
 
     async def test_semantic_review_rejects_hidden_tasks_before_any_cache_is_written(self):
-        source = self.source("arr-t1d-september-recall-original")
+        source = self.source("arr-flu-follow-up-original")
         original = source.sourcePayload["preparation"]
         hidden = PreparationSegmentation(segments=[PreparationSegment(
             evidence_quote=original, responsible_party="unknown", use="detail")])
         issue = PreparationReview(issues=[PreparationReviewIssue(
-            evidence_quote="if she has not heard by then, she is to request a diabetes-nurse callback through this care record.",
+            evidence_quote="If no call arrives by 11:00, request a health-centre nurse callback through this care record.",
             reason="The patient callback request was hidden as detail instead of a conditional patient action.")])
         calls = self.fake_client(hidden, reviews=[issue, issue])
         with self.assertRaisesRegex(ExtractionError, "not added to a new review candidate"):
@@ -427,7 +434,7 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual([call["status"] for call in reviews], ["failed", "failed"])
 
     async def test_structural_failure_does_not_consume_mixed_action_detail_repair(self):
-        source = self.source("arr-t1d-labs-2025-original")
+        source = self.source("arr-flu-physician-original")
         expected = PREPARATION_ROLE_EXPECTATIONS[source.key]
         corrected = self.expected_segments(expected, source)
         partial = corrected.model_copy(deep=True)
@@ -438,7 +445,7 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
             use="action",
         )])
         issue = PreparationReview(issues=[PreparationReviewIssue(
-            evidence_quote="and that no fasting was requested for these ordered tests.",
+            evidence_quote="no fasting was requested.",
             reason="This informational clause must not share a patient-action segment.")])
         calls = self.fake_client(
             [partial, mixed, corrected],
@@ -475,25 +482,25 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(len(calls), 4)
         self.assertIsNone(self.store.get_cached(self.extractor.cache_key(source)))
 
-    async def test_real_recall_clause_uses_whole_same_source_context_and_can_be_patient_action(self):
-        source = self.source("arr-t1d-september-recall-original")
+    async def test_real_callback_clause_uses_whole_same_source_context_and_can_be_patient_action(self):
+        source = self.source("arr-flu-follow-up-original")
         expected = PREPARATION_ROLE_EXPECTATIONS[source.key]
         candidate = self.expected_segments(expected, source)
         calls = self.fake_client(candidate)
         extraction, metrics = await self.extractor.extract(source, "patient-1")
-        callback = next(fact for fact in extraction.facts if "she is to request" in fact.text
+        callback = next(fact for fact in extraction.facts if "request a health-centre nurse callback" in fact.text
                         and fact.fact_type == "instruction")
         self.assertEqual((callback.responsible_party, callback.patient_use, callback.patient_action),
                          ("patient", "action", True))
-        self.assertIn("if she has not heard by then", callback.text)
-        self.assertEqual(callback.instruction_scope.condition, "if she has not heard by then")
+        self.assertIn("If no call arrives by 11:00", callback.text)
+        self.assertEqual(callback.instruction_scope.condition, "If no call arrives by 11:00")
         bound = bind_source_facts(extraction, source, source.authoredAt)
-        activity = {"id": "recall", "facts": [fact.model_dump(mode="json") for fact in bound]}
+        activity = {"id": "callback", "facts": [fact.model_dump(mode="json") for fact in bound]}
         annotate_applicability([activity], source.authoredAt, {source.key: {
             **source.sourcePayload, "source_identity": list(source.identity.token()),
             "source_revision": source.revisionId, "authored_at": source.authoredAt,
             "operation": source.operation}})
-        callback_row = next(row for row in activity["facts"] if "she is to request" in row["text"]
+        callback_row = next(row for row in activity["facts"] if "request a health-centre nurse callback" in row["text"]
                             and row["fact_type"] == "instruction")
         applicability = activity["instruction_applicability"][callback_row["fact_id"]]
         self.assertFalse(fact_is_current_patient_task(callback_row, applicability))
@@ -507,11 +514,11 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(metrics["model_calls"], 2)
 
     async def test_arrival_clock_is_not_an_instruction_scope_boundary(self):
-        source = self.source("arr-t1d-labs-2025-original")
-        expected = PREPARATION_ROLE_EXPECTATIONS["arr-t1d-labs-2025-original"]
+        source = self.source("arr-t1d-wound-oct17-original")
+        expected = PREPARATION_ROLE_EXPECTATIONS["arr-t1d-wound-oct17-original"]
         candidate = self.expected_segments(expected, source)
         issue = PreparationReview(issues=[PreparationReviewIssue(
-            evidence_quote="The patient was told to check in at 09:40,",
+            evidence_quote="Arrive at 09:50 with the off-loading shoe, medication list and glucose meter",
             reason="The check-in clock is missing from instruction_scope.starts_at.")])
         calls = self.fake_client([candidate, candidate], reviews=[issue, PreparationReview(issues=[])])
 
@@ -519,13 +526,13 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
 
         appointment = next(fact for fact in extraction.facts if fact.fact_type == "appointment")
         check_in = next(fact for fact in extraction.facts
-                        if fact.fact_type == "instruction" and "check in at 09:40" in fact.text)
-        self.assertEqual(appointment.scheduled_start, "2025-03-04T09:50:00+02:00")
-        self.assertEqual(appointment.arrival_time, "2025-03-04T09:40:00+02:00")
+                        if fact.fact_type == "instruction" and "Arrive at 09:50" in fact.text)
+        self.assertEqual(appointment.scheduled_start, "2025-10-17T10:00:00+03:00")
+        self.assertEqual(appointment.arrival_time, "2025-10-17T09:50:00+03:00")
         self.assertEqual((check_in.patient_use, check_in.responsible_party, check_in.patient_action),
                          ("action", "patient", True))
         self.assertEqual((check_in.instruction_scope.kind, check_in.instruction_scope.reference_id),
-                         ("event", "t1d-labs-2025"))
+                         ("event", "t1d-wound-oct17"))
         self.assertIsNone(check_in.instruction_scope.starts_at)
         self.assertIsNone(check_in.instruction_scope.ends_at)
         self.assertIn("Do not flag an action for omitting an appointment/check-in clock from",
@@ -533,8 +540,8 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
         retry_guidance = calls[2]["messages"][-1]["content"]
         self.assertIn("Appointment, arrival and check-in clocks belong to the arrangement schedule", retry_guidance)
         review_context = json.loads(calls[1]["messages"][1]["content"])["source_context"]
-        self.assertEqual(review_context["scheduledStart"], "2025-03-04T09:50:00+02:00")
-        self.assertEqual(review_context["arrivalTime"], "2025-03-04T09:40:00+02:00")
+        self.assertEqual(review_context["scheduledStart"], "2025-10-17T10:00:00+03:00")
+        self.assertEqual(review_context["arrivalTime"], "2025-10-17T09:50:00+03:00")
         self.assertEqual((metrics["preparation_segmentation"]["attempts"],
                           metrics["preparation_segmentation"]["status"]), (2, "completed"))
 
@@ -567,17 +574,17 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
                 self.assertIsNone(self.store.get_cached(self.extractor.cache_key(source)))
 
     async def test_program_binds_action_parent_to_structured_arrangement_id(self):
-        source = self.source("arr-t1d-theatre-transfer-original")
+        source = self.source("arr-t1d-mri-original")
         original = source.sourcePayload["preparation"]
-        action = "The patient was told to ask the ward nurse about unclear instructions;"
+        action = "report any implant or metal exposure to the radiographer."
         start = original.index(action)
         end = start + len(action)
+        self.assertEqual(original[end:], "")
         candidate = PreparationSegmentation(segments=[
             PreparationSegment(evidence_quote=original[:start], responsible_party="care_team", use="detail"),
             PreparationSegment(
                 evidence_quote=original[start:end], responsible_party="patient", use="action",
             ),
-            PreparationSegment(evidence_quote=original[end:], use="detail"),
         ])
 
         segmented = apply_preparation_segmentation(structured_extraction(source), source, candidate)
@@ -585,14 +592,15 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
                               if fact.fact_type == "instruction" and fact.patient_action)
 
         self.assertEqual(patient_action.text, action)
-        self.assertEqual(patient_action.instruction_scope.reference_id, "t1d-theatre-transfer")
+        self.assertEqual(patient_action.instruction_scope.reference_id, "t1d-mri")
         self.assertEqual(patient_action.instruction_scope.kind, "event")
         self.assertEqual(patient_action.instruction_scope.evidence_quotes,
-                         [action, "t1d-theatre-transfer"])
+                         [action, "t1d-mri"])
         self.assertEqual(patient_action.instruction_scope.context_basis, "bounded")
         details = [fact.text for fact in segmented.facts if fact.fact_type == "instruction"]
-        self.assertTrue(any("exact theatre transfer time was not yet recorded" in text for text in details))
-        self.assertFalse(any("remain on the ward" in fact.text and fact.patient_action
+        self.assertTrue(any("Ward staff will arrange wheelchair transfer" in text for text in details))
+        # 预约本身（按时到场）是患者行动；这里只看准备说明：医护负责的转运不能变成患者行动。
+        self.assertFalse(any(fact.fact_type == "instruction" and "Ward staff will arrange" in fact.text and fact.patient_action
                              for fact in segmented.facts))
 
     def test_preparation_segment_schema_rejects_model_supplied_parent_claims(self):
@@ -606,8 +614,10 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
             })
 
     def test_question_subject_is_not_rewritten_as_action_condition(self):
-        source = self.source("arr-t1d-theatre-transfer-original")
-        original = source.sourcePayload["preparation"]
+        # 只检验文字规则，不需要病例来源；原句来自旧版病例的病房转运说明。
+        original = ("Communication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose "
+                    "monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; "
+                    "the exact theatre transfer time was not yet recorded.")
         action = "The patient was told to ask the ward nurse about unclear instructions;"
         start = original.index(action)
         end = start + len(action)
@@ -728,8 +738,8 @@ class StructuredPreparationTests(unittest.IsolatedAsyncioTestCase):
                     self.assertEqual(matching[0].patient_use, clause.use)
                     if clause.condition_quote:
                         self.assertIn(clause.condition_quote, matching[0].text)
-        self.assertEqual(len(sources), 50)
-        self.assertEqual(terminal, 17)
+        self.assertEqual(len(sources), 42)
+        self.assertEqual(terminal, 13)
         self.assertEqual(len(calls), 2 * (len(sources) - terminal))
 
 

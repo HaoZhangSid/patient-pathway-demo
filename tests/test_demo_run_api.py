@@ -211,14 +211,18 @@ class DemoRunApiTests(unittest.TestCase):
     def test_source_queue_preserves_every_source_order_time_and_independent_identity(self):
         for case_id in ("influenza", "type1-diabetes"):
             case = self.cases[case_id]
-            # 每份来源记录单独一步：数量来自病例本身，病例增删记录时不需要改测试。
-            expected_count = sum(len(batch["recordKeys"]) for batch in case.baseline)
+            # 每份来源记录单独一步；唯一例外：医院“预约已完成”的更新并入它引用的同包临床记录那一步
+            # （cases._source_steps）。数量来自病例本身，病例增删记录时不需要改测试。
+            all_keys = [key for batch in case.baseline for key in batch["recordKeys"]]
             queue = case.source_deliveries(case.baseline)
-            self.assertEqual(len(queue), expected_count)
-            self.assertEqual([d["recordKeys"][0] for d in queue],
-                             [key for batch in case.baseline for key in batch["recordKeys"]])
-            self.assertEqual(len({d["deliveryId"] for d in queue}), expected_count)
-            self.assertTrue(all(len(d["recordKeys"]) == 1 for d in queue))
+            self.assertEqual([key for d in queue for key in d["recordKeys"]], all_keys, "全部来源按原顺序各出现一次")
+            for d in queue:
+                for extra in d["recordKeys"][1:]:
+                    self.assertEqual(case.records[extra].sourcePayload.get("completionSourceId"), d["recordKeys"][0],
+                                     "只有引用同一步首条记录的完成更新才合并")
+            merged = sum(len(d["recordKeys"]) - 1 for d in queue)
+            self.assertEqual(len(queue), len(all_keys) - merged)
+            self.assertEqual(len({d["deliveryId"] for d in queue}), len(queue))
             self.assertEqual(queue, case.source_deliveries(case.baseline))
             for item in queue:
                 parent = next(d for d in case.baseline if d["deliveryId"] == item["parentDeliveryId"])
@@ -226,7 +230,7 @@ class DemoRunApiTests(unittest.TestCase):
             scenario = case_id + "-booking-reschedule"
             # 前缀按来源记录计数，不是按原包计数。
             prefix_batches = case.baseline[:case.scenarios[scenario]["baselinePrefix"]]
-            self.assertEqual(case.source_baseline_prefix(scenario), sum(len(batch["recordKeys"]) for batch in prefix_batches))
+            self.assertEqual(case.source_baseline_prefix(scenario), len(case.source_deliveries(prefix_batches)))
             self.assertGreater(case.source_baseline_prefix(scenario), len(prefix_batches))
         prescription = self.cases["type1-diabetes"]
         queue = prescription.source_deliveries(prescription.scenario_deliveries("type1-diabetes-prescription-correction"))
@@ -245,9 +249,16 @@ class DemoRunApiTests(unittest.TestCase):
         attempt = self.service.store.processing_attempt(self.patient(),
             review["proposed"]["source_state"]["manifest"]["attempt_id"])
         self.assertEqual(review["source_keys"], [ref["source_key"] for ref in attempt["target_refs"]])
-        self.assertEqual(len(review["source_keys"]), 1)
+        # 这次只含第三步自己的来源（医生记录和引用它的“预约已完成”更新合成一步）。
+        third = self.cases["influenza"].source_deliveries(self.cases["influenza"].baseline)[2]["recordKeys"]
+        self.assertEqual(set(review["source_keys"]), set(third))
+        # 前次被拒的原预约已被本步的“已完成”修订取代，所以不再单独发布。
+        flu = self.cases["influenza"]
+        replaced = {key for key, record in flu.records.items() for mine in third
+                    if record.identity == flu.records[mine].identity
+                    and record.revisionId == flu.records[mine].predecessorRevisionId}
         self.assertEqual(set(review["publication_source_keys"]),
-                         set(rejected["source_keys"] + review["source_keys"]))
+                         set(rejected["source_keys"] + review["source_keys"]) - replaced)
         self.assertEqual(set(latest["source_keys"]), set(review["publication_source_keys"]),
                          "相对已发布内容的变化应包含前次未发布、这次一并采用的来源")
         self.assertEqual(review["changes"], latest["patient_delta"]["changes"])

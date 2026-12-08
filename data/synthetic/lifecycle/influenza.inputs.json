@@ -3,11 +3,11 @@
   "caseId": "influenza",
   "patientId": "syn-patient-flu-001",
   "baseFixturePath": "../case-a-influenza-v0.1.json",
-  "baseFixtureSha256": "54d17d8f7673293b6549e004fea25430c08addd75df8d4846f89448c3d606f33",
+  "baseFixtureSha256": "6d4614ec1e321eab98d0401c9ad52dbbbf55f32713bdac05793a1e71db084d43",
   "baseCoverageLedgerPath": "../coverage/case-a-influenza-v0.1.coverage.json",
   "factCoverageLedgerPath": "influenza.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
-  "providerDirectorySha256": "bc7fc033bbbcad222cbfc0614ec874e577995836ca4fa54f64d5fa5594a405f3",
+  "providerDirectorySha256": "f8c766b8931ad4643ce7de3965e00d851bfdc1e4e1374fa4b8fc99ca9a254efa",
   "patientBindings": [
     {
       "systemId": "system-north-health-centre",
@@ -157,9 +157,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-flu-005-physician-result-note",
-        "contentHash": "c01ba6036e8c41d31e4eed07a98d5083ade3aa2e59c3eecf3d45f9ff39cd9614"
+        "contentHash": "cb67d4e2fad70272b86163843dab1068f0eee932106813650a8d4b9a427c56f0"
       },
-      "payloadHash": "293fbc366065bc896994631d265d2618dc9b9bd2f3fd96182c99a35b046376e9"
+      "payloadHash": "577810eb046bfc489dafad9eed92926077b4bb946296abb0b2dc769a4b6c096e"
     },
     {
       "key": "doc-flu-006-patient-message",
@@ -382,6 +382,38 @@
           "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
           "disposition": "identity_or_audit",
           "pathwayTargets": []
+        },
+        {
+          "pointer": "/bringItems/0",
+          "value": "Your identification",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/bringItems/1",
+          "value": "List of medication",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/preparationItems/0",
+          "value": "You do not need to fast",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/clinician",
+          "value": "Doctor Matti Korhonen",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
         }
       ],
       "sourcePayload": {
@@ -405,9 +437,17 @@
         "unknowns": [
           "The activity end is not documented."
         ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
+        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
+        "bringItems": [
+          "Your identification",
+          "List of medication"
+        ],
+        "preparationItems": [
+          "You do not need to fast"
+        ],
+        "clinician": "Doctor Matti Korhonen"
       },
-      "payloadHash": "605d741bf8b5f3f6fc0e3421f2130ec3058adf11303a7f68a712a51bbd90c655"
+      "payloadHash": "f0c92e9e20f82ba8426305dc38f554f866582022976982a630914631ddbda13e"
     },
     {
       "key": "arr-flu-physician-fulfilled",
@@ -598,6 +638,38 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ]
+        },
+        {
+          "pointer": "/bringItems/0",
+          "value": "Your identification",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/bringItems/1",
+          "value": "List of medication",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/preparationItems/0",
+          "value": "You do not need to fast",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
+        },
+        {
+          "pointer": "/clinician",
+          "value": "Doctor Matti Korhonen",
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ]
         }
       ],
       "sourcePayload": {
@@ -625,9 +697,17 @@
         "completionSourceId": "doc-flu-002-physician-assessment",
         "completionEvidenceClinicalTime": "2026-02-04T09:20:00+02:00",
         "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4."
+        "completionQuote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
+        "bringItems": [
+          "Your identification",
+          "List of medication"
+        ],
+        "preparationItems": [
+          "You do not need to fast"
+        ],
+        "clinician": "Doctor Matti Korhonen"
       },
-      "payloadHash": "e79b1a39a098421d9ba7291d88007a3ee645633163f06db99c3414feed90512d",
+      "payloadHash": "04dc3e43ef3142e9289e58236b16941d451b6986e61c5c8c89ace5c779a647b4",
       "revisionEffectiveAt": "2026-02-04T09:28:00+02:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
@@ -1474,7 +1554,7 @@
           "targetSourcePatientId": "influenza-local-001",
           "targetRecordId": "SYN-FLU-SRC-005",
           "revisionId": "original",
-          "targetText": "use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+          "targetText": "Use symptom-relief medicine as discussed with your doctor and according to the product instructions.",
           "targetObject": "symptom-relief medicine",
           "replacementQuote": "Paracetamol (Panadol) 500 mg tablets: take one tablet (500 mg) by mouth only if needed for fever or pain, leave at least 4 hours between doses, and take no more than 3 doses (1500 mg) in any 24 hours.",
           "replacementObject": "Paracetamol"

@@ -17,6 +17,9 @@ button:disabled { cursor: not-allowed; opacity: .55; }
 button, a, select, summary, input, textarea { outline-offset: 3px; }
 :focus-visible { outline: 3px solid var(--color-action); outline-offset: 3px; }
 summary:focus-visible { outline-offset: -3px; border-radius: var(--radius-control); }
+/* 换页时程序把焦点移到标题或区块（tabindex=-1），只是让读屏软件读出新页面；这些地方不能点，
+   不画焦点框，否则手机 Safari 每次打开页面都会在顶部标题外显示一个蓝框。可点的按钮和链接仍保留焦点框。 */
+[tabindex="-1"]:not(button, a, summary, input, textarea, select):focus { outline: none; }
 [hidden] { display: none !important; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; border: 0; }
 .skip-link { position: fixed; inset-inline-start: 1rem; top: -6rem; z-index: 100; padding: .75rem 1rem; background: var(--color-surface); color: var(--color-action); border-radius: var(--radius-control); box-shadow: var(--shadow-dialog); }

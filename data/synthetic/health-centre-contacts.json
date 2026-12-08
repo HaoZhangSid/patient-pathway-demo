@@ -1,0 +1,57 @@
+{
+  "formatVersion": "1.0",
+  "description": "联系页“Contact information for health centers”的公共联系目录（不含患者资料）。nameIsProperName 为 true 的是卫生站的正式名称，各语言照原样显示、不翻译；其余条目（如取消预约）是服务说明，按界面语言翻译。名称、开放时间和电话号码照团队设计稿 Contact 画板（Figma 334-2794）录入；设计师说明这些号码已核实可用（用户 2026-12-07 转达）。",
+  "authoringOrigin": "team_figma_design_contact_frame_numbers_verified_by_designer",
+  "recordedAt": "2026-12-07",
+  "cities": [
+    {
+      "cityId": "jyvaskyla",
+      "name": "Jyväskylä",
+      "services": [
+        {
+          "serviceId": "kyllo-health-centre",
+          "name": "Kyllö Health Centre, Jyväskylä",
+          "nameIsProperName": true,
+          "openingHours": ["Monday–Friday 8:00–16:00"],
+          "phones": [{"number": "014 266 2011"}]
+        },
+        {
+          "serviceId": "nova-health-station",
+          "name": "Nova Health Station, Jyväskylä",
+          "nameIsProperName": true,
+          "openingHours": ["Monday–Friday 8:00–16:00"],
+          "phones": [{"number": "014 266 0120"}]
+        },
+        {
+          "serviceId": "palokka-health-centre",
+          "name": "Palokka Health Centre, Jyväskylä",
+          "nameIsProperName": true,
+          "openingHours": ["Monday–Friday 8:00–15:00 (non-urgent matters)", "Monday–Friday 8:00–16:00 (urgent matters)"],
+          "phones": [
+            {"label": "Surnames beginning with A–Manninen", "number": "014 336 6146"},
+            {"label": "Surnames beginning with Manniola–Ö", "number": "014 336 6147"}
+          ]
+        },
+        {
+          "serviceId": "sampoharju-health-centre",
+          "name": "Sampoharju Health Centre, Jyväskylä",
+          "nameIsProperName": true,
+          "openingHours": ["Monday–Friday 8:00–16:00"],
+          "phones": [{"number": "014 336 6190"}]
+        },
+        {
+          "serviceId": "hearing-impaired-booking",
+          "name": "Appointment booking service for people with hearing impairments",
+          "note": "Text messages. Please do not attach media, such as image files, to the text message.",
+          "phones": [{"number": "050 303 7722", "channel": "sms"}]
+        },
+        {
+          "serviceId": "appointment-cancellation",
+          "name": "Cancelling an appointment",
+          "openingHours": ["Monday–Friday 8:00–16:00"],
+          "phones": [{"number": "014 266 0161"}]
+        }
+      ]
+    }
+  ]
+}

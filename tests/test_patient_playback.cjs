@@ -353,7 +353,7 @@ test("中央选步直接跳转，患者各页面链接保持同一步和模式",
   const profileLinks = [...r.document.querySelectorAll(".patient-profile-hub a")];
   assert.deepEqual([...r.document.querySelectorAll(".patient-page-nav a")].map((link) => link.dataset.patientPage), ["home", "history", "care", "contact", "my-profile"]);
   assert.ok(r.document.querySelector(".patient-updates-link"), "页头 Updates 入口也保持同一步");
-  assert.deepEqual(profileLinks.map((link) => link.dataset.patientPage), ["history", "appointments", "reports", "profile", "contact"]);
+  assert.deepEqual(profileLinks.map((link) => link.dataset.patientPage), ["history", "appointments", "reports", "profile", "language", "contact"]);
   for (const link of [...primaryLinks, ...profileLinks]) {
     const target = new URL(link.href);
     assert.equal(target.pathname, "/patient/review-patient/playback");

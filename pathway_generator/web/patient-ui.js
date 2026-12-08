@@ -32,7 +32,7 @@ const PatientUI = (() => {
   // 没有未读时已读列表默认展开；记住患者主动收起的选择。
   let collapsedReadNotificationsPatient = null;
 
-  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"]);
+  const patientPages = new Set(["home", "care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant", "learn-instructions", "learn-general", "language"]);
   const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
   // 底部五个主栏目按团队 Figma；网址路径沿用原页面名，旧链接继续可用。
   // Updates 不占底部栏目，改为页头带未读数的入口。
@@ -252,7 +252,7 @@ const PatientUI = (() => {
   }
   function pageTitle(page, patientName) {
     return t(page === "home" ? (patientName === "Your care" ? "Your care" : `Hello, ${patientName.trim().split(/\s+/)[0]}`)
-      : ({care:"Learn", history:"Your current care pathway", contact:"Contact", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details", assistant:"Ask about your care"}[page] || "Your care"));
+      : ({care:"Learn", history:"Your current care pathway", contact:"Contact", reports:"Test reports", appointments:"Appointments", profile:"Health profile", updates:"Updates", "update-detail":"Updates", detail:"Care details", "my-profile":"Profile", assessment:"Doctor’s appointment", step:"Care details", assistant:"Ask about your care", language:"Language", "learn-instructions":"Your care instructions", "learn-general":page === "learn-general" ? learnGeneralTitle() : ""}[page] || "Your care"));
   }
 
   // Current details keep an address into the published view, never a second
@@ -878,6 +878,8 @@ const PatientUI = (() => {
       message: ["M20 11.5a7.5 7.5 0 0 1-7.5 7.5H7l-4 2 1.5-4A7.5 7.5 0 1 1 20 11.5Z", "M8 11h8M8 14h5"],
       person: ["M20 21a8 8 0 0 0-16 0", "M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8"],
       check: ["m5 12 4 4L19 6"], clock: ["M12 8v4l3 2", "M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0"],
+      help: ["M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0", "M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6v.6", "M12 17h.01"],
+      stethoscope: ["M6 3v6a4 4 0 0 0 8 0V3", "M10 13v3a5 5 0 0 0 10 0v-2", "M20 14a2 2 0 1 0 0-4 2 2 0 0 0 0 4"],
       calendar: ["M5 5h14v15H5z", "M8 3v4m8-4v4M5 10h14"], pin: ["M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z", "M14 10a2 2 0 1 1-4 0 2 2 0 0 1 4 0"],
       phone: ["M7 3H4c-1 0-1 3-1 4 1 7 7 13 14 14 1 0 4 0 4-1v-3l-5-2-2 2c-3-1-6-4-7-7l2-2Z"],
       pulse: ["M3 12h4l3-8 4 16 3-8h4"],
@@ -1124,36 +1126,49 @@ const PatientUI = (() => {
         try {
           const match = text.match(new RegExp(`(?<![\\w-])(?:${term.pattern})(?![\\w-])`, "i"));
           if (!match || (term.context_pattern && !new RegExp(term.context_pattern, "i").test(text))) return;
-          if (!found.some((item) => item.term.term_id === term.term_id)) found.push({term, word: match[0]});
+          // 同一个词（如 PCR）在词库里可能有两条解释，页面上只列一次，用先匹配到的那条。
+          if (!found.some((item) => item.term.term_id === term.term_id || item.word.toLowerCase() === match[0].toLowerCase())) found.push({term, word: match[0]});
         } catch { /* 词条格式不对时跳过 */ }
       });
       if (!found.length) { slot.remove(); return; }
+      // 2026-12-08 与 Clinical Notes 同一种白色折叠卡：每个词一段，词名、解释，下面一行是来源和“结合我的情况解释”。
       const listNode = node("dl", "patient-term-help-list");
       found.forEach(({term, word}) => {
         const definition = node("dd", "");
         definition.append(node("p", "", term.explanation));
+        const actions = node("div", "patient-term-help-actions");
         if (term.source?.url) {
           const link = document.createElement("a");
           link.href = term.source.url; link.target = "_blank"; link.rel = "noopener noreferrer";
           link.className = "patient-term-help-source";
-          link.textContent = [term.source.publisher, term.source.title].filter(Boolean).join(" · ");
-          definition.append(link);
+          link.textContent = `Source: ${term.source.publisher || term.source.title}`;
+          if (term.source.title) link.title = [term.source.publisher, term.source.title].filter(Boolean).join(" · ");
+          actions.append(link);
         }
         if (!state.playbackReadOnly) {
           // 固定解释立即显示；需要时再请助手结合这位患者的病历解释这个词。
-          const askWord = node("button", "patient-link patient-term-help-ask", "Explain this for my situation"); askWord.type = "button";
+          const askWord = node("button", "patient-term-help-ask"); askWord.type = "button";
+          askWord.append(icon("message", 18), node("span", "", "Explain this for my situation"));
           askWord.addEventListener("click", () => {
             const base = currentPatientPage() === "step" ? assistantContextForEvent(patientContentEvent(state.patientContentEventId)) : null;
             const context = {...(base || {}), type:"term", term:word, title:base?.title || word};
             // 自动发送的问题用界面语言（和推荐按钮上显示的一样），助手也就用界面语言回答。
             openAssistantSheet(context, t(contextSuggestions(context)[0]));
           });
-          definition.append(askWord);
+          actions.append(askWord);
         }
-        listNode.append(node("dt", "", word), definition);
+        if (actions.childElementCount) definition.append(actions);
+        const entry = node("div", "patient-term-help-entry");
+        entry.append(node("dt", "", word), definition);
+        listNode.append(entry);
       });
       listNode.append(node("p", "patient-term-help-note", "General explanations from public health sources. They are not advice about your own care."));
-      slot.replaceWith(rememberedDetails(`term-help-${key}`, "Explain these words", listNode, "patient-more patient-word-help-toggle patient-term-help"));
+      const details = rememberedDetails(`term-help-${key}`, "Explain these words", listNode, "patient-clinical-notes patient-term-help");
+      const summary = details.querySelector(":scope > summary");
+      summary.className = "patient-clinical-notes-summary";
+      summary.textContent = "";
+      summary.append(node("span", "", "Explain these words"), icon("chevron", 20));
+      slot.replaceWith(details);
     });
     return slot;
   }
@@ -1542,17 +1557,11 @@ const PatientUI = (() => {
       return single ? [single] : [...new Map(group.map((item) => [JSON.stringify(stableContent(item)), item])).values()];
     });
   }
-  // Learn 页（2026-12-03 按团队 Figma）：两张入口卡——医护给的护理说明、一般健康知识；
-  // 卡片跳到本页对应一节，护理说明内容本身不删减。
-  function learnJump(title, meta, targetId, iconName) {
-    const link = node("a", "patient-learn-card"); link.href = `#${targetId}`;
-    link.addEventListener("click", (event) => {
-      event.preventDefault();
-      const target = document.getElementById(targetId);
-      target?.scrollIntoView({block:"start"});
-      target?.querySelector("h2")?.setAttribute("tabindex", "-1");
-      target?.querySelector("h2")?.focus({preventScroll:true});
-    });
+  // Learn 页按团队 Figma：只放两张入口卡——医护给的护理说明、一般健康知识；
+  // 用户 2026-12-07 要求保持设计稿的简洁，点卡片进入各自的独立页面，内容本身不删减。
+  function learnCard(title, meta, page, iconName) {
+    const link = node("a", "patient-learn-card"); link.dataset.patientPage = page;
+    link.href = patientPageHref(page);
     const copy = node("span", "patient-learn-card-copy");
     copy.append(node("strong", "", title), node("span", "", meta));
     link.append(icon(iconName, 22), copy, icon("chevron", 20));
@@ -1565,10 +1574,77 @@ const PatientUI = (() => {
     const withActions = events.filter((event) => patientEventItems(event, "actions").length);
     const latest = withActions[withActions.length - 1];
     const when = latest ? patientEventTime(latest).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "") : "";
-    intro.append(learnJump("Your care instructions", when && when !== "Date and time not recorded" ? `From your care team · ${when}` : "From your care team",
-      "learn-care-instructions", "report"));
-    if (hasGeneral) intro.append(learnJump("About your condition", "General information", "learn-general", "info"));
+    intro.append(learnCard("Your care instructions", when && when !== "Date and time not recorded" ? `From your care team · ${when}` : "From your care team",
+      "learn-instructions", "report"));
+    if (hasGeneral) intro.append(learnCard(learnGeneralTitle(), "General information", "learn-general", "info"));
     return intro;
+  }
+  // 设计稿第二张卡写 “About influenza”：取知识库里与这次照护关联、标为 condition 的条目的主题名；
+  // 没有或不止一个时仍写 “About your condition”，不猜。
+  function learnGeneralTitle() {
+    const ids = [...new Set(activeActivities().flatMap((activity) => explanationIds(activity)))];
+    const names = [...new Set(knowledgeEntries(ids, "patient")
+      .filter((entry) => list(entry.topicTags).includes("condition"))
+      .map((entry) => list(entry.topicTags).find((tag) => tag !== "condition"))
+      .filter((tag) => /^[a-z][a-z0-9_]*$/.test(tag || "")))];
+    return names.length === 1 ? `About ${names[0].replace(/_/g, " ")}` : "About your condition";
+  }
+  // 设计稿 “Home care instructions”：取医护最近一次给出居家护理说明的那一步（不含预约、消息、用药说明），
+  // 先写这一步的说明，再列要做的事；以 “If …” 开头的情况说明和记录里的条件性说明放进 “When to seek help”。
+  // 句子原样显示，只按开头分组；用药说明、待核对的说明仍在下面原有的分区里。
+  // 设计稿的“何时求助”：几条“Contact your health centre if …”合成一句引导加列表；112、116117 等其它求助句各成一段，号码加粗。
+  function seekHelpNodes(help, textClass, listClass) {
+    const lead = /^Contact (?:your|the) health cent(?:re|er) if (.+)$/i;
+    const grouped = help.filter((text) => lead.test(text));
+    const rest = grouped.length > 1 ? help.filter((text) => !lead.test(text)) : help;
+    const nodes = [];
+    if (grouped.length > 1) {
+      const ul = node("ul", listClass);
+      grouped.forEach((text) => { const tail = text.match(lead)[1]; ul.append(node("li", "", tail.charAt(0).toUpperCase() + tail.slice(1))); });
+      nodes.push(node("p", textClass, "Contact your health centre if:"), ul);
+    }
+    rest.forEach((text) => {
+      const p = node("p", textClass);
+      text.split(/\b(112|116117)\b/).forEach((part, index) => p.append(index % 2 ? node("strong", "", part) : document.createTextNode(part)));
+      nodes.push(p);
+    });
+    return nodes;
+  }
+  function renderHomeCareProse(summary) {
+    const events = publishedPatientEvents() || [];
+    // 求助句：条件句、“Contact … if”，以及任何提到拨打 112 / 116117 的句子（AI 可能把它写成 “For severe …, call 112.”）。
+    const seekHelp = (text) => /^\s*(?:If\b|In case of\b|Contact\b.*\bif\b|For (?:urgent|a life-threatening)\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i.test(text);
+    const texts = (event) => patientEventItems(event, "actions").map((item) => textValue(item.text).trim()).filter(Boolean);
+    const eligible = (event) => !["appointment", "message", "medication"].includes(event.kind) && !event.instruction_ended_at;
+    // 来源步骤：最近一个确有居家护理要点（不是“何时求助”句）的步骤。
+    const sourceIndex = events.map((event, index) => eligible(event) && texts(event).some((text) => !seekHelp(text)) ? index : -1)
+      .filter((index) => index >= 0).pop();
+    if (sourceIndex === undefined) return null;
+    const source = events[sourceIndex];
+    const home = texts(source).filter((text) => !seekHelp(text));
+    // “何时求助”取来源步骤及其后各步的原句；都没有时才用摘要里的条件性说明，避免同一句换个说法出现两次。
+    let help = events.slice(sourceIndex).filter(eligible).flatMap(texts).filter(seekHelp);
+    if (!help.length) help = list(summary.sections?.conditional).flatMap((raw) => {
+      const item = display(raw);
+      return list(item.texts).length ? list(item.texts) : [item.patient_text || item.text];
+    }).map((text) => textValue(text).trim()).filter(Boolean);
+    help = [...new Set(help)];
+    const section = node("section", "patient-home-care");
+    section.append(node("h2", "", "Home care instructions"));
+    const intro = textValue(source.summary?.text).trim();
+    if (intro) section.append(node("p", "patient-home-care-text", intro));
+    if (home.length) {
+      if (home.length > 1) section.append(node("p", "patient-home-care-text", "Here are some instructions to help you recover:"));
+      const ul = node("ul", "patient-home-care-list");
+      home.forEach((text) => ul.append(node("li", "", text)));
+      section.append(ul);
+    }
+    if (help.length) {
+      section.append(node("h2", "", "When to seek help"), ...seekHelpNodes(help, "patient-home-care-text", "patient-home-care-list"));
+    }
+    const when = patientEventTime(source).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "");
+    section.append(node("p", "patient-home-care-source", `From: ${source.title || "your care team"} · ${when}`));
+    return section;
   }
   function renderLearnGeneral() {
     const ids = [...new Set(activeActivities().flatMap((activity) => explanationIds(activity)))];
@@ -1576,7 +1652,7 @@ const PatientUI = (() => {
     const slot = knowledgeSlot({explanation_ids:ids});
     if (!slot) return null;
     const section = node("section", "patient-learn-general"); section.id = "learn-general";
-    section.append(node("h2", "patient-learn-heading", "About your condition"), slot);
+    section.append(slot);
     return section;
   }
   function renderCarePage(summary) {
@@ -2195,10 +2271,6 @@ const PatientUI = (() => {
       group.append(node("h2", "", title));
       const listNode = node("ul", "patient-profile-hub-list");
       rows.forEach(([label, description, target, iconName]) => {
-        if (target === "language") {
-          listNode.append(profileExpandableRow("language", label, description, iconName, renderLanguageChoice(), "patient-language-choice"));
-          return;
-        }
         if (!target) {
           listNode.append(profileExpandableRow(iconName, label, description, iconName, unavailable(), "is-unavailable"));
           return;
@@ -2214,34 +2286,47 @@ const PatientUI = (() => {
     });
     return section;
   }
-  // 界面语言：每种语言用它自己的写法显示名字，选中后保存到患者账号并整页按新语言重新打开。
-  function renderLanguageChoice() {
+  // 界面语言独立成页（设计师要求从 Profile 的 Language 行打开新页面）：每种语言一行，
+  // 用它自己的写法显示名字，下面用当前界面语言写出它叫什么；选中后保存到患者账号并整页按新语言重新打开。
+  const languageEnglishNames = {en:"English", ar:"Arabic", uk:"Ukrainian", zh:"Chinese", bn:"Bengali"};
+  function renderLanguagePage() {
     const i18n = globalThis.PathwayI18n;
-    const panel = node("div", "patient-language-panel");
-    if (!i18n) return panel;
-    const options = node("div", "patient-language-options");
-    options.setAttribute("role", "group");
+    const page = node("div", "patient-page-content patient-language-page");
+    page.append(detailBackLink(pageLink("Back to Profile", "my-profile")));
+    page.append(node("p", "patient-section-intro", "Choose the language for this app."));
+    if (!i18n) return page;
+    const options = node("ul", "patient-profile-hub-list patient-language-list");
+    options.setAttribute("role", "radiogroup");
     options.setAttribute("aria-label", t("Language"));
-    // 语言名按各自的写法显示，页面翻译扫描不能把 English 改成当前语言。
-    options.setAttribute("translate", "no");
     Object.entries(i18n.languages).forEach(([code, info]) => {
+      const current = code === i18n.lang;
       const choice = document.createElement("button");
       choice.type = "button";
-      choice.className = `patient-language-option${code === i18n.lang ? " is-current" : ""}`;
-      choice.textContent = info.name;
-      choice.lang = code;
-      choice.dir = info.dir;
-      choice.setAttribute("aria-pressed", String(code === i18n.lang));
+      choice.className = `patient-language-row${current ? " is-current" : ""}`;
+      choice.setAttribute("role", "radio");
+      choice.setAttribute("aria-checked", String(current));
+      const copy = node("span", "patient-language-row-copy");
+      // 语言名按各自的写法显示，页面翻译扫描不能把 English 改成当前语言。
+      // 名字用 bdi 隔开书写方向：阿拉伯语按自己的方向排字，整行仍和其它语言对齐。
+      const own = node("strong"); const name = document.createElement("bdi");
+      name.textContent = info.name; name.lang = code; name.dir = info.dir; name.setAttribute("translate", "no");
+      own.append(name); copy.append(own);
+      // 第二行用当前界面语言写出这种语言的名字；和自称相同（如英文界面里的 English）就不重复。
+      const english = languageEnglishNames[code];
+      if (english && t(english) !== info.name) copy.append(node("span", "", english));
+      const mark = node("span", "patient-language-row-mark");
+      if (current) mark.append(icon("check", 20));
+      choice.append(copy, mark);
       choice.addEventListener("click", () => {
         if (code === i18n.lang) return;
         choice.setAttribute("aria-busy", "true");
         if (typeof savePatientLanguage === "function") savePatientLanguage(code); else i18n.setLanguage(code);
       });
-      options.append(choice);
+      const row = node("li"); row.append(choice); options.append(row);
     });
-    panel.append(options);
-    panel.append(node("p", "patient-language-note", "Page text and care information are translated automatically. Sentences that could not be checked stay in English."));
-    return panel;
+    page.append(options);
+    page.append(node("p", "patient-language-note", "Page text and care information are translated automatically. Sentences that could not be checked stay in English."));
+    return page;
   }
   function resultReviewText(result) {
     return result.review_summary_text || "Whether this result was discussed with you is not recorded here.";
@@ -2497,11 +2582,9 @@ const PatientUI = (() => {
   }
   function appendNotificationCurrentReport(body, current) {
     const relationship = current?.relationship;
-    if (["same", "newer", "different"].includes(relationship) && current.report_id) {
-      const link = pageLink("Open current reports", "reports");
-      link.classList.add("patient-primary");
-      body.append(link);
-    } else body.append(pageLink("Open current reports", "reports"));
+    // 普通文字链接即可：pageLink 套上 patient-primary 的深色底后文字看不见，成了空按钮。
+    void relationship;
+    body.append(pageLink("Open current reports", "reports"));
   }
   function renderNotificationReport(route, trigger) {
     showDrawer("Test result shared with you", "Report from this update", trigger);
@@ -2558,7 +2641,7 @@ const PatientUI = (() => {
       controls.forEach((source) => withdrawal.append(button(patientSourceTitle(source), (b) => notificationReportSource(source, route, b, "withdrawal"))));
       body.append(rememberedDetails(`notification-report-withdrawal-${route.notificationId}`, "Withdrawal record", withdrawal));
     }
-    body.append(pageLink("My current care", "care"));
+    body.append(pageLink("See current instructions in Learn", "learn-instructions"));
   }
   function notificationIdentity(item) {
     const object = (value) => value && typeof value === "object" && !Array.isArray(value) ? value : {};
@@ -2624,10 +2707,10 @@ const PatientUI = (() => {
       if (target.route.includes("report")) return "reports";
       if (target.route.includes("appointment")) return "appointments";
       if (target.route.includes("contact")) return "contact";
-      if (target.route.includes("care")) return "care";
+      if (target.route.includes("care")) return "learn-instructions";
       return "history";
     }
-    return ({result:"reports", appointment:"appointments", message:"contact", care:"care"}[item.kind] || "history");
+    return ({result:"reports", appointment:"appointments", message:"contact", care:"learn-instructions"}[item.kind] || "history");
   }
   function appendNotificationActivitySnapshot(body, snapshot, heading, alreadyShown = []) {
     if (!snapshot) return;
@@ -2668,7 +2751,7 @@ const PatientUI = (() => {
       const body = elements["drawer-body"];
       body.append(node("p", "patient-detail-note", "This is the current published information checked for this notice."));
       appendNotificationActivitySnapshot(body, options.activitySnapshot, "Current details");
-      body.append(pageLink("Open My care", "care"));
+      body.append(pageLink("Open My care", "learn-instructions"));
       return;
     }
     const title = item.title || item.patient_title || "New information from your care team";
@@ -2683,7 +2766,7 @@ const PatientUI = (() => {
       body.append(node("p", "patient-detail-note", "This care step was updated after this notice. The details below are from the earlier published version."));
       appendNotificationActivitySnapshot(body, snapshot, "Details shared then", [text]);
       if (options.currentActivitySnapshot) appendNotificationActivitySnapshot(body, options.currentActivitySnapshot, "Current details");
-      else body.append(pageLink("Check current care instructions", "care"));
+      else body.append(pageLink("Check current care instructions", "learn-instructions"));
     } else {
       const unavailable = ["unavailable", "unresolved", "removed"].includes(options.activitySnapshotStatus);
       const note = options.activitySnapshotStatus === "removed"
@@ -2824,9 +2907,6 @@ const PatientUI = (() => {
     navigateToNotificationDetail(item.notification_id, currentTrigger);
     announce(read ? "Update opened." : failure);
   }
-  function notificationKindLabel(item) {
-    return ({result:"Test result", appointment:"Appointment", care:"Care information", message:"Care team message", correction:"Correction"}[item.kind] || "New information");
-  }
   function notificationDate(item) {
     const present = (value) => value !== null && value !== undefined && value !== "";
     // 演示病例的“分享于”用病例里的时间（case_shared_at），和页头“Updated …”同一个时钟。
@@ -2842,24 +2922,27 @@ const PatientUI = (() => {
     return {label:recorded ? "Recorded" : "Shared",text,dateTime};
   }
   function notificationCard(item) {
+    // 2026-12-08 按 Figma 消息卡（337-3276）：白卡、左侧图标，右边依次是标题、日期、一句说明；整张卡点开。
     const article = node("article", `patient-notification-card${notificationIsUnread(item) ? " is-unread" : ""}`);
     if (item.notification_id) article.dataset.notificationId = item.notification_id;
+    const action = button("", (trigger) => openNotification(item, trigger), "patient-notification-action");
+    // 整张卡是按钮，文字随内容更正而变；重绘后按通知身份找回焦点。
+    if (item.notification_id) action.dataset.patientFocusKey = `notification:${item.notification_id}`;
     const glyph = node("span", "patient-notification-icon");
-    const iconName = {result:"report", appointment:"calendar", care:"care", message:"message", correction:"info"}[item.kind] || "message";
-    glyph.append(icon(iconName, 20)); article.append(glyph);
-    const header = node("div", "patient-notification-header");
-    const title = node("h3", "patient-notification-title", item.title || item.patient_title || "New information from your care team");
-    header.append(title);
-    if (notificationIsUnread(item)) header.append(node("span", "patient-notification-badge", "New"));
-    article.append(header);
-    const meta = node("div", "patient-notification-meta");
+    const iconName = {result:"report", appointment:"calendar", care:"care", message:"mail", correction:"info"}[item.kind] || "mail";
+    glyph.append(icon(iconName, 28));
+    const copy = node("span", "patient-notification-copy");
+    copy.append(node("span", "patient-notification-title", item.title || item.patient_title || "New information from your care team"));
     const stamp = notificationDate(item);
+    // “Shared/Recorded” 区分分享时间与医疗发生时间，不能省。
     const time = node("time", "patient-notification-date", `${stamp.label} ${stamp.text}`);
     if (stamp.dateTime) time.dateTime = stamp.dateTime;
-    meta.append(node("span", "patient-notification-kind", notificationKindLabel(item)), time);
-    article.append(meta);
+    copy.append(time);
     const body = item.body || item.patient_text || item.text || item.message;
-    if (body) article.append(node("p", "patient-notification-body", body));
+    if (body) copy.append(node("span", "patient-notification-body", body));
+    if (notificationIsUnread(item)) copy.append(node("span", "sr-only", "New"));
+    action.append(glyph, copy);
+    article.append(action);
     // 同一预约或同一份报告的较早通知折叠在最新一条里，不在列表里重复出现。
     const earlier = list(item.earlier);
     if (earlier.length) {
@@ -2875,9 +2958,6 @@ const PatientUI = (() => {
       article.append(rememberedDetails(`notification-earlier-${item.notification_id}`,
         earlier.length === 1 ? "1 earlier update about this" : `${earlier.length} earlier updates about this`, past));
     }
-    const action = button(item.action_label || "View details", (trigger) => openNotification(item, trigger), "patient-link patient-notification-action");
-    action.append(icon("chevron", 16));
-    article.append(action);
     return article;
   }
   function notificationDetailReturnPage() {
@@ -2954,6 +3034,15 @@ const PatientUI = (() => {
     if (first?.classList.contains("patient-status")) { meta.append(first); first = body.firstElementChild; }
     while (first?.classList.contains("patient-completed-date")) { meta.append(first); first = body.firstElementChild; }
   }
+  function patientEventForNotification(item) {
+    const refs = list(item?.source_refs);
+    if (!refs.length) return null;
+    const events = list(state.view?.patient_content?.events).filter((event) => refs.some((ref) => list(event.source_keys).includes(ref)));
+    if (!events.length) return null;
+    // 同一份来源可能出现在几步里：优先和更新同类的那一步，再取最新的一步。
+    const kindMatch = {message:"message", appointment:"appointment"}[item.kind];
+    return events.filter((event) => !kindMatch || event.kind === kindMatch).pop() || events[events.length - 1];
+  }
   function renderNotificationDetailPage() {
     const page = detailPage("patient-update-detail-page");
     const params = new URLSearchParams(window.location.search);
@@ -2967,6 +3056,13 @@ const PatientUI = (() => {
       page.append(detailPageHeader("This update is no longer available").header,
         node("p", "patient-body", "Return to updates to see the information currently available."));
       return page;
+    }
+    // 更新对应到路径上的某一步（来源记录相同）时，直接显示那一步的患者步骤页，返回 Updates；
+    // 不再把原始记录摊开给患者看。对不上的更新才用下面的通用详情。
+    const matchedEvent = patientEventForNotification(item);
+    if (matchedEvent && returnPage === "updates") {
+      state.patientContentEventId = matchedEvent.event_id;
+      return renderPatientEventPage();
     }
     const {header, heading, meta} = detailPageHeader(item.title || item.patient_title || "New information from your care team");
     page.append(header);
@@ -3053,11 +3149,54 @@ ${copy.textContent}`;
     const matches = [...systems].map((system) => sites?.[system]).filter(Boolean);
     return matches.length === 1 && list(matches[0].sites).length === 1 ? matches[0].sites[0] : null;
   }
-  function fillAppointmentSite(slot, activity) {
+  // 楼层图：点图或右下角的放大按钮，在本页全屏查看；可双指缩放，也可点图在“适合屏幕”和“放大”之间切换。
+  function floorPlanFigure(src, alt) {
+    const figure = node("figure", "patient-site-plan");
+    const image = node("img"); image.src = src; image.loading = "lazy"; image.alt = alt.replace(/\s+/g, " ");
+    const zoom = node("button", "patient-site-plan-zoom"); zoom.type = "button";
+    zoom.setAttribute("aria-label", "View larger floor plan"); zoom.append(icon("expand", 18));
+    const open = () => openFloorPlanViewer(src, image.alt, zoom);
+    image.addEventListener("click", open); zoom.addEventListener("click", open);
+    figure.append(image, zoom);
+    return figure;
+  }
+  function openFloorPlanViewer(src, alt, returnFocus) {
+    const viewer = node("div", "patient-plan-viewer");
+    viewer.setAttribute("role", "dialog"); viewer.setAttribute("aria-modal", "true"); viewer.setAttribute("aria-label", alt);
+    const close = node("button", "patient-plan-viewer-close"); close.type = "button";
+    close.setAttribute("aria-label", "Close floor plan"); close.append(icon("close", 22));
+    const stage = node("div", "patient-plan-viewer-stage");
+    const image = node("img"); image.src = src; image.alt = alt;
+    image.addEventListener("click", () => viewer.classList.toggle("is-zoomed"));
+    stage.append(image);
+    const done = () => { viewer.remove(); document.removeEventListener("keydown", onKey); document.body.classList.remove("patient-plan-viewer-open"); returnFocus?.focus(); };
+    const onKey = (event) => { if (event.key === "Escape") done(); };
+    close.addEventListener("click", done);
+    document.addEventListener("keydown", onKey);
+    viewer.append(close, stage);
+    document.body.append(viewer); document.body.classList.add("patient-plan-viewer-open");
+    close.focus();
+  }
+  function fillAppointmentSite(slot, activity, addressNode = null, place = {}) {
     loadProviderSites().then((sites) => {
       if (!slot.isConnected) return;
       const site = appointmentSite(activity, sites);
       if (!site) { slot.remove(); return; }
+      if (addressNode) {
+        // 设计稿预约详情：Where 小节里地点名下面直接是街道地址，最后是楼层图（点开放大）。
+        addressNode.textContent = [site.streetAddress, [site.postalCode, site.city].filter(Boolean).join(" ")].filter(Boolean).join(", ");
+        // 入口、楼层、服务点用机构目录里的标准写法（设计稿：Main Entrance A · Ground floor · Respiratory Desk R）；
+        // 只在记录里的地点确实提到目录中的入口和服务点时替换，否则保留记录原文。
+        const location = textValue(place.location).toLowerCase();
+        const entrance = list(site.entrances).find((item) => item.label && location.includes(item.label.toLowerCase()));
+        const point = list(site.servicePoints).find((item) => item.label && item.label.toLowerCase() !== "reception" && location.includes(item.label.toLowerCase()));
+        if (place.detail && entrance && point) place.detail.textContent = [entrance.label, point.floor, point.label].filter(Boolean).join(" · ");
+        const plan = list(site.floorPlans).find((item) => typeof item.asset === "string" && item.asset.startsWith("/ui/sites/"));
+        if (!plan) { slot.remove(); return; }
+        slot.replaceChildren(floorPlanFigure(plan.asset,
+          `${site.name || "Site"} ${plan.floor || ""} plan. The written place details above describe the same route.`));
+        return;
+      }
       const where = node("div", "patient-site-where");
       where.append(node("p", "patient-info-label", "Address"),
         node("p", "patient-site-name", site.name || ""),
@@ -3073,11 +3212,9 @@ ${copy.textContent}`;
       }
       const plan = list(site.floorPlans).find((item) => typeof item.asset === "string" && item.asset.startsWith("/ui/sites/"));
       if (plan) {
-        const figure = node("figure", "patient-site-plan");
-        const image = node("img"); image.src = plan.asset; image.loading = "lazy";
-        image.alt = `${site.name || "Site"} ${plan.floor || ""} plan. The written directions above describe the same route.`.replace(/\s+/g, " ");
-        figure.append(image, node("figcaption", "", `${plan.floor || "Floor plan"} · tap the image to enlarge`));
-        image.addEventListener("click", () => window.open(plan.asset, "_blank", "noopener"));
+        const figure = floorPlanFigure(plan.asset,
+          `${site.name || "Site"} ${plan.floor || ""} plan. The written directions above describe the same route.`);
+        figure.append(node("figcaption", "", `${plan.floor || "Floor plan"} · tap the image to enlarge`));
         slot.append(figure);
       }
     });
@@ -3190,11 +3327,11 @@ ${copy.textContent}`;
     const items = patientNotifications().slice().sort((a, b) => Number(notificationIsUnread(b)) - Number(notificationIsUnread(a)) || String(b.available_at || b.published_at || "").localeCompare(String(a.available_at || a.published_at || "")));
     const unread = notificationUnreadCount();
     page.append(node("p", "patient-page-intro", "Earlier updates may describe care that has changed."));
-    const toolbar = node("div", "patient-notifications-toolbar"); toolbar.append(pageLink("See current instructions in My care", "care")); page.append(toolbar);
+    const toolbar = node("div", "patient-notifications-toolbar"); toolbar.append(pageLink("See current instructions in Learn", "learn-instructions")); page.append(toolbar);
     if (notificationsUnavailable()) page.append(notificationLoadNotice());
     if (unread && !state.playbackReadOnly) toolbar.append(markAllNotificationsButton());
     if (!items.length && !notificationsUnavailable()) {
-      const empty = emptyState("No updates yet", "When your care team publishes a new report, appointment, care instruction or message, it will appear here.");
+      const empty = emptyState("No updates yet", "Messages from your care team, and changes to information already shared with you (such as a moved appointment or a corrected result), will appear here.");
       empty.classList.add("patient-notifications-empty"); page.append(empty); return page;
     }
     const groups = [[true, "Unread updates"], [false, "Read updates"]];
@@ -3223,57 +3360,6 @@ ${copy.textContent}`;
       page.append(group);
     });
     return page;
-  }
-  function renderUpdates(summary) {
-    const updates = list(summary.updates);
-    if (!updates.length) return null;
-    const section = node("section", "patient-updates");
-    section.append(node("h3", "", "What changed"));
-    const important = (item) => ["rescheduled", "cancelled", "corrected", "updated"].includes(item.kind);
-    const ordered = [...updates.filter(important), ...updates.filter((item) => !important(item))];
-    const changeLine = (item, index) => {
-      const line = node("article", "patient-update-line"); line.append(icon("info", 20));
-      const copy = node("div");
-      if (item.patient_title || item.title) copy.append(node("strong", "", item.patient_title || item.title));
-      if (item.patient_text || item.message || item.text || item.description) copy.append(node("p", "", item.patient_text || item.message || item.text || item.description));
-      if (item.previous_start && item.scheduled_start && (item.previous_start !== item.scheduled_start || item.previous_end !== item.scheduled_end)) {
-        const times = node("div", "patient-changed-times");
-        times.append(node("strong", "patient-current-time", `Now: ${timeLabel(item)}`), node("span", "patient-old-time", `Previous — no longer the booked time: ${timeLabel({scheduled_start:item.previous_start,scheduled_end:item.previous_end})}`)); copy.append(times);
-      }
-      // 取消：写明是哪项安排、原来的时间，并标明已不再有效（旧安排作为有标签的历史）。
-      if (item.kind === "cancelled" && item.previous_start && !item.scheduled_start) {
-        const cancelled = activeActivities().find((activity) => activity.id === item.activity_id);
-        const name = cancelled ? display(cancelled).patient_title || cancelled.title : "";
-        const times = node("div", "patient-changed-times");
-        times.append(node("span", "patient-old-time", `Cancelled — no longer booked: ${name ? `${name} · ` : ""}${timeLabel({scheduled_start:item.previous_start,scheduled_end:item.previous_end})}`));
-        copy.append(times);
-      }
-      if (item.arrival_time && item.previous_arrival_time && item.arrival_time !== item.previous_arrival_time) {
-        copy.append(node("p", "patient-new-arrival", `Please arrive: ${formatDate(item.arrival_time)} (previously ${formatDate(item.previous_arrival_time)}).`));
-      }
-      if (item.previous_text && item.current_text && item.previous_text !== item.current_text) {
-        const comparison = node("div", "patient-change-comparison");
-        comparison.append(node("p", "patient-change-current", `Current record: ${item.current_text}`), node("p", "patient-change-previous", `Earlier record: ${item.previous_text}`));
-        copy.append(rememberedDetails(`change-comparison-${entityKey(item)}-${item.previous_start || item.previous_source_key || ""}`, "Read the earlier and current information", comparison));
-      }
-      // 医护写给同事的更正原因不放在首页：患者读不懂，原文仍可在原始病历里查到。
-      const activity = findActivity(item.activity_id);
-      const report = item.kind === "corrected" ? reportForActivity(item.activity_id, item.report_id) : null;
-      if (report) copy.append(navigationButton("View this report", reportRoute(report)));
-      else if (activity) copy.append(navigationButton("View this care step", activityRoute(activity)));
-      line.append(copy); return line;
-    };
-    // Keep the latest explanation beside current care without burying today's
-    // action beneath a batch of record updates. No change is silently dropped.
-    const visibleCount = Math.max(1, ordered.filter(important).length);
-    ordered.slice(0, visibleCount).forEach((item, index) => section.append(changeLine(item, index)));
-    if (ordered.length > visibleCount) {
-      const more = node("div");
-      ordered.slice(visibleCount).forEach((item, index) => more.append(changeLine(item, index + visibleCount)));
-      const count = ordered.length - visibleCount;
-      section.append(rememberedDetails("more-published-changes", `See ${count} more ${count === 1 ? "update" : "updates"}`, more, "patient-more patient-updates-more"));
-    }
-    return section;
   }
   function renderResultConversations(summary) {
     const items = list(summary.result_conversations);
@@ -3409,14 +3495,12 @@ ${copy.textContent}`;
     const box = node("div", "patient-change-box"); box.setAttribute("role", "note");
     if (schedule?.current_start && event.status !== "cancelled") {
       // 设计稿：Appointment time updated / New time 10:00 / Previously 09:20 / Date unchanged。
-      const clock = (value) => textValue(value).slice(11, 16);
-      const date = (value) => formatCardDate(textValue(value).slice(0, 10));
+      const clock = (value) => textValue(value).slice(11, 16).replace(/^0/, "");
       const onlyTime = schedule.time_changed && !schedule.date_changed;
       box.append(node("p", "patient-change-title", onlyTime ? "Appointment time updated" : schedule.time_changed ? "Appointment date and time updated" : "Appointment date updated"));
       const now = node("p", "patient-change-new");
       now.append(node("span", "", onlyTime ? "New time" : "New date"), node("strong", "", onlyTime ? clock(schedule.current_start) : patientEventTime({planned_time:{value:schedule.current_start}}, {compact:true})));
       box.append(now, node("p", "patient-change-text", `Previously ${onlyTime ? clock(schedule.previous_start) : patientEventTime({planned_time:{value:schedule.previous_start}}, {compact:true})}`));
-      if (onlyTime) box.append(node("p", "patient-change-note", `Date unchanged · ${date(schedule.current_start)}`));
     } else {
       box.append(node("p", "patient-change-title", event.status === "cancelled" ? "Cancelled" : "Updated"));
     }
@@ -3441,9 +3525,9 @@ ${copy.textContent}`;
     const actions = patientEventItems(events[events.length - 1], "actions");
     if (actions.length) {
       end.append(node("h3", "", "When to contact your care team"));
-      const help = node("ul", "patient-pathway-ended-list");
-      actions.forEach((item) => help.append(node("li", "", item.text)));
-      end.append(help);
+      // 和护理说明页一样：多句 “Contact your health centre if …” 合成一句引导加短列表，不逐行重复开头。
+      const texts = actions.map((item) => textValue(item.text).trim()).filter(Boolean);
+      end.append(...seekHelpNodes(texts, "patient-body", "patient-pathway-ended-list"));
     }
     end.append(pageLink("Contact your care team", "contact"));
     return end;
@@ -3457,6 +3541,17 @@ ${copy.textContent}`;
     pathwayAutoScrollVisit = patientPageVisit;
     target.scrollIntoView({block:"center", behavior:"instant"});
   }
+  const PATHWAY_DONE_STATUSES = new Set(["completed", "recorded", "ended"]);
+  // “需要时用药”说的是药怎么用，不是这一步的状态：医护已经给出说明（记录有发生时间）的这一步算已完成。
+  function pathwayStepDone(event) {
+    return PATHWAY_DONE_STATUSES.has(event?.status) || (event?.status === "conditional" && Boolean(event?.occurred_time?.value));
+  }
+  function pathwayStepLabel(event) {
+    const status = event?.status;
+    if (pathwayStepDone(event)) return "Completed step";
+    return {planned:"Upcoming step", waiting:"Upcoming step", cancelled:"Cancelled", active:"Ongoing",
+      in_progress:"Ongoing", conditional:"Only if needed"}[status] || "Earlier step";
+  }
   function renderPatientContentHistory(patientContent) {
     const events = list(patientContent?.events);
     if (!events.length) return null;
@@ -3468,7 +3563,7 @@ ${copy.textContent}`;
     const timeline = node("ol", "patient-story-list patient-content-event-list patient-pathway-list");
     events.map((event, index) => ({event, index})).forEach(({event, index}) => {
       const current = index === currentIndex;
-      const completed = event.status === "completed";
+      const completed = pathwayStepDone(event);
       const upcoming = ["planned", "waiting"].includes(event.status);
       const li = node("li", `patient-story-event patient-content-event${current ? " patient-pathway-current" : ""}${upcoming && !current ? " patient-pathway-upcoming" : ""}`);
       const marker = node("span", `patient-story-marker${current ? " patient-story-marker-current" : completed ? " patient-story-marker-complete" : upcoming ? " patient-story-marker-planned" : ""}`);
@@ -3479,8 +3574,9 @@ ${copy.textContent}`;
       const card = assessment ? assessmentPageLink("", assessment, "history", className)
         : event.event_id ? patientEventPageLink("", event, "history", className)
         : navigationButton("", patientEventRoute(event), className);
-      const status = event.status_label || "Status not recorded";
-      const label = current ? (completed ? `Current step · ${status}` : "Current step") : status;
+      // 用户 2026-12-07：Pathway 卡片主要只用 Current step / Completed step。已发生的记录算 Completed step；
+      // 还没发生、已取消、进行中或没写结果的步骤不能说成“已完成”，各用一个简短说法。
+      const label = current ? "Current step" : pathwayStepLabel(event);
       const top = node("div", "patient-story-top");
       top.append(node("span", "patient-pathway-eyebrow", label),
         node("span", "patient-story-date", patientEventTime(event, {compact:true})));
@@ -3488,8 +3584,9 @@ ${copy.textContent}`;
       copy.append(top, node("h3", "", event.title || "Care record"));
       const closureNotice = patientEventClosureNotice(event, events);
       if (closureNotice) copy.append(node("p", "patient-story-notice", closureNotice));
-      const change = current ? patientEventChangeBox(event) : null; if (change) copy.append(change);
+      // 设计稿：箭头在标题这一行右侧，黄色变化框在下面占满卡片宽度。
       card.append(copy, icon("arrow", 20));
+      const change = current ? patientEventChangeBox(event) : null; if (change) card.append(change);
       li.append(marker, card); timeline.append(li);
     });
     if (ended) {
@@ -3605,57 +3702,170 @@ ${copy.textContent}`;
   function renderPatientEventPage() {
     const page = detailPage();
     const requestedReturn = new URLSearchParams(window.location.search).get("return_to");
-    const returnPage = ["history", "home", "contact"].includes(requestedReturn)
-      ? requestedReturn : ["history", "home", "contact"].includes(state.patientDetailReturnTo) ? state.patientDetailReturnTo : "home";
-    page.append(detailBackLink(pageLink({history:"Back to pathway", contact:"Back to Contact"}[returnPage] || "Back to Home", returnPage)));
+    const returns = ["history", "home", "contact", "updates"];
+    const returnPage = returns.includes(requestedReturn)
+      ? requestedReturn : returns.includes(state.patientDetailReturnTo) ? state.patientDetailReturnTo : "home";
     const event = patientContentEvent(state.patientContentEventId);
+    // 医护消息不论从哪里打开都是同一个消息页（发信人在上，原话逐行在下）。
+    if (event?.kind === "message" && list(event.verbatim_message?.lines).length) {
+      page.append(detailBackLink(pageLink({contact:"Back to messages", history:"Back to pathway", updates:"Back to updates"}[returnPage] || "Back to Home", returnPage)));
+      return renderOpenMessage(page, event, returnPage);
+    }
+    page.append(detailBackLink(pageLink({history:"Back to pathway", contact:"Back to Contact", updates:"Back to updates"}[returnPage] || "Back to Home", returnPage)));
     if (!event) {
       page.append(emptyState("This care step is no longer available", "Return to your care pathway to choose another step."));
       return page;
     }
+    // 设计稿步骤页：与 Pathway 页同一套状态（当前一步为 Current，做完的为 Completed），胶囊标签加 “4 February 2026 · 8:15”。
+    const allEvents = list(state.view?.patient_content?.events);
+    const isCurrent = allEvents[currentPatientEventIndex(allEvents)]?.event_id === event.event_id;
+    const badgeText = isCurrent ? "Current" : {"Completed step":"Completed", "Upcoming step":"Upcoming", "Earlier step":"Earlier"}[pathwayStepLabel(event)] || pathwayStepLabel(event);
+    const badgeClass = isCurrent ? "patient-step-badge-current" : pathwayStepDone(event) ? "patient-step-badge-completed" : "";
     const {header} = detailPageHeader(event.title || "Care record", {
-      status:node("span", `patient-story-status ${patientEventStatusClass(event.status)}`, event.status_label || "Status not recorded"),
-      time:patientEventTime(event),
+      status:node("span", `patient-story-status patient-step-badge ${badgeClass}`, badgeText),
+      time:patientEventTime(event).replace(/^[A-Z][a-z]+day /, "").replace(/ at (\d)/, " · $1"),
       notice:patientEventClosureNotice(event, state.view?.patient_content?.events),
     });
     page.append(header);
     const content = node("div", "patient-step-content patient-detail-content patient-content-event-content");
-    // 尚未发生的预约按设计稿“预约详情”排：小标签、预约时间、地点，再是要做的事；院区与楼层图放在后面。
+    // 尚未发生的预约按设计稿“预约详情”排（apptB）：小标签、右上角关闭，再按图标小节列出
+    // 预约时间、要带的东西、怎么准备、医护人员、地点和楼层图；为什么约、原始记录收进 Clinical Notes。
     const appointment = event.kind === "appointment" && ["planned", "waiting"].includes(event.status) ? patientEventActivity(event) : null;
+    // 设计稿的“详情”样式：右上角关闭、小标签、不放返回链接和状态胶囊。即将到来的预约总是这样；
+    // 其它步骤从首页打开时也这样（设计稿 homeCare），从 Pathway 打开时保留状态和日期。
+    const asDetail = (eyebrow) => {
+      page.querySelector(":scope > .patient-step-back")?.remove();
+      const close = pageLink("", returnPage);
+      close.className = "patient-detail-close";
+      close.querySelector("svg")?.remove();
+      close.append(icon("close", 22));
+      close.setAttribute("aria-label", {history:"Close and go back to pathway", contact:"Close and go back to Contact", updates:"Close and go back to updates"}[returnPage] || "Close and go back to Home");
+      header.prepend(close, node("p", "patient-detail-eyebrow", eyebrow));
+      header.querySelector(".patient-step-meta")?.remove();
+      header.classList.add("patient-appointment-heading");
+    };
     if (appointment) {
-      header.prepend(node("p", "patient-detail-eyebrow", "Appointment details"));
-      header.querySelector("time.patient-story-date")?.remove();
-      content.append(appointmentWindowRow(event, appointment, row, "Appointment time") || row("clock", "Appointment time", patientEventTime(event)));
-      // 到达时间取这一步最新那版预约事实自己的到达时间；旧版本的到达时间不当作现在的安排。
-      const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
-      const latestFact = list(appointment.facts).filter((fact) => fact.fact_type === "appointment" && list(event.fact_ids).includes(fact.fact_id))
-        .find((fact) => textValue(fact.scheduled_start).slice(0, 16) === plannedStart);
-      if (latestFact?.arrival_time) content.append(row("clock", "Please arrive", formatDate(latestFact.arrival_time).replace(/^.* at /, "")));
-      const place = appointmentPlaceRow(appointment, row);
-      if (place) content.append(place);
+      asDetail("Appointment details");
+      appendAppointmentSections(content, event, appointment);
+      appendPatientStepSections(content, event, {appointment:true});
+    } else {
+      if (returnPage === "home") asDetail(patientEventEyebrow(event));
+      appendPatientStepSections(content, event);
     }
-    appendPatientStepSections(content, event);
-    if (appointment) {
-      const siteSlot = node("section", "patient-site-slot");
-      const notes = content.querySelector(":scope > details.patient-clinical-notes");
-      content.insertBefore(siteSlot, notes || null);
-      fillAppointmentSite(siteSlot, appointment);
-    }
-    const ask = assistantAskBlock(assistantContextForEvent(event));
-    if (ask) content.insertBefore(ask, content.querySelector(":scope > details.patient-clinical-notes") || null);
     page.append(content);
     return page;
   }
+  // 从首页打开的步骤详情上方的小标签（设计稿：APPOINTMENT DETAILS / CARE INSTRUCTIONS）。
+  function patientEventEyebrow(event) {
+    const seekHelp = /^\s*(?:If\b|In case of\b|Contact\b.*\bif\b|For (?:urgent|a life-threatening)\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i;
+    if (event.kind === "appointment") return "Appointment details";
+    if (event.kind === "medication") return "Medicine details";
+    if (event.kind === "message") return "Message";
+    if (["result", "test", "report"].includes(event.kind)) return "Test details";
+    const homeCare = patientEventItems(event, "actions").some((item) => !seekHelp.test(textValue(item.text)));
+    return homeCare ? "Care instructions" : "Step details";
+  }
+  // 预约详情的一个图标小节：大写小标题，下面是一段文字或要点列表。
+  function appointmentSection(iconName, label, ...children) {
+    const section = node("section", "patient-appointment-section");
+    const heading = node("h2", "patient-appointment-label");
+    heading.append(icon(iconName, 20), node("span", "", label));
+    section.append(heading, ...children.filter(Boolean));
+    return section;
+  }
+  function appointmentBullets(items) {
+    const ul = node("ul", "patient-appointment-list");
+    items.forEach((item) => ul.append(node("li", "", textValue(item.text))));
+    return ul;
+  }
+  // 把这一步“要做的事”按设计稿小节归类。只按固定说法的开头分组，句子本身原样显示，不拆不改；
+  // 已在时间、地点小节里显示的固定句（到达时间、地点、“已预约”状态句）不重复。
+  function appointmentActionGroups(event) {
+    const bring = [], prepare = [], questions = [], help = [];
+    patientEventItems(event, "actions").forEach((item) => {
+      const text = textValue(item.text).trim();
+      if (item.phrase === "appointment" && /^(?:Please arrive at|Place:|.+: (?:booked|confirmed|planned)\.$)/.test(text)) return;
+      (/^Bring\b/i.test(text) ? bring
+        : /^For (?:booking )?changes\b|^For .*questions\b|^If no (?:call|message)\b|\bif (?:you have not|no call|the call has not)\b/i.test(text) ? questions
+        : /^(?:Contact\b.*\bif\b|In case of\b|Call (?:112|116117)\b|If\b)|\bcall (?:112|116117)\b/i.test(text) ? help
+        : prepare).push(item);
+    });
+    return {bring, prepare, questions, help};
+  }
+  // 预约记录里写明的医护人员（如 “General practitioner Dr Matti Korhonen”）；没写就不显示这一节。
+  function appointmentClinician(event) {
+    const ids = new Set(list(event.fact_ids));
+    const names = activeActivities().flatMap((activity) => list(activity.facts))
+      .filter((fact) => ids.has(fact.fact_id))
+      .flatMap((fact) => list(fact.details).filter((detail) => /^(?:clinician|practitioner|performer)$/i.test(textValue(detail.name))).map((detail) => textValue(detail.value).trim()))
+      .filter(Boolean);
+    return [...new Set(names)][0] || "";
+  }
+  function appendAppointmentSections(content, event, appointment) {
+    const change = patientEventChangeBox(event); if (change) content.append(change);
+    const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
+    // 电话、视频按约定的时间段写（首页卡同样叫 “Call window”）；到场的预约叫 “Appointment time”。
+    const windowRow = appointmentWindowRow(event, appointment, (iconName, label, value) => ({label, value}), "Appointment time");
+    // 到达时间取这一步最新那版预约事实自己的到达时间；旧版本的到达时间不当作现在的安排。
+    const latestFact = list(appointment.facts).filter((fact) => fact.fact_type === "appointment" && list(event.fact_ids).includes(fact.fact_id))
+      .find((fact) => textValue(fact.scheduled_start).slice(0, 16) === plannedStart);
+    const arrive = latestFact?.arrival_time ? formatDate(latestFact.arrival_time).replace(/^.* at /, "") : "";
+    const timeSection = appointmentSection("clock", windowRow?.label || "Appointment time",
+      node("p", "patient-appointment-value", windowRow?.value || patientEventTime(event)),
+      arrive ? node("p", "patient-appointment-arrive", `Please arrive at ${arrive}.`) : null);
+    content.append(timeSection);
+    const groups = appointmentActionGroups(event);
+    // 预约系统给了结构化的“携带物品 / 准备事项”时，以它为准（短条目），不再列出意思相同的长句。
+    const structured = (name) => {
+      const raw = list(latestFact?.details).find((detail) => textValue(detail.name) === name)?.value;
+      try { const items = JSON.parse(textValue(raw)); return Array.isArray(items) ? items.map((text) => ({text})) : []; }
+      catch { return []; }
+    };
+    const bring = structured("bringItems").length ? structured("bringItems") : groups.bring;
+    const prepare = structured("preparationItems").length ? structured("preparationItems") : groups.prepare;
+    const questions = groups.questions;
+    if (bring.length) content.append(appointmentSection("info", "Bring with you", appointmentBullets(bring)));
+    if (prepare.length) content.append(appointmentSection("help", "How to prepare for the appointment", appointmentBullets(prepare)));
+    const clinician = textValue(list(latestFact?.details).find((detail) => textValue(detail.name) === "clinician")?.value).trim()
+      || appointmentClinician(event);
+    if (clinician) content.append(appointmentSection("stethoscope", "Healthcare professional", node("p", "patient-appointment-value", clinician)));
+    const place = appointmentPlaceRow(appointment, (iconName, label, value) => ({iconName, label, value:textValue(value)}));
+    if (place) {
+      const parts = place.label === "Where" ? place.value.split(",").map((part) => part.trim()).filter(Boolean) : [place.value];
+      const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+      const section = appointmentSection(place.iconName, place.label, node("p", place.label === "Where" ? "patient-appointment-place" : "patient-appointment-value", parts[0]));
+      const address = node("p", "patient-appointment-address");
+      section.append(address);
+      const detail = parts.length > 1 ? node("p", "patient-appointment-value", parts.slice(1).map(capital).join(" · ")) : null;
+      if (detail) section.append(detail);
+      // 到场的预约把地点放在后面（设计稿）；电话、视频的“怎么进行”紧跟在时间下面。
+      if (place.label === "Where") content.append(section); else timeSection.after(section);
+      if (place.label === "Where") {
+        const siteSlot = node("div", "patient-site-slot patient-appointment-site");
+        section.append(siteSlot);
+        fillAppointmentSite(siteSlot, appointment, address, {detail, location: place.value});
+      }
+    }
+    if (groups.help.length) content.append(appointmentSection("pulse", "When to seek help",
+      ...seekHelpNodes(groups.help.map((item) => textValue(item.text).trim()), "patient-appointment-value", "patient-appointment-list")));
+    if (questions.length) content.append(appointmentSection("phone", "Changes or questions", appointmentBullets(questions)));
+  }
+
   // 一个步骤对应的预约活动：含这一步预约事实的唯一活动；找不到或不唯一时不猜。
   function patientEventActivity(event) {
     const ids = new Set(list(event.fact_ids));
     const matches = activeActivities().filter((activity) => list(activity.facts)
       .some((fact) => ids.has(fact.fact_id) && fact.fact_type === "appointment"));
-    return matches.length === 1 ? matches[0] : null;
+    if (matches.length === 1) return matches[0];
+    // 同一步也可能引用“已预约的医生”这类附带事实（另一条活动）：只留预约时间与这一步计划时间相同的那条。
+    const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
+    const timed = plannedStart ? matches.filter((activity) => list(activity.facts).some((fact) => ids.has(fact.fact_id)
+      && fact.fact_type === "appointment" && textValue(fact.scheduled_start).slice(0, 16) === plannedStart)) : [];
+    return timed.length === 1 ? timed[0] : null;
   }
   // 步骤详情页（2026-12-03 按团队 Figma）：先 Overview，再本人要做的事和接下来会发生什么；
   // 其余记录内容收进 “Clinical Notes” 折叠区，来源入口也放在里面。内容本身不删减。
-  function appendPatientStepSections(parent, event) {
+  function appendPatientStepSections(parent, event, options = {}) {
     // Overview 放审核过的概述；没有概述时取前两句记录（设计稿 Overview 为两三句），
     // 连记录句也没有时取第一条细节。用过的句子不在 Clinical Notes 里重复，其余内容不丢。
     let narrative = patientEventNarrative(event).slice(0, event?.summary?.text ? 1 : 2);
@@ -3666,13 +3876,17 @@ ${copy.textContent}`;
       ? details.find((item) => list(item.fact_ids).some((id) => ["performed", "completed", "final"].includes(factStatus.get(id)))) : null;
     const detailLead = !narrative.length && !event.wording_edited ? (performed ? [performed] : details.slice(0, 1)) : [];
     narrative = narrative.length ? narrative : detailLead;
-    const change = patientEventChangeBox(event); if (change) parent.append(change);
-    patientEventListSection(parent, "Overview", {items:narrative.length > 1
-      ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative});
+    const overview = narrative.length > 1 ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative;
+    // 预约详情页（options.appointment）：变化黄框和要做的事已按设计稿小节排在前面；概述改放进 Clinical Notes。
+    if (!options.appointment) {
+      const change = patientEventChangeBox(event); if (change) parent.append(change);
+      patientEventListSection(parent, "Overview", {items:overview});
+    }
     appendEndedInstructionNotice(parent, event);
     appendVerbatimMessage(parent, event);
-    patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
-    patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
+    if (!options.appointment) patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
+    // 预约详情页的时间小节已说明在等什么，不再重复 “What happens next?”。
+    if (!options.appointment) patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
     const notes = node("details", "patient-clinical-notes");
     const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "clinical-notes", event.event_id, event.event_revision || ""]);
     notes.dataset.patientSection = stableKey;
@@ -3682,6 +3896,7 @@ ${copy.textContent}`;
     summary.append(node("span", "", "Clinical Notes"), icon("chevron", 20));
     notes.append(summary);
     const body = node("div", "patient-clinical-notes-body");
+    if (options.appointment) patientEventListSection(body, "Why this appointment", {items:overview});
     const shown = new Set(narrative.map((item) => textValue(item?.text)));
     // 人工清空过说明时，旧自动文字不能从这里回来。
     // 审核过的概述取代自动生成的记录句，二者不并列显示。
@@ -4241,7 +4456,7 @@ ${copy.textContent}`;
     const upcoming = ["planned", "waiting"].includes(event.status);
     const panel = node("section", "patient-now patient-now-step");
     const ended = patientPathwayEnded(events);
-    panel.append(node("p", "patient-now-label", upcoming ? "What’s next" : ended ? "Pathway ended" : "Current situation"),
+    panel.append(node("p", "patient-now-label", ended ? "Pathway ended" : "Current step"),
       node("h2", "", ended ? "This care pathway has ended" : event.title || "Your care"));
     const contents = node("div", "patient-now-content");
     const change = patientEventChangeBox(event); if (change) contents.append(change);
@@ -4253,7 +4468,9 @@ ${copy.textContent}`;
       const timeName = event.kind === "appointment" ? "Appointment time" : "When";
       if (planned) contents.append((own && appointmentWindowRow(event, own, homeStepRow, timeName))
         || homeStepRow("clock", timeName, patientEventTime({planned_time:event.planned_time})));
-      const place = appointmentPlaceRow(own || (sameTime ? next : null), homeStepRow);
+      // 设计稿首页卡的 Where 只写地点名（如 North Health Centre）；入口、楼层等完整指引在预约详情页。
+      const place = appointmentPlaceRow(own || (sameTime ? next : null),
+        (iconName, name, value) => homeStepRow(iconName, name, name === "Where" ? textValue(value).split(",")[0].trim() : value));
       if (place) contents.append(place);
       const waiting = patientEventItems(event, "waiting")[0];
       if (!planned && waiting) contents.append(node("p", "patient-now-description", waiting.text));
@@ -4284,13 +4501,13 @@ ${copy.textContent}`;
     if (state.view?.review_pending || state.view?.update_status === "under_review") pageContent.append(node("p", "patient-pending", state.view?.review_kind === "wording"
       ? "Your care team is checking clearer explanations. Your confirmed care plan still applies."
       : "Your care team is checking new information. Follow the confirmed plan shown here."));
-    // “这次改了什么”属于当前情况（设计稿在首页卡片里标出变化），继续留在首页。未读提示和“没查到更新状态”
-    // 的说明也保留文字入口：页头铃铛的数字容易被看漏，查不到时不能让人以为没有更新。
-    const notificationSummary = renderNotificationSummary(); if (notificationSummary) pageContent.append(notificationSummary);
-    const updates = renderUpdates(summary); if (updates) pageContent.append(updates);
+    // 用户 2026-12-07 要求首页不放“几条未读更新”和“What changed”：改期等变化在当前情况卡的黄框里说明，
+    // 其余更新看页头铃铛。只有查不到更新状态时才留一条说明，不能让人以为没有更新。
+    if (notificationsUnavailable()) pageContent.append(renderNotificationSummary());
     const entries = node("nav", "patient-home-entries"); entries.setAttribute("aria-label", "More about your care");
-    entries.append(homeEntryLink("View current pathway", "history"), homeEntryLink("Read care instructions", "care"));
+    entries.append(homeEntryLink("View current pathway", "history"));
     pageContent.append(entries);
+    const unreadMessage = renderHomeUnreadMessage(); if (unreadMessage) pageContent.append(unreadMessage);
     return pageContent;
   }
   function renderHomePage(summary, tracks) {
@@ -4508,6 +4725,24 @@ ${copy.textContent}`;
   }
   // 页面上仍是英文的病历内容句子：交给服务器核对（必须出自该患者已发布内容）后翻译，回来再显示一次。
   const requestedTranslations = new Set();
+  // 请求过但没拿到译文的句子（模型服务忙、超时）：过一会儿再请求，最多 3 次；不再永远停在英文。
+  // 服务器对已确认不通过检查的句子不会再调用模型，所以重试很便宜。
+  const translationAttempts = new Map();
+  const TRANSLATION_RETRY_MS = 8000;
+  let translationRetriesWaiting = 0;
+  function allowTranslationRetry(texts) {
+    const retry = texts.filter((text) => {
+      const attempts = (translationAttempts.get(text) || 0) + 1;
+      translationAttempts.set(text, attempts);
+      return attempts < 3;
+    });
+    if (!retry.length) return;
+    translationRetriesWaiting += 1;
+    setTimeout(() => {
+      translationRetriesWaiting -= 1;
+      retry.forEach((text) => requestedTranslations.delete(text)); scheduleTranslationSweep();
+    }, TRANSLATION_RETRY_MS);
+  }
   let translationRequestActive = false;
   function requestPageTranslations() {
     const i18n = globalThis.PathwayI18n;
@@ -4519,23 +4754,44 @@ ${copy.textContent}`;
     if (!texts.length) return;
     texts.forEach((text) => requestedTranslations.add(text));
     translationRequestActive = true;
-    const progress = node("p", "patient-translation-progress", "Translating the rest of this page…");
-    elements["pathway-content"].querySelector(".patient-page")?.prepend(progress);
+    syncTranslationNotice();
     api(`/api/patients/${encodeURIComponent(state.patientId)}/translations/on-demand`, {method:"POST",
       body:JSON.stringify({lang:i18n.lang, texts})})
       .then((result) => {
         translationRequestActive = false;
+        // 只重试服务器说“这次没译成、可以再试”的句子；检查没通过的句子按设计显示英文，不再等。
+        allowTranslationRetry(list(result?.retry_later).filter((text) => texts.includes(text)));
+        texts.filter((text) => !Object.prototype.hasOwnProperty.call(result?.translations || {}, text)
+          && !list(result?.retry_later).includes(text)).forEach((text) => translationAttempts.set(text, 3));
         if (Object.keys(result?.translations || {}).length) {
           i18n.mergeContent(result.translations);
           // 弹出的详情框不随 render() 重画，先就地换掉已显示的英文。
           i18n.translateTree(document.body);
           render();
         }
-        else progress.remove();
+        syncTranslationNotice();
         // 请求进行中新出现的漏译句子，等这一轮结束后再补。
         scheduleTranslationSweep();
       })
-      .catch(() => { translationRequestActive = false; progress.remove(); });
+      .catch(() => { translationRequestActive = false; syncTranslationNotice(); allowTranslationRetry(texts); });
+  }
+  // “正在翻译”提示只看这一页的实际情况：页面上还有等着翻译的英文、或正在请求译文时才显示，只显示一条，
+  // 翻完就收起。以前按整份病历是否译完来显示，页面早已全部译好时提示还挂着一分多钟，而且两条叠在一起。
+  // 试过 3 次仍没有译文的句子（检查没通过，按设计显示英文）不再算“正在翻译”。
+  function syncTranslationNotice() {
+    const i18n = globalThis.PathwayI18n;
+    const page = elements["pathway-content"]?.querySelector(".patient-page");
+    if (!page) return;
+    const waiting = !!i18n && !i18n.isDefault && !i18n.showingOriginal() && !state.playbackReadOnly && (translationRequestActive || translationRetriesWaiting > 0
+      || list(i18n.pendingMisses?.()).some((text) => text.length > 1 && (translationAttempts.get(text) || 0) < 3));
+    const existing = page.querySelector(".patient-translation-progress");
+    if (!waiting) { existing?.remove(); return; }
+    if (existing) return;
+    const notice = node("p", "patient-translation-note patient-translation-progress", i18n.contentWasUsed()
+      ? "Some care information is still being translated. It will appear in your language in about a minute."
+      : "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English.");
+    notice.setAttribute("role", "status");
+    page.prepend(notice);
   }
   // 页面任何地方出现新内容（重画、详情框、异步载入的消息和知识讲解）后统一扫一遍，
   // 不依赖每段文字都记得经过 t()。
@@ -4548,6 +4804,7 @@ ${copy.textContent}`;
       translationSweepQueued = false;
       i18n.translateTree(document.body);
       requestPageTranslations();
+      syncTranslationNotice();
     }, 60);
   }
   function watchUntranslatedText() {
@@ -4592,8 +4849,8 @@ ${copy.textContent}`;
       state.playbackReadOnly ? [state.playbackKind, state.playbackManifest?.playback_id, state.playbackStep] : "live"]);
     document.getElementById("main-content")?.classList.toggle("patient-home-main", page === "home");
     document.getElementById("main-content")?.classList.toggle("patient-profile-main", page === "profile");
-    document.getElementById("main-content")?.classList.toggle("patient-profile-hub-main", page === "my-profile");
-    document.getElementById("main-content")?.classList.toggle("patient-care-main", page === "care");
+    document.getElementById("main-content")?.classList.toggle("patient-profile-hub-main", page === "my-profile" || page === "language");
+    document.getElementById("main-content")?.classList.toggle("patient-care-main", ["care", "learn-instructions", "learn-general"].includes(page));
     document.getElementById("main-content")?.classList.toggle("patient-reports-main", page === "reports");
     document.getElementById("main-content")?.classList.toggle("patient-updates-main", page === "updates");
     document.getElementById("main-content")?.classList.toggle("patient-assessment-main", page === "assessment");
@@ -4605,14 +4862,15 @@ ${copy.textContent}`;
     // 只用真实姓名的首字母；还没读到姓名时留空，不用占位文字（否则会出现 “Yc” 这样的英文缩写）。
     const realName = state.view?.patient_name || (knownPatientId === state.patientId ? state.selectedCase?.name : "") || "";
     if (initials) initials.textContent = realName.split(/\s+/).filter(Boolean).map((part) => part[0]).slice(0, 2).join("");
-    elements["page-meta"].textContent = t(state.view?.as_of ? `Updated ${formatDate(state.view.as_of)}` : "Your care information");
+    // 用户 2026-12-07 要求患者页页头不显示“Updated …”更新时间。
+    elements["page-meta"].textContent = "";
     if (state.role !== "patient" && elements["source-count"]) elements["source-count"].textContent = String(state.sources.length);
     updateMeter();
     ensurePatientNavigation(wrapper);
     updatePageNavigation();
-    updateAssistantHeaderButton(currentPatientPage());
-    if (["my-profile", "assessment", "step", "update-detail", "detail"].includes(page) || tracks.some((track) => list(track.activities).length)) {
+    if (["my-profile", "language", "assessment", "step", "update-detail", "detail"].includes(page) || tracks.some((track) => list(track.activities).length)) {
       if (page === "my-profile") wrapper.append(renderProfileHub());
+      else if (page === "language") wrapper.append(renderLanguagePage());
       else if (page === "home") wrapper.append(renderHomePage(summary, tracks));
       else if (page === "history") wrapper.append(renderHistoryPage(summary, tracks));
       else if (page === "assessment") wrapper.append(renderAssessmentPage(summary, tracks));
@@ -4621,12 +4879,27 @@ ${copy.textContent}`;
       else if (page === "detail") wrapper.append(renderPatientDetailPage());
       else if (page === "care") {
         const pageContent = node("div", "patient-page-content patient-page-care");
-        const general = renderLearnGeneral();
-        pageContent.append(renderLearnIntro(Boolean(general)));
-        const instructions = node("section", "patient-learn-instructions"); instructions.id = "learn-care-instructions";
-        instructions.append(node("h2", "patient-learn-heading", "Your care instructions"), renderCarePage(summary));
-        pageContent.append(instructions);
-        if (general) pageContent.append(general);
+        pageContent.append(renderLearnIntro(Boolean(renderLearnGeneral())));
+        wrapper.append(pageContent);
+      } else if (page === "learn-instructions" || page === "learn-general") {
+        const pageContent = node("div", "patient-page-content patient-page-care patient-learn-subpage");
+        pageContent.append(detailBackLink(pageLink("Back to Learn", "care")));
+        if (page === "learn-instructions") {
+          const instructions = node("section", "patient-learn-instructions"); instructions.id = "learn-care-instructions";
+          const prose = renderHomeCareProse(summary);
+          const care = renderCarePage(summary);
+          if (prose) {
+            // 设计稿护理说明页只有说明文字：“在这些情况下”已并入 When to seek help，相关链接由底部导航提供。
+            care.querySelector(".patient-care-conditions")?.remove();
+            care.querySelector(".patient-care-jump")?.remove();
+            care.querySelector(".patient-care-related")?.remove();
+            care.querySelector(".patient-care-empty")?.remove();
+            instructions.append(prose);
+          }
+          instructions.append(care); pageContent.append(instructions);
+        } else {
+          pageContent.append(renderLearnGeneral() || node("p", "patient-detail-note", "No general information is linked to your current care yet."));
+        }
         wrapper.append(pageContent);
       } else if (page === "reports") {
         const pageContent = node("div", "patient-page-content patient-page-reports");
@@ -4638,16 +4911,11 @@ ${copy.textContent}`;
         const pageContent = node("div", "patient-page-content patient-page-profile");
         pageContent.append(renderProfilePage(summary)); wrapper.append(pageContent);
       } else if (page === "updates") wrapper.append(renderNotificationsPage());
-      else if (page === "contact") { if (!state.playbackReadOnly) wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); wrapper.append(contactSection()); }
+      else if (page === "contact") { if (!state.playbackReadOnly) wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); const urgent = urgentSection(); wrapper.append(urgent, healthCentreSection(), contactSection(urgent)); }
       else if (page === "assistant") wrapper.append(renderAssistantPage());
-      const translationNote = machineTranslationNote(); if (translationNote) wrapper.prepend(translationNote);
-      if (state.translationPreparing && !state.playbackReadOnly) {
-        // 已有部分译文时只说“其余部分正在翻译”，避免和已经显示的译文矛盾。
-        wrapper.prepend(node("p", "patient-translation-note patient-translation-preparing",
-          globalThis.PathwayI18n?.contentWasUsed?.()
-            ? "Some care information is still being translated. It will appear in your language in about a minute."
-            : "Preparing your care information in your language. This usually takes about a minute. Until then it is shown in English."));
-      }
+      const askCard = askAboutPageCard(page); if (askCard) wrapper.append(askCard);
+      // “本页为自动翻译”放在页面最下面、一行小字：以前在每页最上面占一大块，还排在“返回”前面。
+      const translationNote = machineTranslationNote(); if (translationNote) wrapper.append(translationNote);
       content.replaceChildren(wrapper); content.setAttribute("aria-busy", "false");
       attachInlineCallbackActions();
       if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
@@ -4686,7 +4954,7 @@ ${copy.textContent}`;
   let lastPrimarySection = null;
   // 页面归属的底部栏目；报告和预约从 Pathway 进入，健康档案从 Profile 进入，Updates 不属于底部栏目。
   const primarySectionOfPage = {home:"home", history:"history", reports:"history", appointments:"history",
-    care:"care", contact:"contact", assistant:"contact", "my-profile":"my-profile", profile:"my-profile", updates:null, "update-detail":null};
+    care:"care", "learn-instructions":"care", "learn-general":"care", contact:"contact", assistant:"contact", "my-profile":"my-profile", language:"my-profile", profile:"my-profile", updates:null, "update-detail":null};
   function primarySectionForPage(page) {
     if (Object.hasOwn(primarySectionOfPage, page)) return primarySectionOfPage[page];
     const origin = new URLSearchParams(window.location.search).get("return_to");
@@ -4705,6 +4973,7 @@ ${copy.textContent}`;
       const current = a.dataset.patientPage === "updates" ? ["updates", "update-detail"].includes(page) && "page" : a.dataset.patientPage === activePage && (activePage === page ? "page" : "location");
       if (current) a.setAttribute("aria-current", current);
       else a.removeAttribute("aria-current");
+      if (a.dataset.patientPage === "contact") a.classList.toggle("has-unread-message", Boolean(unreadMessageEvent()));
       if (a.dataset.patientPage === "updates") {
         const badge = a.querySelector(".patient-nav-badge");
         badge.textContent = count > 99 ? "99+" : String(count);
@@ -4712,6 +4981,8 @@ ${copy.textContent}`;
         a.setAttribute("aria-label", notificationsUnavailable() ? `Updates, could not be checked${count ? `, ${count} previously unread` : ""}`
           : count ? `Updates, ${count} unread` : "Updates");
       }
+      // 设计稿只在首页右上角放 Updates 图标；其它页面顶部不放按钮。
+      if (a.classList.contains("patient-updates-link")) a.hidden = page !== "home";
     });
   }
   function backToReportControl(result) {
@@ -5269,6 +5540,70 @@ ${copy.textContent}`;
     const subject = content.match(/^Subject:\s*(.+)$/m)?.[1]?.trim() || "";
     return {from, subject, role: documents.map((doc) => doc.author_role).find(Boolean) || ""};
   }
+  // 设计稿把发信人分两行：姓名，下面一行职位和单位。只按原文 From 行的第一个逗号分开，不改字。
+  function messageSender(header) {
+    const from = textValue(header.from).trim();
+    const comma = from.indexOf(",");
+    if (comma < 0) return {name:from, role:textValue(header.role)};
+    const role = from.slice(comma + 1).trim();
+    return {name:from.slice(0, comma).trim(), role:role.charAt(0).toUpperCase() + role.slice(1)};
+  }
+  // 设计稿“打开的消息”（Prototype MESSAGES-message open）：返回链接，下面一张白卡，
+  // 先是发信人姓名和职位，再逐行原样显示医护写的消息。
+  function renderOpenMessage(page, event, returnPage) {
+    const message = event.verbatim_message;
+    const header = messageHeader(event);
+    const sender = messageSender(header.from ? header : {from:textValue(message.from_line).replace(/^From:\s*/i, ""), role:header.role});
+    const card = node("article", "patient-message-open");
+    const who = node("header", "patient-message-open-sender");
+    who.append(node("h1", "", sender.name || event.title || "Message from your care team"));
+    if (sender.role) who.append(node("p", "", sender.role));
+    const body = node("div", "patient-message-open-body");
+    body.dataset.verbatim = "true";
+    list(message.lines).forEach((line) => body.append(node("p", "", line)));
+    card.append(who, body);
+    page.append(card);
+    return page;
+  }
+  function messageCard(event, returnPage) {
+    const link = patientEventPageLink("", event, returnPage, "patient-message-card");
+    if (!link) return null;
+    const copy = node("span", "patient-message-copy");
+    // 设计稿消息卡：发信人、日期、主题。只从消息类原文自带的 “From:” “Subject:” 行读取，读不到时用作者角色，不猜姓名。
+    const header = messageHeader(event);
+    const date = patientEventTime(event).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "");
+    copy.append(node("strong", "", messageSender(header).name || event.title || "Message from your care team"),
+      node("span", "patient-message-date", header.from ? date : header.role ? `From: ${header.role} · ${date}` : date));
+    if (header.subject) copy.append(node("span", "patient-message-subject", header.subject));
+    link.append(icon("mail", 28), copy);
+    return link;
+  }
+  // 设计稿首页：有医护发来的未读消息时显示 “You have an unread message” 和这条消息的卡片。
+  function unreadMessageEvent() {
+    const messages = (publishedPatientEvents() || []).filter((event) => event.kind === "message");
+    const unread = patientNotifications().filter((item) => notificationIsUnread(item) && item.kind === "message");
+    for (const item of unread.reverse()) {
+      const target = notificationIdentity(item);
+      let match = messages.find((event) => target.eventId && event.event_id === target.eventId);
+      // 通知常只带活动 ID：按这条活动所属的消息步骤或同一份来源原文找回消息。
+      const activity = !match && notificationActivity(target, item);
+      if (activity) {
+        const keys = new Set(list(activity.facts).map((fact) => fact.source_key).filter(Boolean));
+        match = messages.find((event) => list(event.activity_ids).includes(activity.id))
+          || messages.find((event) => list(event.source_keys).some((key) => keys.has(key)));
+      }
+      if (match) return match;
+    }
+    return null;
+  }
+  function renderHomeUnreadMessage() {
+    const event = unreadMessageEvent();
+    const card = event && messageCard(event, "home");
+    if (!card) return null;
+    const section = node("section", "patient-home-unread-message");
+    section.append(node("h2", "", "You have an unread message"), card);
+    return section;
+  }
   function renderContactMessages() {
     const messages = (publishedPatientEvents() || []).filter((event) => event.kind === "message").reverse();
     if (!messages.length) return null;
@@ -5276,16 +5611,8 @@ ${copy.textContent}`;
     section.append(node("h2", "", "Messages"));
     const listNode = node("ul", "patient-message-list");
     messages.forEach((event) => {
-      const link = patientEventPageLink("", event, "contact", "patient-message-card");
+      const link = messageCard(event, "contact");
       if (!link) return;
-      const copy = node("span", "patient-message-copy");
-      // 设计稿消息卡：发信人、日期、主题。只从消息类原文自带的 “From:” “Subject:” 行读取，读不到时用作者角色，不猜姓名。
-      const header = messageHeader(event);
-      const date = patientEventTime(event, {compact:true}).replace(/ · .*$/, "");
-      copy.append(node("strong", "", header.from || event.title || "Message from your care team"),
-        node("span", "patient-message-date", header.from ? date : header.role ? `From: ${header.role} · ${date}` : date));
-      if (header.subject) copy.append(node("span", "patient-message-subject", header.subject));
-      link.append(icon("mail", 22), copy, icon("chevron", 20));
       const li = node("li"); li.append(link); listNode.append(li);
     });
     section.append(listNode);
@@ -5381,7 +5708,8 @@ ${copy.textContent}`;
     const section = node("section", `patient-assistant ${sheet ? "patient-assistant-in-sheet" : "patient-assistant-page"}`);
     const store = assistantStore();
     const current = store.topics[store.topics.length - 1];
-    const currentId = current && !assistantTopicStale(current, store.messages) ? current.id : null;
+    // 换了在问的内容（从另一步、另一个词点进来）就是新话题：上一段对话收进“之前的对话”，不显示成当前对话。
+    const currentId = current && !assistantTopicStale(current, store.messages) && current.key === assistantTopicKey(context) ? current.id : null;
     const messages = currentId ? store.messages.filter((message) => message.topic_id === currentId) : [];
     const input = node("textarea", "patient-assistant-input"); input.rows = 1; input.maxLength = 1500; input.dir = "auto";
     const chipsFor = (texts) => {
@@ -5394,7 +5722,7 @@ ${copy.textContent}`;
       });
       return chips;
     };
-    if (!sheet && store.messages.length && !assistantBusy) {
+    if (store.messages.length && !assistantBusy) {
       const tools = node("div", "patient-assistant-tools"); tools.append(assistantClearButton()); section.append(tools);
     }
     const log = node("div", "patient-assistant-log"); log.setAttribute("aria-live", "polite");
@@ -5425,10 +5753,13 @@ ${copy.textContent}`;
         const fresh = (items) => items.filter((text) => !asked.has(t(text).trim()) && !asked.has(text));
         next = fresh(contextSuggestions(context));
         if (!next.length && context.type === "term") next = fresh(contextSuggestions({...context, type:"step"}));
-      } else if (!messages.length) {
+      } else {
+        // 回答后也继续给还没问过的推荐问题，患者不用自己想下一句。
         loadAssistantSuggestions();
         const ready = assistantSuggestionsPatient === state.patientId && Array.isArray(assistantSuggestions) && assistantSuggestions.length;
-        next = ready ? assistantSuggestions : ["What happens next in my care?"];
+        const asked = new Set(messages.filter((item) => item.role === "user").map((item) => String(item.content).trim()));
+        next = (ready ? assistantSuggestions : ["What happens next in my care?"])
+          .filter((text) => !asked.has(text) && !asked.has(t(text).trim())).slice(0, messages.length ? 2 : 3);
       }
       if (next.length) dock.append(chipsFor(next));
     }
@@ -5470,6 +5801,27 @@ ${copy.textContent}`;
   }
   // 正在回答的气泡：先是“正在查看你的病历”的跳动圆点，文字开始生成后逐字出现，并标明“正在核对”。
   let assistantLive = null;
+  // 模型服务有时要等很久：按已等的时间换说明，让患者知道没有卡住，也知道不想等时可以找谁。
+  // 只在说明换档时重画（读屏软件不会每秒播报一次）。
+  const ASSISTANT_WAIT_TEXT = [
+    "Looking at your care record…",
+    "Still working on it. Answers usually take 10 to 30 seconds.",
+    "This is taking longer than usual. You can keep waiting, or contact your care team from the Contact page.",
+  ];
+  let assistantWaitTimer = null;
+  function assistantWaitStage() {
+    const waited = assistantLive?.started ? Date.now() - assistantLive.started : 0;
+    return waited >= 40000 ? 2 : waited >= 15000 ? 1 : 0;
+  }
+  function startAssistantWaitTimer() {
+    clearInterval(assistantWaitTimer);
+    let stage = 0;
+    assistantWaitTimer = setInterval(() => {
+      if (!assistantBusy || assistantLive?.text) { clearInterval(assistantWaitTimer); return; }
+      const next = assistantWaitStage();
+      if (next !== stage) { stage = next; updateAssistantLiveBubbles(); }
+    }, 1000);
+  }
   function assistantLiveBubble() {
     const bubble = node("div", "patient-assistant-message patient-assistant-assistant patient-assistant-live");
     fillAssistantLiveBubble(bubble);
@@ -5479,7 +5831,7 @@ ${copy.textContent}`;
     bubble.replaceChildren();
     if (!assistantLive?.text) {
       const dots = node("span", "patient-assistant-typing"); dots.append(node("i"), node("i"), node("i"));
-      const waiting = node("div", "patient-assistant-typing-row"); waiting.append(dots, node("span", "", "Looking at your care record…"));
+      const waiting = node("div", "patient-assistant-typing-row"); waiting.append(dots, node("span", "", ASSISTANT_WAIT_TEXT[assistantWaitStage()]));
       bubble.append(waiting);
       return;
     }
@@ -5539,25 +5891,6 @@ ${copy.textContent}`;
     const kind = route && /report/.test(String(route.type || "")) ? "result" : "page";
     return heading ? {type:"page", title:heading, kind} : null;
   }
-  // 步骤页上的“对这一步有疑问？”：两三个针对这一步的问题，点了直接问；也可以问别的。
-  function assistantAskBlock(context) {
-    if (!context || state.playbackReadOnly) return null;
-    const box = node("section", "patient-ask-this");
-    const copy = node("div", "patient-ask-this-copy");
-    copy.append(node("strong", "", {result:"Questions about this result?", medicine:"Unsure about these medicine instructions?",
-      appointment:"Questions about this appointment?"}[context.kind] || "Questions about this step?"));
-    const chips = node("div", "patient-assistant-suggestions");
-    contextSuggestions(context).forEach((text) => {
-      const chip = node("button", "patient-assistant-suggestion", text); chip.type = "button";
-      chip.addEventListener("click", () => openAssistantSheet(context, chip.textContent));
-      chips.append(chip);
-    });
-    const other = node("button", "patient-link patient-ask-this-other", "Ask something else about this"); other.type = "button";
-    other.addEventListener("click", () => openAssistantSheet(context));
-    copy.append(chips, other);
-    box.append(icon("message", 22), copy);
-    return box;
-  }
   // 底部滑出的半屏面板：不离开当前页面，原页面还在后面可以对照；可拉成全屏。
   let assistantSheet = null;
   let assistantSheetContext = null;
@@ -5585,7 +5918,7 @@ ${copy.textContent}`;
     assistantSheetContext = null; assistantInputFocused = false; assistantSheetFull = false;
     assistantSheet.replaceChildren();
     // 关闭后焦点回到打开面板的那个按钮（不在了就回到页头按钮），读屏和键盘用户不会迷路。
-    const back = assistantSheetOpener?.isConnected ? assistantSheetOpener : document.getElementById("assistant-header-button");
+    const back = assistantSheetOpener?.isConnected ? assistantSheetOpener : document.querySelector(".patient-ask-page-button");
     assistantSheetOpener = null; back?.focus();
   }
   function refreshAssistantSheet() {
@@ -5600,7 +5933,6 @@ ${copy.textContent}`;
     titles.append(node("h2", "", "Ask about your care"));
     if (assistantSheetContext?.title) titles.append(node("p", "patient-assistant-sheet-context", `About: ${assistantSheetContext.title}`));
     head.append(titles);
-    if (assistantStore().messages.length && !assistantBusy) head.append(assistantClearButton());
     const grow = node("button", "icon-button patient-assistant-sheet-grow"); grow.type = "button";
     grow.append(icon(assistantSheetFull ? "collapse" : "expand", 18));
     grow.setAttribute("aria-label", t(assistantSheetFull ? "Smaller" : "Full screen"));
@@ -5616,19 +5948,17 @@ ${copy.textContent}`;
     requestAnimationFrame(() => { if (keepBottom) body.scrollTop = body.scrollHeight; });
   }
   function rerenderAssistant() { render(); refreshAssistantSheet(); }
-  function updateAssistantHeaderButton(page) {
-    const actions = document.querySelector(".header-actions");
-    if (!actions) return;
-    let button = document.getElementById("assistant-header-button");
-    if (!button) {
-      button = document.createElement("button"); button.id = "assistant-header-button"; button.type = "button";
-      button.className = "icon-button patient-assistant-header-button"; button.append(icon("message", 20));
-      button.addEventListener("click", () => openAssistantSheet(assistantContextForPage()));
-      actions.prepend(button);
-    }
-    const label = t("Ask the assistant about this page");
-    button.setAttribute("aria-label", label); button.title = label;
-    button.hidden = ["assistant", "contact"].includes(page) || Boolean(state.playbackReadOnly) || !state.patientId;
+  // 就这一页提问的入口放在页面内容末尾（设计稿页头没有按钮）：只在步骤、详情这类有明确主题的页面出现。
+  function askAboutPageCard(page) {
+    if (state.playbackReadOnly || !state.patientId || !["step", "detail", "update-detail", "assessment"].includes(page)) return null;
+    const card = node("section", "patient-ask-page");
+    const button = node("button", "patient-ask-page-button"); button.type = "button";
+    const copy = node("span", "patient-ask-page-copy");
+    copy.append(node("strong", "", "Questions about this page?"), node("span", "", "Ask the assistant to explain it in plain words."));
+    button.append(icon("message", 24), copy, icon("chevron", 20));
+    button.addEventListener("click", () => openAssistantSheet(assistantContextForPage()));
+    card.append(button);
+    return card;
   }
   // 助手回答里允许的少量格式：段落、**加粗**、*强调*、分点、编号步骤和小标题。
   // 只生成这些元素并用 textContent 填字，不解析任何 HTML。
@@ -5801,7 +6131,8 @@ ${copy.textContent}`;
     const about = context ? {title:context.title || "", step_id:context.step_id || "", kind:context.kind || "", term:context.term || ""} : null;
     const topic = ensureAssistantTopic(context);
     const messages = [...assistantMessages(), {id:`u-${Date.now()}`, role:"user", content:text, about, topic_id:topic.id, at:Date.now()}];
-    saveAssistantMessages(messages); assistantBusy = true; assistantLive = {text:"", lang:""};
+    saveAssistantMessages(messages); assistantBusy = true; assistantLive = {text:"", lang:"", started:Date.now()};
+    startAssistantWaitTimer();
     rerenderAssistant(); scrollAssistantToBottom(true);
     const topicMessages = messages.filter((message) => message.topic_id === topic.id && message.kind !== "error");
     let reply = null;
@@ -5825,7 +6156,7 @@ ${copy.textContent}`;
           buffer = buffer.slice(newline + 1);
           if (!line) continue;
           const event = JSON.parse(line);
-          if (event.type === "draft") { assistantLive = {text:event.text, lang:event.reply_language || ""}; updateAssistantLiveBubbles(); }
+          if (event.type === "draft") { assistantLive = {...assistantLive, text:event.text, lang:event.reply_language || ""}; updateAssistantLiveBubbles(); }
           else if (event.type === "final") reply = event;
           else if (event.type === "error") throw new Error(event.error || "assistant_unavailable");
         }
@@ -5838,15 +6169,16 @@ ${copy.textContent}`;
       messages.push({id:`a-${Date.now()}`, topic_id:topic.id, at:Date.now(), role:"assistant", kind:"error", retry_text:text, retry_about:context,
         content:t("The assistant is not available right now. You can still request a nurse callback.")});
     }
-    assistantBusy = false; assistantLive = null; saveAssistantMessages(messages); rerenderAssistant(); scrollAssistantToBottom(true);
+    assistantBusy = false; assistantLive = null; clearInterval(assistantWaitTimer); saveAssistantMessages(messages); rerenderAssistant(); scrollAssistantToBottom(true);
     requestAnimationFrame(() => (assistantSheet?.classList.contains("open") ? assistantSheet : document)
       .querySelector(".patient-assistant-form textarea")?.focus());
   }
-  function contactSection() {
+  function contactSection(urgentSlot = null) {
     const section = node("section", "patient-contact"); section.id = "patient-contact";
     section.append(icon("phone", 26), node("h2", "", "Questions about your care?"));
     if (state.playbackReadOnly) section.append(node("p", "patient-detail-note", "This is a read-only playback of published information. Contact requests are disabled here."));
     const slot = node("div", "patient-contact-slot"); slot.id = "patient-contact-slot"; section.append(slot);
+    slot.urgentSlot = urgentSlot;
     fillContacts(slot); return section;
   }
   function fillContacts(slot) {
@@ -5935,19 +6267,99 @@ ${copy.textContent}`;
       slot.append(rememberedDetails("earlier-callback-requests", `Earlier requests (${earlier.length})`, old, "patient-more patient-requests-more"));
     }
     const urgent = list(contactData.urgent_contacts);
+    // 联系页上紧急求助是独立一节（设计稿顺序：消息、紧急求助、卫生站）；其它页面仍放在联系区块里。
+    const urgentSlot = slot.urgentSlot || null;
+    if (urgentSlot) urgentSlot.replaceChildren();
     if (urgent.length) {
-      // 设计稿：每行左边是名称和用途说明，右边是可直接拨打的号码按钮。
-      const box = node("div", "patient-urgent"); box.append(node("strong", "", "Need urgent help?"));
+      // 设计稿：每张卡左边是名称和用途说明，右边是可直接拨打的号码按钮（带电话图标）。
+      // 芬兰全国号码 116117、112 用设计稿的固定名称和说明；其它号码沿用记录里的名称。
+      const fixed = {"116117":["Medical Helpline", "When you need urgent care after hours"], "112":["Emergency", "When you need emergency help"]};
+      const box = node("div", "patient-urgent"); box.append(node(urgentSlot ? "h2" : "strong", "", "Need urgent help?"));
       urgent.forEach((c) => {
+        const digits = String(c.number || "").replace(/[^+\d]/g, "");
+        const [label, description] = fixed[digits] || [c.label || c.text || "Urgent help", c.description && c.description !== c.label ? c.description : ""];
         const line = node("div", "patient-urgent-row");
         const copy = node("div", "patient-urgent-copy");
-        copy.append(node("p", "patient-urgent-label", c.label || c.text || "Urgent help"));
-        if (c.description && c.description !== c.label) copy.append(node("p", "patient-urgent-description", c.description));
+        copy.append(node("p", "patient-urgent-label", label));
+        if (description) copy.append(node("p", "patient-urgent-description", description));
         line.append(copy);
-        if (c.number) { const a = node("a", "patient-urgent-call", c.number); a.href = `tel:${String(c.number).replace(/[^+\d]/g, "")}`; a.setAttribute("aria-label", `Call ${c.number}`); line.append(a); }
+        if (c.number) line.append(phoneButton(c.number, "patient-urgent-call"));
         box.append(line);
-      }); slot.append(box);
+      });
+      (urgentSlot || slot).append(box);
     }
+  }
+  // 可直接拨打（或发短信）的号码按钮：电话图标 + 号码（设计稿青绿按钮）。
+  function phoneButton(number, className = "patient-phone-button", channel = "tel") {
+    const a = node("a", className);
+    a.href = `${channel === "sms" ? "sms" : "tel"}:${String(number).replace(/[^+\d]/g, "")}`;
+    a.setAttribute("aria-label", `${channel === "sms" ? "Send a text message to" : "Call"} ${number}`);
+    a.append(icon("phone", 18), node("span", "", number));
+    return a;
+  }
+  function urgentSection() {
+    const section = node("section", "patient-urgent-section"); section.id = "patient-urgent-slot";
+    return section;
+  }
+  // 设计稿 “Contact information for health centers”：先选城市，再列该城市卫生站的开放时间和电话。
+  // 目录是公共联系信息（data/synthetic/health-centre-contacts.json），不是病历内容。
+  let healthCentres = null;
+  let healthCentresRequest = null;
+  let selectedHealthCity = "";
+  function loadHealthCentres() {
+    if (healthCentres) return Promise.resolve(healthCentres);
+    if (!healthCentresRequest) {
+      healthCentresRequest = Promise.resolve().then(() => fetch("/api/health-centre-contacts"))
+        .then((response) => response?.ok ? response.json() : {cities:[]})
+        .then((data) => { healthCentres = list(data?.cities); return healthCentres; })
+        .catch(() => { healthCentresRequest = null; return []; });
+    }
+    return healthCentresRequest;
+  }
+  function healthCentreSection() {
+    const section = node("section", "patient-health-centres"); section.id = "patient-health-centres";
+    loadHealthCentres().then((cities) => {
+      if (!section.isConnected && !section.parentNode) return;
+      if (!cities.length) { section.remove(); return; }
+      if (!cities.some((city) => city.cityId === selectedHealthCity)) selectedHealthCity = cities[0].cityId;
+      section.append(node("h2", "", "Contact information for health centers"));
+      const label = node("label", "patient-health-city-label", "Choose a city");
+      label.htmlFor = "patient-health-city";
+      const picker = node("div", "patient-health-city");
+      const select = node("select"); select.id = "patient-health-city";
+      cities.forEach((city) => { const option = node("option", "", city.name); option.value = city.cityId; select.append(option); });
+      select.value = selectedHealthCity;
+      picker.append(icon("pin", 20), select, icon("chevron", 18));
+      const listNode = node("ul", "patient-health-list");
+      const fill = () => {
+        const city = cities.find((item) => item.cityId === select.value) || cities[0];
+        listNode.replaceChildren(...list(city.services).map((service) => {
+          const li = node("li", "patient-health-card");
+          // 卫生站的正式名称（数据里标了 nameIsProperName）各语言照原样显示：以前一部分被机器翻译、一部分没有，标点也不统一。
+          // “取消预约”这类服务说明不是名称，照常翻译。
+          let name;
+          if (service.nameIsProperName) { name = document.createElement("h3"); name.textContent = service.name; name.dataset.noTranslate = ""; name.translate = false; }
+          else name = node("h3", "", service.name);
+          li.append(name);
+          if (list(service.openingHours).length) {
+            const hours = node("p", "patient-health-hours");
+            hours.append(node("span", "", "Opening hours"));
+            list(service.openingHours).forEach((line) => hours.append(node("span", "", line)));
+            li.append(hours);
+          }
+          if (service.note) li.append(node("p", "patient-health-hours", service.note));
+          list(service.phones).forEach((phone) => {
+            if (phone.label) li.append(node("p", "patient-health-phone-label", phone.label));
+            li.append(phoneButton(phone.number, "patient-phone-button", phone.channel));
+          });
+          return li;
+        }));
+      };
+      select.addEventListener("change", () => { selectedHealthCity = select.value; fill(); });
+      fill();
+      section.append(label, picker, listNode);
+    });
+    return section;
   }
   async function loadContacts(force = false) {
     if (!state.patientId || contactLoading || (!force && contactPatient === state.patientId && contactVersion === state.view?.version && contactData)) return;

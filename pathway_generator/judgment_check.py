@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 import hashlib
+from datetime import datetime
 import re
 import time
 from typing import Literal
@@ -102,7 +103,21 @@ def _identifier(value) -> str:
     return re.sub(r"\s+", "", str(value or "")).casefold()
 
 
-def _compare(fact, judgment: _Judgment) -> list[str]:
+def _parse_time(value):
+    try:
+        parsed = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return parsed if parsed.tzinfo else None
+
+
+def _booking_written_before_visit(fact, record_time) -> bool:
+    """记录写成时预约时间还没到：这时说“已经发生”只能是指“约好了”这个动作，不是去过了。"""
+    start, written = _parse_time(fact.scheduled_start), _parse_time(record_time)
+    return bool(start and written and written < start)
+
+
+def _compare(fact, judgment: _Judgment, record_time=None) -> list[str]:
     """两边给出的答案会让页面说法不同的项。第一个模型状态未知时不算分歧（已经是保守的）。"""
     fields = []
     if _TYPE_GROUP.get(fact.fact_type) != judgment.kind:
@@ -112,6 +127,9 @@ def _compare(fact, judgment: _Judgment) -> list[str]:
             and judgment.kind in _STATE_KINDS:
         # 病情、结局这类状态句（“这次流感已痊愈”）说“已经发生”和“已经结束”是同一个意思；
         # 预约、操作、用药则不同（做完了还是取消了），仍算分歧。
+        second = first
+    if (first, second) == ("upcoming", "happened") and _TYPE_GROUP.get(fact.fact_type) == "appointment"             and judgment.kind == "appointment" and _booking_written_before_visit(fact, record_time):
+        # “the slot was booked for 09:45”写于 09:28：第二个模型说的“已发生”是预约动作本身。
         second = first
     if first and second and first != second:
         # 包括第二个模型认为原文说不清是否已经发生：同样按分歧处理，不替原文下结论。
@@ -190,9 +208,10 @@ class JudgmentChecker:
                 if task.done():
                     self._inflight.pop(key, None)
         metrics = dict(metrics)  # 同一次调用的结果可能被并发的几份来源共用，不改共享的字典
-        return self._apply(extraction, batch, metrics), metrics
+        return self._apply(extraction, batch, metrics, source.authoredAt), metrics
 
-    def _apply(self, extraction: Extraction, batch: _JudgmentBatch | None, metrics: dict) -> Extraction:
+    def _apply(self, extraction: Extraction, batch: _JudgmentBatch | None, metrics: dict,
+               record_time: str | None = None) -> Extraction:
         result = extraction.model_copy(deep=True)
         answers = {item.statement_index: item for item in (batch.items if batch else [])}
         reviews, disagreements = [], 0
@@ -201,7 +220,7 @@ class JudgmentChecker:
             if judgment is None:
                 reviews.append({"version": JUDGMENT_VERSION, "model": self.model, "status": "unchecked"})
                 continue
-            fields = _compare(fact, judgment)
+            fields = _compare(fact, judgment, record_time)
             reviews.append({"version": JUDGMENT_VERSION, "model": self.model,
                             "status": "disagreed" if fields else "agreed", "fields": fields,
                             "first": {"kind": _TYPE_GROUP.get(fact.fact_type), "status": fact.status,

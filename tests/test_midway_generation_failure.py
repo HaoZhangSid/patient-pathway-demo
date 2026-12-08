@@ -52,7 +52,8 @@ class MidwayGenerationFailureTests(unittest.TestCase):
         case = demo.cases["influenza"]
         queue = case.source_deliveries(case.baseline)
         first_two = {item["recordKeys"][0] for item in queue[:2]}
-        third_key = queue[2]["recordKeys"][0]
+        # 第三步是医生记录加引用它的“预约已完成”更新（cases._source_steps 合成一步），两份一起失败、一起重试。
+        third_keys = list(queue[2]["recordKeys"])
         fourth_key = queue[3]["recordKeys"][0]
 
         demo.start("influenza-sequential")
@@ -80,7 +81,7 @@ class MidwayGenerationFailureTests(unittest.TestCase):
             self.assertEqual(response.status_code, 200, response.text)
             self.assertEqual({source["key"] for source in response.json()["sources"]}, first_two)
 
-        demo.extractor.fail.add(third_key)
+        demo.extractor.fail.update(third_keys)
         demo.await_job(demo.client.post("/api/cases/influenza/advance", json={"run_id": run_id}), expected="failed")
         pending = demo.state()
         self.assertEqual(pending["status"], "failed")
@@ -92,12 +93,12 @@ class MidwayGenerationFailureTests(unittest.TestCase):
         self.assertIsNone(demo.service.store.pending_proposal(case.patient_id), "第3份失败不能生成空的待审更新")
         attempt = demo.service.store.processing_attempt(case.patient_id, pending["last_receipt"]["attempt_id"])
         self.assertEqual({row["source_ref"]["source_key"] for row in attempt["read_results"]
-                          if row["outcome"] == "failed"}, {third_key})
+                          if row["outcome"] == "failed"}, set(third_keys))
         patient_keeps_published_care()
 
         demo.await_job(demo.client.post("/api/cases/influenza/advance", json={"run_id": run_id}), expected="failed")
         self.assertNotEqual(demo.state()["last_receipt"]["attempt_id"], pending["last_receipt"]["attempt_id"])
-        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertEqual(demo.source_keys(), first_two | set(third_keys))
         self.assertNotIn(fourth_key, demo.extractor.calls)
         self.assertEqual(demo.state()["progress"], pending["progress"], "刷新不能推进位置")
         patient_keeps_published_care()
@@ -122,12 +123,19 @@ class MidwayGenerationFailureTests(unittest.TestCase):
         self.assertEqual(retried["run_id"], run_id)
         self.assertEqual(retried["progress"]["received"], 3)
         self.assertIsNone(retried["progress"]["inflight_step"])
-        self.assertEqual(retried["last_receipt"]["record_keys"], [third_key])
+        # 预约"已完成"是对原预约的修订，回执会连同被修订的上一版一起列出。
+        revised = {key for key, record in case.records.items()
+                   for mine in third_keys
+                   if record.identity == case.records[mine].identity
+                   and record.revisionId == case.records[mine].predecessorRevisionId}
+        receipt = set(retried["last_receipt"]["record_keys"])
+        self.assertTrue(set(third_keys) <= receipt <= set(third_keys) | revised, receipt)
         review = demo.client.get(f"/api/patients/{case.patient_id}/review").json()
         self.assertEqual(review["proposed"]["last_update"]["delivery_id"], queue[2]["deliveryId"])
-        self.assertEqual(review["publication_source_keys"], [third_key])
+        self.assertTrue(set(third_keys) <= set(review["publication_source_keys"]) <= set(third_keys) | revised,
+                        review["publication_source_keys"])
         self.assertFalse(any(issue["code"] == "extraction_failed" for issue in review["proposed"]["issues"]))
-        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertEqual(demo.source_keys(), first_two | set(third_keys))
         self.assertNotIn(fourth_key, demo.extractor.calls)
         patient_keeps_published_care()
 
@@ -135,13 +143,15 @@ class MidwayGenerationFailureTests(unittest.TestCase):
         after = demo.published()
         after_facts = _facts(after)
         # 同上：背景文书不进路径，只核对没有混入第四份来源；第三份已收到由下面的 received_keys 核对。
-        self.assertLessEqual({fact["source_key"] for fact in after_facts.values()}, first_two | {third_key})
-        self.assertTrue(set(before_facts).issubset(after_facts))
-        for fact_id, original in before_facts.items():
+        self.assertLessEqual({fact["source_key"] for fact in after_facts.values()}, first_two | set(third_keys))
+        # 被本步“已完成”修订取代的上一版预约，其事实由新版替换；其余前两份来源的事实必须原样保留。
+        kept = {fact_id: fact for fact_id, fact in before_facts.items() if fact["source_key"] not in revised}
+        self.assertTrue(set(kept).issubset(after_facts))
+        for fact_id, original in kept.items():
             self.assertEqual(after_facts[fact_id], original, "第3份成功不能改写前两份来源事实")
-        self.assertEqual(set(after["source_state"]["received_keys"]), first_two | {third_key})
-        self.assertEqual(after["last_update"]["patient_delta"]["source_keys"], [third_key])
-        self.assertEqual(demo.source_keys(), first_two | {third_key})
+        self.assertEqual(set(after["source_state"]["received_keys"]), first_two | set(third_keys))
+        self.assertTrue(set(third_keys) <= set(after["last_update"]["patient_delta"]["source_keys"]) <= set(third_keys) | revised)
+        self.assertEqual(demo.source_keys(), first_two | set(third_keys))
         self.assertNotIn(fourth_key, demo.extractor.calls)
         self.assertNotIn(fourth_key, {fact["source_key"] for fact in after_facts.values()})
         finished = demo.state()

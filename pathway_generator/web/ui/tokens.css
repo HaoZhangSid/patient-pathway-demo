@@ -81,10 +81,16 @@
   --color-success-surface: #edf8df;
   --color-warning: #6b5100;
   --color-warning-surface: #fff6cb;
+  --color-warning-ink: #352700;
   --color-danger: #ad031e;
   --color-danger-surface: #fff2f1;
   --color-on-dark: #ffffff;
   --color-on-dark-muted: #d2dce7;
+  /* 团队 Figma 首页深蓝卡片里的按钮：灰蓝底、深色字。 */
+  --color-on-dark-button: #a9bbd3;
+  /* Pathway 时间线（Figma pathFirst）：当前一步的紫色圆环和连线。 */
+  --color-pathway-current: #7a4b8f;
+  --color-pathway-current-surface: #eadff1;
   /* 卡片圆角按 Figma 画板统一为8px；内层信息块用 --radius-control。 */
   --radius-card: .5rem;
   --radius-control: .625rem;

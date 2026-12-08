@@ -181,7 +181,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
     let candidates = find();
     // 按 Figma 改版后，护理说明在 Learn、记录和报告在 Pathway 与报告页；首页找不到时像患者一样去这些栏目找。
     if (!candidates.length && scope === window.document && !dialog.open) {
-      for (const page of ["care", "history", "reports", "appointments", "contact", "home"]) {
+      for (const page of ["care", "learn-instructions", "learn-general", "history", "reports", "appointments", "contact", "home"]) {
         const link = window.document.querySelector(`a[data-patient-page="${page}"]`)
           || [...window.document.querySelectorAll("a[href]")].find((item) => new URL(item.href, window.location.href).pathname.endsWith(`/${page}`));
         if (!link) continue;
@@ -202,6 +202,8 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
       let link = find(page);
       // 报告、预约列表从 Pathway 页进入。
       if (!link && page !== "history" && find("history")) { find("history").click(); link = find(page); }
+      // Learn 的两个子页从 Learn 主页的卡片进入。
+      if (!link && page.startsWith("learn-") && find("care")) { find("care").click(); link = find(page); }
       assert.ok(link, `Cannot find page link: ${page}`);
       link.click();
     },
@@ -240,7 +242,7 @@ async function runtime(initial = makeView(), { role = "patient", boot = false, p
 function seek(r, selector) {
   // 按 Figma 分页后，内容分布在 Learn、Contact、Pathway 和报告页；像患者一样逐个栏目去找。
   let found = r.window.document.querySelector(selector);
-  for (const page of ["care", "contact", "history", "reports", "home"]) {
+  for (const page of ["learn-instructions", "learn-general", "contact", "history", "reports", "home"]) {
     if (found) break;
     try { r.goSync(page); } catch { continue; }
     found = r.window.document.querySelector(selector);
@@ -250,7 +252,7 @@ function seek(r, selector) {
 
 function learnPanel(r, kind) {
   // 原首页的 Today / Instructions for later 面板按 Figma 移到 Learn 页的各区块。
-  if (!r.window.document.querySelector(".patient-care-content")) r.goSync("care");
+  if (!r.window.document.querySelector(".patient-care-content")) r.goSync("learn-instructions");
   if (kind === "later") return r.window.document.getElementById("care-later");
   const today = r.window.document.createElement("div");
   for (const id of ["care-check", "care-medicines", "care-instructions"]) {
@@ -694,11 +696,11 @@ test("旧用药说明被新医嘱替代时明确显示替代日期，不冒称�
   r.click("Past instructions that have ended (1)");
   const historyEntry = r.window.document.querySelector(".patient-recorded-information .patient-original-record-group");
   assert.match(historyEntry.textContent,/Replaced by a later instruction\. Use the later instruction instead/);
-  assert.match(historyEntry.textContent,/Replacement recorded:.*5 February 2026.*09:00/);
+  assert.match(historyEntry.textContent,/Replacement recorded:.*5 February 2026.*9:00/);
   assert.doesNotMatch(historyEntry.textContent,/Ended:|Medicine stopped|You (?:have )?completed/i);
   r.click("Read earlier instructions");
   assert.match(r.body().textContent,/Replaced by a later instruction/);
-  assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*09:00/);
+  assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*9:00/);
   assert.ok(r.body().textContent.includes(fixture.earlier));
   assert.ok(!r.body().textContent.includes(fixture.rest),"历史入口只显示被替代的那条，而非同来源的全部建议");
   assert.doesNotMatch(r.body().textContent,/These instructions have ended|Medicine stopped|You (?:have )?completed|Treatment completed/i);
@@ -717,7 +719,7 @@ test("被替代说明可查新旧来源，来源返回保持同一条历史并�
   r.click("Replacement medicine instruction",r.body());
   assert.equal(r.body().querySelector(".patient-original-note").textContent,fixture.newRecord);
   await backFromDetails(r);
-  assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*09:00/);
+  assert.match(r.body().textContent,/Replacement recorded.*5 February 2026.*9:00/);
   r.click("Read the later instruction",r.body());
   assert.ok(r.body().textContent.includes(fixture.later));
   assert.ok(!r.body().textContent.includes(fixture.earlier));
@@ -1935,10 +1937,10 @@ test("时间段按芬兰当地日期判断跨日，不按来源日期或时区�
   const examples = [
     { start: "2026-02-11T23:30:00+02:00", end: "2026-02-12T00:30:00+02:00",
       compact: "Wed 11 Feb · 23:30 – Thu 12 Feb · 00:30",
-      full: "Wednesday 11 February 2026 at 23:30 – Thursday 12 February 2026 at 00:30" },
+      full: "Wednesday 11 February 2026 at 23:30 – Thursday 12 February 2026 at 0:30" },
     // 来源日期不同，但芬兰当地都在 2 月 12 日。
     { start: "2026-02-11T22:30:00Z", end: "2026-02-12T02:00:00+03:00",
-      compact: "Thu 12 Feb · 00:30–01:00", full: "Thursday 12 February 2026 at 00:30–01:00" },
+      compact: "Thu 12 Feb · 00:30–01:00", full: "Thursday 12 February 2026 at 0:30–1:00" },
   ];
   for (const example of examples) {
     await t.test(example.full, async (subtest) => {
@@ -2054,7 +2056,7 @@ test("完成通知分别标明原预约背景和实际完成日期，返回保�
   assert.doesNotMatch(r.body().textContent, /Tuesday 4 March 2025/);
   r.click("Where this information comes from", r.body());
   r.click("Nurse review completion notice", r.body());
-  assert.equal(visibleTime(r.body(), "Date in the original record"), "Tuesday 4 March 2025 at 09:00");
+  assert.equal(visibleTime(r.body(), "Date in the original record"), "Tuesday 4 March 2025 at 9:00");
   assert.equal(visibleTime(r.body(), "Completion evidence dated"), "Wednesday 18 June 2025 at 14:00");
   assert.equal(r.body().querySelector(".patient-original-note")?.textContent, original,
     "两种日期的标签不能改写原通知或其中的时间原文");

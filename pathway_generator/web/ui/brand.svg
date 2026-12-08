@@ -1,8 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40" fill="none">
-  <rect width="40" height="40" rx="12" fill="#0b7a75"/>
-  <g transform="translate(8 8)" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-    <circle cx="5" cy="5" r="2"/>
-    <circle cx="19" cy="19" r="2"/>
-    <path d="M7 5h3a4 4 0 0 1 4 4v6a4 4 0 0 0 3 4"/>
-  </g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="60 160 1760 1680">
+  <!-- PathMate 标志：按团队设计稿 logoPNG 描成矢量（两人并肩，中间留出一条路）。 -->
+  <circle cx="693" cy="482" r="233" fill="#0A3F5C"/>
+  <circle cx="1270" cy="580" r="231" fill="#04A394"/>
+  <path fill="#0A3F5C" d="M147 1750C80 1580 70 1250 250 1000C420 760 640 770 770 770C950 770 1110 860 1110 955C1110 1130 700 1180 560 1340C430 1480 430 1640 535 1750Z"/>
+  <path fill="#04A394" d="M1110 868C1200 860 1350 860 1480 950C1690 1090 1780 1360 1780 1520C1780 1620 1760 1700 1742 1748C1500 1765 1050 1700 920 1520C840 1400 950 1310 1050 1230C1150 1150 1210 1100 1210 1020C1210 950 1160 905 1110 868Z"/>
 </svg>

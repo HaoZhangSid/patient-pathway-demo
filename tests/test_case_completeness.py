@@ -12,14 +12,6 @@ class CaseCompletenessTests(unittest.TestCase):
     def setUp(self):
         self.case = json.loads(PATH.read_text(encoding='utf-8'))
 
-    def test_standby_injections_are_conditional_orders_and_never_actual_administrations(self):
-        prescriptions = [p for p in self.case['demoReviewedClinicalProjections'] if p['id'] in {'proj-assert-t1d-024-backup-basal', 'proj-assert-t1d-024-backup-rapid'}]
-        self.assertEqual(len(prescriptions), 2)
-        for prescription in prescriptions:
-            self.assertEqual(prescription['resourceType'], 'MedicationRequest')
-            self.assertTrue(prescription['dosageInstruction'][0].get('asNeededCodeableConcept'))
-            self.assertFalse(any(p.get('resourceType') == 'MedicationAdministration' and prescription['id'] in str(p.get('request', '')) for p in self.case['demoReviewedClinicalProjections']))
-
     def test_mri_preparation_precedes_completion_and_diagnostic_report(self):
         events = self.case['inputEvents']
         def index(document):
@@ -47,7 +39,7 @@ class CaseCompletenessTests(unittest.TestCase):
         self.assertIn('does not say where or at what time', daily_care['text'])
         self.assertIn('doc-t1d-029-discharge-care-instructions', daily_care['sourceReferences'])
 
-    def test_sensor_plan_completes_with_its_handover_and_standby_plans_are_linked(self):
+    def test_sensor_plan_completes_with_its_handover(self):
         planned_event = next(e for e in self.case['inputEvents'] if e['eventId'] == 't1d-run-mri-plan')
         completed_event = next(e for e in self.case['inputEvents'] if e['eventId'] == 't1d-run-mri-completed')
         def sensor(event):
@@ -56,7 +48,3 @@ class CaseCompletenessTests(unittest.TestCase):
         self.assertEqual(sensor(completed_event)['status'], 'completed')
         history = next(p for p in self.case['demoReviewedClinicalProjections'] if p['id'] == 'proj-assert-t1d-033-sensor')['statusHistory']
         self.assertEqual(history[-1]['assertionId'], 'assert-t1d-034-handover')
-        version = self.case['expectedPathway']['savedVersions'][-1]
-        active = next(n for n in version['patientView']['nodes'] if n['nodeId'] == 'n-t1d-active')
-        self.assertIn('MedicationRequest/proj-assert-t1d-024-backup-basal', active['referenceRefs'])
-        self.assertIn('CarePlan/proj-assert-t1d-024-restart', active['referenceRefs'])

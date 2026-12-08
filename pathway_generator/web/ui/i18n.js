@@ -156,6 +156,8 @@ globalThis.PathwayI18n = (() => {
       content = {...content, ...map};
     },
     takeRenderMisses() { const misses = [...renderMisses]; renderMisses = new Set(); return misses; },
+    // 只看不取：页面据此判断这一页是否还有等着翻译的英文。
+    pendingMisses() { return [...renderMisses]; },
     contentCount() { return Object.keys(content).length; },
     resetContentUse() { contentUsed = false; renderMisses = new Set(); },
     contentWasUsed() { return contentUsed; },

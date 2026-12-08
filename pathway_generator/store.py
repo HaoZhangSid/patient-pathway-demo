@@ -384,7 +384,9 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
         title_base = re.sub(r"(?:\s+(?:was\s+)?(?:booked|booking))+$", "", str(title_base), flags=re.I) or title_base
     # 生成的名称偶尔把同一个词写两遍（“Doctor's appointment appointment”）。
     title_base = re.sub(r"\b(\w+)(?:\s+\1\b)+", r"\1", str(title_base), flags=re.I)
-    title = f"{prefix}: {title_base}"
+    from .appointment_phrases import generic_name
+    # 还没有正式预约记录时名称只是通用的 “Appointment details”，标题只说 “New appointment”。
+    title = prefix if kind == "appointment" and str(title_base).strip() == generic_name() else f"{prefix}: {title_base}"
     return title, str(body)
 
 
@@ -526,7 +528,11 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
 
     before, after = residual_groups(previous), residual_groups(current)
     previous_activities = _notification_activities(previous)
-    candidates = list(reports)
+    revising_keys = {row.get("key") for row in source_rows or []
+                     if any(re.match(r"(?:updates|revises|supersedes|replaces|corrects)-", str(link.get("relation") or ""))
+                            for link in row.get("links") or [])}
+    # 新到的检验报告在 Pathway 和报告页里；Updates 只通知已发布报告的更正、补充或撤回。
+    candidates = [{**item, "patient_update": item.get("kind") == "correction"} for item in reports]
     # 同一预约常由预约记录和医护文档各写一次；同一次发布中只为它发一条预约通知。
     appointment_by_activity: dict[tuple, tuple[str, dict]] = {}
     for token in sorted(set(before) | set(after)):
@@ -605,11 +611,7 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             if message:
                 group = {**group, "category": "message"}
                 primary_title, body_text = message["title"], message["summary"]
-        if group["category"] != "appointment" and not medication and not message:
-            others =len({fact.get("patient_title") or fact.get("activity_name") or fact.get("fact_id")
-                          for fact in facts if fact is not primary} - {primary_title})
-            if others:
-                primary_title += f" and {others} other update{'s' if others > 1 else ''}"
+        # 用户 2026-12-08：“and N other updates” 说不清改了什么，标题只写主要的一项，其余在详情里。
         activity = {"id": activity_id, "activity_type": {"appointment": "appointment", "message": "contact", "care": "care"}[group["category"]],
                     "title": primary_title,
                     # 与患者页面同一套文字：已核对的患者版优先，否则只做确定性的患者语言整理。
@@ -670,6 +672,22 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             if settled and not re.search(r"\b(?:complet\w*|performed|collected|took place|was done|cancell?ed)\b", body or "", re.I):
                 body = settled
         priority = "action_needed" if _notification_requires_patient_action(group) else "routine"
+        # 用户 2026-12-08：患者的 Updates 只放两类——医护发来的消息，和已发布信息的变更
+        # （预约改期、更正、取消，医院系统发来的新预约，病历或结果更正）。
+        # 新增的普通护理信息、首次出现的预约、预约已完成，都已在 Pathway 里，不另发通知。
+        hospital_key = ((current or {}).get("hospital_change") or {}).get("source_key")
+        operations = {source_operations.get(key) for key in source_refs}
+        if message:
+            patient_update = True
+        elif group["category"] == "appointment":
+            # 预约记录常以修订方式标记“已完成”；已完成不是变更。
+            patient_update = activity.get("status") not in {"completed", "performed"} and (
+                bool(moved) or bool(hospital_key and hospital_key in source_refs) or (
+                    old is not None and (activity.get("status") == "cancelled"
+                                         or bool(operations & {"correct", "amend", "cancel"}))))
+        else:
+            # 更正类，或者来源记录自己写明是在更新／取代先前记录（如医生更新诊断）。
+            patient_update = kind == "correction" or (kind != "message" and bool(set(source_refs) & revising_keys))
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
                             if fact.get(key)), None)
@@ -685,7 +703,8 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
                            "occurred_at": occurred_at, "source_refs": source_refs,
                            "content_digest": _digest(content),
                            "supersedes_event_id": event_id,
-                           "appointment_slot": _appointment_slot(facts) if group["category"] == "appointment" else None}
+                           "appointment_slot": _appointment_slot(facts) if group["category"] == "appointment" else None,
+                           "patient_update": patient_update}
         if group["category"] == "appointment" and new is not None and len(group["activities"]) == 1:
             key = tuple(group["activities"])
             moment = max((fact.get("received_at") or fact.get("authored_at") or "" for fact in facts), default="")
@@ -704,7 +723,18 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
     # unusable, especially when a first diabetes pathway is shared. Keep
     # independent results, appointment changes and actions visible, and fold
     # routine care changes from this publication into one traceable summary.
-    routine = [item for item in candidates if item["kind"] == "care" and item["priority"] == "routine"]
+    # 报告已有一条“结果更正”时，同一份报告附带的护理信息更正不再单独给患者看。
+    # 报告的旧版本来源也算在内：更正后旧版本里的事实变化属于同一次结果更正。
+    report_refs = {key for item in candidates if item["event_id"].startswith("report-change:") and item.get("patient_update")
+                   for key in [*item["source_refs"],
+                               *(json.loads(item["target_identity"]).get("previous_source_keys") or [])]}
+    for item in candidates:
+        if (not item["event_id"].startswith("report-change:") and item.get("patient_update")
+                and item.get("kind") != "message" and report_refs and set(item["source_refs"]) <= report_refs):
+            item["patient_update"] = False
+    # 要给患者看的变更（如医生更新诊断）单独保留，不并进汇总。
+    routine = [item for item in candidates if item["kind"] == "care" and item["priority"] == "routine"
+               and not item.get("patient_update")]
     if len(routine) > 2:
         source_refs = sorted({key for item in routine for key in item["source_refs"]})
         occurred_at = max((item.get("occurred_at") or "" for item in routine), default=None) or None
@@ -719,6 +749,7 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
             "target_identity": "publication-care-" + _digest(sorted(item["event_id"] for item in routine))[:24],
             "occurred_at": occurred_at,
             "source_refs": source_refs,
+            "patient_update": False,
         }
         grouped["content_digest"] = _digest({"summary": {key: grouped[key] for key in
             ("event_id", "kind", "title", "body", "target_route", "target_identity")},
@@ -729,8 +760,10 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
 
 
 class Store:
-    def __init__(self, path: str | Path):
+    def __init__(self, path: str | Path, *, patient_updates_only: bool = False):
         self.path = str(path)
+        # 用户 2026-12-08：主服务的患者 Updates 只放医护消息和信息变更；底层通知照常生成并保存。
+        self.patient_updates_only = patient_updates_only
         self._keeper = None
         self._uri = self.path == ":memory:"
         if self._uri:
@@ -1755,7 +1788,8 @@ class Store:
                 completed["proposal_id"] = proposal_id
                 if not review:
                     saved_view = json.loads(db.execute("SELECT view_json FROM pathway_proposals WHERE proposal_id=?", (proposal_id,)).fetchone()[0])
-                    self._publish_db(db, patient_id, proposal_id, expected_source_revision, saved_view, completed["completed_at"])
+                    self._publish_db(db, patient_id, proposal_id, expected_source_revision, saved_view, completed["completed_at"],
+                                     patient_updates_only=self.patient_updates_only)
                     db.execute("UPDATE pathway_proposals SET status='approved',decided_at=? WHERE proposal_id=?", (completed["completed_at"], proposal_id))
             elif status == "reviewable":
                 raise ValueError("A reviewable result requires its candidate pathway.")
@@ -1852,7 +1886,8 @@ class Store:
         return proposal_id
 
     @staticmethod
-    def _publish_db(db, patient_id: str, proposal_id: str, source_revision: int, view: dict, published_at: str) -> None:
+    def _publish_db(db, patient_id: str, proposal_id: str, source_revision: int, view: dict, published_at: str,
+                    patient_updates_only: bool = False) -> None:
         # Move the reviewed event-level wording into the same immutable
         # publication snapshot as the legacy view. The candidate remains in
         # the proposal audit row, while the patient receives only approved
@@ -1885,7 +1920,8 @@ class Store:
         snapshot = db.execute("INSERT INTO published_view_snapshots(patient_id,source_revision,proposal_id,view_json,published_at) VALUES(?,?,?,?,?)", (patient_id, source_revision, proposal_id, encoded, published_at))
         Store._record_report_lineage_db(db, patient_id, snapshot.lastrowid, publishable)
         Store._publish_notifications_db(db, patient_id, proposal_id, source_revision, previous_view, publishable, published_at,
-            previous_publication_id=previous_row["published_proposal_id"] if previous_row else None)
+            previous_publication_id=previous_row["published_proposal_id"] if previous_row else None,
+            patient_updates_only=patient_updates_only)
 
     @staticmethod
     def _record_report_lineage_db(db, patient_id: str, snapshot_id: int, view: dict) -> None:
@@ -1922,7 +1958,7 @@ class Store:
     @staticmethod
     def _publish_notifications_db(db, patient_id: str, publication_id: str, publication_version,
                                   previous_view: dict | None, current_view: dict, available_at: str,
-                                  previous_publication_id: str | None = None) -> int:
+                                  previous_publication_id: str | None = None, patient_updates_only: bool = False) -> int:
         """Persist source-backed notifications after the publication snapshot is ready.
 
         The read state is deliberately kept in patient_notification_reads, so a
@@ -1988,7 +2024,10 @@ class Store:
                  candidate["title"], candidate["body"], candidate["action_label"],
                  publication_id, publication_version, candidate["event_id"], candidate["target_route"],
                  candidate["target_identity"], candidate["occurred_at"], available_at,
-                 _json(candidate["source_refs"]), supersedes_id, "patient", candidate["content_digest"], available_at,
+                 _json(candidate["source_refs"]), supersedes_id,
+                 # 只给患者看消息和变更时，其余通知仍存下（报告更正要接在原通知后），但不进患者的 Updates。
+                 "patient" if not patient_updates_only or candidate.get("patient_update", True) else "record",
+                 candidate["content_digest"], available_at,
                  _case_shared_at(current_view), candidate.get("appointment_slot")),
             )
             inserted += cursor.rowcount
@@ -2199,7 +2238,7 @@ class Store:
                    LEFT JOIN patient_notification_reads read_state
                      ON read_state.patient_id=notification.patient_id
                     AND read_state.notification_id=notification.notification_id
-                   WHERE notification.patient_id=?"""
+                   WHERE notification.patient_id=? AND notification.audience='patient'"""
         values: list[object] = [patient_id]
         if limit is not None and limit < 0:
             raise ValueError("Notification limit must not be negative.")
@@ -2450,7 +2489,7 @@ class Store:
                    LEFT JOIN patient_notification_reads read_state
                      ON read_state.patient_id=notification.patient_id
                     AND read_state.notification_id=notification.notification_id
-                   WHERE notification.patient_id=? AND read_state.read_at IS NULL
+                   WHERE notification.patient_id=? AND notification.audience='patient' AND read_state.read_at IS NULL
                    ON CONFLICT(patient_id,notification_id) DO UPDATE SET read_at=excluded.read_at""",
                 (read_at, patient_id),
             )
@@ -2613,7 +2652,8 @@ class Store:
                         db.execute("UPDATE pathway_proposals SET status='superseded',decided_at=? WHERE proposal_id=?", (decided_at, proposal_id))
                         error = str(failure)
                     else:
-                        self._publish_db(db, patient_id, proposal_id, proposal["source_revision"], view, decided_at)
+                        self._publish_db(db, patient_id, proposal_id, proposal["source_revision"], view, decided_at,
+                                        patient_updates_only=self.patient_updates_only)
                 if not error:
                     db.execute("UPDATE pathway_proposals SET status=?,decided_at=?,decision_note=?,reviewer=? WHERE proposal_id=?",
                                (decision, decided_at, note, reviewer, proposal_id))

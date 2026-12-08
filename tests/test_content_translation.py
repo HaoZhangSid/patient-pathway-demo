@@ -39,6 +39,26 @@ class TranslationCheckTests(unittest.TestCase):
         self.assertIn("order_or_condition_lost", check_translation(
             "Take no more than 3 doses in 24 hours.", "24小时内服用3次。", "Take 3 doses in 24 hours."))
 
+    def test_same_limit_in_other_words_is_kept(self):
+        # 回译换了说法但限制没丢：不能因此把正确的译文拒掉、让患者看英文。
+        source = ("Take one 500 mg Paracetamol (Panadol) tablet by mouth only if needed for fever or pain. "
+                  "Leave at least 4 hours between doses and take no more than 3 doses (1500 mg) in any 24 hours.")
+        blind = ("Take one tablet of Paracetamol (Panadol), at a dose of 500 mg, by mouth only as needed for fever or pain. "
+                 "Leave an interval of no less than 4 hours between doses, and do not take more than 3 doses (1500 mg) "
+                 "during any period of 24 hours.")
+        self.assertEqual(check_translation(source, "500 mg 1 4 3 1500 24", blind), [])
+        self.assertEqual(check_translation(
+            "Your maximum home temperature was 39.1 °C.", "您在家测得的最高体温为39.1 °C。",
+            "Your highest temperature at home was 39.1 °C."), [])
+        self.assertEqual(check_translation(
+            "Take no more than 3 doses in 24 hours.", "24小时内不要超过3次。", "Do not exceed 3 doses in 24 hours."), [])
+
+    def test_lost_limit_is_still_rejected_in_other_words(self):
+        self.assertIn("order_or_condition_lost", check_translation(
+            "Take no more than 3 doses in 24 hours.", "24小时内服用3次以上。", "Take more than 3 doses in 24 hours."))
+        self.assertIn("order_or_condition_lost", check_translation(
+            "Leave at least 4 hours between doses.", "两次之间间隔4小时。", "Leave 4 hours between doses."))
+
     def test_month_names_and_spelled_numbers_may_become_digits(self):
         self.assertEqual(check_translation(
             "A nurse will call you on 10 February 2026 between 10:00 and 11:00.",
@@ -95,3 +115,19 @@ class TranslationNameAndNumberRuleTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class CachedRecheckTests(unittest.TestCase):
+    """规则改进后，缓存里以前被误拒的译文按新规则重新核对，不用再调用模型。"""
+
+    def test_wrongly_rejected_translation_is_shown_after_recheck(self):
+        from pathway_generator.content_translation import current_issues
+        source = "Your maximum home temperature was 39.1 °C."
+        stored = {"translation": "您在家测得的最高体温为39.1 °C。", "back_translation": "Your highest temperature at home was 39.1 °C.",
+                  "blind_back_translation": None, "issues": ["order_or_condition_lost"], "retried": True}
+        self.assertEqual(current_issues(source, stored), [])
+
+    def test_missing_blind_back_translation_stays_rejected(self):
+        from pathway_generator.content_translation import current_issues
+        stored = {"translation": "x", "back_translation": "Take 1 tablet.", "issues": ["blind_back_translation_missing"]}
+        self.assertEqual(current_issues("Take 1 tablet.", stored), ["blind_back_translation_missing"])

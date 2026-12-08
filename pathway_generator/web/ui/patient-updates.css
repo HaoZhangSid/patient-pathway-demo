@@ -26,21 +26,21 @@
 .patient-updates-page > .patient-page-intro { margin: 0; line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
 .patient-notification-summary > .patient-link { display: flex; align-items: center; justify-content: space-between; gap: .75rem; min-height: 3rem; padding: .625rem 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-control); background: var(--color-info-surface); }
 .patient-notification-summary > .patient-link:hover { background: var(--color-surface); }
-.patient-notification-card { display: grid; grid-template-columns: 2rem minmax(0, 1fr); gap: .25rem .75rem; min-width: 0; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
-.patient-notification-card.is-unread { border-color: var(--color-action); }
-.patient-notification-card > :not(.patient-notification-icon) { grid-column: 2; }
-.patient-notification-icon { display: grid; place-items: center; width: 2rem; height: 2rem; border-radius: var(--radius-control); color: var(--color-action); background: var(--color-info-surface); }
-.patient-notification-header { display: flex; align-items: baseline; flex-wrap: wrap; gap: .25rem .625rem; min-width: 0; }
-.patient-notification-title { font: var(--type-patient-item); margin: 0; overflow-wrap: anywhere; }
-.patient-notification-badge { flex: none; padding: .2rem .5rem; border-radius: 999px; background: var(--color-action); color: var(--color-on-dark); font-size: var(--font-size-caption); line-height: var(--line-height-caption); font-weight: var(--font-weight-semibold); }
+/* 2026-12-08 按 Figma 消息卡（337-3276）：未读更新与消息同一种白卡；整张卡是按钮，左侧图标，右边标题 16/24、日期 14/20 细灰、说明 14/20 细体。 */
+.patient-notification-card { display: grid; gap: .5rem; min-width: 0; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); }
+.patient-notification-card > :not(.patient-notification-action) { margin-inline: 1rem; }
+.patient-notification-card > :last-child:not(.patient-notification-action) { margin-bottom: .75rem; }
+.patient-notification-action { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 1rem; width: 100%; min-height: 4.5rem; padding: .5rem 1rem; border: 0; border-radius: var(--radius-card); background: transparent; color: var(--color-ink); text-align: start; font: inherit; cursor: pointer; }
+.patient-notification-action:hover { background: var(--color-info-surface); }
+.patient-notification-action:focus-visible { outline: 3px solid var(--color-action); outline-offset: 2px; }
+.patient-notification-icon { display: grid; place-items: center; color: var(--color-action); }
+.patient-notification-copy { display: grid; min-width: 0; }
+.patient-notification-title { font: var(--font-weight-regular) var(--font-size-body)/var(--line-height-body) var(--font-body); overflow-wrap: anywhere; }
+.patient-notification-date { color: var(--color-muted); font: var(--font-weight-light) var(--font-size-caption)/var(--line-height-caption) var(--font-body); }
+.patient-notification-body { color: var(--color-ink); font: var(--font-weight-light) var(--font-size-caption)/var(--line-height-caption) var(--font-body); overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 /* 列表按画板只显示摘要；完整正文在通知详情页。 */
-.patient-notification-body { margin: 0; line-height: var(--line-height-patient-body); overflow-wrap: anywhere; white-space: pre-line; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
-.patient-notification-meta { display: flex; align-items: center; flex-wrap: wrap; gap: .5rem .75rem; color: var(--color-muted); font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
-.patient-notification-kind { color: var(--color-brand-ink); font-weight: var(--font-weight-semibold); }
 .patient-notification-read-error, .patient-notification-load-error { padding: .875rem 1rem; border-inline-start: 3px solid var(--color-warning); color: var(--color-ink); background: var(--color-warning-surface); overflow-wrap: anywhere; }
 .patient-notification-read-error p, .patient-notification-load-error p { margin: 0 0 .5rem; line-height: var(--line-height-patient-body); }
-.patient-notification-action { width: fit-content; gap: .375rem; }
-.patient-notification-action svg { flex: none; }
 .patient-notifications-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem 1rem; min-width: 0; }
 .patient-notification-group { display: grid; gap: .75rem; }
 .patient-notification-group-title { font: var(--type-patient-section); margin: .75rem 0 0; }
@@ -52,6 +52,5 @@
 .patient-notifications-empty { min-height: 12rem; }
 @media (max-width: 40rem) {
   .patient-updates, .patient-message-content { padding: 1rem; }
-  .patient-notification-card { padding: .75rem; column-gap: .5rem; }
   .patient-changed-times { padding: .875rem; }
 }

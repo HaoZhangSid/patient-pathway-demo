@@ -119,8 +119,8 @@ const list = (value) => Array.isArray(value) ? value : [];
 
 async function runtime(initial = makeView(), { playback = false } = {}) {
   const url = playback
-    ? "http://localhost/patient/care-patient/playback?step=4&mode=source&playback_id=care-patient%3Asource-history%3Aabc&review_session=care-review&section=care"
-    : "http://localhost/patient/care-patient/care";
+    ? "http://localhost/patient/care-patient/playback?step=4&mode=source&playback_id=care-patient%3Asource-history%3Aabc&review_session=care-review&section=learn-instructions"
+    : "http://localhost/patient/care-patient/learn-instructions";
   const dom = new JSDOM(read("patient.html"), { url, runScripts: "outside-only", pretendToBeVisual: true });
   const { window } = dom, context = dom.getInternalVMContext();
   const errors = [], requests = [];
@@ -150,7 +150,7 @@ async function runtime(initial = makeView(), { playback = false } = {}) {
   vm.runInContext(appSource, context, { filename: "app.js" });
   const run = (source) => vm.runInContext(source, context);
   window.__careView = clone(initial); window.__careSources = sources; window.__carePlayback = playback;
-  run(`state.patientId="care-patient"; state.patientPage="care";
+  run(`state.patientId="care-patient"; state.patientPage="learn-instructions";
     state.selectedCase={id:"care-case",patient_id:"care-patient",name:"Care Patient"};
     state.view=__careView; state.sources=__careSources;
     if (__carePlayback) { state.playbackReadOnly=true; state.playbackMode=true; state.playbackStep=4;
@@ -199,10 +199,11 @@ function openInstructions(runtime, card) {
   assert.ok(runtime.document.querySelector(".patient-generic-detail-page, .patient-step-page"));
 }
 
-test("Learn 页只有一个主标题，待确认信息优先，当前护理和药物各用h2", async (t) => {
+test("护理说明子页只有一个主标题，待确认信息优先，当前护理和药物各用h2", async (t) => {
   const r = await runtime(); t.after(r.close);
   assert.equal(r.document.querySelectorAll("h1").length, 1);
-  assert.equal(r.document.querySelector("h1").textContent, "Learn");
+  assert.equal(r.document.querySelector("h1").textContent, "Your care instructions");
+  assert.equal(r.document.querySelector(".patient-learn-subpage .patient-step-back").getAttribute("href"), "/patient/care-patient/care", "子页可返回 Learn");
   const page = r.page(); assert.ok(page);
   assert.equal([...page.querySelectorAll("h2,h3")].some((title) => ["Learn", "My care", "What you need to do"].includes(title.textContent.trim())), false);
   const check = section(page, "Instructions to check"), medicines = section(page, "Current medicines"), care = section(page, "Current care");
@@ -569,4 +570,53 @@ test("焦点已移到页外导航或详情弹窗时，护理页重绘不能抢�
     r.run("PatientUI.render();"); await r.settle();
     assert.equal(r.document.activeElement, outside);
   });
+});
+
+test("护理说明开头按设计稿写居家护理要点和何时求助，来源步骤及其后的求助句原样保留且不重复", async (t) => {
+  const view = makeView();
+  view.patient_content = { schema_version: 1, events: [
+    { event_id: "assessment", kind: "assessment", status: "completed", title: "Doctor's assessment",
+      occurred_time: { value: "2026-02-04T09:20:00+02:00" }, summary: { text: "You have influenza A." },
+      actions: [{ text: "Rest." }, { text: "Drink enough fluids." }, { text: "If breathing gets harder, call 116117." }] },
+    { event_id: "booking", kind: "appointment", status: "planned", title: "Nurse follow-up",
+      actions: [{ text: "Bring your identification." }] },
+    { event_id: "result", kind: "result", status: "completed", title: "Test result",
+      actions: [{ text: "Contact your health centre if your symptoms do not improve." },
+        { text: "If breathing gets harder, call 116117." }] },
+  ] };
+  const r = await runtime(view); t.after(r.close);
+  const prose = r.document.querySelector(".patient-home-care");
+  assert.ok(prose, "有居家护理要点时显示设计稿的说明段");
+  assert.deepEqual([...prose.querySelectorAll("h2")].map((h) => h.textContent), ["Home care instructions", "When to seek help"]);
+  const [home] = prose.querySelectorAll(".patient-home-care-list");
+  assert.deepEqual([...home.querySelectorAll("li")].map((li) => li.textContent), ["Rest.", "Drink enough fluids."]);
+  const paragraphs = [...prose.querySelectorAll(".patient-home-care-text")].map((p) => p.textContent);
+  assert.deepEqual(paragraphs, ["You have influenza A.", "Here are some instructions to help you recover:",
+    "If breathing gets harder, call 116117.", "Contact your health centre if your symptoms do not improve."]);
+  assert.equal(prose.querySelector(".patient-home-care-text strong").textContent, "116117", "求助电话号码加粗");
+  assert.match(prose.querySelector(".patient-home-care-source").textContent, /^From: Doctor's assessment/);
+  assert.doesNotMatch(prose.textContent, /Bring your identification/, "预约的携带物品不算居家护理");
+  assert.equal(r.document.querySelector(".patient-care-conditions"), null, "条件说明已并入 When to seek help");
+});
+
+test("多条“Contact your health centre if …”合成设计稿的引导句加列表，112 单独成段", async (t) => {
+  const view = makeView();
+  view.patient_content = { schema_version: 1, events: [
+    { event_id: "note", kind: "assessment", status: "completed", title: "Result note",
+      occurred_time: { value: "2026-02-04T12:25:00+02:00" },
+      actions: [{ text: "Rest." }, { text: "Contact your health centre if your general condition gets worse." },
+        { text: "Contact your health centre if you develop difficulty breathing." },
+        { text: "In case of severe breathing difficulty or a life-threatening emergency, call 112." },
+        { text: "For severe chest pain, call 112." }] },
+  ] };
+  const r = await runtime(view); t.after(r.close);
+  const prose = r.document.querySelector(".patient-home-care");
+  const lists = prose.querySelectorAll(".patient-home-care-list");
+  assert.deepEqual([...lists[1].querySelectorAll("li")].map((li) => li.textContent),
+    ["Your general condition gets worse.", "You develop difficulty breathing."]);
+  const paragraphs = [...prose.querySelectorAll(".patient-home-care-text")].map((p) => p.textContent);
+  assert.ok(paragraphs.includes("Contact your health centre if:"));
+  assert.ok(paragraphs.includes("In case of severe breathing difficulty or a life-threatening emergency, call 112."));
+  assert.ok(paragraphs.includes("For severe chest pain, call 112."), "提到拨打 112 的句子归到求助，不进居家护理列表");
+  assert.deepEqual([...lists[0].querySelectorAll("li")].map((li) => li.textContent), ["Rest."]);
 });

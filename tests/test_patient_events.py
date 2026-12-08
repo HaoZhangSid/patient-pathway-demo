@@ -1025,3 +1025,40 @@ class PatientEventTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AppointmentStatusTests(unittest.TestCase):
+    def test_booked_call_stays_planned_when_a_confirmation_fact_already_happened(self):
+        from types import SimpleNamespace
+        from pathway_generator.patient_events import _status
+        booking = SimpleNamespace(is_negated=False, fact_type="appointment", status="booked")
+        confirmed = SimpleNamespace(is_negated=False, fact_type="communication", status="completed")
+        # 同一步里“患者已确认联系方式”已经发生，但电话本身还没打：仍是计划中的预约。
+        self.assertEqual(_status([booking, confirmed], "appointment"), "planned")
+        done = SimpleNamespace(is_negated=False, fact_type="appointment", status="completed")
+        self.assertEqual(_status([booking, done, confirmed], "appointment"), "completed")
+        # 不是预约的步骤维持原来的判断。
+        self.assertEqual(_status([booking, confirmed], "care"), "completed")
+
+
+class EventTimePrecisionTests(unittest.TestCase):
+    def test_same_day_instant_wins_over_date_only_value(self):
+        from types import SimpleNamespace
+        from pathway_generator.patient_events import _first_time
+        dated = SimpleNamespace(fact_id="a", occurred_at="2026-02-04")
+        timed = SimpleNamespace(fact_id="b", occurred_at="2026-02-04T12:25:00+02:00")
+        # 只写日期的值按字符串排在前面，但同一天另有具体时刻时用具体时刻。
+        self.assertEqual(_first_time([dated, timed], "occurred_at"), ("2026-02-04T12:25:00+02:00", ["b"]))
+        earlier = SimpleNamespace(fact_id="c", occurred_at="2026-02-03")
+        self.assertEqual(_first_time([earlier, timed], "occurred_at"), ("2026-02-03", ["c"]))
+
+    def test_date_only_event_uses_its_own_facts_clinical_time_on_that_day(self):
+        from types import SimpleNamespace
+        from pathway_generator.patient_events import _same_day_instant
+        visit = SimpleNamespace(fact_id="v", clinical_time="2026-02-04T09:20:00+02:00")
+        other = SimpleNamespace(fact_id="o", clinical_time="2026-02-04T08:15:00+02:00")
+        self.assertEqual(_same_day_instant([visit, other], "2026-02-04", ["v"]), ("2026-02-04T09:20:00+02:00", ["v"]))
+        # 时刻在另一天、或只来自别的事实时，保持只有日期，不编造时刻。
+        later = SimpleNamespace(fact_id="l", clinical_time="2026-02-10T10:15:00+02:00")
+        self.assertEqual(_same_day_instant([later], "2026-02-04", ["l"]), ("2026-02-04", ["l"]))
+        self.assertEqual(_same_day_instant([visit, other], "2026-02-04", ["x"]), ("2026-02-04", ["x"]))

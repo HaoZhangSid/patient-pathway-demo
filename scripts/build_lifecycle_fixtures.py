@@ -301,17 +301,12 @@ def build_case(path, name, audit, directory):
         relate("doc-t1d-034-mri-device-completion", "performance-of", "arr-t1d-mri-original")
         relate("doc-t1d-034-mri-device-completion", "fulfills-device-plan", "arr-t1d-mri-device-original")
         relate("doc-t1d-013-operative-note", "fulfills-order", "arr-t1d-surgery-original")
-        relate("doc-t1d-013-operative-note", "advances-beyond-preparation-context", "arr-t1d-theatre-transfer-original")
-        relate("doc-t1d-030-ward-diabetes-chart", "fulfills-monitoring-order", "arr-t1d-postmeal-recheck-original")
         relate("doc-t1d-006-emergency-assessment", "fulfills-referral", "arr-t1d-ed-referral-original")
         relate("doc-t1d-014-mri-report", "report-of", "arr-t1d-mri-original")
         relate("doc-t1d-032-community-wound-summary", "handover-from", "doc-t1d-029-discharge-care-instructions")
         relate("arr-t1d-daily-continued-original", "continues-plan", "arr-t1d-daily-initial-original")
         relate("arr-t1d-mwf-dressings-original", "supersedes-plan", "arr-t1d-daily-continued-original")
         relate("arr-t1d-weekly-conditional-original", "conditional-successor-plan", "arr-t1d-mwf-dressings-original")
-        relate("doc-t1d-018-antibiotic-order", "replaces-order", "doc-t1d-027-iv-antibiotic-order")
-        relate("doc-t1d-028-iv-administration-chart", "stops-order", "doc-t1d-027-iv-antibiotic-order")
-        relate("doc-t1d-028-iv-administration-chart", "administrations-of", "doc-t1d-027-iv-antibiotic-order")
         mk = revise("arr-t1d-mri-request-original", "arr-t1d-mri-request-fulfilled", sources["doc-t1d-034-mri-device-completion"]["authoredAt"], "amend",
                     {"status": "fulfilled", "performanceSourceId": "doc-t1d-034-mri-device-completion",
                      "performedStart": "2025-10-07T11:05:00+03:00", "performedEnd": "2025-10-07T11:35:00+03:00"},
@@ -366,7 +361,7 @@ def build_case(path, name, audit, directory):
         replacement_links = []
         for target_key, target_text, target_object in (
             ("doc-flu-005-physician-result-note",
-             "use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+             "Use symptom-relief medicine as discussed with your doctor and according to the product instructions.",
              "symptom-relief medicine"),
             ("doc-flu-006-patient-message", "symptom relief as discussed with the clinician.", "symptom relief"),
         ):
@@ -705,7 +700,7 @@ def build_case(path, name, audit, directory):
             content=sources[rxkey]["content"] + "\nCorrection: Counselling was performed by the ward nurse, not the prescribing physician. The medicine, dose, 32-tablet quantity and treatment dates are unchanged.")
         add("prescription-correction", "prescription_record_correction", rxfork,
             [delivery([erroneous], shifted(rxwhen, minutes=1), "erroneous-transcription"), delivery([rxcorrect], shifted(rxwhen, minutes=6), "correct-prescription")],
-            checks=[view("prescription-and-history", "correct_attribution_keep_regimen", [rxkey, erroneous, rxcorrect], "Correct the actually erroneous preceding revision; preserve the recorded IV administrations and operation.", [k for k in rxkeys if k != rxkey])])
+            checks=[view("prescription-and-history", "correct_attribution_keep_regimen", [rxkey, erroneous, rxcorrect], "Correct the actually erroneous preceding revision; preserve the recorded operation.", [k for k in rxkeys if k != rxkey])])
         stopwhen = "2025-10-18T23:05:00+03:00"
         rxstop = revise(rxkey, "t1d-prescription-stopped", stopwhen, "stop", {"status": "completed", "stopReason": "The originally prescribed course reached its recorded final dose date; no extension or replacement medicine was ordered."},
             content="Prescription closure signed by the wound-clinic physician: the original course ends on 18 October at the prescribed final dose. Mark this order completed, with no further supply or repeat authorised. This is an order-status closure, not proof of ingestion of every tablet. The pump regimen continues unchanged.")
@@ -713,21 +708,18 @@ def build_case(path, name, audit, directory):
         stopfork = through("doc-t1d-020-wound-review-week")
         add("prescription-closure", "order_status_change_not_record_correction", stopfork,
             [delivery([rxstop], shifted(stopwhen, minutes=1), "close-order")],
-            checks=[view("current-medication", "close_short_course_preserve_actual_administration", [rxkey, rxstop, "t1d-pharmacy-dispense"], "Do not list the short course as ongoing. Actual IV doses and pharmacy supply remain historical; no witnessed oral administration is invented.", prefix_keys(stopfork))])
+            checks=[view("current-medication", "close_short_course_preserve_actual_administration", [rxkey, rxstop, "t1d-pharmacy-dispense"], "Do not list the short course as ongoing. Pharmacy supply remains historical; no witnessed oral administration is invented.", prefix_keys(stopfork))])
         dispensefork = next(i for i, d in enumerate(baseline) if d["deliveryId"] == "t1d-pharmacy-delivery")
         add("dispensing", "prescription_then_actual_supply", dispensefork,
             [copy.deepcopy(baseline[dispensefork])], checks=[view("medication-supply", "mark_supplied_only_after_pharmacy_record", [rxkey, "t1d-pharmacy-dispense"], {"suppliedTablets": 32, "ingestionProven": False}, prefix_keys(dispensefork))])
-        add("iv-to-oral", "stop_old_order_and_start_different_order", rxfork,
-            checks=[view("medication-transition", "close_iv_order_start_distinct_oral_order", ["doc-t1d-027-iv-antibiotic-order", "doc-t1d-028-iv-administration-chart", rxkey],
-                         "Keep cefuroxime and flucloxacillin as separate orders linked by the explicit transition. IV doses were actually given and the IV order was stopped. The oral prescription is not proof of dispensing or ingestion; the pump regimen remains active.", ["doc-t1d-013-operative-note", "doc-t1d-026-anaesthesia-glucose-chart"])])
         nursingfork = through("doc-t1d-032-community-wound-summary")
         add("nursing-frequency", "implemented_nursing_plan_transitions", nursingfork,
             checks=[view("n-community-wound-care", "replace_old_frequencies_by_documented_implementation", ["arr-t1d-daily-initial-implementation", "arr-t1d-daily-continued-implementation", "arr-t1d-mwf-dressings-implementation", "arr-t1d-weekly-conditional-implementation", "doc-t1d-032-community-wound-summary"],
-                         "Daily dressing care ended on 19 October; health-centre appointments on Mondays, Wednesdays and Fridays ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Wound-clinic changes on 10 and 17 October counted as that day's single dressing change; do not show a second nursing change or simultaneous old frequencies.", ["doc-t1d-013-operative-note", "doc-t1d-028-iv-administration-chart"])])
+                         "Daily dressing care ended on 19 October; health-centre appointments on Mondays, Wednesdays and Fridays ran from 20 October through 5 November. Weekly review began on 7 November after the condition was assessed. Wound-clinic changes on 10 and 17 October counted as that day's single dressing change; do not show a second nursing change or simultaneous old frequencies.", ["doc-t1d-013-operative-note"])])
         closurefork = next(i for i, d in enumerate(baseline) if d["deliveryId"] == "t1d-community-closure-delivery")
         add("nursing-closure", "temporary_service_closed_chronic_care_continues", closurefork,
             [copy.deepcopy(baseline[closurefork])], checks=[view("n-community-wound-care", "close_temporary_dressing_service", ["t1d-community-care-closed", "doc-t1d-021-wound-healed"],
-                         "No further wound-dressing service is planned after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.", ["doc-t1d-001-baseline", "doc-t1d-024-insulin-device-plan"])])
+                         "No further wound-dressing service is planned after the explicit closure. Preserve ongoing diabetes care and preventive foot-risk follow-up.", ["doc-t1d-006-emergency-assessment"])])
         add("mri-before-report", "performed_test_before_diagnostic_report", through("doc-t1d-034-mri-device-completion"),
             checks=[view("n-mri-device-management", "complete_scan_and_devices_report_pending", ["doc-t1d-034-mri-device-completion", "arr-t1d-mri-request-fulfilled", "arr-t1d-mri-device-fulfilled"],
                          {"scanStart": "2025-10-07T11:05:00+03:00", "scanEnd": "2025-10-07T11:35:00+03:00", "deviceCareComplete": "2025-10-07T13:45:00+03:00", "diagnosticReport": "not_yet_received"})])

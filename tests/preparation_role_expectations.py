@@ -1,6 +1,6 @@
 """人工逐条阅读的准备说明期望；不复用生产分类规则，也不充当模型回复。
 
-维护中的 50 条来源共用下方 23 组原文。clauses 标注具有独立含义的准确
+维护中的 42 条来源共用下方 19 组原文。clauses 标注具有独立含义的准确
 引文；它们不是要求模型照抄的唯一分段，标题、空白和连接词不规定归属。
 实际输出仍须完整覆盖 preparation，并保留每条行动、限制和条件。
 无须禁食、无需出行及预约资料可以明确面向患者，也可以不推定执行者；
@@ -91,22 +91,6 @@ _GROUPS: dict[str, tuple[str, tuple[ExpectedPreparationClause, ...]]] = {
                     note="可用渠道不是已经申请回拨，也不是新的主动来电承诺。"),
         ),
     ),
-    "t1d_labs_2025": (
-        "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        (
-            _clause("The patient was told to check in at 09:40, bring identification and her glucose meter", "patient", "action"),
-            _clause("and that no fasting was requested for these ordered tests.", ("patient", "unknown"), "detail"),
-        ),
-    ),
-    "t1d_nurse_june": (
-        "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. "
-        "The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        (
-            _clause("The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3.",
-                    ("patient", "unknown"), "detail"),
-            _clause("The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.", "patient", "action"),
-        ),
-    ),
     "t1d_urgent_assessment": (
         "Arrival preparation: The nurse asked the patient to bring her medication list, pump and glucose-meter supplies and the shoes she had been wearing; "
         "no fasting was requested for the urgent foot assessment.",
@@ -135,17 +119,6 @@ _GROUPS: dict[str, tuple[str, tuple[ExpectedPreparationClause, ...]]] = {
             _clause("and clear water is allowed until 07:30 under the anaesthetist's instructions.",
                     "unknown", "detail",
                     note="清水允许及截止时间是准备说明，不是患者要执行的新任务。"),
-        ),
-    ),
-    "t1d_theatre_transfer": (
-        "Communication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. "
-        "The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.",
-        (
-            _clause("The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening.",
-                    "care_team", "detail", note="记录的是已经沟通的计划，不另造患者自己管理住院胰岛素的任务。"),
-            _clause("The patient was told to ask the ward nurse about unclear instructions", "patient", "action",
-                    note="about unclear instructions 是提问内容，不是延迟行动的条件。"),
-            _clause("the exact theatre transfer time was not yet recorded.", "unknown", "detail"),
         ),
     ),
     "t1d_mri": (
@@ -253,19 +226,6 @@ _GROUPS: dict[str, tuple[str, tuple[ExpectedPreparationClause, ...]]] = {
             _clause("no fasting was requested for these ordered tests.", ("patient", "unknown"), "detail"),
         ),
     ),
-    "t1d_september_recall": (
-        "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. "
-        "The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. "
-        "A day and time have not yet been agreed.",
-        (
-            _clause("The diabetes clinic placed the patient on the September 2026 nurse-review recall list.", "care_team", "detail"),
-            _clause("The clinic will contact her by 15 August to agree the booking", "care_team", "waiting"),
-            _clause("if she has not heard by then, she is to request a diabetes-nurse callback through this care record.",
-                    "patient", "action", condition="if she has not heard by then",
-                    note="she/her承接同段patient；by then承接15 August，不得丢掉条件或改为当前无条件回拨。"),
-            _clause("A day and time have not yet been agreed.", "unknown", "detail"),
-        ),
-    ),
     "t1d_booking_corrected": (
         "Arrive at 10:20 with the off-loading shoe, medicine list and glucose meter. No fasting is requested.",
         (
@@ -312,17 +272,12 @@ PREPARATION_ROLE_EXPECTATIONS: dict[str, ExpectedPreparation] = {
     "influenza-same-revision-different-payload": _source("flu_follow_up", "influenza", "booked"),
     "influenza-unlinked-patient": _source("flu_follow_up", "influenza", "booked"),
     "influenza-different-system-same-local-ids": _source("flu_follow_up", "influenza", "booked"),
-    "arr-t1d-labs-2025-original": _source("t1d_labs_2025", "type1-diabetes", "booked"),
-    "arr-t1d-labs-2025-fulfilled": _source("t1d_labs_2025", "type1-diabetes", "fulfilled", terminal=True),
-    "arr-t1d-nurse-june-original": _source("t1d_nurse_june", "type1-diabetes", "booked"),
-    "arr-t1d-nurse-june-fulfilled": _source("t1d_nurse_june", "type1-diabetes", "fulfilled", terminal=True),
     "arr-t1d-urgent-assessment-original": _source("t1d_urgent_assessment", "type1-diabetes", "booked"),
     "arr-t1d-urgent-assessment-fulfilled": _source("t1d_urgent_assessment", "type1-diabetes", "fulfilled", terminal=True),
     "arr-t1d-ed-referral-original": _source("t1d_ed_referral", "type1-diabetes", "accepted"),
     "arr-t1d-ed-referral-fulfilled": _source("t1d_ed_referral", "type1-diabetes", "fulfilled", terminal=True),
     "arr-t1d-surgery-original": _source("t1d_surgery", "type1-diabetes", "planned"),
     "arr-t1d-surgery-fulfilled": _source("t1d_surgery", "type1-diabetes", "fulfilled", terminal=True),
-    "arr-t1d-theatre-transfer-original": _source("t1d_theatre_transfer", "type1-diabetes", "planned"),
     "arr-t1d-mri-original": _source("t1d_mri", "type1-diabetes", "booked"),
     "arr-t1d-mri-fulfilled": _source("t1d_mri", "type1-diabetes", "fulfilled", terminal=True),
     "arr-t1d-mri-device-original": _source("t1d_mri_device", "type1-diabetes", "ordered"),
@@ -340,10 +295,7 @@ PREPARATION_ROLE_EXPECTATIONS: dict[str, ExpectedPreparation] = {
     "arr-t1d-weekly-conditional-original": _source("t1d_weekly_conditional", "type1-diabetes", "conditional"),
     "arr-t1d-weekly-conditional-implementation": _source("t1d_weekly_conditional", "type1-diabetes", "implemented"),
     "arr-t1d-annual-labs-original": _source("t1d_annual", "type1-diabetes", "booked"),
-    "arr-t1d-annual-labs-fulfilled": _source("t1d_annual", "type1-diabetes", "fulfilled", terminal=True),
     "arr-t1d-annual-review-original": _source("t1d_annual", "type1-diabetes", "booked"),
-    "arr-t1d-annual-review-fulfilled": _source("t1d_annual", "type1-diabetes", "fulfilled", terminal=True),
-    "arr-t1d-september-recall-original": _source("t1d_september_recall", "type1-diabetes", "proposed"),
     "type1-diabetes-booking-corrected": _source("t1d_booking_corrected", "type1-diabetes", "booked"),
     "type1-diabetes-booking-moved": _source("t1d_booking_moved", "type1-diabetes", "booked"),
     "type1-diabetes-duplicate-booking-alias": _source("t1d_wound_oct10", "type1-diabetes", "booked"),

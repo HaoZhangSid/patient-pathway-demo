@@ -169,7 +169,28 @@ def _first_time(facts: list[BoundFact], field: str) -> tuple[str | None, list[st
         return None, []
     values.sort(key=lambda pair: (pair[0], pair[1]))
     value = values[0][0]
+    # 按字符串排序时只写日期的 “2026-02-04” 总排在同一天的 “2026-02-04T09:20” 之前；
+    # 同一天另有事实记下了具体时刻时用那个时刻，不因为另一条只写日期就丢掉记录里的时间。
+    if re.fullmatch(r"\d{4}-\d{2}-\d{2}", value):
+        same_day = [candidate for candidate, _ in values if candidate.startswith(value + "T")]
+        if same_day:
+            value = same_day[0]
     return value, [fact_id for candidate, fact_id in values if candidate == value]
+
+
+def _same_day_instant(group: list[BoundFact], occurred: str | None,
+                      occurred_ids: list[str]) -> tuple[str | None, list[str]]:
+    """发生时间只写到日期时，用给出这个日期的事实在同一天记录的具体时刻（如就诊开始时间）。
+
+    时刻只取同一批事实自己的临床时间，不借用别的记录；不在同一天就保持只有日期。
+    """
+    if not occurred or not re.fullmatch(r"\d{4}-\d{2}-\d{2}", occurred):
+        return occurred, occurred_ids
+    ids = set(occurred_ids)
+    same_day, same_day_ids = _first_time(
+        [fact for fact in group if fact.fact_id in ids
+         and (fact.clinical_time or "").startswith(occurred + "T")], "clinical_time")
+    return (same_day, same_day_ids) if same_day else (occurred, occurred_ids)
 
 
 def _instant_key(value: str) -> str:
@@ -267,6 +288,12 @@ def _status(facts: list[BoundFact], kind: str) -> str:
     event_facts = [fact for fact in facts if not fact.is_negated and fact.fact_type != "context"]
     if not event_facts:
         event_facts = [fact for fact in facts if not fact.is_negated]
+    # 预约这一步的状态看预约记录本身（已订、已完成、已取消）。同一步里附带的“患者确认了联系方式”
+    # 这类已发生的小事实，不能把还没到时间的预约说成已完成。
+    if kind == "appointment":
+        bookings = [fact for fact in event_facts if fact.fact_type == "appointment"]
+        if bookings:
+            event_facts = bookings
     statuses = {fact.status for fact in event_facts}
     # Terminal status wins. In particular, a cancelled contact must not be
     # rendered as a generic recorded contact just because its kind is contact.
@@ -874,6 +901,7 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
              and (kind == "result" or fact.fact_type != "result")], "occurred_at")
         planned, planned_ids = _planned_time(group)
         clinical, clinical_ids = _first_time(group, "clinical_time")
+        occurred, occurred_ids = _same_day_instant(group, occurred, occurred_ids)
         if occurred is None:
             occurred, occurred_ids = clinical, clinical_ids
         planned_ids = planned_ids or []

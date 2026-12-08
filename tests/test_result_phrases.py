@@ -51,8 +51,7 @@ class ResultPhraseTests(unittest.TestCase):
         self.assertEqual(lines["results"], ["Influenza A virus: found.", "Influenza B virus: not found.",
                                             "COVID-19 virus: not found."])
         self.assertEqual(lines["summary"], ["Respiratory virus test: Influenza A virus found."])
-        self.assertEqual(lines["report"], ["Respiratory virus test on a sample from the back of the nose. "
-                                           "Report status: final."])
+        self.assertEqual(lines["report"], ["Respiratory virus test on a sample from the back of the nose."])
         self.assertEqual(fixed_translation("Influenza A virus: found. COVID-19 virus: not found.", "zh"),
                          "甲型流感病毒：检出。新冠病毒：未检出。")
         none = phrase_lines(report_state({**REPORT, "results": [{"code": "influenza_a_rna", "value": "not_detected"}]}))
@@ -69,7 +68,7 @@ class ResultPhraseTests(unittest.TestCase):
         apply_result_phrases([event], view_with())
         self.assertEqual([item["text"] for item in event["claims"]], [
             "Influenza A virus: found.", "Influenza B virus: not found.", "COVID-19 virus: not found.",
-            "Respiratory virus test on a sample from the back of the nose. Report status: final."])
+            "Respiratory virus test on a sample from the back of the nose."])
         self.assertEqual(event["summary"]["text"], "Respiratory virus test: Influenza A virus found.")
         self.assertEqual([item["text"] for item in event["actions"]], ["The doctor will tell you what happens next."])
 

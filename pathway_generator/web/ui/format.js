@@ -39,7 +39,8 @@ globalThis.PathwayFormat = (() => {
     let clock = "";
     if (hour) {
       const showSeconds = includeSeconds && (Number(second || 0) !== 0 || Number(fraction || 0) !== 0);
-      clock = new Intl.DateTimeFormat("en-GB", {hour:"2-digit", minute:"2-digit",
+      // 按团队 Figma：小时不补零（9:20、8:15）。
+      clock = new Intl.DateTimeFormat("en-GB", {hour:"numeric", minute:"2-digit",
         ...(showSeconds ? {second:"2-digit"} : {}), hourCycle:"h23", timeZone}).format(date);
       if (includeSeconds && Number(fraction || 0)) clock += fraction;
     }
@@ -62,10 +63,10 @@ globalThis.PathwayFormat = (() => {
     const raw = textValue(value);
     const parts = patientTimeParts(raw, false);
     if (!parts.day) return parts.date;
-    // 卡片短日期按芬兰写法“日.月.年”，时间 24 小时制两位小时（界面规范 2026-12-03 取舍）。
+    // 卡片短日期按芬兰写法“日.月.年”，后接时间（团队 Figma：“4.2.2026 8:15”）。
     const [year, month, day] = parts.day.split("-");
     const label = `${Number(day)}.${Number(month)}.${year}`;
-    return parts.clock ? `${label} · ${parts.clock}` : label;
+    return parts.clock ? `${label} ${parts.clock}` : label;
   }
   function formatSystemTime(value, {includeYear = false, prefix = "Finland time ", suffix = "", style = "numeric"} = {}) {
     const raw = textValue(value).replace(" ", "T");

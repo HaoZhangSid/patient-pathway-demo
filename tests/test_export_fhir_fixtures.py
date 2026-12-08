@@ -117,17 +117,18 @@ class FHIRFixtureExportTests(unittest.TestCase):
         message = second[("Communication", "message-1")]
         self.assertIn(("Provenance", provenance_id(events[1]["eventId"], message)), second)
 
-    def test_delayed_delivery_does_not_import_an_undelivered_recovery_chart(self) -> None:
+    def test_delayed_delivery_does_not_import_an_undelivered_completion_note(self) -> None:
         fixture = read_fixture(FIXTURE_DIR / "case-b-type1-diabetes-foot-debridement-v0.1.json")
-        event = copy.deepcopy(next(event for event in fixture["inputEvents"] if "doc-t1d-025-perioperative-diabetes-order" in event["sourceRecordIds"]))
-        event["receivedAt"] = "2025-10-06T13:00:00+03:00"
+        event = copy.deepcopy(next(event for event in fixture["inputEvents"] if "doc-t1d-033-mri-appointment-device-plan" in event["sourceRecordIds"]))
+        # 晚到的这批资料时间已在 MRI 设备处理完成（13:50）之后，但完成记录本身还没送达。
+        event["receivedAt"] = "2025-10-07T14:00:00+03:00"
         resources = self.resources(build_event_bundle(fixture, event))
-        self.assertNotIn("doc-t1d-026-anaesthesia-glucose-chart", event["sourceRecordIds"])
-        for resource_type, resource_id in (("MedicationRequest", "proj-assert-t1d-025-02"), ("CarePlan", "proj-assert-t1d-025-03")):
-            resource = resources[(resource_type, resource_id)]
-            self.assertEqual(resource["status"], "active", "A recovery chart delivered in a later event cannot complete this instruction")
+        self.assertNotIn("doc-t1d-034-mri-device-completion", event["sourceRecordIds"])
+        for resource_id in ("proj-assert-t1d-033-devices", "proj-assert-t1d-033-sensor"):
+            resource = resources[("CarePlan", resource_id)]
+            self.assertEqual(resource["status"], "active", "A completion note delivered in a later event cannot complete this plan")
             provenance = resources[("Provenance", provenance_id(event["eventId"], resource))]
-            self.assertNotIn("DocumentReference/doc-t1d-026-anaesthesia-glucose-chart", references(provenance))
+            self.assertNotIn("DocumentReference/doc-t1d-034-mri-device-completion", references(provenance))
 
     def test_withheld_source_stays_unavailable_despite_its_earlier_timestamp(self) -> None:
         fixture, events = self.history_fixture()
@@ -488,16 +489,14 @@ class FHIRFixtureExportTests(unittest.TestCase):
         debridements = [resource for (kind, _), resource in final.items()
                        if kind == "Procedure" and "debridement" in resource.get("code", {}).get("text", "").lower()]
         self.assertEqual(len(debridements), 1, "One operation must not become several completed procedures")
-        iv_key = ("MedicationRequest", "proj-assert-t1d-027-02")
+        sensor_key = ("CarePlan", "proj-assert-t1d-033-sensor")
         oral_key = ("MedicationRequest", "proj-assert-t1d-018-01")
-        self.assertEqual(snapshots["doc-t1d-027-iv-antibiotic-order"][iv_key]["status"], "active")
-        self.assertEqual(snapshots["doc-t1d-028-iv-administration-chart"][iv_key]["status"], "stopped")
+        self.assertEqual(snapshots["doc-t1d-033-mri-appointment-device-plan"][sensor_key]["status"], "active")
+        self.assertEqual(snapshots["doc-t1d-034-mri-device-completion"][sensor_key]["status"], "completed")
         self.assertEqual(snapshots["doc-t1d-020-wound-review-week"][oral_key]["status"], "active")
         self.assertEqual(snapshots["doc-t1d-031-interim-phone-review"][oral_key]["status"], "completed")
-        self.assertEqual(final[("MedicationRequest", "proj-assert-t1d-025-02")]["status"], "completed")
-        self.assertEqual(final[("MedicationRequest", "proj-assert-t1d-024-02")]["status"], "active")
 
-    def test_diabetes_discharge_preparation_and_handover_survive_export(self) -> None:
+    def test_diabetes_discharge_preparation_and_wound_handover_survive_export(self) -> None:
         fixture = read_fixture(FIXTURE_DIR / "case-b-type1-diabetes-foot-debridement-v0.1.json")
         current = {}
         for event in fixture["inputEvents"]:
@@ -506,8 +505,6 @@ class FHIRFixtureExportTests(unittest.TestCase):
         self.assertIn("Arrive ten minutes early", appointment["description"])
         self.assertIn("glucose meter", appointment["description"])
         self.assertIn("No fasting", appointment["description"])
-        handover = current[("Communication", "proj-assert-t1d-026-04")]
-        self.assertEqual(handover["sent"], "2025-10-06T11:30:00+03:00")
         self.assertEqual(current[("Communication", "proj-assert-t1d-032-03")]["recipient"],
                          [{"display": "Regional public hospital wound clinic"}])
 

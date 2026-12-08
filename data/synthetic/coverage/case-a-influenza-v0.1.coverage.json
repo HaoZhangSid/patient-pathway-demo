@@ -790,7 +790,7 @@
         {
           "factId": "flu-src005-fact-007",
           "fact": "Home advice includes rest, fluids, and symptom-relief medicine only as discussed with the clinician and following product instructions.",
-          "exactQuote": "Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions.",
+          "exactQuote": "Rest. Drink enough fluids. Use symptom-relief medicine as discussed with your doctor and according to the product instructions.",
           "assertionIds": [
             "assert-flu-home-care-plan-001"
           ],
@@ -822,7 +822,7 @@
         {
           "factId": "flu-src005-fact-009",
           "fact": "The patient is told to contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return.",
-          "exactQuote": "Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return.",
+          "exactQuote": "Contact your health centre if your general condition gets worse. Contact your health centre if you develop difficulty breathing. Contact your health centre if your symptoms improve but then return or get worse.",
           "assertionIds": [
             "assert-flu-safety-net-plan-001"
           ],
@@ -872,8 +872,8 @@
         },
         {
           "factId": "fact-flu-005-logistics-02",
-          "fact": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
-          "exactQuote": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+          "fact": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112.",
+          "exactQuote": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112.",
           "assertionIds": [
             "assert-flu-005-logistics-02"
           ],
@@ -890,7 +890,7 @@
         {
           "factId": "flu-src005-fact-two-weeks-01",
           "fact": "Contact the health centre if symptoms have not clearly improved within two weeks.",
-          "exactQuote": "Slow recovery: If the cough or other symptoms have not clearly improved within two weeks, contact the health centre.",
+          "exactQuote": "Slow recovery: Contact your health centre if your symptoms do not improve within two weeks.",
           "assertionIds": [],
           "projectionIds": [],
           "pathwayNodeIds": [

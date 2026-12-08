@@ -23,6 +23,9 @@ from pathway_generator.service import GeneratorService
 from pathway_generator.store import Store
 
 
+NL = "\n"
+
+
 def source_line(source, contains):
     """直接取维护中的来源原句，避免测试另写一个更方便的病例。"""
     matches = [line for line in source.sourcePayload["content"].splitlines() if contains in line]
@@ -60,16 +63,16 @@ class SourceFacts:
                                             title=key, facts=list(rows(source)))
         return source
 
-    def culture(self):
-        report = self.add("type1-diabetes", "doc-t1d-015-tissue-culture", lambda s: [
-            fact(s, "Deep tissue culture", "culture grew"),
-            fact(s, "Flucloxacillin susceptibility testing", "susceptible to flucloxacillin"),
+    def result_review(self):
+        # 医生查看检测结果、但没有记录告知患者：流感检测报告和医生看结果的记录。
+        report = self.add("influenza", "doc-flu-004-pcr-report", lambda s: [
+            fact(s, "Influenza A RNA PCR", "Influenza A RNA:", status="final"),
+            fact(s, "Influenza B RNA PCR", "Influenza B RNA:", status="final"),
         ])
-        note = self.add("type1-diabetes", "doc-t1d-016-postoperative-review", lambda s: [
-            fact(s, "Tissue culture and clinical progress review", "After review of the tissue culture",
-                 kind="procedure", activity="care", status="performed", events=[
-                     event("review", "the tissue culture", source_line(s, "After review of the tissue culture"),
-                           role="the physician", names=["tissue culture"])]),
+        note = self.add("influenza", "doc-flu-005-physician-result-note", lambda s: [
+            fact(s, "Results reviewed", "Result review:", kind="procedure", activity="care", status="performed", events=[
+                event("review", "The laboratory PCR", source_line(s, "Result review:"),
+                      role="the physician", names=["influenza A", "influenza B"])]),
         ])
         return report, note
 
@@ -77,7 +80,17 @@ class SourceFacts:
         radiograph = self.add("type1-diabetes", "doc-t1d-008-foot-radiograph", lambda s: [
             fact(s, "Left-foot radiograph", "early osteomyelitis cannot be excluded", status="final"),
         ])
-        ultrasound = self.add("type1-diabetes", "doc-t1d-009-ultrasound", lambda s: [
+        # 精简后的病例不再收录超声报告；外科会诊仍引用了它。这里用 X 光报告的测试副本装入原超声报告的两句，
+        # 只检验“同一份记录分别引用两份报告”，维护中的病例不改。
+        base = self.cases["type1-diabetes"].records["doc-t1d-008-foot-radiograph"]
+        self.cases["type1-diabetes"].records["test-ultrasound-report"] = base.model_copy(deep=True, update={
+            "key": "test-ultrasound-report",
+            "identity": base.identity.model_copy(update={"recordId": "TEST-ULTRASOUND-001"}),
+            "sourcePayload": {**base.sourcePayload, "documentType": "Soft-tissue ultrasound report", "content": NL.join([
+                "Document: Soft-tissue ultrasound report.",
+                "Findings: Ultrasound showed a 2.1-centimetre fluid collection in the plantar subcutaneous tissue contiguous with the ulcer and superficial to the plantar fascia.",
+                "Impression: No foreign body was identified on ultrasound."])}})
+        ultrasound = self.add("type1-diabetes", "test-ultrasound-report", lambda s: [
             fact(s, "Foot soft-tissue ultrasound", "2.1-centimetre fluid collection", status="final"),
             fact(s, "Foot soft-tissue ultrasound", "No foreign body", status="final"),
         ])
@@ -105,16 +118,16 @@ class SourceFacts:
         ])
         return report, note
 
-    def annual(self):
-        report = self.add("type1-diabetes", "doc-t1d-023-labs-2026-03", lambda s: [
-            fact(s, "HbA1c", "HbA1c:"),
-            fact(s, "Estimated glomerular filtration rate", "glomerular filtration rate:"),
-            fact(s, "Urine albumin-to-creatinine ratio", "albumin-to-creatinine ratio:"),
+    def later_visit(self):
+        # 之后的伤口复诊没有提到培养报告：复诊本身不能证明报告已向患者解释。
+        report = self.add("type1-diabetes", "doc-t1d-015-tissue-culture", lambda s: [
+            fact(s, "Deep tissue culture", "culture grew"),
+            fact(s, "Flucloxacillin susceptibility testing", "susceptible to flucloxacillin"),
         ])
-        note = self.add("type1-diabetes", "doc-t1d-022-annual-review-2026", lambda s: [
-            fact(s, "Annual diabetes assessment", "remains an active condition", kind="diagnosis",
-                 activity="diagnosis", status="confirmed"),
-            fact(s, "Treatment review", "No insulin or device change", kind="outcome", activity="care"),
+        note = self.add("type1-diabetes", "doc-t1d-021-wound-healed", lambda s: [
+            fact(s, "Wound assessment", "fully epithelialized", kind="outcome", activity="care", status="completed"),
+            fact(s, "Wound episode outcome", "documented the acute foot-wound episode as resolved", kind="outcome",
+                 activity="care", status="completed"),
         ])
         return report, note
 
@@ -228,8 +241,8 @@ class RealSourceReportEventTests(unittest.TestCase):
     def setUp(self):
         self.inputs = SourceFacts()
 
-    def test_culture_review_is_retained_without_relabelling_the_clinical_fact(self):
-        report, note = self.inputs.culture()
+    def test_result_review_is_retained_without_relabelling_the_clinical_fact(self):
+        report, note = self.inputs.result_review()
         reports, _ = self.inputs.associated()
         row = report_for(reports, report.key)
         self.assertEqual(row["clinical_review"]["state"], "recorded")
@@ -262,8 +275,8 @@ class RealSourceReportEventTests(unittest.TestCase):
         for field in ("clinical_review", "patient_discussion", "result_contact"):
             self.assertEqual(row[field]["state"], "not_recorded")
 
-    def test_annual_visit_does_not_prove_that_the_annual_lab_report_was_explained(self):
-        report, _ = self.inputs.annual()
+    def test_later_visit_does_not_prove_that_an_earlier_report_was_explained(self):
+        report, _ = self.inputs.later_visit()
         reports, _ = self.inputs.associated()
         row = report_for(reports, report.key)
         for field in ("clinical_review", "patient_discussion", "result_contact"):
@@ -783,7 +796,7 @@ class ReportEventFailureTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_unexpected_supplement_failure_does_not_fail_successful_source_extraction(self):
         inputs = SourceFacts()
-        _, source = inputs.culture()
+        _, source = inputs.result_review()
         original = inputs.extractions[source.key]
         expected = original.model_dump(mode="json")
         for row in expected["facts"]:
@@ -842,7 +855,7 @@ class ReportPublicationIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 for row in view["patient_summary"]["results"] if row["source_kind"] == "formal_report"}
 
     async def test_incremental_and_bulk_agree_at_the_same_received_cutoff(self):
-        for case in ("culture", "imaging", "flu"):
+        for case in ("result_review", "imaging", "flu"):
             with self.subTest(case=case):
                 inputs = SourceFacts()
                 getattr(inputs, case)()
@@ -856,9 +869,9 @@ class ReportPublicationIntegrationTests(unittest.IsolatedAsyncioTestCase):
                 imported = await bulk.ingest(self.request(inputs, keys, "bulk", cutoff))
                 self.assertEqual(self.states(result["pathway"]), self.states(imported["pathway"]))
 
-    async def test_pending_review_does_not_publish_the_new_culture_review(self):
+    async def test_pending_review_does_not_publish_the_new_result_review(self):
         inputs = SourceFacts()
-        report, note = inputs.culture()
+        report, note = inputs.result_review()
         service = self.service(inputs)
         await service.ingest(self.request(inputs, [report.key], "report", report.authoredAt))
         before = service.store.published_view("report-patient")
@@ -902,7 +915,7 @@ class ReportPublicationIntegrationTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_report_event_enrichment_preserves_the_existing_clinical_fact_id(self):
         enriched = SourceFacts()
-        _, note = enriched.culture()
+        _, note = enriched.result_review()
         plain = deepcopy(enriched)
         for extraction in plain.extractions.values():
             for row in extraction.facts:

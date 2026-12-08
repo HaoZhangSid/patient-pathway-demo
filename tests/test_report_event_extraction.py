@@ -6,7 +6,6 @@ from types import SimpleNamespace
 import unittest
 
 from pathway_generator.config import Settings
-from pathway_generator.cases import load_cases
 from pathway_generator.extraction import Extractor, ScopeFactSupplement, ScopeSupplement, SourceScopeSupplement
 from pathway_generator.models import Extraction, Fact, ReportEvent, SourceEnvelope
 from pathway_generator.report_event_extraction import ReportEventBatch, ReportEventEnricher, ReportEventItem
@@ -137,10 +136,10 @@ class ReportEventExtractionTests(unittest.IsolatedAsyncioTestCase):
             result, _ = await self.enricher.enrich(facts, source)
             self.assertEqual(result.facts[0].report_events[0].status, expected)
 
-    async def test_real_culture_review_is_completed_inside_a_planned_drug_switch(self):
-        source = load_cases()["type1-diabetes"].records["doc-t1d-016-postoperative-review"]
+    async def test_culture_review_is_completed_inside_a_planned_drug_switch(self):
+        # 原句来自旧版病例的术后病程记录；精简后的病例不再收录这份记录，这里只检验动词时态规则。
         quote = "After review of the tissue culture and clinical progress, the physician documented a switch to oral flucloxacillin for a 14-day total antimicrobial course counted from 5 October."
-        self.assertIn(quote, source.sourcePayload["content"])
+        source, _ = fixture(quote, heading="Postoperative ward progress note")
         facts = Extraction(document_kind="Postoperative ward progress note", title="Recorded antimicrobial plan", facts=[
             Fact(fact_type="work_plan", activity_type="medication", activity_name="Switch to oral flucloxacillin",
                  care_track="foot", phase="treatment", status="planned", text=quote, evidence_quotes=[quote])])

@@ -56,16 +56,16 @@ test("明确偏移的时刻按芬兰冬夏令时显示，负偏移不被当成�
   }
   assert.equal(format.formatDate("2026-07-11T07:00:00Z"), "Saturday 11 July 2026 at 10:00");
   assert.equal(format.patientTimeParts("2026-02-11T23:30:00-05:00").day, "2026-02-12");
-  assert.equal(format.patientTimeParts("2026-02-11T23:30:00-05:00").clock, "06:30");
+  assert.equal(format.patientTimeParts("2026-02-11T23:30:00-05:00").clock, "6:30");
 });
 
 test("芬兰夏令时切换按明确时间点转换，不沿用固定加两小时", () => {
   const format = runtime();
   for (const [value, clock] of [
-    ["2026-03-29T00:30:00Z", "02:30"],
-    ["2026-03-29T01:30:00Z", "04:30"],
-    ["2026-10-25T00:30:00Z", "03:30"],
-    ["2026-10-25T01:30:00Z", "03:30"],
+    ["2026-03-29T00:30:00Z", "2:30"],
+    ["2026-03-29T01:30:00Z", "4:30"],
+    ["2026-10-25T00:30:00Z", "3:30"],
+    ["2026-10-25T01:30:00Z", "3:30"],
   ]) assert.equal(format.patientTimeParts(value).clock, clock);
 });
 

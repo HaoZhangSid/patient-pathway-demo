@@ -592,7 +592,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         display_strings({key: value for key, value in view.items() if key != "source_documents"}, texts)
         display_strings(view.get("source_documents") or {}, texts)
         # 联系页的医护团队名称、请求按钮和已发送请求的状态也在这里：页面打开时不用先显示英文再补翻。
-        for loader in (lambda: published_sources(patient_id), provider_sites, term_help, typical_pathways,
+        for loader in (lambda: published_sources(patient_id), provider_sites, health_centre_contacts, term_help, typical_pathways,
                        lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots),
                        lambda: patient_contacts(patient_id)):
             try:
@@ -1228,6 +1228,16 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 sites[system.get("systemId")] = {"organization_name": organization.get("name"), "sites": organization["sites"]}
         return {"sites_by_system": sites}
 
+    @app.get("/api/health-centre-contacts")
+    def health_centre_contacts():
+        """联系页的公共卫生站联系目录（按城市；照设计稿录入，号码经设计师核实）；只读、不含患者资料。"""
+        path = Path(__file__).resolve().parents[1] / "data" / "synthetic" / "health-centre-contacts.json"
+        try:
+            data = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            return {"cities": []}
+        return {"cities": data.get("cities") or []}
+
     @app.get("/api/typical-pathways")
     def typical_pathways():
         """维护中的一般就医流程（一般知识，非个人计划）；页面只在有匹配诊断时显示其后的可能步骤。"""
@@ -1332,8 +1342,14 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 await translate_missing(service.store, settings, texts, body.lang, patient_id)
             except RuntimeError as exc:
                 raise HTTPException(503, str(exc)) from None
+        translations = cached_translations(service.store, texts, body.lang, settings.model)
+        # 没有缓存记录的句子是这次模型调用失败（超时、服务忙）：页面过一会儿可以再请求。
+        # 检查没通过的、不属于这位患者内容的句子不在这里，页面不必重试，按设计显示英文。
+        from .content_translation import cache_key as translation_key
+        retry_later = [text for text in texts if text not in translations
+                       and service.store.get_cached(translation_key(text, body.lang, settings.model)) is None]
         return {"language": body.lang, "accepted": len(texts), "rejected": len(body.texts) - len(texts),
-                "translations": cached_translations(service.store, texts, body.lang, settings.model)}
+                "translations": translations, "retry_later": retry_later}
 
     @app.post("/api/patients/{patient_id}/translations")
     async def prepare_patient_translations(patient_id: str, lang: str):
@@ -1825,7 +1841,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def patient_page_without_id(): return FileResponse(web / "patient.html")
     @app.get("/patient/{patient_id}/playback")
     def patient_playback_page(patient_id: str): return FileResponse(web / "patient.html")
-    patient_sections = {"care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"}
+    patient_sections = {"care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant", "learn-instructions", "learn-general", "language"}
 
     @app.get("/patient/{patient_id}/playback/{section}")
     def patient_playback_section_page(patient_id: str, section: str):

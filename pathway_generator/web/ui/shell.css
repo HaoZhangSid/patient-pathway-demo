@@ -48,6 +48,7 @@
 .patient-shell .page-header { align-items: center; margin-bottom: 1.5rem; }
 .patient-shell .page-header h1 { font: var(--font-weight-semibold) var(--font-size-heading-2)/var(--line-height-heading-2) var(--font-body); color: var(--color-ink); letter-spacing: 0; margin-bottom: .375rem; overflow-wrap: anywhere; }
 .patient-shell .page-meta { font-size: var(--font-size-caption); line-height: var(--line-height-caption); }
+.patient-shell .page-meta:empty { display: none; }
 #patient-navigation { margin-inline-start: auto; }
 .patient-page-nav { display: flex; align-items: stretch; gap: .5rem; }
 .patient-page-nav a { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: .25rem; min-width: 5.5rem; min-height: 4.75rem; padding: .5rem .625rem; border-bottom: 3px solid transparent; color: var(--color-action); font: var(--font-weight-medium) var(--font-size-caption)/var(--line-height-caption) var(--font-body); text-decoration: none; overflow-wrap: anywhere; }
@@ -62,7 +63,10 @@
 /* Updates 是页头带未读数的入口，不占底部栏目。 */
 .patient-updates-link { position: relative; text-decoration: none; }
 .patient-updates-link .patient-nav-badge { inset-block-start: -.375rem; inset-inline-start: auto; inset-inline-end: -.375rem; }
-.patient-updates-link[aria-current] { background: var(--color-info-surface); border-color: var(--color-action); }
+/* 按设计稿：首页右上角 32px 的无边框图标。 */
+.patient-updates-link.icon-button { width: 2.75rem; height: 2.75rem; border: 0; background: transparent; color: var(--color-action); }
+.patient-updates-link.icon-button svg { width: 1.75rem; height: 1.75rem; }
+.patient-updates-link[hidden] { display: none; }
 .patient-nav-badge { position: absolute; inset-block-start: .25rem; inset-inline-start: calc(50% + .5rem); display: inline-grid; place-items: center; min-width: 1.125rem; height: 1.125rem; padding: 0 .25rem; border-radius: 999px; background: var(--color-info-surface); color: var(--color-brand-ink); font-size: .75rem; line-height: 1; font-weight: 700; }
 .patient-nav-badge.has-unread { background: var(--color-action); color: var(--color-on-dark); }
 .patient-identity { display: flex; align-items: center; gap: .625rem; color: var(--color-ink); font-size: .875rem; font-weight: 600; }
@@ -137,4 +141,11 @@ html[lang="bn"] .patient-nav-label { font-size: .6875rem; }
 /* 自动翻译说明 */
 .patient-translation-note { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .25rem .75rem; margin: 0 0 1rem; padding: .625rem .875rem; border-radius: .5rem; background: var(--color-info-surface); color: var(--color-ink); font: var(--type-patient-caption); }
 .patient-translation-note p { margin: 0; flex: 1 1 14rem; }
+/* 页面底部的自动翻译说明：一行小字加“查看原文”，不再是彩色大块。顶部的“正在翻译”提示仍用上面的样式。 */
+.patient-page > .patient-translation-note:not(.patient-translation-progress) { margin: 1.5rem 0 0; padding: .75rem 1.5rem 0; border-top: 1px solid var(--color-line); border-radius: 0; background: transparent; color: var(--color-muted); }
 .patient-translation-progress { margin: 0 0 .75rem; color: var(--color-muted); font: var(--type-patient-caption); }
+/* 有未读消息时 Contact 图标右上角的小圆点（设计稿）。 */
+.patient-page-nav a.has-unread-message { position: relative; }
+.patient-page-nav a.has-unread-message::after { content: ""; position: absolute; inset-block-start: .625rem; inset-inline-start: calc(50% + .5rem); width: .625rem; height: .625rem; border-radius: 50%; background: var(--color-danger, #d92d20); box-shadow: 0 0 0 2px var(--color-surface); }
+/* 深色侧边栏上给 PathMate 标志垫白底，深蓝部分才看得清。 */
+.professional-sidebar .product-brand img { padding: .25rem; border-radius: .5rem; background: #fff; }

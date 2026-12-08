@@ -174,7 +174,7 @@ test("目录保留完整标题、通俗结果、日期性质和明确来源身�
     if (result.source_kind === "formal_report") assert.match(name, /test report|laboratory report/i);
     else assert.match(name, /care record|care note|message/i);
   }
-  assert.match(rows(r)[0].textContent, /Sample time.*5 February 2026.*09:30/s);
+  assert.match(rows(r)[0].textContent, /Sample time.*5 February 2026.*9:30/s);
   assert.equal(r.page().querySelector(".patient-word-help"), null, "目录不重复完整词义区");
   assert.doesNotMatch(r.page().textContent, /EXPLANATION STORED WITH THIS REPORT/);
   openResult(rowFor(headings(r).find((heading) => heading.textContent === results[0].patient_title))); await r.settle();
@@ -204,8 +204,8 @@ test("按芬兰当地年月组织并倒序查找，冬夏令时间跨午夜不�
   const expected = { "Before the winter month boundary": "February 2026", "After the winter month boundary": "March 2026", "After the summer month boundary": "August 2026", "Foot MRI report": "October 2025" };
   for (const heading of headings(r)) assert.equal(groupFor(rowFor(heading)), expected[heading.textContent]);
   assert.deepEqual(headings(r).map((heading) => heading.textContent), [results[2].patient_title, results[1].patient_title, results[0].patient_title, results[3].patient_title]);
-  assert.match(rowFor(headings(r).find((entry) => entry.textContent === results[1].patient_title)).textContent, /1 March 2026.*00:30/s);
-  assert.match(rowFor(headings(r).find((entry) => entry.textContent === results[2].patient_title)).textContent, /1 August 2026.*00:30/s);
+  assert.match(rowFor(headings(r).find((entry) => entry.textContent === results[1].patient_title)).textContent, /1 March 2026.*0:30/s);
+  assert.match(rowFor(headings(r).find((entry) => entry.textContent === results[2].patient_title)).textContent, /1 August 2026.*0:30/s);
   assert.deepEqual(results, input, "目录排序不能修改调用者传入的报告数组或临床对象");
   assert.deepEqual(clone(r.run("state.view.patient_summary.results")), input);
 });

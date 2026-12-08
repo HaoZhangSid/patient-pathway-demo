@@ -64,7 +64,8 @@ def legacy_digest(row):
     # 旧发布里还没有 patient_use 字段；新格式把未指定用途写成 None，旧清单的指纹不含这个键。
     clinical = {key: value for key, value in row.items()
                 if key not in {"patient_title", "patient_text", "responsible_party", "responsibility_text"}
-                and not (key == "patient_use" and value is None)}
+                and not (key == "patient_use" and value is None)
+                and key != "judgment_review"}  # 第二模型复核记录在更晚加入，也不计入指纹
     return sha256(json.dumps(clinical, ensure_ascii=False, sort_keys=True,
                              separators=(",", ":"), allow_nan=False).encode()).hexdigest()
 
@@ -123,21 +124,24 @@ class InstructionContextContractTests(unittest.TestCase):
         self.assertEqual(accepted.instruction_scope.kind, "event")
         self.assertEqual(accepted.instruction_scope.condition, "while fasting")
 
-    def test_real_perioperative_source_retains_parent_and_handover_context(self):
+    def test_real_device_plan_source_retains_parent_and_handover_context(self):
         path = Path(__file__).resolve().parents[1] / "data/synthetic/case-b-type1-diabetes-foot-debridement-v0.1.json"
         case = json.loads(path.read_text(encoding="utf-8-sig"))
-        raw = next(row for row in case["sourceRecords"] if row["id"] == "doc-t1d-025-perioperative-diabetes-order")
+        raw = next(row for row in case["sourceRecords"] if row["id"] == "doc-t1d-033-mri-appointment-device-plan")
         src = source(raw["content"])
         paragraphs = raw["content"].splitlines()
-        insulin = next(line for line in paragraphs if line.startswith("Insulin order:"))
-        handover = next(line for line in paragraphs if line.startswith("Handover plan:"))
-        metadata = bounded_scope(insulin)
-        metadata["end_condition"] = "when the patient is awake, able to manage the device and eating"
+        device = next(line for line in paragraphs if line.startswith("Prescribed MRI device plan:"))
+        handover = next(line for line in paragraphs if line.startswith("Sensor replacement and handover plan:"))
+        metadata = bounded_scope(device)
+        metadata.update(text="for this short scan", stage="this short scan", condition=None)
+        metadata["end_condition"] = "immediately after reconnection"
         metadata["evidence_quotes"].append(handover)
         metadata["context_evidence"].append(handover)
-        accepted = self.validate(metadata, src=src)
+        instruction = "The manual insulin pump must be disconnected and kept outside the MRI room;"
+        self.assertIn(instruction, device)
+        accepted = self.validate(metadata, src=src, value=fact(instruction, instruction_scope=metadata))
         self.assertEqual(accepted.instruction_scope.context_basis, "bounded")
-        self.assertIn(insulin, accepted.instruction_scope.context_evidence)
+        self.assertIn(device, accepted.instruction_scope.context_evidence)
         self.assertIn(handover, accepted.instruction_scope.context_evidence)
         omitted = conditional_scope(INSTRUCTION, "while fasting")
         with self.assertRaises(ValueError):

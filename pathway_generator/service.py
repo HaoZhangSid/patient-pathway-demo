@@ -155,7 +155,7 @@ def _processing_demo_context(processing: dict, result: dict) -> tuple[dict | Non
 class GeneratorService:
     def __init__(self, settings: Settings, store=None, extractor=None, wording=None):
         self.settings = settings
-        self.store = store if store is not None else Store(settings.database)
+        self.store = store if store is not None else Store(settings.database, patient_updates_only=True)
         if store is None:
             # 主服务启动时修正旧规则写坏的已存结果通知（幂等，正确的不改）。
             self.store.repair_result_notification_bodies()

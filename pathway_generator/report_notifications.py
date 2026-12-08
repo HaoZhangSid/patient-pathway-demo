@@ -402,7 +402,9 @@ def _candidate(report, change_kind, previous=None, control=None):
     from .meaning_guard import keeps_result_polarity
     if not control and safe.get("result_phrase"):
         # 结构化结果已是固定句式：总结一句，再逐项列出，不再改写。
-        body = " ".join([safe["patient_text"], *[line for line in source_lines if line != safe["patient_text"]]])
+        # 逐项结果已含总结句里的“有/无”，不再先写一遍总结（以免 “Influenza A virus found” 出现两次）。
+        items = [line for line in source_lines if line != safe["patient_text"]]
+        body = " ".join(items or [safe["patient_text"]])
     elif not control and not keeps_result_polarity(" ".join(source_lines), body):
         body = " ".join(source_lines)
     content = {"rule": RULE_VERSION, "target": target, "previous_fingerprint": (previous or {}).get("fingerprint")}

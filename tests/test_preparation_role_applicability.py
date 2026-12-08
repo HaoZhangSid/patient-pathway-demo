@@ -136,6 +136,7 @@ class PreparationRoleApplicabilityTests(unittest.TestCase):
                 fact = self.clause(use=None)
                 if omit:
                     fact.pop("patient_use")
+                    fact.pop("judgment_review", None)
                 role = source_role(fact, self.documents())
                 self.assertEqual(role["responsible_party"], "care_team")
                 self.assertEqual(role["basis"], "structured_nursing_order")
@@ -155,16 +156,16 @@ class PreparationRoleApplicabilityTests(unittest.TestCase):
         self.assertEqual(applicability["arrangement_id"], self.source.sourcePayload["arrangementId"])
         self.assertTrue(fact_is_current_patient_task(instruction, applicability))
 
-    def test_reviewed_recall_parent_establishes_condition_without_early_callback(self):
-        source = next(case.records["arr-t1d-september-recall-original"]
-                      for case in load_cases().values() if "arr-t1d-september-recall-original" in case.records)
-        text = "if she has not heard by then, she is to request a diabetes-nurse callback through this care record."
-        activity, instruction = self.reviewed_activity(source, text, condition="if she has not heard by then")
+    def test_reviewed_call_parent_establishes_condition_without_early_callback(self):
+        source = next(case.records["arr-flu-follow-up-original"]
+                      for case in load_cases().values() if "arr-flu-follow-up-original" in case.records)
+        text = "If no call arrives by 11:00, request a health-centre nurse callback through this care record."
+        activity, instruction = self.reviewed_activity(source, text, condition="If no call arrives by 11:00")
         applicability = self.apply_reviewed(activity, instruction, source=source)
         self.assertEqual(applicability["state"], "conditional")
         self.assertFalse(fact_is_current_patient_task(instruction, applicability))
         self.assertTrue(fact_is_conditional_patient_task(instruction, applicability))
-        self.assertIn("The clinic will contact her by 15 August", "\n".join(
+        self.assertIn("The nurse follow-up call was booked for 10 February between 10:00 and 11:00", "\n".join(
             instruction["instruction_scope"]["context_evidence"]))
 
     def test_reviewed_scope_needs_exact_parent_version_identity_and_evidence(self):
@@ -260,8 +261,8 @@ class PreparationRoleApplicabilityTests(unittest.TestCase):
         self.assertFalse(fact_is_conditional_patient_task(instruction, applicability))
 
     def test_completed_diabetes_booking_parent_matches_normalized_source_evidence(self):
-        source = next(case.records["arr-t1d-labs-2025-fulfilled"]
-                      for case in load_cases().values() if "arr-t1d-labs-2025-fulfilled" in case.records)
+        source = next(case.records["arr-t1d-wound-oct10-fulfilled"]
+                      for case in load_cases().values() if "arr-t1d-wound-oct10-fulfilled" in case.records)
         extraction = structured_extraction(source)
         bound = [fact.model_dump(mode="json")
                  for fact in bind_source_facts(extraction, source, source.authoredAt)]

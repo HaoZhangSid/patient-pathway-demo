@@ -114,6 +114,18 @@ class JudgmentCheckTests(unittest.TestCase):
         self.assertEqual([item["fields"] for item in metrics["reviews"]], [[], ["timing"]])
         self.assertEqual([item.status for item in result.facts], ["completed", "unknown"])
 
+    def test_booking_written_before_the_visit_is_not_a_visit_that_happened(self):
+        # “the slot was booked for 09:45”写于更早：第二个模型说“已发生”指的是约好这件事，不算分歧；
+        # 预约时间早于记录时间时，“已发生”和“已预约”仍是分歧。
+        later, earlier = (fact("A slot is booked.", "A nurse call is booked for 10 February."),
+                          fact("A slot is booked.", "No further appointment is arranged."))
+        later["scheduled_start"], earlier["scheduled_start"] = "2099-02-10T10:00:00+02:00", "2000-02-10T10:00:00+02:00"
+        value = Extraction.model_validate({"document_kind": "note", "title": "Note", "facts": [later, earlier]})
+        check, _ = checker([batch({**AGREE_1, "timing": "happened"}, {**AGREE_1, "timing": "happened"})])
+        result, metrics = asyncio.run(check.check(value, source()))
+        self.assertEqual([item["fields"] for item in metrics["reviews"]], [[], ["timing"]])
+        self.assertEqual([item.status for item in result.facts], ["booked", "unknown"])
+
     def test_negation_disagreement_falls_back_to_source_quote_after_rewording(self):
         check, _ = checker([batch(AGREE_1, {**AGREE_2, "negated": False}, )])
         result, metrics = asyncio.run(check.check(extraction(), source()))

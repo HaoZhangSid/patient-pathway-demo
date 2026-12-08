@@ -419,7 +419,7 @@ test("Store实际输出的已完成旧电话保留发布原文，却不再冒充
   const r=await runtime({items:[item]});t.after(r.close);
   assert.match(r.card(item.notification_id).textContent,/The doctor will call between 12:00 and 14:00/);
   assert.match(r.card(item.notification_id).querySelector("time").textContent,/^Shared /);
-  assert.ok(r.card(item.notification_id).querySelector(".patient-notification-meta").compareDocumentPosition(r.card(item.notification_id).querySelector(".patient-notification-body")) & r.window.Node.DOCUMENT_POSITION_FOLLOWING,
+  assert.ok(r.card(item.notification_id).querySelector(".patient-notification-date").compareDocumentPosition(r.card(item.notification_id).querySelector(".patient-notification-body")) & r.window.Node.DOCUMENT_POSITION_FOLLOWING,
     "先说明这是何时分享的旧信息，再让患者阅读原文");
   assert.doesNotMatch(r.document.querySelector(".patient-updates-page").textContent,/Needs your action|Action may be needed/);
   await open(r,item);assert.equal(r.detailOpen(),true);
@@ -440,16 +440,15 @@ test("所有优先级都按未读或已读展示，正文、数量和存储优�
   assert.equal(r.writes().length,0);
 });
 
-test("首页只显示未读更新入口，完整通知按分享时间排在 Updates",async(t)=>{
+test("首页不放未读更新入口（用户 2026-12-07），从页头铃铛进入，完整通知按分享时间排在 Updates",async(t)=>{
   const older={...noticeFor("call-activity"),available_at:"2026-02-03T10:00:00Z"};
   const newer={...noticeFor("care-activity"),available_at:"2026-02-04T10:00:00Z"};
   const r=await runtime({items:[older,newer],page:"home"});t.after(r.close);
-  const summary=r.document.querySelector(".patient-notification-summary");assert.ok(summary);
-  assert.equal(summary.querySelector("article"),null);
-  assert.match(summary.textContent,/2 unread updates/);
-  summary.querySelector('a[href="/patient/notification-patient/updates"]').click();await r.settle();
+  assert.equal(r.document.querySelector(".patient-notification-summary"),null);
+  assert.equal(r.document.querySelector(".patient-updates"),null,"首页不放 What changed");
+  r.document.querySelector('a.patient-updates-link[href="/patient/notification-patient/updates"]').click();await r.settle();
   assert.equal(r.document.querySelector(".patient-notification-card").dataset.notificationId,newer.notification_id);
-  assert.ok(r.document.querySelector('.patient-updates-page a[href="/patient/notification-patient/care"]'));
+  assert.ok(r.document.querySelector('.patient-updates-page a[href="/patient/notification-patient/learn-instructions"]'));
   assert.equal(r.writes().length,0);
 });
 
@@ -457,7 +456,7 @@ test("从首页进入 Updates 可清掉未读提醒，已读列表仍保留并�
   const items=[noticeFor("care-activity"),noticeFor("call-activity"),
     {...noticeFor("test-activity"),read_at:"2026-02-09T10:00:00+02:00"}];
   const r=await runtime({items,page:"home"});t.after(r.close);
-  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  r.document.querySelector('a.patient-updates-link').click();await r.settle();
   const clear=r.document.querySelector(".patient-updates-page .patient-notifications-mark-all");assert.ok(clear);
   clear.click();await r.settle();
   assert.equal(r.document.querySelector(".patient-notification-summary"),null);
@@ -475,12 +474,13 @@ test("从首页进入 Updates 可清掉未读提醒，已读列表仍保留并�
   readGroup=r.document.querySelector(".patient-notification-group-read");assert.equal(readGroup.open,false);
   readGroup.open=true;readGroup.dispatchEvent(new r.window.Event("toggle"));
   assert.equal(readGroup.open,true);
-  assert.equal(r.card(items[0].notification_id).querySelector(".patient-notification-action").textContent,"View care information");
+  // 2026-12-08 按设计稿消息卡：整张卡就是按钮，里面是标题、时间和一句说明。
+  assert.equal(r.card(items[0].notification_id).querySelector(".patient-notification-action .patient-notification-title").textContent,items[0].title);
 });
 
 test("Updates 批量标读失败时提醒和未读数字保留，按钮允许重试",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],page:"home",readFailure:true});t.after(r.close);
-  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  r.document.querySelector('a.patient-updates-link').click();await r.settle();
   const clear=r.document.querySelector(".patient-updates-page .patient-notifications-mark-all");assert.ok(clear);
   clear.click();await r.settle();
   assert.ok(r.document.querySelector(".patient-updates-page .patient-notification-card"));
@@ -565,7 +565,7 @@ test("通知详情打开后目标被后续发布替换，仍保留患者刚查�
   assert.equal(r.detailOpen(),true);
   assert.equal(r.document.querySelector(".patient-update-detail-page h1").textContent,item.title);
   assert.match(r.body().textContent,/The care team shared this advice before your pathway was updated/);
-  assert.ok(r.body().querySelector('a[href="/patient/notification-patient/care"]'));
+  assert.ok(r.body().querySelector('a[href="/patient/notification-patient/learn-instructions"]'));
   assert.doesNotMatch(r.body().textContent,/This information has changed|This step has changed/);
 });
 
@@ -604,14 +604,14 @@ test("目标仍存在但历史快照无法核实时，只显示通知原文和�
   await open(r,item);
   assert.match(r.body().textContent,/Care note saved at the time/);
   assert.match(r.body().textContent,/We could not check whether the details have since changed/);
-  const currentCare = r.body().querySelector('a[href="/patient/notification-patient/care"]');
+  const currentCare = r.body().querySelector('a[href="/patient/notification-patient/learn-instructions"]');
   assert.ok(currentCare);
   assert.doesNotMatch(r.body().textContent,/Rest and drink fluids/);
   currentCare.click();await r.settle();
   assert.equal(r.dialog().open,false,"切到新目录后旧通知不应挡住页面");
   assert.equal(r.document.activeElement,r.document.getElementById("page-title"));
-  assert.equal(r.document.activeElement.textContent,"Learn");
-  assert.equal(r.window.location.pathname,"/patient/notification-patient/care");
+  assert.equal(r.document.activeElement.textContent,"Your care instructions");
+  assert.equal(r.window.location.pathname,"/patient/notification-patient/learn-instructions");
 });
 
 test("通知详情重绘后仍保持当前页面，返回后通知在已读列表中",async(t)=>{
@@ -716,7 +716,7 @@ test("首次通知读取失败不冒充没有更新；有旧列表时保留原�
 test("只有医疗发生时间时明确标Recorded，不冒充Shared",async(t)=>{
   const item={...noticeFor("care-activity"),available_at:null,published_at:null,occurred_at:"2026-02-01T09:00:00+02:00"};
   const r=await runtime({items:[item]});t.after(r.close);
-  assert.equal(r.card(item.notification_id).querySelector("time").textContent,"Recorded Sunday 1 February 2026 at 09:00");
+  assert.equal(r.card(item.notification_id).querySelector("time").textContent,"Recorded Sunday 1 February 2026 at 9:00");
   assert.equal(r.card(item.notification_id).querySelector("time").dateTime,item.occurred_at);
 });
 
@@ -726,7 +726,7 @@ test("经首页或直接打开 Updates 时，分享时间显示到分钟，微�
   for(const page of ["home","updates"]) {
     const r=await runtime({items:[item],page});t.after(r.close);
     if(page === "home") {
-      r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+      r.document.querySelector('a.patient-updates-link').click();await r.settle();
     }
     const time=r.card(item.notification_id).querySelector("time");
     assert.equal(time.textContent,"Shared Wednesday 4 February 2026 at 12:04");assert.equal(time.dateTime,raw);
@@ -786,9 +786,9 @@ test("已读等待时用户移到别处，成功或失败都不抢焦点打开�
   for(const readFailure of [false,true]) {
     const item=noticeFor("care-activity"),r=await runtime({items:[item],holdRead:true,readFailure});t.after(r.close);
     const action=r.card(item.notification_id).querySelector("button");action.focus();action.click();await r.settle();
-    const careLink=r.document.querySelector('.patient-updates-page a[href$="/care"]');careLink.focus();
+    const careLink=r.document.querySelector('.patient-updates-page a[href$="/learn-instructions"]');careLink.focus();
     r.releaseRead();await r.settle();assert.equal(r.dialog().open,false);
-    assert.equal(r.document.activeElement.getAttribute("href"),"/patient/notification-patient/care");
+    assert.equal(r.document.activeElement.getAttribute("href"),"/patient/notification-patient/learn-instructions");
     assert.equal(r.card(item.notification_id).classList.contains("is-unread"),readFailure);
   }
 });
@@ -853,7 +853,7 @@ test("读回复晚于新通知列表，不能用旧全局数量清掉新通知�
 
 test("从首页进入 Updates 后打开最后一条通知，回首页时未读入口消失",async(t)=>{
   const item=noticeFor("care-activity"),r=await runtime({items:[item],page:"home"});t.after(r.close);
-  r.document.querySelector('.patient-notification-summary a[data-patient-page="updates"]').click();await r.settle();
+  r.document.querySelector('a.patient-updates-link').click();await r.settle();
   await open(r,item);assert.equal(r.detailOpen(),true);assert.match(r.body().textContent,/Rest and drink fluids/);
   await r.closeDetail();
   r.document.querySelector('.patient-page-nav a[data-patient-page="home"]').click();await r.settle();

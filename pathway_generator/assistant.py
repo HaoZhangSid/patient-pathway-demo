@@ -13,6 +13,7 @@
 """
 from __future__ import annotations
 
+import asyncio
 import json
 import re
 from datetime import datetime
@@ -25,7 +26,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .event_wording import _number_key, _spelled_numbers
 
-ASSISTANT_PROMPT_VERSION = "assistant-0.6"
+ASSISTANT_PROMPT_VERSION = "assistant-0.7"
 HELSINKI = ZoneInfo("Europe/Helsinki")
 LANGUAGES = {"en": "English", "zh": "Simplified Chinese", "ar": "Arabic", "uk": "Ukrainian", "bn": "Bengali", "fi": "Finnish"}
 
@@ -97,7 +98,9 @@ bring, phone numbers or the result itself (empty when none are relevant). Write
 both label and value in the reply language, like the answer: translate the words
 and write dates the way that language writes them, keeping every number exactly
 as recorded and keeping names, addresses, medicine names and codes as written.
-Do not repeat the whole answer there.
+Do not repeat the answer there: use key_facts only for things the patient may need to
+find again quickly (a time, date, place, phone number, thing to bring). Leave it
+empty for a short answer that has none of these.
 
 What you may do:
 - Explain what the record says: steps, results, plans, instructions, who will
@@ -222,6 +225,39 @@ def guess_language(message: str, fallback: str) -> str:
     return fallback
 
 
+_ENGLISH_MARKERS = re.compile(r"\b(?:the|and|what|when|where|why|how|can|could|should|does|do|did|is|are|my|me|I|you|your|this|that|will|need|have|has)\b", re.I)
+_FINNISH_MARKERS = re.compile(r"[äöÄÖ]|\b(?:mitä|mikä|milloin|missä|miksi|miten|voinko|onko|minun|minulla|minä|kun|ja|ei|on|saa)\b", re.I)
+
+
+def decide_reply_language(messages: list[dict], ui_lang: str) -> str | None:
+    """回答用什么语言由程序决定，不交给模型自己标注（模型会把英文回答标成瑞典语，要点也跟着写成瑞典语）。
+    看患者最新一条消息：中文、阿拉伯文、孟加拉文、乌克兰文按文字系统判断；拉丁字母里看常见的英语或芬兰语小词。
+    消息没有明显语言（如 “HbA1c?”、“ok”）时往前找上一条有语言的消息，都没有就用界面语言。
+    认不出的语言（瑞典语、俄语、索马里语等）返回 None，由模型按患者的语言回答。"""
+    for item in reversed([m for m in messages if m.get("role") == "user"]):
+        text = str(item.get("content") or "")
+        if re.search(r"[一-鿿]", text):
+            return "zh"
+        if re.search(r"[؀-ۿ]", text):
+            return "ar"
+        if re.search(r"[ঀ-৿]", text):
+            return "bn"
+        if re.search(r"[Ѐ-ӿ]", text):
+            return "uk" if re.search(r"[іїєґІЇЄҐ]", text) else None
+        words = re.findall(r"[A-Za-zÀ-ÿ]{2,}", text)
+        if not words:
+            continue
+        english, finnish = len(_ENGLISH_MARKERS.findall(text)), len(_FINNISH_MARKERS.findall(text))
+        if english > finnish:
+            return "en"
+        if finnish > english:
+            return "fi"
+        if len(words) <= 2:
+            continue  # 一两个词（多是医学词或“ok”），看不出语言
+        return None
+    return ui_lang
+
+
 def _base_language(code: str) -> str:
     return (code or "en").lower().split("-")[0]
 
@@ -285,9 +321,10 @@ def _prepare(settings, view: dict, messages: list[dict], lang: str, contacts: di
     alias_to_id = {f"s{index}": step["step_id"] for index, step in enumerate(real_steps, start=1)}
     steps = [{**step, "step_id": alias} for alias, step in zip(alias_to_id, real_steps)]
     prep = {"ui_lang": ui_lang, "question": question, "steps": steps, "alias_to_id": alias_to_id,
+            "reply_lang": decide_reply_language(messages, ui_lang),
             "titles": {step["step_id"]: step["title"] for step in real_steps}}
     if is_danger(question):
-        reply_lang = guess_language(question, ui_lang)
+        reply_lang = prep["reply_lang"] or guess_language(question, ui_lang)
         prep["early"] = {"reply": EMERGENCY_REPLY.get(reply_lang, EMERGENCY_REPLY["en"]), "kind": "urgent",
                          "reply_language": reply_lang, "sources": [], "key_facts": [], "care_team_message": ""}
         return prep
@@ -303,6 +340,9 @@ def _prepare(settings, view: dict, messages: list[dict], lang: str, contacts: di
         {"role": "system", "content": "Published care record (JSON): " + json.dumps(
             {"steps": steps, "contacts": prep["contact_info"]}, ensure_ascii=False)},
         *([{"role": "system", "content": focus}] if focus else []),
+        *([{"role": "system", "content": f"Reply language: {LANGUAGES[prep['reply_lang']]} (reply_language "
+            f"\"{prep['reply_lang']}\"). Write answer, every key_facts label and value, and care_team_message only in "
+            f"{LANGUAGES[prep['reply_lang']]}, even where the record is in another language."}] if prep["reply_lang"] else []),
         *history]
     return prep
 
@@ -311,10 +351,10 @@ def _finalize(reply: AssistantReply | None, prep: dict) -> dict:
     """写完后的共用核对：危险判断、引用的步骤存在、数字出自病历；不通过就换成“无法可靠回答”。"""
     question, ui_lang = prep["question"], prep["ui_lang"]
     if reply is None:
-        reply_lang = guess_language(question, ui_lang)
+        reply_lang = prep["reply_lang"] or guess_language(question, ui_lang)
         return {"reply": CANNOT_ANSWER_REPLY.get(reply_lang, CANNOT_ANSWER_REPLY["en"]), "kind": "cannot_answer",
                 "reply_language": reply_lang, "sources": [], "key_facts": [], "care_team_message": question}
-    reply_lang = _base_language(reply.reply_language) or guess_language(question, ui_lang)
+    reply_lang = prep["reply_lang"] or _base_language(reply.reply_language) or guess_language(question, ui_lang)
     # 只看患者说的话和模型自己的判断；回答里复述“没有胸痛”之类的病历内容不算危险信号。
     if reply.kind == "urgent":
         # 固定回复没有的语言（如瑞典语）：模型自己的回答写明了 112 才用，否则用英文固定回复。
@@ -336,10 +376,10 @@ def _finalize(reply: AssistantReply | None, prep: dict) -> dict:
             "care_team_message": draft}
 
 
-def _record_usage(store, patient_id, settings, prep, usage) -> None:
+def _record_usage(store, patient_id, settings, prep, usage, model: str | None = None) -> None:
     if store is not None:
         store.add_call(patient_id=patient_id, metrics={
-            "mode": "assistant", "model": settings.model, "prompt_version": ASSISTANT_PROMPT_VERSION,
+            "mode": "assistant", "model": model or settings.model, "prompt_version": ASSISTANT_PROMPT_VERSION,
             "language": prep["ui_lang"], "model_calls": 1, **(usage.model_dump() if usage else {})})
 
 
@@ -393,7 +433,7 @@ async def answer(settings, view: dict, messages: list[dict], lang: str, store=No
     if "early" in prep:
         return prep["early"]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
-                         timeout=settings.api_timeout, max_retries=2)
+                         timeout=min(settings.api_timeout, ASSISTANT_TIMEOUT_S), max_retries=1)
     try:
         response = await client.chat.completions.parse(
             model=settings.model, messages=prep["request"],
@@ -402,6 +442,27 @@ async def answer(settings, view: dict, messages: list[dict], lang: str, store=No
         await client.close()
     _record_usage(store, patient_id, settings, prep, response.usage)
     return await _clean_draft(settings, _finalize(response.choices[0].message.parsed, prep), store, patient_id)
+
+
+# 模型服务的响应时间波动很大（同一问题有时 10 秒、有时一两分钟才出第一个字）：
+# 20 秒还没出字就同时请第二个模型回答，谁先开始写就用谁，另一个取消；整体最多等 ASSISTANT_TIMEOUT_S。
+ASSISTANT_HEDGE_S = 20
+ASSISTANT_TIMEOUT_S = 120
+
+
+async def _stream_model(client, model: str, prep: dict, tag: str, queue: asyncio.Queue) -> None:
+    try:
+        async with client.chat.completions.stream(
+                model=model, messages=prep["request"],
+                response_format=AssistantReply, max_completion_tokens=6000, reasoning_effort="low") as stream:
+            async for event in stream:
+                if event.type == "content.delta":
+                    await queue.put((tag, "delta", event.snapshot))
+            await queue.put((tag, "final", await stream.get_final_completion()))
+    except asyncio.CancelledError:
+        raise
+    except Exception as exc:  # 交给调用方决定：另一个模型还在答就继续等它
+        await queue.put((tag, "error", exc))
 
 
 async def answer_stream(settings, view: dict, messages: list[dict], lang: str, store=None, patient_id: str | None = None,
@@ -414,38 +475,71 @@ async def answer_stream(settings, view: dict, messages: list[dict], lang: str, s
         return
     yield {"type": "thinking"}
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
-                         timeout=settings.api_timeout, max_retries=2)
-    shown, kind = "", None
+                         timeout=min(settings.api_timeout, ASSISTANT_TIMEOUT_S), max_retries=0)
+    queue: asyncio.Queue = asyncio.Queue()
+    models = {"first": settings.model}
+    tasks = {"first": asyncio.create_task(_stream_model(client, settings.model, prep, "first", queue))}
+    loop = asyncio.get_running_loop()
+    started = loop.time()
+    winner, final, shown, kind = None, None, "", None
     try:
-        async with client.chat.completions.stream(
-                model=settings.model, messages=prep["request"],
-                response_format=AssistantReply, max_completion_tokens=6000, reasoning_effort="low") as stream:
-            async for event in stream:
-                if event.type != "content.delta":
+        while final is None:
+            elapsed = loop.time() - started
+            can_hedge = winner is None and "second" not in tasks and settings.second_model \
+                and settings.second_model != settings.model
+            wait = (ASSISTANT_HEDGE_S - elapsed) if can_hedge else (ASSISTANT_TIMEOUT_S - elapsed)
+            try:
+                tag, what, payload = await asyncio.wait_for(queue.get(), timeout=max(wait, 0.01))
+            except asyncio.TimeoutError:
+                if can_hedge and elapsed < ASSISTANT_TIMEOUT_S:
+                    models["second"] = settings.second_model
+                    tasks["second"] = asyncio.create_task(_stream_model(client, settings.second_model, prep, "second", queue))
                     continue
-                # 自己解析已收到的原始 JSON，保留还没写完的字符串（库自带的解析要等整段写完才给出回答）。
-                try:
-                    partial = jiter.from_json(event.snapshot.encode("utf-8"), partial_mode="trailing-strings")
-                except ValueError:
+                raise RuntimeError("assistant_timeout") from None
+            if winner is None and what in {"delta", "final"}:
+                winner = tag
+                for other, task in tasks.items():
+                    if other != tag:
+                        task.cancel()
+            if what == "error":
+                if winner is None and can_hedge:  # 第一个模型直接出错：马上换第二个模型，不用等 20 秒
+                    models["second"] = settings.second_model
+                    tasks["second"] = asyncio.create_task(_stream_model(client, settings.second_model, prep, "second", queue))
                     continue
-                if not isinstance(partial, dict):
-                    continue
-                if kind is None and partial.get("kind") in {"record", "general", "mixed", "clarify", "cannot_answer", "urgent"} \
-                        and "reply_language" in partial:
-                    kind = partial["kind"]
-                    yield {"type": "kind", "kind": kind}
-                text = partial.get("answer") or ""
-                # 模型不一定按字段顺序输出（常常先写回答），所以不等“类型”就开始显示。
-                # 已知判断为紧急情况时停止显示原话，最终换成固定的急救回复；危险关键词在调用模型前就已拦下。
-                if kind == "urgent" or len(text) < len(shown) + 4:
-                    continue
-                shown = text
-                reply_lang = _base_language(partial.get("reply_language") or prep["ui_lang"])
-                yield {"type": "draft", "text": _localize_names(text, reply_lang), "reply_language": reply_lang}
-            final = await stream.get_final_completion()
+                others_running = any(not task.done() for other, task in tasks.items() if other != tag)
+                if winner == tag or (winner is None and not others_running):
+                    raise payload
+                continue
+            if tag != winner:
+                continue
+            if what == "final":
+                final = payload
+                break
+            # 自己解析已收到的原始 JSON，保留还没写完的字符串（库自带的解析要等整段写完才给出回答）。
+            try:
+                partial = jiter.from_json(payload.encode("utf-8"), partial_mode="trailing-strings")
+            except ValueError:
+                continue
+            if not isinstance(partial, dict):
+                continue
+            if kind is None and partial.get("kind") in {"record", "general", "mixed", "clarify", "cannot_answer", "urgent"} \
+                    and "reply_language" in partial:
+                kind = partial["kind"]
+                yield {"type": "kind", "kind": kind}
+            text = partial.get("answer") or ""
+            # 模型不一定按字段顺序输出（常常先写回答），所以不等“类型”就开始显示。
+            # 已知判断为紧急情况时停止显示原话，最终换成固定的急救回复；危险关键词在调用模型前就已拦下。
+            if kind == "urgent" or len(text) < len(shown) + 4:
+                continue
+            shown = text
+            reply_lang = prep["reply_lang"] or _base_language(partial.get("reply_language") or prep["ui_lang"])
+            yield {"type": "draft", "text": _localize_names(text, reply_lang), "reply_language": reply_lang}
     finally:
+        for task in tasks.values():
+            task.cancel()
+        await asyncio.gather(*tasks.values(), return_exceptions=True)
         await client.close()
-    _record_usage(store, patient_id, settings, prep, final.usage)
+    _record_usage(store, patient_id, settings, prep, final.usage, model=models[winner])
     yield {"type": "final", **(await _clean_draft(settings, _finalize(final.choices[0].message.parsed, prep), store, patient_id))}
 
 

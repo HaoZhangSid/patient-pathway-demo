@@ -31,3 +31,14 @@
 - 页面仍像旧版时，确认访问的是上方 Azure 地址，再强制刷新。
 
 当前环境只使用合成病例做概念演示，不连接真实医院系统。
+
+## 甲骨文云演示（2026-12-08 新增）
+
+- 地址：<https://pathmate.129-151-208-3.nip.io/>（医护端 `/clinician`，患者端 `/patient/syn-patient-flu-001`，手册 `/help?lang=zh`）。需要登录，账号写在服务器配置里，不写进仓库。
+- 服务器：甲骨文免费 Ubuntu 24.04 小机器（1GB 内存），`ssh -i ~/.ssh/oracle_ielts ubuntu@129.151.208.3`。
+- 同一台机器上还跑着英文测试网站 IELTS Final Test（`/opt/ielts-final`，服务 `ielts-final`，内部端口 3000，地址 <https://129-151-208-3.nip.io/>）。维护 PathMate 时不能改动它的目录、服务和 Caddy 配置块。
+- PathMate 的文件：代码在 `/opt/pathway/app`，Python 环境在 `/opt/pathway/venv`，病例库和知识库在 `/opt/pathway/data`（持久保存，更新代码时不覆盖），配置在 `/opt/pathway/.env`（模型密钥和登录账号，权限 600）。
+- 运行方式：系统服务 `pathway`，只监听服务器内部的 `127.0.0.1:8782`，内存上限 450MB；由 Caddy 在 `/etc/caddy/Caddyfile` 末尾的 `pathmate.129-151-208-3.nip.io` 配置块转发，并自动申请 HTTPS 证书。加这个配置块之前的原文件保存在 `/etc/caddy/Caddyfile.before-pathway`。
+- 查看登录账号：`sudo grep DEMO_ACCESS /opt/pathway/.env`。
+- 更新页面代码：把 `pathway_generator` 打包上传，解压到 `/opt/pathway/app`，再执行 `sudo chown -R pathway:pathway /opt/pathway/app`。只改了前端文件时不用重启；改了 Python 代码要执行 `sudo systemctl restart pathway`。之后检查 `/api/health`、实际页面，以及英文网站仍返回 200。
+- 修改 Caddy 配置后，先运行 `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`，再用 `sudo systemctl reload caddy` 平滑重载，不要用 restart。

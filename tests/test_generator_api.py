@@ -534,3 +534,33 @@ class ApiTests(unittest.TestCase):
         self.assertEqual({s['key'] for s in self.service.store.source_history('syn-patient-flu-001')},received)
 
 if __name__=='__main__':unittest.main()
+
+
+class OnDemandTranslationRetryTests(unittest.TestCase):
+    """页面按需翻译：模型这次没译成的句子告诉页面“可以再试”；检查没通过的句子不必重试，按设计显示英文。"""
+    setUp = ApiTests.setUp
+    tearDown = ApiTests.tearDown
+    wait_job = ApiTests.wait_job
+    confirm_pending = ApiTests.confirm_pending
+
+    def test_only_failed_model_calls_are_marked_for_retry(self):
+        from unittest import mock
+        from pathway_generator import content_translation
+        response = self.client.post('/api/ingest', json=request([source()]).model_dump())
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
+        self.confirm_pending('p')
+        texts = content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+        self.assertGreaterEqual(len(texts), 2)
+        rejected, failed = texts[0], texts[1]
+        self.service.store.put_cached(content_translation.cache_key(rejected, 'zh', self.settings.model),
+                                      {'translation': '译文', 'back_translation': '回译不是英文',
+                                       'issues': ['back_translation_not_english'], 'retried': True})
+
+        async def nothing(*args, **kwargs):
+            return {}
+
+        with mock.patch.object(content_translation, 'translate_missing', nothing):
+            result = self.client.post('/api/patients/p/translations/on-demand',
+                                      json={'lang': 'zh', 'texts': [rejected, failed]}).json()
+        self.assertEqual(result['translations'], {})
+        self.assertEqual(result['retry_later'], [failed])

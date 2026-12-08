@@ -2,7 +2,8 @@
 推荐问题按病历生成，发给医护的消息是芬兰语并附患者原话。"""
 import unittest
 
-from pathway_generator.assistant import (AssistantReply, KeyFact, care_team_message_text, check_reply, guess_language,
+from pathway_generator.assistant import (AssistantReply, KeyFact, care_team_message_text, check_reply, decide_reply_language,
+                                         guess_language,
                                          is_danger, record_context, record_today, suggested_questions)
 
 
@@ -30,6 +31,20 @@ class DangerSignTests(unittest.TestCase):
         self.assertEqual(guess_language("我喘不上气", "en"), "zh")
         self.assertEqual(guess_language("Minulla on rintakipu", "en"), "fi")
         self.assertEqual(guess_language("112", "bn"), "bn")
+
+    def test_reply_language_is_decided_by_the_program(self):
+        user = lambda *texts: [{"role": "user", "content": text} for text in texts]
+        self.assertEqual(decide_reply_language(user("What does my test result mean?"), "zh"), "en")
+        self.assertEqual(decide_reply_language(user("Can I go back to work?"), "en"), "en")
+        self.assertEqual(decide_reply_language(user("我的检查结果是什么意思？"), "en"), "zh")
+        self.assertEqual(decide_reply_language(user("Mitä tulokseni tarkoittaa?"), "en"), "fi")
+        self.assertEqual(decide_reply_language(user("Що означає мій результат?"), "en"), "uk")
+        # 只有一两个词时看上一条消息，再没有就用界面语言。
+        self.assertEqual(decide_reply_language(user("What is my next step?", "HbA1c?"), "zh"), "en")
+        self.assertEqual(decide_reply_language(user("ok"), "ar"), "ar")
+        # 认不出的语言交给模型。
+        self.assertIsNone(decide_reply_language(user("Vad betyder mitt provsvar egentligen?"), "en"))
+        self.assertIsNone(decide_reply_language(user("Что означает мой результат?"), "en"))
 
 
 class ReplyCheckTests(unittest.TestCase):
@@ -180,6 +195,79 @@ class DraftLanguageTests(unittest.TestCase):
         text, calls = self.run_clean("我还在咳嗽，现在还能服用扑热息痛吗？", "不应使用")
         self.assertEqual(text, "我还在咳嗽，现在还能服用扑热息痛吗？")
         self.assertEqual(calls, [])
+
+
+class SlowModelTests(unittest.TestCase):
+    """模型服务很慢时：过一会儿同时请第二个模型，谁先开始写就用谁；都不回答时按时报错，不让患者一直等。"""
+
+    def run_stream(self, delays, hedge=0.05, timeout=1.0, errors=()):
+        import asyncio
+        from types import SimpleNamespace
+        from unittest import mock
+        from pathway_generator import assistant
+        cancelled = []
+
+        class FakeStream:
+            def __init__(self, model):
+                self.model = model
+                self.reply = AssistantReply(kind="general", reply_language="en", answer=f"Answer from {model}")
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *exc):
+                return False
+
+            def __aiter__(self):
+                return self.events()
+
+            async def events(self):
+                try:
+                    await asyncio.sleep(delays[self.model])
+                except asyncio.CancelledError:
+                    cancelled.append(self.model)
+                    raise
+                if self.model in errors:
+                    raise RuntimeError("boom")
+                yield SimpleNamespace(type="content.delta", snapshot=self.reply.model_dump_json())
+
+            async def get_final_completion(self):
+                return SimpleNamespace(usage=None, choices=[SimpleNamespace(message=SimpleNamespace(parsed=self.reply))])
+
+        class FakeClient:
+            def __init__(self, **kwargs):
+                self.chat = SimpleNamespace(completions=SimpleNamespace(stream=lambda model, **kw: FakeStream(model)))
+
+            async def close(self):
+                pass
+
+        async def collect():
+            return [event async for event in assistant.answer_stream(settings, {}, [], "en")]
+
+        async def same(settings, result, *args):
+            return result
+
+        settings = SimpleNamespace(api_key="k", api_base_url="u", api_timeout=300, model="slow", second_model="fast")
+        prep = {"reply_lang": "en", "ui_lang": "en", "request": []}
+        with mock.patch.object(assistant, "AsyncOpenAI", FakeClient),                 mock.patch.object(assistant, "_prepare", lambda *a, **k: dict(prep)),                 mock.patch.object(assistant, "_finalize", lambda reply, prep: {"reply": reply.answer}),                 mock.patch.object(assistant, "_clean_draft", same),                 mock.patch.object(assistant, "_record_usage", lambda *a, **k: None),                 mock.patch.object(assistant, "ASSISTANT_HEDGE_S", hedge),                 mock.patch.object(assistant, "ASSISTANT_TIMEOUT_S", timeout):
+            return asyncio.run(collect()), cancelled
+
+    def test_second_model_answers_when_the_first_is_slow(self):
+        events, cancelled = self.run_stream({"slow": 0.5, "fast": 0.01})
+        self.assertEqual(events[-1], {"type": "final", "reply": "Answer from fast"})
+        self.assertEqual(cancelled, ["slow"])
+
+    def test_quick_first_model_needs_no_second(self):
+        events, cancelled = self.run_stream({"slow": 0.01, "fast": 0.01}, hedge=0.3)
+        self.assertEqual(events[-1], {"type": "final", "reply": "Answer from slow"})
+
+    def test_first_model_error_switches_at_once(self):
+        events, _ = self.run_stream({"slow": 0.0, "fast": 0.01}, hedge=5, errors=("slow",))
+        self.assertEqual(events[-1], {"type": "final", "reply": "Answer from fast"})
+
+    def test_gives_up_after_the_time_limit(self):
+        with self.assertRaises(RuntimeError):
+            self.run_stream({"slow": 5, "fast": 5}, hedge=0.02, timeout=0.1)
 
 
 if __name__ == "__main__":

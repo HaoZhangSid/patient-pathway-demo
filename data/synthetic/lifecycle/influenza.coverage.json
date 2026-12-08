@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "a193ed036ae7e37f573989e132936fc3e0a4b079a91226630440d94d72bf3f29",
+  "inputsSha256": "eef53a4e00b7e02520ebc457170410603648b02109594e90e30a72f0a9e0dd7f",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -250,6 +250,50 @@
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
           "factId": "arr-flu-physician-original-fact-019"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/0",
+            "value": "Your identification"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-020"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/1",
+            "value": "List of medication"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-021"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "You do not need to fast"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-022"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Doctor Matti Korhonen"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-023"
         }
       ]
     },
@@ -508,6 +552,50 @@
             "pathnode-flu-assessment-001"
           ],
           "factId": "arr-flu-physician-fulfilled-fact-024"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/0",
+            "value": "Your identification"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-025"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/1",
+            "value": "List of medication"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-026"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "You do not need to fast"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-027"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Doctor Matti Korhonen"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-028"
         }
       ]
     },

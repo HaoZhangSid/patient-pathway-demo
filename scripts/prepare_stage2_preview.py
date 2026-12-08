@@ -55,7 +55,7 @@ LIVE_WORDING_KEYS = {
     "type1-diabetes": (
         "doc-t1d-013-operative-note",
         "doc-t1d-017-discharge-summary",
-        "doc-t1d-012-preoperative-assessment",
+        "doc-t1d-011-surgical-consult",
         "doc-t1d-021-wound-healed",
     ),
 }

@@ -31,6 +31,10 @@
       "en": "{panel} on {specimen}. Report status: {status}.",
       "zh": "{panel}，使用{specimen}。报告状态：{status}。"
     },
+    "report_final": {
+      "en": "{panel} on {specimen}.",
+      "zh": "{panel}，使用{specimen}。"
+    },
     "summary_found": {
       "en": "{panel}: {found} found.",
       "zh": "{panel}：检出{found}。"

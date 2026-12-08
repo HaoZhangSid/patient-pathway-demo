@@ -74,16 +74,31 @@ class Case:
         deliveries = self.baseline[:scenario.get("baselinePrefix", 0)] + scenario.get("deliveries", [])
         return sorted(deliveries, key=lambda delivery: datetime.fromisoformat(delivery["receivedAt"].replace("Z", "+00:00")))
 
+    def _source_steps(self, keys):
+        """包内每份来源单独一步；医院预约“已完成”的更新和它引用的同包临床记录合成一步，
+        免得患者页停在“医生已写记录、预约却还没完成”的中间状态。"""
+        steps = [[key] for key in keys]
+        for key in keys:
+            record = self.records.get(key)
+            cited = (record.sourcePayload.get("completionSourceId") if record else None)
+            if cited in keys and cited != key:
+                owner = next(step for step in steps if cited in step)
+                mine = next(step for step in steps if key in step)
+                if owner is not mine:
+                    owner.extend(mine); steps.remove(mine)
+        return steps
+
     def source_deliveries(self, deliveries):
-        """保留原包及包内顺序，每次只接收一份来源；历史导入保持整体。"""
+        """保留原包及包内顺序，每次只接收一份来源（见 _source_steps 的合并）；历史导入保持整体。"""
         result = []
         for delivery in deliveries:
             if delivery.get("mode") == "historical_import":
                 result.append(deepcopy(delivery))
                 continue
-            for ordinal, key in enumerate(delivery["recordKeys"]):
-                identity = json.dumps([self.id, delivery["deliveryId"], ordinal, key], separators=(",", ":"))
-                result.append({**deepcopy(delivery), "recordKeys": [key],
+            for ordinal, keys in enumerate(self._source_steps(delivery["recordKeys"])):
+                identity = json.dumps([self.id, delivery["deliveryId"], ordinal, keys[0] if len(keys) == 1 else keys],
+                                      separators=(",", ":"))
+                result.append({**deepcopy(delivery), "recordKeys": keys,
                                "deliveryId": "source-" + sha256(identity.encode()).hexdigest()[:32],
                                "parentDeliveryId": delivery["deliveryId"], "sourceOrdinal": ordinal})
         return result

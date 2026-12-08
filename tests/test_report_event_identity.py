@@ -7,17 +7,25 @@ from pathway_generator.projection import source_document_metadata
 from pathway_generator.report_association import associate_reports, unresolved_report_events
 
 
-ORIGINAL = "doc-t1d-003-nurse-2025-06"
-NOTICE = "arr-t1d-nurse-june-fulfilled"
-BOOKING = "2025-03-04T09:00:00+02:00"
-ACTUAL = "2025-06-18T14:00:00+03:00"
-QUOTE = "The nurse reviewed the available pump and glucose-monitor reports with the patient."
+# 真实配对：流感随访电话记录，以及记录了“已完成”的那条电话预约。
+CASE = "influenza"
+EPISODE = "episode-syn-flu-001"
+ORIGINAL = "doc-flu-007-follow-up"
+NOTICE = "arr-flu-follow-up-fulfilled"
+BOOKING = "2026-02-04T12:28:00+02:00"
+ACTUAL = "2026-02-10T10:15:00+02:00"
+# 流感记录的完成原文不是报告讨论句；这里在测试内把同一句报告讨论写进两份记录，只检验合并规则，不改病例数据。
+QUOTE = "The nurse reviewed the influenza PCR report with the patient."
+OBJECT = "influenza PCR report"
+DEVICE_QUOTE = "The nurse reviewed the available pump and glucose-monitor reports with the patient."
+# 下面合成测试自带化验面板（2025-06-17），讨论时间与之配套
+SYNTH_TIME = "2025-06-18T14:00:00+03:00"
 
 
 def owner(key, fact):
     return {"id": "activity-" + key, "title": key, "activity_type": "care",
             "clinical_time": fact["clinical_time"], "source_keys": [key],
-            "episode_ids": ["episode-syn-t1d-001"], "facts": [fact]}
+            "episode_ids": [fact["episode_id"]], "facts": [fact]}
 
 
 def clinical_fact(key, document, quote, *, notice=False):
@@ -27,17 +35,17 @@ def clinical_fact(key, document, quote, *, notice=False):
             "clinical_time": document["clinical_time"],
             "authored_at": document["authored_at"],
             "received_at": document["authored_at"],
-            "episode_id": "episode-syn-t1d-001", "encounter_id": None,
+            "episode_id": EPISODE, "encounter_id": None,
             "fact_type": "appointment" if notice else "procedure",
             "activity_type": "contact" if notice else "care",
-            "activity_name": "Diabetes nurse review", "status": "completed" if notice else "performed",
+            "activity_name": "Nurse follow-up call", "status": "completed" if notice else "performed",
             "text": quote, "evidence_quotes": [quote],
             "is_negated": False, "is_historical": False,
             "report_events_verified": not notice,
             "report_events": [] if notice else [
                 {"action": action, "status": "completed", "performer_role": "nurse",
-                 "recipient": "patient", "object_text": "pump and glucose-monitor reports",
-                 "report_reference": None, "report_revision": None, "result_names": ["pump", "glucose-monitor"],
+                 "recipient": "patient", "object_text": OBJECT,
+                 "report_reference": None, "report_revision": None, "result_names": ["influenza A"],
                  "test_date": None, "occurred_at": None, "evidence_quote": QUOTE}
                 for action in ("review", "discussion")],
             "source_links": [], "details": []}
@@ -46,12 +54,15 @@ def clinical_fact(key, document, quote, *, notice=False):
 class ReportEventIdentityTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.case = load_cases()["type1-diabetes"]
+        cls.case = load_cases()[CASE]
 
     def pair(self):
         sources = [self.case.records[key] for key in (ORIGINAL, NOTICE)]
         docs = source_document_metadata(sources, {ORIGINAL, NOTICE})
-        quote = "Completion record: Review: " + QUOTE
+        quote = "Completion record: " + QUOTE
+        docs[ORIGINAL]["content"] += "\n" + QUOTE
+        docs[NOTICE]["content"] = docs[NOTICE]["content"].rsplit("\nCompletion record: ", 1)[0] + "\n" + quote
+        docs[NOTICE]["completionQuote"] = QUOTE
         facts = [clinical_fact(ORIGINAL, docs[ORIGINAL], QUOTE),
                  clinical_fact(NOTICE, docs[NOTICE], quote, notice=True)]
         self.assertIn(QUOTE, docs[ORIGINAL]["content"])
@@ -68,7 +79,7 @@ class ReportEventIdentityTests(unittest.TestCase):
             self.assertTrue(any(event["source_keys"] == [ORIGINAL] for event in events))
         self.assertFalse(any({ORIGINAL, NOTICE} <= set(event["source_keys"]) for event in events))
 
-    def test_real_notice_and_nurse_note_are_one_june_discussion_with_both_sources(self):
+    def test_real_notice_and_call_note_are_one_discussion_with_both_sources(self):
         rows, docs = self.pair()
         initial = self.discussions(rows[:1], {ORIGINAL: docs[ORIGINAL]})[0]
         events = self.discussions(rows, docs)
@@ -79,11 +90,11 @@ class ReportEventIdentityTests(unittest.TestCase):
         self.assertEqual(set(event["source_keys"]), {ORIGINAL, NOTICE})
         self.assertEqual(set(event["fact_ids"]), {"fact-" + ORIGINAL, "fact-" + NOTICE})
 
-    def test_notice_does_not_change_original_scope_or_claim_a_missing_device_report(self):
+    def test_notice_does_not_change_original_scope_or_claim_another_report(self):
         rows, docs = self.pair()
         events = self.discussions(rows, docs)
         self.assertEqual(len(events), 1)
-        self.assertEqual(events[0]["object_text"], "pump and glucose-monitor reports")
+        self.assertEqual(events[0]["object_text"], OBJECT)
         self.assertEqual(events[0]["resolution"], "unresolved")
         self.assertEqual(associate_reports(rows, docs), [])
 
@@ -175,7 +186,7 @@ class ReportEventIdentityTests(unittest.TestCase):
 
     def test_conflicting_completion_time_cannot_merge(self):
         rows, docs = self.pair()
-        docs[NOTICE]["completionEvidenceClinicalTime"] = "2025-06-19T14:00:00+03:00"
+        docs[NOTICE]["completionEvidenceClinicalTime"] = "2026-02-11T10:15:00+02:00"
         self.assert_not_combined(rows, docs)
 
     def test_cancelled_retracted_negated_or_future_notification_does_not_support_actual(self):
@@ -202,7 +213,7 @@ class ReportEventIdentityTests(unittest.TestCase):
         rows[1]["facts"][0]["clinical_time"] = ACTUAL
         self.assertEqual(len(self.discussions(rows, docs)), 2)
 
-    def test_notification_alone_does_not_inherit_march_booking_date(self):
+    def test_notification_alone_does_not_inherit_the_booking_date(self):
         rows, docs = self.pair()
         events = self.discussions(rows[1:], {NOTICE: docs[NOTICE]})
         self.assertEqual(len(events), 1)
@@ -218,18 +229,18 @@ class ReportEventIdentityTests(unittest.TestCase):
 
     def test_date_only_original_discussion_does_not_gain_a_precise_clock_from_appointment_notice(self):
         rows, docs = self.pair()
-        docs[ORIGINAL]["clinical_time"] = "2025-06-18"
-        rows[0]["facts"][0]["clinical_time"] = "2025-06-18"
+        docs[ORIGINAL]["clinical_time"] = "2026-02-10"
+        rows[0]["facts"][0]["clinical_time"] = "2026-02-10"
         events = self.discussions(rows, docs)
         self.assertEqual(len(events), 1)
-        self.assertEqual(events[0]["occurred_at"], "2025-06-18")
+        self.assertEqual(events[0]["occurred_at"], "2026-02-10")
 
     def test_ambiguous_two_actual_discussions_cannot_be_chosen_without_completion_time(self):
         rows, docs = self.pair()
         later = deepcopy(rows[0]["facts"][0])
         later["fact_id"] = "second-discussion"
         for event in later["report_events"]:
-            event["occurred_at"] = "2025-06-18T15:00:00+03:00"
+            event["occurred_at"] = "2026-02-10T11:15:00+02:00"
         rows[0]["facts"].append(later)
         docs[NOTICE].pop("completionEvidenceClinicalTime")
         self.assert_not_combined(rows, docs)
@@ -273,8 +284,9 @@ class ReportEventPatientObjectTests(unittest.TestCase):
         meta = {"key": "care-note", "source_identity": ["clinic", "person", "care-note"],
                 "source_revision": "r1", "operation": "create", "author_role": "nurse",
                 "documentType": "Nurse progress note", "conditionEpisodeId": "episode-syn-t1d-001",
-                "clinical_time": ACTUAL, "authored_at": ACTUAL, "content": quote}
+                "clinical_time": SYNTH_TIME, "authored_at": SYNTH_TIME, "content": quote}
         f = clinical_fact("care-note", meta, quote)
+        f["episode_id"] = meta["conditionEpisodeId"]
         f["report_events"] = [{"action": action, "status": "completed", "performer_role": "nurse",
             "recipient": recipient, "object_text": obj, "report_reference": None, "report_revision": None,
             "result_names": list(names), "test_date": None, "occurred_at": None, "evidence_quote": quote}]
@@ -303,7 +315,7 @@ class ReportEventPatientObjectTests(unittest.TestCase):
             "authored_at": "2025-06-17T10:00:00+03:00", "content": "\n".join(f["text"] for f in facts)}
 
     def test_patient_copy_keeps_recorded_pump_and_glucose_monitor_object(self):
-        rows, docs = self.one_discussion(QUOTE, "pump and glucose-monitor reports", names=("pump", "glucose-monitor"))
+        rows, docs = self.one_discussion(DEVICE_QUOTE, "pump and glucose-monitor reports", names=("pump", "glucose-monitor"))
         text = self.event(rows, docs)["patient_text"].lower()
         self.assertIn("pump", text)
         self.assertTrue("glucose" in text or "blood sugar" in text)
@@ -387,10 +399,10 @@ class ReportEventPatientObjectTests(unittest.TestCase):
             self.assertEqual(len(event["subject_fact_ids"]), 1)
 
     def test_patient_object_copy_does_not_rewrite_source_or_event_evidence(self):
-        rows, docs = self.one_discussion(QUOTE, "pump and glucose-monitor reports")
+        rows, docs = self.one_discussion(DEVICE_QUOTE, "pump and glucose-monitor reports")
         before_rows, before_docs = deepcopy(rows), deepcopy(docs)
         event = self.event(rows, docs)
-        self.assertEqual(event["evidence_quotes"], [QUOTE])
+        self.assertEqual(event["evidence_quotes"], [DEVICE_QUOTE])
         self.assertEqual(event["object_text"], "pump and glucose-monitor reports")
         self.assertEqual(rows, before_rows)
         self.assertEqual(docs, before_docs)

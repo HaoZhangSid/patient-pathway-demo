@@ -5,7 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="theme-color" content="#1b2430">
     <meta name="description" content="Understand your care, what happens next, and what you need to do.">
-    <title>Pathway Generator · Your care</title>
+    <link rel="icon" href="/ui/brand.svg" type="image/svg+xml">
+    <title>PathMate · Your care</title>
     <link rel="stylesheet" href="/ui/tokens.css">
     <link rel="stylesheet" href="/ui/base.css">
     <link rel="stylesheet" href="/ui/shell.css">
@@ -33,14 +34,14 @@
     <a class="skip-link" href="#main-content">Skip to your care</a>
     <div class="app-shell patient-mode patient-shell">
       <div class="patient-brand-bar"><div class="patient-brand-inner">
-        <a class="brand product-brand" href="/patient" data-patient-page="home" aria-label="Your care home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span data-no-translate translate="no">Pathway<span>Generator</span></span></a>
+        <a class="brand product-brand" href="/patient" data-patient-page="home" aria-label="Your care home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span data-no-translate translate="no">PathMate</span></a>
         <div id="patient-navigation"></div>
         <div class="patient-identity"><span class="patient-avatar" id="patient-initials" aria-hidden="true"></span><span id="patient-name">Your care</span></div>
       </div></div>
       <main class="main-content" id="main-content" tabindex="-1">
         <header class="page-header">
           <div><h1 id="page-title" tabindex="-1">Your care</h1><p class="page-meta" id="page-meta">Opening your care information…</p></div>
-          <div class="header-actions"><button class="icon-button" id="refresh-button" type="button" aria-label="Refresh your care" title="Refresh your care" disabled><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button></div>
+          <div class="header-actions"><button class="icon-button" id="refresh-button" type="button" aria-label="Refresh your care" title="Refresh your care" disabled hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button></div>
         </header>
         <section class="job-panel" id="job-panel" aria-labelledby="job-title" hidden><div class="job-copy"><span class="job-spinner" aria-hidden="true"></span><div><h2 id="job-title">Updating your care information</h2><p id="job-message">Your shared care information remains available below.</p></div></div><progress id="job-progress" aria-label="Care information update"></progress></section>
         <div class="notice" id="notice" role="status" aria-live="polite" hidden><p id="notice-text"></p><button class="text-button" id="dismiss-notice" type="button" aria-label="Dismiss message">Dismiss</button></div>

@@ -220,10 +220,10 @@
     {
       "caseId": "type1-diabetes",
       "systemId": "system-specialist-outpatient-centre",
-      "coverageStart": "2025-03-04T09:00:00+02:00",
-      "coverageEnd": "2026-03-05T09:00:00+02:00",
-      "lastReceivedAt": "2026-03-05T09:10:00+02:00",
-      "state": "supplied_for_declared_scope",
+      "coverageStart": null,
+      "coverageEnd": null,
+      "lastReceivedAt": null,
+      "state": "not_connected",
       "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
     },
     {
@@ -231,7 +231,7 @@
       "systemId": "system-regional-public-hospital",
       "coverageStart": "2025-10-05T13:05:00+03:00",
       "coverageEnd": "2025-11-14T09:00:00+02:00",
-      "lastReceivedAt": "2026-03-05T09:10:00+02:00",
+      "lastReceivedAt": "2025-11-14T09:15:00+02:00",
       "state": "supplied_for_declared_scope",
       "scopeNote": "These dates bound supplied fictional source records only; they do not assert continuous or universal data coverage."
     },

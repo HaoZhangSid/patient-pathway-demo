@@ -384,8 +384,8 @@
       "clinicalTime": "2026-02-04T12:25:00+02:00",
       "receivedAt": "2026-02-04T12:31:00+02:00",
       "sourceSystem": "synthetic-demo-adapter",
-      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nCommunication record: The physician reviewed the final report and authorized the result and care plan to be sent in a secure patient message. No telephone contact or patient reply is recorded for this review.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.\nSlow recovery: If the cough or other symptoms have not clearly improved within two weeks, contact the health centre.\nSigned: Dr Matti Korhonen, general practitioner.",
-      "contentHash": "c01ba6036e8c41d31e4eed07a98d5083ade3aa2e59c3eecf3d45f9ff39cd9614",
+      "content": "Result review: The laboratory PCR detected influenza A RNA; influenza B and SARS-CoV-2 RNA were not detected. The result confirms influenza A for this episode.\nCommunication record: The physician reviewed the final report and authorized the result and care plan to be sent in a secure patient message. No telephone contact or patient reply is recorded for this review.\nTreatment decision: After individual review, no antiviral medicine is prescribed. Symptoms began on 1 February and are improving on illness day 4; the patient is stable for home care. The physician records this as the decision for this encounter.\nAntibiotics: No antibiotic is prescribed. No bacterial complication is identified in the current assessment.\nHome plan: Rest. Drink enough fluids. Use symptom-relief medicine as discussed with your doctor and according to the product instructions. No specific product or dose is recorded.\nSafety-net: Contact your health centre if your general condition gets worse. Contact your health centre if you develop difficulty breathing. Contact your health centre if your symptoms improve but then return or get worse. A nurse follow-up call is arranged for 10 February 2026.\nFollow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record.\nContact route: If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112.\nSlow recovery: Contact your health centre if your symptoms do not improve within two weeks.\nSigned: Dr Matti Korhonen, general practitioner.",
+      "contentHash": "cb67d4e2fad70272b86163843dab1068f0eee932106813650a8d4b9a427c56f0",
       "authoringRevision": "Revised in the 2026-11-23 case-authoring revision to record clinician review and secure written communication without inventing a telephone contact or patient reply; not recovered real-patient information. 2026-12-03 revision: fictional staff names, a fictional health-centre phone number and, where stated, a two-week contact threshold were added to support the concept app design; not recovered real-patient information."
     },
     {
@@ -1671,7 +1671,7 @@
               "sourceDocumentId": "doc-flu-005-physician-result-note",
               "sourceRecordId": "SYN-FLU-SRC-005",
               "section": "Home plan",
-              "quote": "Rest, drink fluids, and use symptom-relief medicine only as discussed with the clinician and according to the product instructions. No specific product or dose is recorded."
+              "quote": "Rest. Drink enough fluids. Use symptom-relief medicine as discussed with your doctor and according to the product instructions. No specific product or dose is recorded."
             }
           ],
           "sourceDocumentIds": [
@@ -1701,7 +1701,7 @@
               "sourceDocumentId": "doc-flu-005-physician-result-note",
               "sourceRecordId": "SYN-FLU-SRC-005",
               "section": "Safety-net",
-              "quote": "Contact the health centre if the general condition worsens, breathing difficulty develops, or symptoms improve and then worsen or return."
+              "quote": "Contact your health centre if your general condition gets worse. Contact your health centre if you develop difficulty breathing. Contact your health centre if your symptoms improve but then return or get worse."
             }
           ],
           "sourceDocumentIds": [
@@ -1781,9 +1781,9 @@
           "dataOrigin": "synthetic",
           "candidateResourceType": "Communication",
           "assertionType": "documented",
-          "fact": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency.",
+          "fact": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112.",
           "candidateValue": {
-            "text": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency."
+            "text": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112."
           },
           "evidence": [
             "doc-flu-005-physician-result-note#Contact route"
@@ -1793,7 +1793,7 @@
               "sourceDocumentId": "doc-flu-005-physician-result-note",
               "sourceRecordId": "SYN-FLU-SRC-005",
               "section": "Contact route",
-              "quote": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency."
+              "quote": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112."
             }
           ],
           "sourceDocumentIds": [
@@ -3246,7 +3246,7 @@
       "sent": "2026-02-04T12:25:00+02:00",
       "payload": [
         {
-          "contentString": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency."
+          "contentString": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112."
         }
       ],
       "sourceRecordIds": [
@@ -3260,7 +3260,7 @@
           "sourceDocumentId": "doc-flu-005-physician-result-note",
           "sourceRecordId": "SYN-FLU-SRC-005",
           "section": "Contact route",
-          "quote": "For worsening symptoms during health-centre opening hours, request a same-day nurse callback; outside opening hours call 116117 for urgent advice. Call 112 for severe breathing difficulty or another life-threatening emergency."
+          "quote": "If your symptoms get worse during health-centre opening hours, request a same-day nurse callback. If you need urgent medical advice outside normal health centre opening hours, call 116117. In case of severe breathing difficulty or a life-threatening emergency, call 112."
         }
       ],
       "sender": {

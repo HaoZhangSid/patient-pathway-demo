@@ -299,7 +299,7 @@ test("已结束事项不再显示当前行动，旧安排在详情中保留", as
     target_event_revision: target.event_revision, evidence_fact_ids: ["closure-fact"]}];
   const r = await runtime({view}); t.after(r.close);
   const card = cardFor(r, target.event_id);
-  assert.match(card.textContent, /Ended/);
+  assert.match(card.textContent, /Completed step/);
   assert.match(card.textContent, /not as a task to do now/);
   assert.doesNotMatch(card.textContent, /What you need to do/);
   const page = openStep(r, target.event_id);

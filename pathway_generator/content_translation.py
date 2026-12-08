@@ -242,8 +242,11 @@ _ORDER_WORDS = (
     (r"\buntil\b", r"\b(?:until|till|up to|through|before|to)\b"),
     (r"\bunless\b", r"\b(?:unless|except|if not|only if)\b"),
     (r"\bonly (?:if|when)\b", r"\b(?:only|unless|just)\b"),
-    (r"\bat least\b", r"\b(?:at least|minimum|no less than|not less than)\b"),
-    (r"\bno more than\b|\bat most\b|\bmaximum\b", r"\b(?:no more than|at most|maximum|not more than|up to|not exceed)\b"),
+    # 回译常把限制词换个说法：“do not take more than”“no less than”“highest”。只要意思没丢就算保留，
+    # 否则正确的译文会被拒、患者只能看英文（2026-12-09：阿拉伯语的扑热息痛用法、各语言的“最高体温”句都因此显示英文）。
+    (r"\bat least\b", r"\b(?:at least|minimum|at the very least)\b|\b(?:no|not|never)\b(?:\s+\w+){0,3}?\s+(?:less|fewer|shorter) than\b"),
+    (r"\bno more than\b|\bat most\b|\bmaximum\b",
+     r"\b(?:no more than|at most|maximum|max|highest|up to)\b|\b(?:no|not|never)\b(?:\s+\w+){0,3}?\s+(?:more than|exceed\w*|over)\b"),
 )
 # 需要独立回译核对的句子：用药、剂量，或带先后和条件的句子。模型自己给的回译可能直接抄原文。
 _RISKY = re.compile(r"\b(?:medicine|medication|dose|doses|tablet|tablets|mg|take|taking|stop|avoid|do not|don't|"
@@ -369,6 +372,21 @@ def apply_place_glossary(translation: str, lang: str) -> str:
     return translation
 
 
+def current_issues(source: str, extraction: dict) -> list[str]:
+    """按现在的检查规则重新核对缓存里的译文。规则改进后（例如认出同义说法），以前被误拒的译文
+    不用重新调用模型就能显示；以前通过的译文如果按新规则不通过，也不再显示。"""
+    if not extraction or "translation" not in extraction:
+        return ["missing"]
+    stored = extraction.get("issues") or []
+    if "blind_back_translation_missing" in stored:
+        return stored
+    issues = check_translation(source, extraction["translation"], extraction.get("back_translation") or "")
+    blind = extraction.get("blind_back_translation")
+    if blind:
+        issues += [issue for issue in check_translation(source, extraction["translation"], blind) if issue not in issues]
+    return issues
+
+
 def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> dict[str, str]:
     """只读缓存：通过检查的译文，按英文原句索引。"""
     from .appointment_phrases import fixed_translation
@@ -385,7 +403,7 @@ def cached_translations(store, texts: Iterable[str], lang: str, model: str) -> d
     rows = many(keys.values()) if many else {key: store.get_cached(key) for key in keys.values()}
     for text in texts:
         cached = rows.get(keys[text])
-        if cached and not cached["extraction"].get("issues"):
+        if cached and not current_issues(text, cached["extraction"]):
             translation = localize_english_dates(cached["extraction"]["translation"], lang)
             result[text] = apply_floor_wording(text, apply_place_glossary(translation, lang), lang)
     return result
@@ -409,7 +427,7 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         # 没译过的句子要译；没通过检查的句子再给一次机会（模型偶尔把回译写成目标语言，
         # 或批量里漏掉一句），重试后仍不通过才长期保留为“显示英文”。
         cached = store.get_cached(cache_key(text, lang, settings.model))
-        return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
+        return cached is None or bool(current_issues(text, cached["extraction"])) and not cached["extraction"].get("retried")
 
     from .appointment_phrases import fixed_translation
     # 有固定译文的预约句子不送机器翻译。
@@ -419,7 +437,7 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         rows = many(cache_key(text, lang, settings.model) for text in unique)
         def needs_work(text: str) -> bool:  # noqa: F811 - 批量读取后的同一判断
             cached = rows.get(cache_key(text, lang, settings.model))
-            return cached is None or bool(cached["extraction"].get("issues")) and not cached["extraction"].get("retried")
+            return cached is None or bool(current_issues(text, cached["extraction"])) and not cached["extraction"].get("retried")
     todo = [text for text in unique if needs_work(text)]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
                          timeout=settings.api_timeout, max_retries=2)

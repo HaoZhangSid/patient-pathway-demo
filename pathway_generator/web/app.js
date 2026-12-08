@@ -2,7 +2,7 @@
 
 const pathname = window.location.pathname;
 const previewQuery = new URLSearchParams(window.location.search);
-const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant"]);
+const patientPageNames = new Set(["care", "history", "contact", "reports", "appointments", "profile", "updates", "update-detail", "detail", "my-profile", "assessment", "step", "assistant", "learn-instructions", "learn-general", "language"]);
 const patientDetailTypes = new Set(["activity", "action", "journey", "report", "report-message", "report-care", "report-care-list", "patient-event", "care-note", "notification-report", "notification-record", "care-team", "source"]);
 function readPatientDetailRoute(value) {
   try {
@@ -2373,7 +2373,6 @@ async function refreshPatient({ quiet = false, automatic = false } = {}) {
     updateControls();
     if (automatic && state.lastPublishedVersion && previousVersion !== state.lastPublishedVersion) {
       if (state.role === "patient") {
-        elements["page-meta"].append(node("strong", "patient-new-information", " · New update"));
         if (typeof PatientUI !== "undefined") PatientUI.showPushBanner?.(previousVersion);
       }
       else notice("Your care pathway has just been updated.");
@@ -2823,7 +2822,7 @@ async function initializeClinicianPreview() {
 
 async function initializePatient() {
   elements["page-title"].textContent = "Your care pathway";
-  elements["page-meta"].textContent = "Your care information";
+  elements["page-meta"].textContent = "";
   if (!routePatientId) {
     state.patientId = null;
     state.selectedCase = null;

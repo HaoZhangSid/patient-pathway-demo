@@ -199,6 +199,8 @@ def _patient_text(value: str) -> str:
 # ---- 共用的患者口吻：列表、通知、首页卡、步骤详情都经过同一套规则 ----
 
 # 内部来源编号（如 “(source doc-flu-004-pcr-report, revision original)”）只给医护核对用。
+# 至少三段、全小写、用连字符连起来，且单独成句的词是系统编号。
+_MACHINE_ID = re.compile(r"(?:(?<=[.!?])|^)\s*[a-z0-9]+(?:-[a-z0-9]+){2,}\.?(?=\s|$)")
 _SOURCE_REF = re.compile(r"\s*\((?:source|sources|revision)\b[^()]*\)", re.I)
 # “来源说……”只是转述的引子，去掉后剩下的才是对患者有用的内容。
 _META_PREFIX = re.compile(r"^(?:The|This) (?:source|note|record|document)s? (?:says|states|shows|records|notes|documents|indicates) (?:that )?", re.I)
@@ -217,6 +219,10 @@ _META_CLAUSE = re.compile(
     r"|no [\w\s-]{1,30}? (?:is|are|was|were) (?:given|stated|provided|specified)(?: for\b|\.|$)"
     # 说明文书本身的句子（“Document: Community nursing handover summary.”）
     r"|(?:document|source document|record type|document type)\s*:"
+    # 记录里“有没有你的回复／和你通过电话”：讲的是记录本身，对患者没有可做的事。
+    r"|there (?:is|was) no (?:record of )?(?:a |any )?(?:(?:tele)?phone )?(?:reply|response|contact|call|message)s? (?:from|with|to) you"
+    # 只认整句就是这句话（可带 “for this review”）；后面接着说要做什么的句子不删。
+    r"(?: (?:for|in|during) this [a-z ]{1,20})?\.?$"
     r")", re.I)
 # 内部编号（episode-syn-flu-001、doc-flu-004-pcr-report 等）只给系统用。
 _INTERNAL_ID = re.compile(r"\b(?:doc|arr|episode|source|fact|act|report|event|syn)-[a-z0-9]+(?:-[a-z0-9]+)+\b", re.I)
@@ -470,6 +476,8 @@ def patient_voice(value: str) -> str:
     """
     if not isinstance(value, str) or not value.strip() or not re.search(r"[A-Za-z]", value):
         return value
+    # 句子之间单独出现的系统编号（如报告编号 “flu-respiratory-virus-pcr”）不是给患者看的。
+    value = _MACHINE_ID.sub("", value).strip() or value
     result = _tidy_clause_end(_voice(value, value))
     if result != value:
         from .meaning_guard import keeps_result_polarity
@@ -495,6 +503,15 @@ _VOICE_SKIP = frozenset({
 })
 
 
+# 只含一句文字和来源引用的展示条目；带标题、状态等其它内容的条目不在此列。
+_META_ITEM_KEYS = frozenset({"text", "fact_ids", "source_revision_refs", "visibility", "phrase", "source_keys"})
+
+
+def is_record_meta(text: str) -> bool:
+    """整段文字都只在讲记录本身写没写（或只是内部编号）。"""
+    return bool(text.strip()) and not _drop_record_meta(text).strip()
+
+
 def voice_display_tree(node):
     """就地整理一棵患者展示数据里的显示文字；返回同一对象。"""
     def walk(item, key):
@@ -508,6 +525,9 @@ def voice_display_tree(node):
                 else:
                     walk(child, child_key)
         elif isinstance(item, list):
+            # 整句只讲记录本身（如 “There is no record of a reply from you”）的条目对患者没有内容，整条去掉。
+            item[:] = [child for child in item if not (isinstance(child, dict) and isinstance(child.get("text"), str)
+                       and set(child) <= _META_ITEM_KEYS and is_record_meta(child["text"]))]
             for index, child in enumerate(item):
                 if isinstance(child, str):
                     if key in _VOICE_KEYS:

@@ -611,9 +611,10 @@ class MriSchedulingResponsibilitySourceTests(unittest.TestCase):
     def test_responsibility_arrives_independently_after_the_unchanged_request(self):
         queue = self.case.source_deliveries(self.case.baseline)
         position = next(i for i, delivery in enumerate(queue) if delivery["recordKeys"] == [self.note.key])
-        self.assertEqual(position, 23)
+        # 引用同批文档完成的安排记录并入该文档那一步（cases._source_steps），所以前面少两步。
+        self.assertEqual(position, 9)
         self.assertEqual(queue[position - 1]["recordKeys"], [self.order.key])
-        self.assertEqual(queue[position + 1]["recordKeys"], ["doc-t1d-027-iv-antibiotic-order"])
+        self.assertEqual(queue[position + 1]["recordKeys"], ["doc-t1d-013-operative-note", "arr-t1d-surgery-fulfilled"])
         self.assertEqual(queue[position - 1]["receivedAt"], "2025-10-05T16:10:00+03:00")
         self.assertEqual(queue[position]["receivedAt"], "2025-10-05T16:17:00+03:00")
         self.assertEqual(self.note.clinicalTime, "2025-10-05T16:15:00+03:00")
@@ -622,10 +623,10 @@ class MriSchedulingResponsibilitySourceTests(unittest.TestCase):
         self.assertEqual(self.order.sourcePayload["status"], "requested")
         self.assertIsNone(self.order.sourcePayload["scheduledStart"])
         self.assertIsNone(self.order.sourcePayload["scheduledEnd"])
-        self.assertEqual(len(queue), 78)
+        self.assertEqual(len(queue), 42)
         queued_keys = {key for delivery in queue for key in delivery["recordKeys"]}
         self.assertNotIn("arr-t1d-home-first-original", queued_keys)
-        self.assertEqual(len(self.case.baseline), 37)
+        self.assertEqual(len(self.case.baseline), 21)
 
     def test_relation_identifies_one_exact_order_and_one_responsibility_paragraph(self):
         self.assertEqual(len(self.note.links), 1)
@@ -770,7 +771,8 @@ class FluMedicationClarificationSourceTests(unittest.TestCase):
                 prefix = self.case.baseline[:scenario["baselinePrefix"]]
                 self.assertEqual(prefix[-1]["recordKeys"], ["doc-flu-006-patient-message"])
                 self.assertNotIn(self.record["key"], [key for row in prefix for key in row["recordKeys"]])
-                self.assertEqual(self.case.source_baseline_prefix(scenario_id), 11)
+                # 医生评估、采样两步各自与“已完成”安排记录合并，消息之前共 9 步。
+                self.assertEqual(self.case.source_baseline_prefix(scenario_id), 9)
                 self.assertEqual(scenario["deliveries"][0]["recordKeys"], [{
                     "influenza-booking-correction": "influenza-booking-corrected",
                     "influenza-booking-reschedule": "influenza-booking-moved",

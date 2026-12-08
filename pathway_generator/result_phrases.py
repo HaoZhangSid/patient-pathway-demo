@@ -66,7 +66,8 @@ def _render(state: dict, lang: str) -> dict[str, list[str]]:
     joiner = table["joiners"]["and"][lang]
     summary = (sentences["summary_found"][lang].format(panel=panel, found=joiner.join(found)) if found
                else sentences["summary_none"][lang].format(panel=panel))
-    status = sentences["report"][lang].format(panel=panel, specimen=table["specimens"][report["specimen"]][lang],
+    # 最终报告是常态，“Report status: final” 对患者没有信息；只有更正等状态才写出来。
+    status = sentences["report_final" if report["status"] == "final" else "report"][lang].format(panel=panel, specimen=table["specimens"][report["specimen"]][lang],
                                              status=table["statuses"][report["status"]][lang])
     return {"summary": [summary], "results": results, "report": [status], "name": [panel]}
 
