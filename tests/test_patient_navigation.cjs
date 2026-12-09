@@ -158,7 +158,7 @@ function assessmentPatientContentView() {
   return result;
 }
 
-async function runtime({ page = "home", unread = 3, playback = null, readFailure = false, preview = null, sourceView = null, patientLibrary = [], assessmentEventId = "doctor-assessment-event", patientEventId = "content-sample" } = {}) {
+async function runtime({ page = "home", unread = 3, playback = null, readFailure = false, preview = null, sourceView = null, patientLibrary = [], missingSnapshots = [], assessmentEventId = "doctor-assessment-event", patientEventId = "content-sample" } = {}) {
   const route = playback
     ? `/patient/navigation-patient/playback?step=${playback.step}&mode=${playback.mode}&playback_id=${encodeURIComponent(playback.id)}&review_session=review-session${page === "home" ? "" : `&section=${page}`}`
     : page === "assessment"
@@ -181,9 +181,10 @@ async function runtime({ page = "home", unread = 3, playback = null, readFailure
   window.HTMLDialogElement.prototype.close = function () { this.open = false; this.dispatchEvent(new window.Event("close")); };
   window.addEventListener("error", (event) => errors.push(event.error || event.message));
   window.fetch = async (url, options = {}) => {
-    const endpoint = new URL(String(url), window.location.origin).pathname;
+    const parsed = new URL(String(url), window.location.origin);
+    const endpoint = parsed.pathname;
     const method = options.method || "GET";
-    requests.push({ endpoint, method });
+    requests.push({ endpoint, method, snapshot: parsed.searchParams.get("snapshot_id") });
     let payload;
     if (method === "POST" && endpoint.includes("/notifications/")) {
       if (readFailure) return { ok: false, status: 503, json: async () => ({ detail: "The update could not be marked as read." }) };
@@ -205,7 +206,10 @@ async function runtime({ page = "home", unread = 3, playback = null, readFailure
       if (notificationsUnavailable) return { ok: false, status: 503, json: async () => ({ detail: "Care updates are unavailable." }) };
       payload = serverNotifications;
     } else if (endpoint.endsWith("/contacts")) payload = { routes: [], requests: [], urgent_contacts: [] };
-    else if (endpoint.includes("patient-explanations")) payload = { entries: serverPatientLibrary, sources: [], snapshotId: "empty" };
+    else if (endpoint.includes("patient-explanations")) {
+      if (missingSnapshots.includes(parsed.searchParams.get("snapshot_id"))) return { ok: false, status: 404, json: async () => ({ detail: "The requested knowledge version is no longer available." }) };
+      payload = { entries: serverPatientLibrary, sources: [], snapshotId: "empty" };
+    }
     else if (endpoint.endsWith("/published-sources")) payload = { sources: [] };
     else if (endpoint.endsWith("/pathway")) payload = serverView;
     else throw new Error(`未约定的模拟读取：${endpoint}`);
@@ -528,6 +532,45 @@ test("正文里的页面入口也使用同页导航", async (t) => {
   assert.equal(r.window.location.pathname, "/patient/navigation-patient/history");
   assert.equal(r.document.getElementById("page-title").textContent, "Your current care pathway");
   assert.deepEqual(r.requests, []);
+});
+
+test("只读回看也显示知识库说明；回看版本引用的知识版本已删除时改用当前版本，且不写入", async (t) => {
+  const patientLibrary = [{
+    explanationId:"library-flu-general", title:"Flu information from the Library", version:"1.0.0",
+    audiences:["patient"], sourceIds:[],
+    contentBlocks:[{blockId:"library-flu-text",type:"text",text:"Only this Library text appears as general health information.",displayOrder:1,audiences:["patient"]}],
+  }];
+  const sourceView = assessmentView();
+  sourceView.summary = {...sourceView.summary, knowledge_snapshot_id:"deleted-snapshot"};
+  const playback = { step: 2, mode: "source", id: "navigation-patient:source-history:knowledge" };
+  const r = await runtime({page:"assessment", sourceView, patientLibrary, playback, missingSnapshots:["deleted-snapshot"]}); t.after(r.close);
+  await r.settle();
+  const page = r.document.querySelector(".patient-assessment-page");
+  assert.ok(page, "回看中打开医生评估详情");
+  assert.match(page.querySelector(".patient-knowledge")?.textContent || "", /Only this Library text appears as general health information/,
+    "回看时知识库说明不能是空白");
+  const reads = r.requests.filter((request) => request.endpoint === "/api/patient-explanations");
+  assert.deepEqual(reads.map((request) => request.snapshot), ["deleted-snapshot", null], "旧版本不存在时只改用一次当前版本");
+  assert.deepEqual(r.requests.filter((request) => request.method !== "GET"), [], "回看仍然只读");
+  r.run("PatientUI.render()"); await r.settle();
+  assert.equal(r.requests.filter((request) => request.endpoint === "/api/patient-explanations").length, 2, "已确认删除的版本不再反复请求");
+});
+
+test("了解里的病情专页显示路径上全部说明文章，讲病情本身的排最前", async (t) => {
+  const entry = (id, title, topicTags) => ({explanationId:id, title, version:"1.0.0", audiences:["patient"], sourceIds:[], topicTags,
+    contentBlocks:[{blockId:`${id}-text`,type:"text",text:`${title} text.`,displayOrder:1,audiences:["patient"]}]});
+  const patientLibrary = [entry("route", "Who gives me my test result?", ["communication"]),
+    entry("sample", "What is a nose sample?", ["test"]), entry("report", "What does a test report tell me?", ["test_result"]),
+    entry("flu", "What is flu?", ["influenza", "condition"])];
+  const sourceView = assessmentView();
+  const activities = sourceView.tracks[0].activities;
+  activities[4].explanation_ids = ["route", "sample", "report"];
+  activities[0].explanation_ids = ["flu"];
+  const r = await runtime({page:"learn-general", sourceView, patientLibrary}); t.after(r.close);
+  await r.settle();
+  assert.deepEqual([...r.document.querySelectorAll(".patient-learn-general .patient-knowledge-entry h3")].map((h) => h.textContent),
+    ["What is flu?", "Who gives me my test result?", "What is a nose sample?", "What does a test report tell me?"],
+    "专页不能只截前三篇；标题是“关于流感”，流感说明排第一");
 });
 
 test("医生评估详情使用已审核患者文案和知识库内容，不复制Figma示例", async (t) => {

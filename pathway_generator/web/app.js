@@ -468,7 +468,9 @@ async function api(path, options = {}) {
   if (!response.ok) {
     const detail = payload.detail || payload.error || payload.message;
     const message = typeof detail === "string" ? detail : detail?.message;
-    throw new Error(message || `The request could not be completed (${response.status}). Try again or check the generator server.`);
+    const error = new Error(message || `The request could not be completed (${response.status}). Try again or check the generator server.`);
+    error.status = response.status;
+    throw error;
   }
   return payload;
 }

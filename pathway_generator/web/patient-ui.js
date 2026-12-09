@@ -26,6 +26,8 @@ const PatientUI = (() => {
   let explanationsLoading = false;
   let queuedExplanationVersion = null;
   let lastExplanationAttempt = 0;
+  // 已确认不存在的知识版本（例如回看的旧版本在知识库重建后已删除），改用当前版本，不反复请求。
+  const missingExplanationVersions = new Set();
   const expanded = new Set();
   const selectedCareTracks = new Map();
   let expandedReadNotificationsPatient = null;
@@ -1172,7 +1174,7 @@ const PatientUI = (() => {
     });
     return slot;
   }
-  function knowledgeSlot(item, compact = false, shown = null, supportOnly = false) {
+  function knowledgeSlot(item, compact = false, shown = null, supportOnly = false, showAll = false) {
     const byAudience = {};
     ["patient", "caregiver", "professional"].forEach((audience) => {
       let ids = explanationIds(item, audience);
@@ -1190,6 +1192,7 @@ const PatientUI = (() => {
     slot.dataset.patientComparableIds = explanationIds(item, "patient").join(" ");
     slot.dataset.entityKey = entityKey(item);
     slot.dataset.compact = String(compact); slot.dataset.supportOnly = String(supportOnly);
+    if (showAll) slot.dataset.showAll = "true";
     fillKnowledge(slot); return slot;
   }
   function knowledgeBlocks(entry, audience) {
@@ -1203,11 +1206,11 @@ const PatientUI = (() => {
       .filter((entry) => entry && list(entry.audiences || ["patient"]).includes(audience) &&
         (knowledgeBlocks(entry, audience).length || (!list(entry.contentBlocks || entry.content_blocks).length && entry.body)));
   }
-  function knowledgeSection(entries, audience, compact, catalog = explanations || {sources: []}) {
+  function knowledgeSection(entries, audience, compact, catalog = explanations || {sources: []}, limit = 3) {
     const section = node("section", `patient-knowledge${compact ? " patient-knowledge-compact" : ""}${audience !== "patient" ? " patient-knowledge-for-carers" : ""}`);
     if (audience === "patient") section.append(node("p", "patient-knowledge-label", "About this step · General information"));
     else section.append(node("p", "patient-knowledge-label", "General information about this step"));
-    entries.slice(0, compact && audience === "patient" ? 1 : 3).forEach((entry) => {
+    entries.slice(0, compact && audience === "patient" ? 1 : limit).forEach((entry) => {
       const article = node("div", "patient-knowledge-entry");
       article.append(node(compact ? "h4" : "h3", "", entry.title));
       const content = compact ? node("div") : article;
@@ -1300,11 +1303,15 @@ const PatientUI = (() => {
   function fillKnowledge(slot) {
     let byAudience;
     try { byAudience = JSON.parse(slot.dataset.explanationAudiences || "{}"); } catch { byAudience = {}; }
-    const patient = knowledgeEntries(byAudience.patient || (slot.dataset.explanationIds || "").split(" "), "patient");
+    let patient = knowledgeEntries(byAudience.patient || (slot.dataset.explanationIds || "").split(" "), "patient");
+    const showAll = slot.dataset.showAll === "true";
+    // “了解”里的病情专页：讲病情本身的文章排最前，和页面标题对应；其余按路径顺序。
+    if (showAll) patient = [...patient.filter((entry) => list(entry.topicTags).includes("condition")),
+      ...patient.filter((entry) => !list(entry.topicTags).includes("condition"))];
     const patientComparable = knowledgeEntries((slot.dataset.patientComparableIds || "").split(" "), "patient");
     const compact = slot.dataset.compact === "true";
     slot.replaceChildren();
-    if (patient.length && slot.dataset.supportOnly !== "true") slot.append(knowledgeSection(patient, "patient", compact));
+    if (patient.length && slot.dataset.supportOnly !== "true") slot.append(knowledgeSection(patient, "patient", compact, undefined, showAll ? Infinity : 3));
     ["caregiver", "professional"].forEach((audience) => {
       // Shared patient explanations remain in the normal knowledge card.
       // Only distinct content needs a second audience-specific entrance.
@@ -1319,6 +1326,7 @@ const PatientUI = (() => {
     });
   }
   async function refreshExplanations(expectedVersion) {
+    if (missingExplanationVersions.has(expectedVersion)) expectedVersion = undefined;
     if (explanationsLoading) {
       if (expectedVersion) queuedExplanationVersion = expectedVersion;
       return;
@@ -1328,7 +1336,13 @@ const PatientUI = (() => {
     explanationsLoading = true; lastExplanationAttempt = Date.now();
     try {
       const query = expectedVersion ? `?snapshot_id=${encodeURIComponent(expectedVersion)}` : "";
-      const data = await api(`/api/patient-explanations${query}`);
+      let data;
+      try { data = await api(`/api/patient-explanations${query}`); }
+      catch (error) {
+        if (!expectedVersion || error?.status !== 404) throw error;
+        missingExplanationVersions.add(expectedVersion);
+        data = await api("/api/patient-explanations");
+      }
       if (!Array.isArray(data.entries) || !Array.isArray(data.sources)) return;
       explanations = data;
       document.querySelectorAll(".patient-knowledge-slot").forEach(fillKnowledge);
@@ -1649,7 +1663,7 @@ const PatientUI = (() => {
   function renderLearnGeneral() {
     const ids = [...new Set(activeActivities().flatMap((activity) => explanationIds(activity)))];
     if (!ids.length) return null;
-    const slot = knowledgeSlot({explanation_ids:ids});
+    const slot = knowledgeSlot({explanation_ids:ids}, false, null, false, true);
     if (!slot) return null;
     const section = node("section", "patient-learn-general"); section.id = "learn-general";
     section.append(slot);
@@ -4922,7 +4936,8 @@ ${copy.textContent}`;
       restorePageReading(content, reading);
       if (!previousScroll) scrollToCurrentPathwayStep();
       updatePageNavigation();
-      if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
+      if (!state.playbackReadOnly) loadContacts();
+      refreshExplanations(state.view?.summary?.knowledge_snapshot_id);
       requestPageTranslations();
       return;
     }
@@ -4947,7 +4962,8 @@ ${copy.textContent}`;
     if (previousScroll) window.scrollTo({top:previousScroll, behavior:"instant"});
     restorePageReading(content, reading);
     updatePageNavigation();
-    if (!state.playbackReadOnly) { loadContacts(); refreshExplanations(state.view?.summary?.knowledge_snapshot_id); }
+    if (!state.playbackReadOnly) loadContacts();
+      refreshExplanations(state.view?.summary?.knowledge_snapshot_id);
   }
   // 详情页属于打开它的主栏目：从 Home 来标 Home，从 Updates 来标 Updates，从 Profile 下各页来标 Profile。
   // 从另一份详情进入时沿用上一层的主栏目；直接打开地址且无来源时退回 Home。
