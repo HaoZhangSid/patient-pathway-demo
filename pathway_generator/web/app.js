@@ -64,7 +64,7 @@ function updatePlaybackSyncStatus() {
 }
 const $ = (id) => document.getElementById(id);
 const sharedElementIds = ["page-title", "page-meta", "refresh-button", "job-panel", "job-title", "job-message", "job-progress", "notice", "notice-text", "dismiss-notice", "live-status", "pathway-content", "playback-review-shell", "record-version", "detail-dialog", "drawer-title", "drawer-eyebrow", "drawer-body", "drawer-heading", "drawer-back", "close-drawer"];
-const clinicianElementIds = ["workspace-patient-name", "workspace-review-state", "demo-controls", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help", "workflow-switcher", "open-simulation-button", "simulation-status", "open-replay-button", "replay-status", "hospital-change-controls", "hospital-change-type", "hospital-change-appointment", "hospital-change-correction", "hospital-change-correction-summary", "hospital-change-what", "hospital-change-start", "hospital-change-arrival", "hospital-change-location", "hospital-change-preparation", "hospital-change-auto", "hospital-change-button", "hospital-change-status", "hospital-change-help"];
+const clinicianElementIds = ["demo-controls", "extra-tools", "service-footer", "case-select", "case-description", "delivery-label", "delivery-count", "delivery-fill", "advance-button", "sequence-progress", "import-button", "scenario-select", "scenario-button", "reset-button", "service-dot", "service-status", "other-view-link", "sources-button", "source-count", "confirmation-dialog", "confirmation-title", "confirmation-message", "confirmation-cancel", "confirmation-confirm", "demo-run-summary", "demo-run-name", "demo-run-status", "scenario-help", "history-import-help", "open-simulation-button", "open-replay-button", "replay-status", "hospital-change-controls", "hospital-change-type", "hospital-change-appointment", "hospital-change-correction", "hospital-change-correction-summary", "hospital-change-what", "hospital-change-start", "hospital-change-arrival", "hospital-change-location", "hospital-change-preparation", "hospital-change-auto", "hospital-change-button", "hospital-change-status", "hospital-change-help"];
 const elements = Object.fromEntries([...sharedElementIds, ...(role === "patient" ? [] : clinicianElementIds)].map((id) => [id, $(id)]));
 let confirmationReturnFocus = null;
 
@@ -119,24 +119,16 @@ function pauseJourneyEntryForReset() {
 }
 
 function updateWorkflowSwitcher() {
-  if (state.role !== "clinician" || !elements["workflow-switcher"]) return;
+  if (state.role !== "clinician" || !elements["open-replay-button"]) return;
   const replay = elements["open-replay-button"];
   const status = elements["replay-status"];
   const simulation = elements["open-simulation-button"];
-  const simulationStatus = elements["simulation-status"];
-  if (state.playbackMode) {
-    elements["workflow-switcher"].hidden = true;
-    return;
-  }
-  elements["workflow-switcher"].hidden = false;
-  if (simulation) simulation.disabled = !state.selectedCase || !state.patientId || state.busy;
-  if (simulationStatus) {
-    simulationStatus.textContent = !state.selectedCase || !state.patientId ? "Choose a patient to open the controls."
-      : state.busy ? "An operation is in progress. Please wait."
-        : state.demo?.mode === "historical_import" ? "Complete history imported. Restarting requires confirmation."
-          : "Generate → review → publish";
-  }
-  if (!replay || !status) return;
+  // 页头的“回看”和“演示控制”在回看模式里不出现。
+  replay.hidden = Boolean(state.playbackMode);
+  if (simulation) simulation.hidden = Boolean(state.playbackMode);
+  if (state.playbackMode) return;
+  if (simulation) simulation.disabled = !state.selectedCase || !state.patientId;
+  if (!status) return;
   if (!hasPublishedJourneyForCurrentPatient()) {
     replay.removeAttribute("href");
     replay.setAttribute("aria-disabled", "true");
@@ -149,12 +141,14 @@ function updateWorkflowSwitcher() {
           : state.view?.patient_id === state.patientId && state.view.version === null
             ? "Publish an update to make journey review available."
             : "Published pathway unavailable. Refresh to try again.";
+    replay.title = status.textContent;
     return;
   }
   replay.href = `/patient/${encodeURIComponent(state.patientId)}/playback?step=0`;
   replay.removeAttribute("aria-disabled");
   replay.tabIndex = 0;
   status.textContent = "Read-only · from approved records";
+  replay.title = status.textContent;
 }
 
 function playbackPublishedLabel(value) {
@@ -501,7 +495,9 @@ function applyRoleChrome() {
     : state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
   if (state.playbackMode && clinician) {
     elements["demo-controls"].hidden = true;
-    elements["workflow-switcher"].hidden = true;
+    elements["demo-run-summary"].hidden = true;
+    elements["open-replay-button"].hidden = true;
+    elements["open-simulation-button"].hidden = true;
     elements["service-footer"].hidden = true;
     elements["other-view-link"].hidden = !state.patientId;
     elements["other-view-link"].textContent = "Open patient playback";
@@ -510,18 +506,15 @@ function applyRoleChrome() {
     elements["page-meta"].textContent = state.playbackKind === "source"
       ? "Read-only reconstruction for development review"
       : "Read-only review of published patient information";
-    if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.patientId || "Published pathway";
-    if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = "Playback does not change the care record";
     return;
   }
   if (state.role === "patient") return;
   elements["demo-controls"].hidden = !clinician;
-  elements["workflow-switcher"].hidden = false;
   elements["service-footer"].hidden = !clinician;
   elements["other-view-link"].hidden = !state.patientId;
   elements["other-view-link"].textContent = "Open patient view";
   elements["other-view-link"].href = state.patientId ? `/patient/${encodeURIComponent(state.patientId)}` : "/patient";
-  elements["reset-button"].textContent = "Reset this case";
+  elements["reset-button"].textContent = "Start over";
 }
 
 function updateControls() {
@@ -563,6 +556,16 @@ function updateClinicianControls() {
       : ["failed", "interrupted"].includes(demo?.status) ? "Retry generating this update →"
         : demo?.status === "empty" ? "Start the care journey →" : demo?.status === "complete" ? "This simulation is complete"
           : "Generate next patient update →";
+    // 有等待审核的更新时，这个主按钮直接带到审核区，不让人去找。
+    if (reviewProposal() && !state.reviewError) {
+      elements["advance-button"].textContent = "Review the waiting update ↓";
+      elements["advance-button"].disabled = state.busy;
+    }
+    // 全部收到后，主按钮改成“重新开始”（会先弹确认框）。
+    else if (demo?.status === "complete" && !demo?.requires_restart) {
+      elements["advance-button"].textContent = "Start over";
+      elements["advance-button"].disabled = !confirmed || !demo?.actions?.reset;
+    }
     elements["scenario-select"].disabled = !confirmed || reviewLocked || !demo?.actions?.start;
     const same = sameDemoChoice();
     elements["scenario-button"].disabled = !confirmed || reviewLocked || !demo?.actions?.start || !selectedScenario() || (same && demo.status !== "complete" && !demo.requires_restart);
@@ -576,15 +579,8 @@ function updateClinicianControls() {
   }
   updateMeter();
   updateHospitalChangeControls();
-  if (elements["workspace-patient-name"]) elements["workspace-patient-name"].textContent = state.selectedCase?.name || "No patient selected";
-  if (elements["workspace-review-state"]) elements["workspace-review-state"].textContent = state.busy ? "Update in progress" : state.reviewError ? "Review unavailable" : pendingReview ? "Update waiting for review" : "No update waiting";
-  document.querySelectorAll(".review-actions button, .review-edit-save").forEach((control) => { control.disabled = state.busy || Boolean(state.reviewOperationError?.conflict); });
-  document.querySelectorAll(".review-scope-option button").forEach((control) => { control.disabled = state.busy || Boolean(state.refreshingPatient); });
-  document.querySelectorAll(".review-edit-save").forEach((control) => { control.disabled = control.disabled || control.closest("form")?.querySelector(".review-draft-state")?.dataset.dirty !== "true"; });
-  document.querySelectorAll(".review-edit-form").forEach((form) => {
-    form.querySelectorAll(".review-edit-discard, .review-edit-rebase").forEach((control) => { control.disabled = state.busy || (control.classList.contains("review-edit-discard") && form.querySelector(".review-draft-state")?.dataset.dirty !== "true"); });
-    if (form.dataset.conflict === "true") form.querySelector(".review-edit-save").disabled = true;
-  });
+  document.querySelectorAll(".review-actions button").forEach((control) => { control.disabled = state.busy || Boolean(state.reviewOperationError?.conflict); });
+  document.querySelectorAll(".review-scope-option button, .review-wording-option button").forEach((control) => { control.disabled = state.busy || Boolean(state.refreshingPatient); });
   const publish = document.querySelector(".review-actions .button-confirm");
   if (publish) publish.disabled = publish.disabled || !state.previewReady || Boolean(state.scopeReviewBlockReason);
   updateWorkflowSwitcher();
@@ -636,7 +632,7 @@ function renderDemoMeter() {
   const receipt = demo?.last_receipt;
   const unconfirmed = !state.demoReady;
   const processing = state.demoSubmitting || demo?.status === "generating";
-  elements["demo-run-name"].textContent = demoName();
+  elements["demo-run-name"].textContent = [state.selectedCase?.name, demoName()].filter(Boolean).join(" · ");
   elements["demo-run-summary"].classList.toggle("demo-state-warning", unconfirmed || demo?.requires_restart || ["failed", "interrupted", "unknown"].includes(demo?.status));
   elements["delivery-label"].textContent = historyImport ? "Baseline records in this import" : records ? "Source records received" : "Earlier update batches received";
   elements["delivery-count"].textContent = demo?.status === "unknown" ? "Not confirmed"
@@ -646,26 +642,26 @@ function renderDemoMeter() {
   let status;
   if (unconfirmed) status = state.demoError ? "Current progress could not be confirmed. Refresh before continuing. Last known information is kept here." : "Checking the current demo and progress…";
   else if (state.demoSubmitting && demo.status !== "generating") status = "Generating the patient update. Please wait; the position below is the last confirmed progress.";
-  else if (demo.status === "empty") status = "No records received. Start the full care journey, or choose another demo below.";
-  else if (demo.status === "unknown") status = "Earlier records are kept, but their demo cannot be identified. Reset this case explicitly to start a new demo.";
+  else if (demo.status === "empty") status = "No records received yet.";
+  else if (demo.status === "unknown") status = "Earlier records are kept, but their demo cannot be identified. Start over in Demo controls.";
   else if (demo.status === "generating") status = historyImport ? "Reading the baseline history. You can refresh this page; this import will be kept."
-    : `Processing ${recordWord.toLowerCase()} ${progress.inflight_step || received + 1} of ${total}. You can refresh this page; your position will be kept.`;
+    : `Processing ${recordWord.toLowerCase()} ${progress.inflight_step || received + 1} of ${total}…`;
   else if (demo.status === "awaiting_review") status = demo.review?.kind === "scope" || ((reviewProposal()?.view || state.review?.proposed)?.scope_review?.id
     && (reviewProposal()?.view || state.review?.proposed).scope_review.id !== state.view?.scope_review?.id)
     ? "Instruction context is ready for review. No new record was received and the demo progress has not changed."
     : demo.review?.kind === "wording" || (state.review?.proposed?.wording_review && state.review.proposed.wording_review.id !== state.view?.wording_review?.id)
-    ? "Clearer patient wording is ready for review. No new record was received and the demo progress has not changed."
-    : historyImport ? "The baseline history is ready for review. It has not been shared with the patient."
-    : `${recordWord} ${demo.review?.step || received} of ${total} is ready for review. The patient has not seen these changes. Review them before continuing.`;
-  else if (demo.story_diverged) status = "A hospital system change was received, so the remaining story records are no longer sent. Send another hospital change below, or reset this case to replay the original story.";
-  else if (demo.requires_restart) status = "This earlier simulation is kept. Restart it explicitly below to generate one patient update at a time. The patient page stays available until you restart.";
-  else if (["failed", "interrupted"].includes(demo.status)) status = `${recordWord} ${progress.inflight_step || received + 1} of ${total} ${demo.status === "interrupted" ? "was interrupted" : "could not be completed"}. These changes have not been published. Retry the same ${recordWord.toLowerCase()}.`;
-  else if (receipt?.outcome === "duplicate" && receipt.step === received) status = `${recordWord} ${received} was already received. No new review or publication was needed. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
-  else if (demo.review?.status === "rejected") status = `${recordWord} ${demo.review.step || received} was not published. The patient keeps the earlier pathway. ${demo.status === "complete" ? "All records in this demo have been received." : "Continue with the next record."}`;
-  else if (receipt?.outcome === "no_visible_change") status = `${recordWord} ${received} was received without a new review proposal or publication. The patient pathway is unchanged. ${demo.status === "complete" ? "All records in this demo have arrived." : "Continue with the next record."}`;
-  else if (demo.status === "complete") status = historyImport ? "The baseline history has been received. No review is waiting. The patient sees only what you published."
-    : `All ${total} records have been received. No review is waiting. The patient sees only what you published.`;
-  else status = `${recordWord} ${demo.review?.step || received} of ${total} has been published. Generate the next patient update to continue.`;
+    ? "Clearer patient wording is ready for review."
+    : historyImport ? "The baseline history is ready for review."
+    : `${recordWord} ${demo.review?.step || received} of ${total} is ready for review.`;
+  else if (demo.story_diverged) status = "A hospital system change was received, so the remaining story records are no longer sent.";
+  else if (demo.requires_restart) status = "This earlier simulation is kept. Restart it in Demo controls to continue one update at a time.";
+  else if (["failed", "interrupted"].includes(demo.status)) status = `${recordWord} ${progress.inflight_step || received + 1} of ${total} ${demo.status === "interrupted" ? "was interrupted" : "could not be completed"}. Nothing was published.`;
+  else if (receipt?.outcome === "duplicate" && receipt.step === received) status = `${recordWord} ${received} was already received. Nothing new to review.`;
+  else if (demo.review?.status === "rejected") status = `${recordWord} ${demo.review.step || received} was not published. The patient keeps the earlier pathway.`;
+  else if (receipt?.outcome === "no_visible_change") status = `${recordWord} ${received} was received with no visible change for the patient. No review needed.`;
+  else if (demo.status === "complete") status = historyImport ? "The baseline history has been received. Nothing is waiting for review."
+    : `All ${total} records received. Nothing is waiting for review.`;
+  else status = `${recordWord} ${demo.review?.step || received} of ${total} published.`;
   elements["demo-run-status"].textContent = status;
   const changeStep = progress.change_step;
   const changeSteps = list(progress.change_steps).filter((item) => Number.isInteger(item.step));
@@ -828,7 +824,7 @@ async function refreshClinicianCallbacks() {
     const signature = JSON.stringify([patient,requests]);
     if (panel?.isConnected && panel.dataset.signature === signature) return;
     ensurePanel().dataset.signature = signature;
-    panel.replaceChildren(node("h2","","Patient callback requests"),node("p","review-extra","These requests are separate from pathway publication. Marking a request as handled does not record a completed phone call or confirm treatment."));
+    panel.replaceChildren(node("h2","","Patient callback requests"),node("p","review-extra","Patients ask here for a call back. Marking one as handled does not record the call itself."));
     if (!requests.length) { panel.append(node("p","quiet-copy","No callback requests for this patient.")); return; }
     requests.forEach((request) => {
       const article = node("article","clinician-callback-item");
@@ -941,340 +937,97 @@ function reviewDiff(currentView, proposedView, { wordingOnly = false } = {}) {
   return changes;
 }
 
-function reviewSourceItem(source, trigger) {
+// 来源机构编号（org-demo-north-health-centre）显示成能读懂的名字。
+function organizationName(id) {
+  const value = textValue(id);
+  if (!/^org-/.test(value)) return value;
+  return value.replace(/^org-(?:demo-)?/, "").split("-").map((word) => word ? word[0].toUpperCase() + word.slice(1) : word).join(" ");
+}
+
+function sourceMeta(source) {
+  return [formatDate(source.clinicalTime || source.clinical_time), human(source.authorRole || source.author_role),
+    organizationName(source.organizationId || source.organization_id)].filter(Boolean).join(" · ");
+}
+
+function reviewSourceItem(source) {
   const button = node("button", "review-source");
   button.type = "button";
-  const payload = source.sourcePayload || source.source_payload || {};
-  const origin = source.organizationId || source.organization_id || source.identity?.systemId || "Care service";
-  button.append(node("strong", "", sourceTitle(source)));
-  button.append(node("span", "", [origin, human(source.authorRole || source.author_role), formatDate(source.clinicalTime || source.clinical_time)].filter(Boolean).join(" · ")));
-  button.append(node("span", "review-source-kind", human(payload.documentType || payload.document_type || source.operation || "Clinical record")));
+  button.append(node("strong", "", sourceTitle(source)), node("span", "", sourceMeta(source)));
   button.addEventListener("click", () => openSource(source.key, () => elements["detail-dialog"].close()));
   return button;
 }
 
-function reviewEvidence(activity) {
-  const wrapper = node("details", "review-evidence");
-  const facts = list(activity.facts);
-  const summary = node("summary", "review-evidence-summary");
-  summary.append(node("span", "review-label", facts.length ? "View system evidence" : "Evidence details"));
-  if (facts.length) summary.append(node("span", "review-evidence-count", `${facts.length} recorded ${facts.length === 1 ? "fact" : "facts"}`));
-  wrapper.append(summary);
-  const content = node("div", "review-evidence-content");
-  const normalize = (value) => String(value || "").replace(/\s+/g, " ").trim().toLowerCase();
-  facts.forEach((fact) => {
-    const item = node("article", "review-fact");
-    const quotes = list(fact.evidence_quotes).map((quote) => typeof quote === "string" ? quote : textValue(quote.quote || quote.text)).filter(Boolean);
-    const firstQuote = quotes[0] || "";
-    if (fact.text) {
-      item.append(node("span", "review-label", normalize(fact.text) === normalize(firstQuote) ? "Recorded fact · source wording" : "Recorded fact"));
-      item.append(node("p", "", fact.text));
-    }
-    quotes.slice(0, 2).forEach((quote, index) => {
-      if (index === 0 && normalize(quote) === normalize(fact.text)) return;
-      item.append(node("span", "review-label", "Source excerpt"), node("blockquote", "evidence-quote", quote));
-    });
-    const keys = [...new Set([fact.source_key, ...list(fact.source_keys), ...list(activity.source_keys)].filter(Boolean))];
-    keys.forEach((key) => item.append(sourceButton(key, () => elements["detail-dialog"].close())));
-    content.append(item);
+// 审核时只列患者看得到的变化：一句话的“之前 → 之后”；长文字收起，需要时展开对照。
+function reviewChangeLine(change) {
+  const before = textValue(change.before), after = textValue(change.proposed);
+  const long = before.length + after.length > 140 || /\n/.test(before + after);
+  if (!long) {
+    const line = node("p", "review-change-line");
+    line.append(node("span", "review-change-label", `${change.label}:`), " ", node("del", "", before), " → ", node("ins", "", after));
+    return line;
+  }
+  const details = node("details", "review-change-long");
+  details.append(node("summary", "", `${change.label} changed`));
+  const pair = node("div", "review-change-pair");
+  [["Before", before], ["After", after]].forEach(([label, value]) => {
+    const cell = node("div", "review-change-value");
+    cell.append(node("span", "review-label", label), node("p", "", value));
+    pair.append(cell);
   });
-  if (!facts.length) content.append(node("p", "review-extra", "No individual fact details were attached to this change."));
-  wrapper.append(content);
-  return wrapper;
+  details.append(pair);
+  return details;
 }
 
 function reviewChangeItem(activity, kind, { wordingOnly = false } = {}) {
   const article = node("article", `review-change review-${kind}`);
   const heading = node("div", "review-change-heading");
-  heading.append(node("div", "", ""));
-  heading.firstChild.append(node("h3", "", activity.title || "Care activity"), node("span", "review-track", activity._track_title || "Care pathway"));
+  heading.append(node("h3", "", activity.title || "Care activity"));
   if (activity.status) heading.append(node("span", `status ${statusClass(activity.status)}`, statusLabel(activity.status)));
   article.append(heading);
-  const comparisons = wordingOnly && activity.previous ? wordingReviewChanges(activity.previous, activity)
-    : window.ClinicianReview.comparison(kind === "added" ? null : kind === "removed" ? activity : activity.previous,
-      kind === "removed" ? null : activity, {formatDate,statusLabel,kind});
-  if (comparisons.length) {
-    const beforeAfter = node("div", "review-comparison");
-    comparisons.forEach((change) => {
-      const row = node("section", "review-comparison-row"); row.append(node("h4", "", change.label));
-      const values = node("div", "review-comparison-values");
-      [["Currently shared",change.before],["After publication",change.proposed]].forEach(([label,value]) => {
-        const cell = node("div", "review-comparison-value"); cell.append(node("span", "review-label",label),node("p","",value)); values.append(cell);
-      }); row.append(values); beforeAfter.append(row);
-    }); article.append(beforeAfter);
+  if (kind === "added") {
+    const display = activity.patient_display || {};
+    const when = activity.planned_start || activity.scheduled_start || activity.clinical_time;
+    const meta = [when ? formatDate(when) : "", textValue(display.location || activity.location)].filter(Boolean).join(" · ");
+    if (meta) article.append(node("p", "review-change-meta", meta));
+    const text = textValue(display.patient_text || activity.patient_explanation || activity.patientExplanation);
+    if (text) article.append(node("p", "review-change-text", text));
+  } else if (kind === "removed") {
+    article.append(node("p", "review-change-meta", "No longer shown to the patient."));
+  } else {
+    const changes = wordingOnly && activity.previous ? wordingReviewChanges(activity.previous, activity)
+      : window.ClinicianReview.comparison(activity.previous, activity, {formatDate, statusLabel, kind, patientVisible:true});
+    if (!changes.length) article.append(node("p", "review-change-meta", "Only internal record details changed. The patient sees no difference here."));
+    changes.forEach((change) => article.append(reviewChangeLine(change)));
   }
-  const explanation = textValue(activity.patient_explanation || activity.patientExplanation);
-  if (explanation) {
-    const wording = node("div", "review-patient-wording");
-    wording.append(node("span", "review-label", "Patient-facing explanation"), node("p", "", explanation));
-    article.append(wording);
-  }
-  if (activity.patient_display?.language_status?.status === "needs_review") article.append(node("p", "review-extra", "Some wording in this step is still taken from the care record. Check whether its plain-language explanation is clear enough."));
-  list(state.review?.edits).filter((edit) => edit.activity_id === activity.id).forEach((edit) => {
-    const record = node("p", "review-edit-record", `Wording changed by ${human(edit.editor)} · ${formatSystemMetadataTime(edit.edited_at)}${edit.note ? ` · Reason: ${edit.note}` : ""}`);
-    article.append(record);
-  });
-  if (kind === "removed") article.append(node("p", "review-extra", "This activity is no longer included in the proposed patient pathway."));
-  if (kind !== "removed") article.append(reviewEvidence(activity));
-  if (kind !== "removed") {
-    const hasEventCandidate = Boolean((state.review?.patient_content_candidate || reviewProposal()?.view?.patient_content_candidate)?.patient_content);
-    if (hasEventCandidate && !reviewEventCopyForActivity(activity)) {
-      article.append(node("p", "review-extra", "This step does not map to exactly one history event, so its patient wording cannot be safely edited here."));
-    } else article.append(reviewEditForm(activity));
-  }
+  if (activity.patient_display?.language_status?.status === "needs_review") article.append(node("p", "review-extra", "Some wording here comes straight from the care record. Check that it is clear enough."));
   return article;
 }
 
-function reviewEditForm(activity) {
-  const proposalId = reviewProposal()?.proposal_id;
-  const draft = window.ClinicianReview.draft(state.patientId, proposalId, activity);
-  const details = node("details", "review-edit");
-  details.dataset.activityId = activity.id;
-  details.open = window.ClinicianReview.dirty(draft) || Boolean(draft.error);
-  details.append(node("summary", "", "Edit patient wording"));
-  const form = node("form", "review-edit-form");
-  const titleLabel = node("label", "", "Patient-facing title");
-  const title = node("input", "review-edit-input");
-  title.type = "text";
-  title.maxLength = 500;
-  title.value = draft.title;
-  titleLabel.append(title);
-  form.append(titleLabel);
-  const explanationLabel = node("label", "", "Patient-facing explanation");
-  const explanation = node("textarea", "review-edit-input");
-  explanation.rows = 3;
-  explanation.maxLength = 500;
-  explanation.value = draft.explanation;
-  explanationLabel.append(explanation);
-  form.append(explanationLabel);
-  const reasonLabel = node("label", "", "Why this wording was changed (required)");
-  const reason = node("textarea", "review-edit-input");
-  reason.rows = 2;
-  reason.maxLength = 500;
-  reason.required = true;
-  reason.value = draft.note;
-  reasonLabel.append(reason);
-  form.append(reasonLabel);
-  const saveActions = node("div", "review-edit-actions");
-  const save = node("button", "button button-primary review-edit-save", "Save wording"); save.type = "submit";
-  const discard = node("button", "button button-secondary review-edit-discard", "Discard my changes"); discard.type = "button";
-  const feedback = node("p", "review-draft-state"); feedback.setAttribute("role", "status");
-  const error = node("p", "inline-error"); error.setAttribute("role", "alert"); error.hidden = !draft.error; error.textContent = draft.error || "";
-  const update = () => {
-    const dirty = window.ClinicianReview.dirty(draft);
-    feedback.textContent = dirty ? "Unsaved changes — the preview still shows saved wording." : "Saved proposal wording. Your patient has not seen this update yet.";
-    form.dataset.conflict = String(Boolean(draft.conflict));
-    feedback.dataset.dirty = String(dirty); save.disabled = !dirty || state.busy || Boolean(draft.conflict); discard.disabled = !dirty || state.busy;
-  };
-  [[title,"title"],[explanation,"explanation"],[reason,"note"]].forEach(([input,key]) => input.addEventListener("input", () => {
-    draft[key] = input.value; draft.version += 1; draft.error = ""; error.hidden = true; window.ClinicianReview.saveDraft(draft); update();
-  }));
-  discard.addEventListener("click", () => {
-    if (state.busy) return;
-    window.ClinicianReview.discard(draft);
-    details.replaceWith(reviewEditForm(activity)); announce("Your unsaved changes were discarded. Saved wording is unchanged.");
+// AI 整理的患者内容如果自己标了“需要核对”，在审核栏里简短列出，不能悄悄略过。
+function reviewCandidateWarnings(candidate) {
+  const content = candidate?.patient_content || candidate || {};
+  const rows = Object.entries(content.copy_by_event_id || {}).flatMap(([id, copy]) => {
+    const title = copy?.title || human(id);
+    // “没有记录”的字段大多只是这类步骤本来就没有该项，列出来是噪音；只列真正的核对警告。
+    return list(copy?.validation_issues).map((issue) => ["warning", `${title}: ${human(issue)}.`]);
   });
-  saveActions.append(save,discard); form.append(feedback,error,saveActions); update();
-  if (draft.conflict) {
-    const latest = node("div","review-draft-conflict");
-    latest.append(node("strong","","Latest saved wording"),node("p","",draft.conflict.title),node("p","",draft.conflict.explanation || "No saved explanation."));
-    const keep = node("button","button button-secondary review-edit-rebase","Keep my draft and review against this version"); keep.type = "button";
-    keep.addEventListener("click",() => {
-      if (state.busy) return;
-      window.ClinicianReview.acceptLatestBaseline(draft);
-      details.replaceWith(reviewEditForm(activity));
-      state.reviewOperationError = null; updateControls();
-      announce("Your draft is kept. Save wording when you are ready; this will replace the saved wording shown above.");
-    });
-    latest.append(keep); form.prepend(latest);
-  }
-  form.addEventListener("submit", async (event) => {
-    event.preventDefault();
-    if (state.busy || draft.conflict || !window.ClinicianReview.dirty(draft)) return;
-    if (!draft.title.trim() || !draft.note.trim()) { error.textContent = "Enter a title and a reason for the change."; error.hidden = false; (!draft.title.trim() ? title : reason).focus(); return; }
-    await editReview(activity, draft);
-  });
-  details.append(form);
-  return details;
-}
-
-async function editReview(activity, draft) {
-  const proposal = reviewProposal();
-  const patient = state.patientId, proposalId = proposal?.proposal_id;
-  const id = encodeURIComponent(patient || "");
-  if (!proposal?.proposal_id) { notice("This update has no review identifier. Refresh the record and try again.", true); return; }
-  const submittedVersion = draft.version;
-  const submitted = {title:draft.title.trim(),patient_explanation:draft.explanation.trim()};
-  const eventTarget = reviewEventCopyForActivity(activity);
-  state.busy = true;
-  state.reviewOperationError = null;
-  updateControls();
-  try {
-    const result = await api(`/api/patients/${id}/review/edit`, { method: "POST", body: JSON.stringify({ proposal_id: proposalId, activity_id: activity.id,
-      ...submitted, expected_title:draft.baseTitle, expected_patient_explanation:draft.baseExplanation,
-      event_id:eventTarget?.event_id, expected_copy_revision:eventTarget?.copy_revision, note:draft.note.trim() }) });
-    if (state.patientId !== patient || reviewProposal()?.proposal_id !== proposalId) return;
-    if (draft.version === submittedVersion) window.ClinicianReview.discard(draft);
-    else { draft.baseTitle = submitted.title; draft.baseExplanation = submitted.patient_explanation; window.ClinicianReview.saveDraft(draft); }
-    if (result.review?.proposal?.proposal_id !== proposalId) {
-      state.reviewOperationError = {message:"Your wording was saved, but the current review could not be matched to that saved proposal. Refresh the review before publishing.",conflict:true};
-      renderPathway(); notice(state.reviewOperationError.message,true); return;
-    }
-    state.review = result.review; state.reviewError = null; state.renderSignature = null;
-    renderPathway();
-    notice(draft.version === submittedVersion ? "Wording saved. Opening the updated proposal preview; nothing has been published." : "Your submitted wording was saved. Newer changes remain in your draft.");
-    announce("Patient wording saved to this proposal. Not published.");
-  } catch (error) {
-    draft.error = `Saving could not be confirmed. ${error.message} Your draft is kept. Refresh the review before trying again.`; window.ClinicianReview.saveDraft(draft);
-    if (state.patientId === patient && reviewProposal()?.proposal_id === proposalId) {
-      state.reviewOperationError = {message:draft.error,conflict:/out of date|no longer pending|changed since|conflict/i.test(error.message)};
-      renderPathway(); notice(draft.error, true);
-    }
-  } finally {
-    state.busy = false;
-    updateControls();
-  }
-}
-
-function reviewEventCopyForActivity(activity) {
-  const candidate = state.review?.patient_content_candidate || reviewProposal()?.view?.patient_content_candidate;
-  const content = candidate?.patient_content;
-  const activityFacts = [...new Set(list(activity?.facts).map((fact) => fact.fact_id).filter(Boolean))].sort();
-  if (!content || !activityFacts.length) return null;
-  const matches = Object.values(content.events_by_id || {}).filter((event) => {
-    const eventFacts = [...new Set(list(event.fact_ids).filter(Boolean))].sort();
-    return eventFacts.length === activityFacts.length && eventFacts.every((factId, index) => factId === activityFacts[index]);
-  });
-  if (matches.length !== 1) return null;
-  const event = matches[0];
-  const copy = content.copy_by_event_id?.[event.event_id];
-  return copy ? {event_id:event.event_id, copy_revision:copy.copy_revision} : null;
+  if (!rows.length) return null;
+  const section = node("section", "review-warnings");
+  section.append(node("h3", "", "Please check"));
+  const items = node("ul");
+  [...new Map(rows.map((row) => [row[1], row])).values()].forEach(([kind, text]) => items.append(node("li", `review-warning-${kind}`, text)));
+  section.append(items);
+  return section;
 }
 
 function reviewGroup(title, kind, activities, options = {}) {
   if (!activities.length) return null;
   const section = node("section", `review-group review-group-${kind}`);
   const heading = node("div", "section-heading");
-  heading.append(node("h2", "", title), node("span", "count", `${activities.length} ${activities.length === 1 ? "step" : "steps"}`));
+  heading.append(node("h3", "", title), node("span", "count", String(activities.length)));
   section.append(heading);
   activities.forEach((activity) => section.append(reviewChangeItem(activity, kind, options)));
   return section;
-}
-
-function reviewEventCandidate(candidate) {
-  if (!candidate?.patient_content) return null;
-  const content = candidate.patient_content;
-  const section = node("section", "review-event-candidate");
-  const sectionHeading = node("div", "section-heading");
-  sectionHeading.append(node("h2", "review-section-title", "Event-based patient draft"),
-    node("span", "review-candidate-status", "Draft only"));
-  section.append(sectionHeading);
-  section.append(node("p", "quiet-copy", "This draft groups one recorded contact or care event before it is turned into patient-facing steps. It has not been published. Review the source evidence and missing details below."));
-  const rows = reviewCandidateEventRows(content);
-  if (!rows.length) {
-    section.append(node("p", "review-extra", "No event candidate was created from the accepted facts."));
-    return section;
-  }
-  rows.forEach(({event, copy}) => {
-    const article = node("article", "review-event-item");
-    const heading = node("div", "review-change-heading");
-    heading.append(node("h3", "", copy.title || `${human(event.kind || "care")} event`),
-      node("span", "review-track", `${human(event.kind || "care")} · ${human(event.clinical_status || "unknown")}`));
-    article.append(heading);
-    const sourceKeys = list(event.source_refs).map((ref) => `${ref.source_key} (${ref.source_revision})`);
-    if (sourceKeys.length) article.append(node("p", "review-extra", `Sources: ${sourceKeys.join(", ")}`));
-    const addSentences = (label, rows) => {
-      const values = list(rows);
-      if (!values.length) return;
-      const block = node("div", "review-event-section");
-      block.append(node("strong", "review-label", label));
-      values.forEach((row) => block.append(node("p", "", row.text || "")));
-      article.append(block);
-    };
-    if (copy.summary?.text) addSentences("Patient-facing summary", [copy.summary]);
-    else if (copy.wording_edited) article.append(node("p", "review-extra", "No separate patient explanation was added."));
-    else addSentences("What was recorded", copy.claims);
-    const hasEnded = ["ended", "cancelled"].includes(event.clinical_status);
-    addSentences(hasEnded ? "Earlier plan (not a current patient action)" : "What the patient may need to do", copy.actions);
-    addSentences("Waiting or next step", copy.waiting);
-    addSentences("Details", copy.detail_sections);
-    list(copy.missing_fields).forEach((missing) => article.append(
-      node("p", "review-event-missing", `Not recorded: ${human(missing.field)}.`)));
-    list(copy.validation_issues).forEach((issue) => article.append(
-      node("p", "review-event-warning", `Needs review: ${human(issue)}.`)));
-    section.append(article);
-  });
-  return section;
-}
-
-function reviewCandidateEventRows(content) {
-  const events = Object.values(content.events_by_id || {});
-  const copies = content.copy_by_event_id || {};
-  const byId = new Map(events.map((event) => [event.event_id, event]));
-  const parent = new Map(events.map((event) => [event.event_id, event.event_id]));
-  const find = (id) => {
-    let current = id;
-    while (parent.get(current) !== current) {
-      parent.set(current, parent.get(parent.get(current)));
-      current = parent.get(current);
-    }
-    return current;
-  };
-  const union = (left, right) => {
-    const a = find(left), b = find(right);
-    if (a !== b) parent.set(b, a);
-  };
-  events.forEach((event) => list(event.relations).forEach((relation) => {
-    if (relation.kind === "corroborates-same-arrangement" && byId.has(relation.target_event_id)) {
-      union(event.event_id, relation.target_event_id);
-    }
-  }));
-  const groups = new Map();
-  events.forEach((event) => {
-    const key = find(event.event_id);
-    if (!groups.has(key)) groups.set(key, []);
-    groups.get(key).push(event);
-  });
-  const statusRank = {completed: 5, ended: 4, in_progress: 3, planned: 2, waiting: 2, active: 1, recorded: 1, unknown: 0, cancelled: 0};
-  const mergeItems = (rows) => {
-    const seen = new Set();
-    return rows.filter((item) => {
-      const label = item?.text || item?.reason || item?.field;
-      if (!label) return false;
-      const key = `${label}|${list(item.fact_ids).sort().join(",")}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-  };
-  return [...groups.values()].map((group) => {
-    const primary = [...group].sort((left, right) => {
-      const leftCopy = copies[left.event_id] || {}, rightCopy = copies[right.event_id] || {};
-      const leftScore = (statusRank[left.clinical_status] || 0) * 1000
-        + list(leftCopy.claims).length + list(leftCopy.actions).length + list(leftCopy.detail_sections).length;
-      const rightScore = (statusRank[right.clinical_status] || 0) * 1000
-        + list(rightCopy.claims).length + list(rightCopy.actions).length + list(rightCopy.detail_sections).length;
-      return rightScore - leftScore || String(left.event_id).localeCompare(String(right.event_id));
-    })[0];
-    const copiesInGroup = group.map((event) => copies[event.event_id] || {});
-    const primaryCopy = copies[primary.event_id] || {};
-    return {
-      event: {
-        ...primary,
-        fact_ids: [...new Set(group.flatMap((event) => list(event.fact_ids)))],
-        source_refs: [...new Map(group.flatMap((event) => list(event.source_refs)).map((ref) => [JSON.stringify(ref), ref])).values()],
-      },
-      copy: {
-        ...primaryCopy,
-        claims: mergeItems(copiesInGroup.flatMap((copy) => list(copy.claims))),
-        actions: mergeItems(copiesInGroup.flatMap((copy) => list(copy.actions))),
-        waiting: mergeItems(copiesInGroup.flatMap((copy) => list(copy.waiting))),
-        detail_sections: mergeItems(copiesInGroup.flatMap((copy) => list(copy.detail_sections))),
-        missing_fields: mergeItems(copiesInGroup.flatMap((copy) => list(copy.missing_fields))),
-        validation_issues: [...new Set(copiesInGroup.flatMap((copy) => list(copy.validation_issues)))],
-      },
-    };
-  });
 }
 
 function instructionScopeReviewChanges(review) {
@@ -1433,6 +1186,32 @@ function scopeReviewPublicationIssue(review) {
   return "";
 }
 
+// 医护端“AI 工具”（让措辞更清楚、核对旧说明的适用范围）放在演示控制面板里，不占审核页。
+function renderExtraTools() {
+  const host = elements["extra-tools"];
+  if (!host) return;
+  host.replaceChildren(node("h2", "", "Other AI tools"));
+  host.id = "extra-tools";
+  if (!state.view?.version || reviewProposal()) {
+    host.append(node("p", "control-note", reviewProposal() ? "Finish the waiting review first." : "Publish an update first."));
+    return;
+  }
+  const wording = node("div", "review-wording-option");
+  wording.append(node("p", "control-note", "Rewrite the published patient wording in plainer language. You review it before the patient sees it."));
+  const prepare = node("button", "button button-secondary", "Prepare clearer wording");
+  prepare.type = "button"; prepare.disabled = state.busy;
+  prepare.addEventListener("click", () => submitPathwayJob(`/api/patients/${encodeURIComponent(state.patientId)}/wording-review`, {}, {wordingOnly:true, message:"Making existing patient wording easier to read."}));
+  wording.append(prepare);
+  const scope = node("div", "review-scope-option");
+  scope.append(node("p", "control-note", "Check which earlier instructions still apply. You review the result before publishing."));
+  const checkScope = node("button", "button button-secondary", "Review instruction context");
+  checkScope.type = "button"; checkScope.disabled = state.busy || Boolean(state.refreshingPatient);
+  checkScope.addEventListener("click", () => submitPathwayJob(`/api/patients/${encodeURIComponent(state.patientId)}/scope-review`, {},
+    {scopeOnly:true,message:"Checking context in the original instructions."}));
+  scope.append(checkScope);
+  host.append(wording, scope);
+}
+
 function renderReview() {
   state.scopeReviewBlockReason = null;
   const content = elements["pathway-content"];
@@ -1440,11 +1219,12 @@ function renderReview() {
   content.setAttribute("aria-busy", "false");
   elements["page-title"].textContent = "Pathway review";
   elements["page-meta"].textContent = [state.selectedCase?.name || "Care record", state.patientId].filter(Boolean).join(" · ");
-  elements["record-version"].textContent = "Patient pathway changes only after confirmation";
+  elements["record-version"].textContent = "The patient page changes only after you publish.";
+  renderExtraTools();
   if (state.reviewOperationError) {
     const failure = node("section", "review-operation-error"); failure.setAttribute("role","alert");
     failure.append(node("strong","",state.reviewOperationError.conflict ? "This proposal needs to be refreshed" : "The last action did not complete"),node("p","",state.reviewOperationError.message));
-    const retry = node("button","text-button","Refresh review and keep my draft"); retry.type = "button";
+    const retry = node("button","text-button","Refresh review"); retry.type = "button";
     retry.addEventListener("click", async () => { if (state.busy) return; const loaded = await refreshPatient(); if (loaded) { state.reviewOperationError = null; renderPathway(); updateControls(); } });
     failure.append(retry); content.append(failure);
   }
@@ -1454,44 +1234,23 @@ function renderReview() {
   }
   const proposal = reviewProposal();
   if (!proposal) {
-    const complete = usesDemoState() ? state.demoReady && state.demo?.status === "complete" : Boolean(state.view?.version) && !hasNextDelivery();
-    let title = complete ? "All records in this story have arrived." : "Ready for the next record.";
-    let message = complete ? "No review is waiting. The patient page shows only what you published. Reset this case when you want to start again."
-      : "Enter one record at a time. Any pathway change will appear here before it is published to the patient.";
-    if (usesDemoState()) {
-      title = complete ? "This demo has been reviewed." : "Ready for the next update.";
-      message = complete ? "All updates have been reviewed. The patient page shows only what you published. Use Review patient journey to look back, or Open simulation controls."
-        : "Generate the next patient update above. Review its changes here before publishing to the patient.";
-      if (!state.demoReady) { title = "Confirm the current demo first."; message = "Use Refresh to retrieve the current position before continuing or changing this demo."; }
-      else if (state.demoSubmitting || state.demo.status === "generating") { title = "The current patient update is being prepared."; message = "You can refresh this page. The current simulation and position are saved; a proposal will appear here when it is ready."; }
-      else if (["failed", "interrupted"].includes(state.demo.status) && !state.demo.requires_restart) { title = "Retry the unfinished record."; message = "Retry the same record above to continue at the saved position. These changes have not been published."; }
-      else if (state.demo.status === "unknown") { title = "The earlier demo could not be identified."; message = "Existing patient information is kept. Reset this case explicitly when you are ready to start a new demo."; }
-      else if (state.demo.status === "awaiting_review") { title = "The review is being retrieved."; message = "Refresh to open the pending proposal. Generate and switch stay unavailable until this update is reviewed."; }
-      else if (state.demo.requires_restart) { title = "Your earlier simulation is kept."; message = "Open Change scenario or import history and restart when you are ready. This starts individual updates from the beginning; it does not clear anything until you confirm."; }
-      else if (state.demo.last_receipt?.outcome === "duplicate") { title = "This record was already received."; message = "No new review or publication is needed. The patient pathway is unchanged. Continue with the next record when available."; }
-      else if (state.demo.last_receipt?.outcome === "no_visible_change") { title = "Record received without a new proposal."; message = "No new review or publication was created. The patient pathway is unchanged. Continue with the next record when available."; }
-      else if (receivesSourceRecords()) { title = complete ? "Every record has arrived." : "Ready for the next record."; message = complete ? "No review is waiting. The patient page shows only what you published. Choose another demo or explicitly replay this one."
-        : "Generate one patient update above. Review what it changes before publishing to the patient."; }
-    }
-    const empty = emptyState(title, message);
-    content.append(empty);
+    // 正常的“等下一条 / 全部完成”由顶部状态卡说明；这里只写需要额外说明的情况。
+    let special = null;
+    if (!usesDemoState()) {
+      const complete = Boolean(state.view?.version) && !hasNextDelivery();
+      special = complete ? null : ["Ready for the next record.", "Any pathway change will appear here before it is published to the patient."];
+    } else if (!state.demoReady) special = ["Confirm the current demo first.", "Use Refresh to retrieve the current position before continuing or changing this demo."];
+    else if (state.demoSubmitting || state.demo.status === "generating") special = ["The current patient update is being prepared.", "You can refresh this page. A proposal will appear here when it is ready."];
+    else if (["failed", "interrupted"].includes(state.demo.status) && !state.demo.requires_restart) special = ["Retry the unfinished record.", "Use the button above to try the same record again. Nothing was published."];
+    else if (state.demo.status === "unknown") special = ["The earlier demo could not be identified.", "Existing patient information is kept. Start over in Demo controls when you are ready."];
+    else if (state.demo.status === "awaiting_review") special = ["The review is being retrieved.", "Refresh to open the pending proposal."];
+    else if (state.demo.requires_restart) special = ["Your earlier simulation is kept.", "Restart it in Demo controls when you are ready. Nothing is cleared until you confirm."];
+    else if (state.demo.last_receipt?.outcome === "duplicate") special = ["This record was already received.", "No new review or publication is needed. The patient pathway is unchanged."];
+    if (special) content.append(emptyState(...special));
     if (state.view?.version) {
-      const current = node("p", "clinician-current-note", "The patient page is showing the latest published pathway.");
+      const current = node("p", "clinician-current-note", "The patient page shows the latest published version.");
       if (state.view.as_of) current.append(node("span", "", ` Last published ${formatDate(state.view.as_of)}.`));
       content.append(current);
-      const wording = node("section", "review-wording-option");
-      wording.append(node("h2", "review-section-title", "Make existing patient wording clearer"),
-        node("p", "quiet-copy", "Automatically simplify the wording already in this pathway. Care facts and your saved edits stay in place. Review the proposed wording before the patient sees it."));
-      const prepare = node("button", "button button-secondary", "Prepare clearer wording");
-      prepare.type = "button"; prepare.disabled = state.busy;
-      prepare.addEventListener("click", () => submitPathwayJob(`/api/patients/${encodeURIComponent(state.patientId)}/wording-review`, {}, {wordingOnly:true, message:"Making existing patient wording easier to read."}));
-      const scope = node("div", "review-scope-option");
-      scope.append(node("p", "quiet-copy", "Check which earlier instructions still apply. Changes need review before publication."));
-      const checkScope = node("button", "button button-secondary", "Review instruction context");
-      checkScope.type = "button"; checkScope.disabled = state.busy || Boolean(state.refreshingPatient);
-      checkScope.addEventListener("click", () => submitPathwayJob(`/api/patients/${encodeURIComponent(state.patientId)}/scope-review`, {},
-        {scopeOnly:true,message:"Checking context in the original instructions."}));
-      scope.append(checkScope); wording.append(prepare,scope); content.append(wording);
     }
     return;
   }
@@ -1505,13 +1264,12 @@ function renderReview() {
   const lastUpdate = proposedView?.last_update || {};
   const publication = lastUpdate.patient_delta;
   const reported = publication?.changes || state.review?.changes || {};
-  const editedIds = new Set(list(state.review?.edits).map((edit) => edit.activity_id));
   const idsFor = (key) => new Set(list(reported[key]).map((item) => typeof item === "string" ? item : textValue(item.id || item.activity_id)));
   if (!wordingOnly && !scopeOnly && Array.isArray(reported.added)) diff.added = diff.added.filter((activity) => idsFor("added").has(activity.id));
-  if (!wordingOnly && !scopeOnly && Array.isArray(reported.updated)) diff.updated = diff.updated.filter((activity) => idsFor("updated").has(activity.id) || editedIds.has(activity.id));
+  if (!wordingOnly && !scopeOnly && Array.isArray(reported.updated)) diff.updated = diff.updated.filter((activity) => idsFor("updated").has(activity.id));
   if (!wordingOnly && !scopeOnly && Array.isArray(reported.removed)) diff.removed = diff.removed.filter((activity) => idsFor("removed").has(activity.id));
-  const documentKeys = new Set((scopeOnly ? list(proposedView.scope_review.review_changes).map((change) => change.source_key) : [...
-    list(lastUpdate.source_keys),
+  const documentKeys = new Set((scopeOnly ? list(proposedView.scope_review.review_changes).map((change) => change.source_key) : [
+    ...list(lastUpdate.source_keys),
     ...list(lastUpdate.documents).map((document) => document.key),
     ...list(proposal.source_keys),
   ]).filter(Boolean));
@@ -1519,35 +1277,65 @@ function renderReview() {
   const publicationKeys = new Set(list(state.review?.publication_source_keys || publication?.source_keys));
   const knownSources = new Map([...state.sources, ...list(state.review?.publication_source_records), ...sources].map((source) => [source.key, source]));
   const earlierSources = [...publicationKeys].filter((key) => !documentKeys.has(key)).map((key) => knownSources.get(key)).filter(Boolean);
-  // 变化证据包含被替代的旧记录；刚收到几份以同页的实际收件清单为准。
   const recordCount = sources.length;
+
   const intro = node("section", "review-intro");
   const introCopy = node("div");
-  introCopy.append(node("p", "eyebrow", scopeOnly ? "Original instruction context" : wordingOnly ? "Patient wording" : proposedView.hospital_change ? "From the hospital system" : "Pathway update"), node("h2", "", scopeOnly ? "Instruction context ready to review" : wordingOnly ? "Clearer wording ready to review" : recordCount ? `${recordCount} ${recordCount === 1 ? "record received" : "records received"}` : "Previously received information ready for review"));
-  introCopy.append(node("p", "", scopeOnly ? "Check the context and supporting paragraphs below. This clarifies the original records; it does not mean your care team has just changed treatment. The patient page stays unchanged until publication." : wordingOnly ? "Only patient wording is being updated. No new clinical records, appointments or treatment changes were added. Check the before-and-after wording below before publishing." : "Check all proposed changes below. The patient will see them only after you publish."));
+  introCopy.append(node("p", "eyebrow", scopeOnly ? "Original instruction context" : wordingOnly ? "Patient wording" : proposedView.hospital_change ? "From the hospital system" : "Waiting for your review"),
+    node("h2", "", scopeOnly ? "Instruction context ready to review" : wordingOnly ? "Clearer wording ready to review" : recordCount ? `${recordCount} ${recordCount === 1 ? "record received" : "records received"}` : "Previously received information ready for review"));
+  introCopy.append(node("p", "", scopeOnly ? "This clarifies the original records; it does not mean your care team has just changed treatment. The patient page stays unchanged until publication."
+    : wordingOnly ? "Only the patient wording changes. No new records or treatment changes."
+      : "Check the preview and the changes, then publish or leave it unpublished."));
   if (scopeOnly) introCopy.append(scopeReviewSummary(proposedView.scope_review));
-  // 医院系统发来的变化：说明来源；它替代原记录的旧版本，不是本系统改写的病历。
   if (!scopeOnly && !wordingOnly && proposedView.hospital_change) introCopy.append(node("p", "review-extra",
-    `${proposedView.hospital_change.label}. This record was sent by the hospital system and replaces the earlier version of the same record. The original record stays in the source history.`));
-  if (wordingOnly && (proposedView.wording_review.remaining_fact_count || proposedView.wording_review.failed_sources)) introCopy.append(node("p", "review-extra", "Some wording could not be safely simplified and has been retained. Check the flagged terms in the proposed patient view."));
-  if (!wordingOnly && !scopeOnly && [...publicationKeys].some((key) => !documentKeys.has(key))) introCopy.append(node("p", "", "This proposal also includes earlier records that have not been published. Publishing shares the full proposal, including those earlier changes."));
+    `${proposedView.hospital_change.label}. Sent by the hospital system; it replaces the earlier version of the same record.`));
+  if (wordingOnly && (proposedView.wording_review.remaining_fact_count || proposedView.wording_review.failed_sources)) introCopy.append(node("p", "review-extra", "Some wording could not be safely simplified and was kept as it was."));
+  if (!wordingOnly && !scopeOnly && earlierSources.length) introCopy.append(node("p", "review-extra", "This also includes earlier records that have not been published yet."));
   intro.append(introCopy, node("span", "review-revision", wordingOnly || scopeOnly ? `Prepared ${formatSystemMetadataTime(proposal.created_at)}` : `Received ${formatSystemMetadataTime(lastUpdate.received_at || proposal.created_at)}`));
-  content.append(intro);
+  // 普通记录的“等待审核”已由顶部状态卡说明；特殊情况（措辞、适用范围、医院系统改动、较早记录）才显示这段说明。
+  if (wordingOnly || scopeOnly || proposedView.hospital_change || earlierSources.length || !usesDemoState()) content.append(intro);
 
   const body = node("div", "review-workspace");
-  const primary = node("div", "review-primary");
-  const changes = node("div", "review-changes");
-  changes.append(node("h2", "review-section-title", "What publishing will change for the patient"));
-  const eventCandidate = reviewEventCandidate(state.review?.patient_content_candidate || proposedView?.patient_content_candidate);
-  if (eventCandidate && !scopeOnly) changes.append(eventCandidate);
+  // 左：患者预览（最重要，先看）。
+  const preview = node("aside", "review-preview");
+  if (scopeOnly) { preview.id = "review-patient-preview"; preview.tabIndex = -1; }
+  const previewHead = node("div", "review-preview-head");
+  previewHead.append(node("h2","","What the patient will see"));
+  const sizes = node("div","review-preview-sizes"); sizes.setAttribute("role","group"); sizes.setAttribute("aria-label","Patient preview layout");
+  const setPreviewLayout = (layout) => {
+    state.reviewPreviewLayout = layout; body.dataset.previewLayout = layout;
+    sizes.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed",String(button.dataset.layout === layout)));
+  };
+  [["phone","Phone"],["desktop","Wide"]].forEach(([layout,label]) => {
+    const button = node("button","button button-secondary",label); button.type="button"; button.dataset.layout=layout;
+    button.addEventListener("click",() => setPreviewLayout(layout)); sizes.append(button);
+  });
+  previewHead.append(sizes); preview.append(previewHead); setPreviewLayout(state.reviewPreviewLayout || "phone");
+  if (scopeOnly) preview.append(node("p", "review-preview-status", "This preview opens My care, where the instruction context is shown."));
+  state.previewReady = false;
+  const previewFeedback = node("p","review-preview-status","Opening the preview…"); previewFeedback.setAttribute("role","status");
+  preview.append(previewFeedback);
+  const previewHost = node("div","review-preview-host");
+  const frame = node("iframe","review-preview-frame");
+  frame.title = `Unpublished patient preview for ${state.selectedCase?.name || "this patient"}`;
+  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
+  frame.src = `/patient/${encodeURIComponent(state.patientId)}${scopeOnly ? "/care" : ""}?preview_proposal=${encodeURIComponent(proposal.proposal_id)}&preview_edits=${list(state.review?.edits).length}`;
+  previewHost.append(frame); preview.append(previewHost);
+
+  // 右：这次变了什么、收到了哪些记录。
+  const side = node("div", "review-primary");
+  const changes = node("section", "review-changes");
+  changes.append(node("h2", "review-section-title", scopeOnly ? "Context changes" : "What changes for the patient"));
   if (scopeOnly) changes.append(instructionScopeReviewChanges(proposedView.scope_review));
+  const warnings = reviewCandidateWarnings(state.review?.patient_content_candidate || proposedView?.patient_content_candidate);
+  if (warnings) changes.append(warnings);
   list(proposedView?.wording_edit_conflicts).forEach((conflict) => {
     const saved = node("aside", "review-extra");
     saved.append(node("strong", "", "Earlier clinician wording needs checking"), node("p", "", conflict.message));
     Object.entries(conflict.saved_wording || {}).forEach(([field,value]) => saved.append(node("p", "", `${human(field)}: ${value}`)));
     changes.append(saved);
   });
-  (scopeOnly ? [] : [reviewGroup("Added to the pathway", "added", diff.added, { wordingOnly }), reviewGroup("Changed", "updated", diff.updated, { wordingOnly }), reviewGroup("Removed from the plan", "removed", diff.removed, { wordingOnly })])
+  (scopeOnly ? [] : [reviewGroup("New", "added", diff.added, { wordingOnly }), reviewGroup("Changed", "updated", diff.updated, { wordingOnly }), reviewGroup("No longer shown", "removed", diff.removed, { wordingOnly })])
     .filter(Boolean).forEach((section) => changes.append(section));
   if (!scopeOnly && !diff.added.length && !diff.updated.length && !diff.removed.length) {
     changes.append(node("p", "quiet-copy", "The proposed pathway has no visible differences from the confirmed pathway. Existing steps remain unchanged."));
@@ -1556,16 +1344,16 @@ function renderReview() {
     const unchanged = node("details", "review-unchanged");
     unchanged.append(node("summary", "", `${diff.unchanged.length} existing steps stay the same`));
     const listNode = node("ul");
-    diff.unchanged.forEach((activity) => listNode.append(node("li", "", `${activity.title || "Care activity"} · ${activity._track_title}`)));
+    diff.unchanged.forEach((activity) => listNode.append(node("li", "", activity.title || "Care activity")));
     unchanged.append(listNode);
     changes.append(unchanged);
   }
-
-  const evidence = node("aside", "review-sources");
-  evidence.append(node("h2", "review-section-title", scopeOnly ? "Original records for this context review" : wordingOnly ? "Original evidence is preserved" : sources.length === 1 ? "Record received this time" : "Records received this time"));
-  if (scopeOnly) evidence.append(node("p", "quiet-copy", "No new records were received. Each context change below identifies its original record version and supporting paragraph."));
-  else if (wordingOnly) evidence.append(node("p", "quiet-copy", "Open a changed step's evidence to compare the patient wording with the original record. No records were received during this wording review."));
-  else if (!sources.length) evidence.append(node("p", "quiet-copy", "The record list for this update could not be matched. Open a changed step to see its linked evidence."));
+  const evidence = node("section", "review-sources");
+  evidence.append(node("h2", "review-section-title", scopeOnly ? "Original records" : wordingOnly ? "Original records" : sources.length === 1 ? "Record received" : "Records received"));
+  if (!intro.isConnected) evidence.append(node("p", "review-revision", `Received ${formatSystemMetadataTime(lastUpdate.received_at || proposal.created_at)}`));
+  if (scopeOnly) evidence.append(node("p", "quiet-copy", "No new records were received. Each context change names its original record."));
+  else if (wordingOnly) evidence.append(node("p", "quiet-copy", "No records were received. Open Source records to compare with the original wording."));
+  else if (!sources.length) evidence.append(node("p", "quiet-copy", "The record list for this update could not be matched. Open Source records to check."));
   else sources.forEach((source) => evidence.append(reviewSourceItem(source)));
   if (!wordingOnly && !scopeOnly && earlierSources.length) {
     const earlier = node("details", "review-unchanged");
@@ -1573,38 +1361,18 @@ function renderReview() {
     earlierSources.forEach((source) => earlier.append(reviewSourceItem(source)));
     evidence.append(earlier);
   }
-  primary.append(evidence,changes); body.append(primary);
-  const preview = node("aside", "review-preview");
-  if (scopeOnly) { preview.id = "review-patient-preview"; preview.tabIndex = -1; }
-  preview.append(node("span","review-preview-label","Preview — not published"),node("h2","","What your patient will see"),node("p","","This uses the saved proposal and the same patient page components. Unsaved edits are not included. Contact requests cannot be sent from this preview."));
-  if (scopeOnly) preview.append(node("p", "", "This preview opens My care, where the instruction context is shown."));
-  const sizes = node("div","review-preview-sizes"); sizes.setAttribute("role","group"); sizes.setAttribute("aria-label","Patient preview layout");
-  const setPreviewLayout = (layout) => {
-    state.reviewPreviewLayout = layout; body.dataset.previewLayout = layout;
-    sizes.querySelectorAll("button").forEach((button) => button.setAttribute("aria-pressed",String(button.dataset.layout === layout)));
-  };
-  [["phone","Phone"],["desktop","Full workspace width"]].forEach(([layout,label]) => {
-    const button = node("button","button button-secondary",label); button.type="button"; button.dataset.layout=layout;
-    button.addEventListener("click",() => setPreviewLayout(layout)); sizes.append(button);
-  }); preview.append(sizes); setPreviewLayout(state.reviewPreviewLayout || "phone");
-  const previewHost = node("div","review-preview-host");
-  state.previewReady = false;
-  const previewFeedback = node("p","review-preview-status","Opening the saved proposal preview…"); previewFeedback.setAttribute("role","status");
-  preview.append(previewFeedback);
-  const frame = node("iframe","review-preview-frame");
-  frame.title = `Unpublished patient preview for ${state.selectedCase?.name || "this patient"}`;
-  frame.setAttribute("sandbox","allow-scripts allow-same-origin");
-  frame.src = `/patient/${encodeURIComponent(state.patientId)}${scopeOnly ? "/care" : ""}?preview_proposal=${encodeURIComponent(proposal.proposal_id)}&preview_edits=${list(state.review?.edits).length}`;
-  previewHost.append(frame); preview.append(previewHost); body.append(preview);
+  side.append(changes, evidence);
+  body.append(preview, side);
   content.append(body);
 
+  // 底部固定的决定栏。
   const actions = node("section", "review-actions");
   if (scopeOnly) { actions.id = "review-publication-decision"; actions.tabIndex = -1; }
   const actionCopy = node("div");
   if (state.scopeReviewBlockReason) {
     const blocked = node("p", "review-operation-error", state.scopeReviewBlockReason); blocked.setAttribute("role", "alert");
     actionCopy.append(node("h2", "", "This review cannot be published"), blocked);
-  } else actionCopy.append(node("h2","","Publish this saved update?"),node("p","","The patient page changes only after publication. Review the source, specific changes and patient preview first."));
+  } else actionCopy.append(node("h2","","Publish this update to the patient?"));
   actions.append(actionCopy);
   const rejection = node("details","review-rejection"); rejection.append(node("summary","","Add a reason for not publishing (optional)"));
   const noteLabel = node("label", "review-note-label", "Reason for not publishing");
@@ -1616,6 +1384,7 @@ function renderReview() {
   note.addEventListener("input", () => window.ClinicianReview.decisionNote(state.patientId,proposal.proposal_id,note.value));
   noteLabel.htmlFor = note.id;
   noteLabel.append(note); rejection.append(noteLabel);
+  if (note.value) rejection.open = true;
   const buttons = node("div", "review-action-buttons");
   const reject = node("button", "button button-reject", "Do not publish");
   reject.type = "button";
@@ -1632,13 +1401,6 @@ function renderReview() {
 async function decideReview(decision, note = "") {
   if (state.busy) return;
   const proposal = reviewProposal();
-  const drafts = window.ClinicianReview.pending(state.patientId,proposal?.proposal_id);
-  if (drafts.length) {
-    notice("There are unsaved wording changes. Save or discard them in the open editor before publishing or rejecting this update.",true);
-    const editor = [...document.querySelectorAll(".review-edit")].find((item) => item.dataset.activityId === drafts[0].activity);
-    if (editor) { editor.open = true; editor.querySelector("input")?.focus(); }
-    return;
-  }
   const patient = state.patientId;
   const id = encodeURIComponent(patient || "");
   const endpoint = decision === "confirm" ? "confirm" : "reject";
@@ -1707,7 +1469,14 @@ function detailGrid(entries) {
 
 function sourceTitle(source) {
   const payload = source.sourcePayload || source.source_payload || {};
-  return textValue(payload.title || source.title || source.document_title, human(payload.documentType || payload.document_type || payload.resourceType) || source.key || "Clinical record");
+  // 预约安排记录没有标题：用“电话预约 · 已完成”这样的说法，不显示内部编号。
+  if (payload.recordType === "HospitalArrangement" || payload.arrangementId) {
+    const what = payload.contactMode === "phone" ? "Phone appointment" : payload.kind === "appointment" ? "Appointment" : "Care arrangement";
+    const status = /cancel/i.test(textValue(payload.status)) ? "cancelled" : payload.completionSourceId ? "completed"
+      : (source.operation === "amend" ? "changed" : "booked");
+    return [`${what} ${status}`, payload.clinician].filter(Boolean).join(" · ");
+  }
+  return textValue(payload.title || source.title || source.document_title, human(payload.documentType || payload.document_type || payload.resourceType) || "Clinical record");
 }
 
 function sourceButton(key, callback) {
@@ -1730,13 +1499,13 @@ function findExactSourceRecord(reference) {
 }
 
 function openSources(trigger) {
-  showDrawer("Clinical source records", "The evidence library", trigger);
+  showDrawer("Source records", `${state.sources.length} received`, trigger);
   const body = elements["drawer-body"];
   if (!state.sources.length) body.append(node("p", "drawer-empty", "No source records have been received for this patient yet."));
   state.sources.forEach((source) => {
     const button = node("button", "source-entry");
     button.type = "button";
-    button.append(node("strong", "", sourceTitle(source)), node("span", "", [formatDate(source.clinicalTime || source.clinical_time), human(source.operation), source.revisionId ? `Revision ${source.revisionId}` : ""].filter(Boolean).join(" · ")));
+    button.append(node("strong", "", sourceTitle(source)), node("span", "", sourceMeta(source)));
     button.addEventListener("click", () => openSource(source.key, () => openSources()));
     body.append(button);
   });
@@ -1760,7 +1529,7 @@ function openSource(key, back, exactReference = null) {
   const payload = source.sourcePayload || source.source_payload || {};
   const context = node("div", "source-reading-context");
   context.append(node("p", "", formatDate(source.clinicalTime || source.clinical_time) || "Clinical date not recorded"));
-  const author = [human(source.authorRole || source.author_role), source.organizationId || source.organization_id].filter(Boolean).join(" · ");
+  const author = [human(source.authorRole || source.author_role), organizationName(source.organizationId || source.organization_id)].filter(Boolean).join(" · ");
   if (author) context.append(node("p", "", author));
   body.append(context);
   if (source.is_head === false || source.active === false) {
@@ -1777,10 +1546,10 @@ function openSource(key, back, exactReference = null) {
   else documentSection.append(node("p", "drawer-empty", "This source was received as structured clinical data. Expand its fields below to inspect the original values."));
   body.append(documentSection);
   const background = node("details", "payload-tree source-background");
-  background.append(node("summary", "", "Source background and version"),
+  background.append(node("summary", "", "Technical details"),
     detailGrid([["Source key", source.key], ["Source system", source.identity?.systemId], ["Patient at source", source.identity?.sourcePatientId], ["Record ID", source.identity?.recordId], ["Revision", source.revisionId], ["Previous revision", source.predecessorRevisionId], ["Operation", human(source.operation)], ["Author role", human(source.authorRole || source.author_role)], ["Clinical time", formatDate(source.clinicalTime || source.clinical_time)], ["Authored", formatDate(source.authoredAt || source.authored_at)], ["Received", formatSystemMetadataTime(source.received_at || source.receivedAt)], ["Revision effective", formatDate(source.revisionEffectiveAt)], ["Current revision", source.is_head === undefined ? null : source.is_head ? "Yes" : "No"], ["Active record", source.active === undefined ? null : source.active ? "Yes" : "No"], ["Organisation", source.organizationId], ["Unit", source.unitId]]));
   const fields = node("details", "payload-tree");
-  fields.append(node("summary", "", "Original source fields"), node("pre", "", JSON.stringify(payload, null, 2)));
+  fields.append(node("summary", "", "Raw data"), node("pre", "", JSON.stringify(payload, null, 2)));
   body.append(background, fields);
 }
 
@@ -2720,7 +2489,9 @@ async function submitPathwayJob(endpoint, body, { message = "Preparing a pathway
     if (refreshed) {
       const partial = state.view?.status === "partial";
       const outcome = partial && !scopeOnly ? "Some records could not be read. Select Generate next patient update to retry; the available evidence is shown below." : message;
-      notice(outcome, partial || (scopeOnly && result.status === "failed")); announce(outcome);
+      // 普通记录的结果已由状态卡和审核区说明，不再弹重复提示；措辞和适用范围这类工具结果、以及出问题时才显示。
+      const problem = partial || (scopeOnly && result.status === "failed");
+      notice(problem || scopeOnly || wordingOnly ? outcome : "", problem); announce(outcome);
     }
     return result;
   } catch (error) {
@@ -2745,9 +2516,9 @@ async function resetPatient() {
   const resetRunId = state.demo?.run_id;
   const resetCatalogSignature = confirmedScenarioCatalog()?.signature;
   if (!await askConfirmation({
-    title: "Reset this case?",
-    message: "This clears the current demo story and its saved versions so the care journey can begin again.",
-    confirmLabel: "Reset this case",
+    title: "Start over?",
+    message: "This clears all received records, published versions and reviews for this patient. The patient page stays empty until you publish again.",
+    confirmLabel: "Start over",
   })) return;
   if (resetPatientId !== state.patientId || (usesDemoState() && (resetRunId !== state.demo?.run_id || resetCatalogSignature !== confirmedScenarioCatalog()?.signature || !state.demoReady || state.refreshingPatient || !state.demo?.actions?.reset))) { notice("The current demo changed or its status is not confirmed. Refresh before resetting.", true); return; }
   state.busy = true;
@@ -2764,7 +2535,7 @@ async function resetPatient() {
     updateWorkflowSwitcher();
     renderCaseControls();
     await refreshPatient({ quiet: true });
-    notice("This patient record has been reset. Receive the first care update to start again.");
+    notice("Cleared. Receive the first record to start again.");
   } catch (error) { notice(error.message, true); }
   finally { state.busy = false; updateControls(); }
 }
@@ -2964,15 +2735,7 @@ function bindClinicianEvents() {
     if (feedback) feedback.textContent = state.previewReady ? "Saved proposal preview. This is not the currently published patient page." : "Preview unavailable or changed. Refresh the review before publishing.";
     updateControls();
   });
-  window.addEventListener("beforeunload",(event) => {
-    if (!window.ClinicianReview.pending().length) return;
-    event.preventDefault(); event.returnValue = "";
-  });
-  elements["case-select"].addEventListener("change", async (event) => {
-    const target = event.target.value;
-    if (window.ClinicianReview.pending(state.patientId,reviewProposal()?.proposal_id).length && !await askConfirmation({title:"Keep your wording draft and switch?",message:"Your unsaved wording is kept in this browser tab for this patient and proposal. Return to the same proposal to continue, or discard changes in the editor before switching.",confirmLabel:"Keep draft and switch"})) { event.target.value = state.selectedCase?.id || ""; return; }
-    selectCase(target);
-  });
+  elements["case-select"].addEventListener("change", (event) => selectCase(event.target.value));
   elements["scenario-select"].addEventListener("change", () => {
     state.simulationEntryHint = "";
     if (usesDemoState()) {
@@ -2988,7 +2751,11 @@ function bindClinicianEvents() {
   });
   elements["hospital-change-button"].addEventListener("click", sendHospitalChange);
   try { elements["hospital-change-auto"].checked = localStorage.getItem("pathway-hospital-auto-publish") === "1"; } catch { /* Optional browser preference. */ }
-  elements["advance-button"].addEventListener("click", () => startJob("advance"));
+  elements["advance-button"].addEventListener("click", () => {
+    if (reviewProposal()) { document.querySelector(".review-workspace")?.scrollIntoView({behavior: "smooth", block: "start"}); return; }
+    if (usesDemoState() && state.demo?.status === "complete" && !state.demo?.requires_restart) { resetPatient(); return; }
+    startJob("advance");
+  });
   elements["import-button"].addEventListener("click", () => startJob("import"));
   elements["scenario-button"].addEventListener("click", () => { state.simulationEntryHint = ""; startJob("scenario"); });
   elements["reset-button"].addEventListener("click", resetPatient);

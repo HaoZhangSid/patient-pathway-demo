@@ -176,65 +176,21 @@ test("患者就诊记录卡片和详情都不显示被过滤的同住和职业�
   assert.match(page.textContent, /Bring your medicine list and glucose meter/);
   assert.doesNotMatch(page.textContent, /lives with her spouse|school catering/i);
 });
-test("医护审核预览使用人工审核的摘要而不再显示旧自动摘要", async (t) => {
+test("医护审核只列出 AI 自己标注的核对警告，不把“没有记录”的字段堆成清单", async (t) => {
   const r = await runtime(); t.after(r.close);
   const candidate = {patient_content:{
-    events_by_id:{"event-1":{event_id:"event-1",kind:"result",clinical_status:"completed",source_refs:[]}},
-    copy_by_event_id:{"event-1":{title:"Your foot scan result",summary:{text:"The scan did not show a bone infection."},
-      claims:[{text:"Old generated wording that must not be shown."}],actions:[],waiting:[],detail_sections:[],missing_fields:[],validation_issues:[]}},
-  }};
-  const preview = vm.runInContext(`reviewEventCandidate(${JSON.stringify(candidate)})`, r.context);
-  assert.match(preview.textContent, /The scan did not show a bone infection\./);
-  assert.doesNotMatch(preview.textContent, /Old generated wording/);
-});
-
-test("已结束预约的审核候选把旧行动标成历史，不再显示为患者当前任务", async (t) => {
-  const r = await runtime(); t.after(r.close);
-  const candidate = {patient_content:{
-    events_by_id:{"sample-booking":{event_id:"sample-booking",kind:"appointment",clinical_status:"ended",
-      fact_ids:["booking"],source_refs:[{source_key:"arr-flu-sample-fulfilled",source_revision:"fulfilled"}],relations:[]}},
-    copy_by_event_id:{"sample-booking":{title:"Sample collection booked",claims:[{text:"Your sample was collected at 09:47.",fact_ids:["booking"]}],
-      actions:[{text:"Go to the ground-floor sampling reception.",fact_ids:["booking"]}],waiting:[],detail_sections:[],missing_fields:[],validation_issues:[]}},
-  }};
-
-  const preview = vm.runInContext(`reviewEventCandidate(${JSON.stringify(candidate)})`, r.context);
-
-  assert.match(preview.textContent, /Appointment · Ended/);
-  assert.match(preview.textContent, /Earlier plan \(not a current patient action\)/);
-  assert.doesNotMatch(preview.textContent, /What the patient may need to do/);
-  assert.match(preview.textContent, /Go to the ground-floor sampling reception\./);
-});
-
-test("同一预约的多个审核事件合并显示全部患者文案和来源", async (t) => {
-  const r = await runtime(); t.after(r.close);
-  const candidate = {patient_content:{
-    events_by_id:{
-      "booking":{event_id:"booking",kind:"appointment",clinical_status:"planned",fact_ids:["booking-fact"],
-        source_refs:[{source_key:"booking-source",source_revision:"original"}],
-        relations:[{kind:"corroborates-same-arrangement",target_event_id:"collection"}]},
-      "collection":{event_id:"collection",kind:"procedure",clinical_status:"completed",fact_ids:["collection-fact"],
-        source_refs:[{source_key:"collection-source",source_revision:"original"}],relations:[]},
-    },
+    events_by_id:{},
     copy_by_event_id:{
-      "booking":{title:"Sample collection",claims:[{text:"A nose sample was booked.",fact_ids:["booking-fact"]}],
-        actions:[{text:"Go to the sampling reception.",fact_ids:["booking-fact"]}],waiting:[],detail_sections:[],missing_fields:[],validation_issues:[]},
-      "collection":{title:"Sample collected",claims:[{text:"The sample was collected.",fact_ids:["collection-fact"]}],actions:[],waiting:[],
-        detail_sections:[{text:"The sample was sent to the laboratory.",fact_ids:["collection-fact"]}],
-        missing_fields:[{field:"result_time"}],validation_issues:["Check the linked collection record"]},
+      "booking":{title:"Sample collection",claims:[],actions:[],waiting:[],detail_sections:[],
+        missing_fields:[{field:"preparation"},{field:"arrival_time"}],validation_issues:["Check the linked collection record"]},
+      "collection":{title:"Sample collected",claims:[],actions:[],waiting:[],detail_sections:[],missing_fields:[{field:"result_time"}],validation_issues:[]},
     },
   }};
-
-  const preview = vm.runInContext(`reviewEventCandidate(${JSON.stringify(candidate)})`, r.context);
-
-  assert.equal(preview.querySelectorAll(".review-event-item").length, 1);
-  assert.match(preview.textContent, /A nose sample was booked\./);
-  assert.match(preview.textContent, /The sample was collected\./);
-  assert.match(preview.textContent, /Go to the sampling reception\./);
-  assert.match(preview.textContent, /The sample was sent to the laboratory\./);
-  assert.match(preview.textContent, /booking-source \(original\)/);
-  assert.match(preview.textContent, /collection-source \(original\)/);
-  assert.match(preview.textContent, /Not recorded: Result time\./);
-  assert.match(preview.textContent, /Needs review: Check the linked collection record\./);
+  const warnings = vm.runInContext(`reviewCandidateWarnings(${JSON.stringify(candidate)})`, r.context);
+  assert.match(warnings.textContent, /Please check/);
+  assert.match(warnings.textContent, /Sample collection: Check the linked collection record\./);
+  assert.doesNotMatch(warnings.textContent, /preparation|arrival|result time/i);
+  assert.equal(vm.runInContext(`reviewCandidateWarnings(${JSON.stringify({patient_content:{copy_by_event_id:{x:{title:"X",validation_issues:[],missing_fields:[{field:"a"}]}}}})})`, r.context), null);
 });
 
 test("人工清空说明后患者页不回退到旧自动文案", async (t) => {

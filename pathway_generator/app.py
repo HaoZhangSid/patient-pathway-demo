@@ -40,6 +40,9 @@ from .patient_visibility import (remove_source_only_projection_references,
 from .playback import build_source_playback_view, source_playback_id, source_playback_steps
 from .access import DemoBasicAuthMiddleware
 
+# 已放弃的演示病例：数据保留，医护端选择列表不显示。
+RETIRED_CASES = frozenset({"type1-diabetes"})
+
 
 def _activity_facts(view: dict) -> list[dict]:
     """Return the exact fact rows already present in a published view."""
@@ -782,7 +785,9 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         return {"configured": bool(settings.api_key and settings.api_base_url), "model": settings.model, "status": "ok"}
 
     @app.get("/api/cases")
-    def case_list(): return {"cases": [case.metadata() for case in cases.values()]}
+    def case_list():
+        # 医护端只列当前在演示的病例；糖尿病病例已放弃，数据和接口保留但不再出现在选择列表里。
+        return {"cases": [case.metadata() for name, case in cases.items() if name not in RETIRED_CASES]}
 
     @app.get("/api/cases/{case_id}/demo-state")
     def case_demo_state(case_id: str, patient_id: str | None = None):
@@ -1309,7 +1314,9 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         strings.update(extended_translation_texts(patient_id))
         strings.update(patient_ui_literals())
         # “了解”页显示的是已发布的知识库讲解（所有患者共用），同样允许按需翻译。
+        # 联系页的卫生站目录（开放时间、分线电话的说明）也是患者看得到的文字；卫生站正式名称页面不送来翻译。
         for loader in (lambda: patient_notifications(patient_id), lambda: patient_contacts(patient_id),
+                       health_centre_contacts,
                        lambda: load_patient_explanations(snapshot_store=knowledge_drafts.snapshots)):
             try:
                 result = loader()
@@ -1342,6 +1349,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 await translate_missing(service.store, settings, texts, body.lang, patient_id)
             except RuntimeError as exc:
                 raise HTTPException(503, str(exc)) from None
+            except (openai.APIError, asyncio.TimeoutError):
+                # 模型服务暂时不可用（502/503、超时）：已有的译文照常返回，没译成的句子放进 retry_later，
+                # 页面过一会儿再请求。以前这里会变成 500 错误，页面拿不到任何译文。
+                pass
         translations = cached_translations(service.store, texts, body.lang, settings.model)
         # 没有缓存记录的句子是这次模型调用失败（超时、服务忙）：页面过一会儿可以再请求。
         # 检查没通过的、不属于这位患者内容的句子不在这里，页面不必重试，按设计显示英文。

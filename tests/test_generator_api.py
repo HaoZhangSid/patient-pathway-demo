@@ -564,3 +564,42 @@ class OnDemandTranslationRetryTests(unittest.TestCase):
                                       json={'lang': 'zh', 'texts': [rejected, failed]}).json()
         self.assertEqual(result['translations'], {})
         self.assertEqual(result['retry_later'], [failed])
+
+    def test_health_centre_directory_text_can_be_translated(self):
+        """联系页卫生站目录里的开放时间和分线电话说明，患者看得到，必须允许按需翻译。"""
+        from unittest import mock
+        from pathway_generator import content_translation
+        response = self.client.post('/api/ingest', json=request([source()]).model_dump())
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
+        self.confirm_pending('p')
+        directory = self.client.get('/api/health-centre-contacts').json()['cities'][0]['services']
+        labels = [phone['label'] for service in directory for phone in service.get('phones', []) if phone.get('label')]
+        hours = [line for service in directory for line in service.get('openingHours', [])]
+        self.assertTrue(labels and hours)
+
+        async def nothing(*args, **kwargs):
+            return {}
+
+        with mock.patch.object(content_translation, 'translate_missing', nothing):
+            result = self.client.post('/api/patients/p/translations/on-demand',
+                                      json={'lang': 'zh', 'texts': [labels[0], hours[0], 'Not on this page at all']}).json()
+        self.assertEqual((result['accepted'], result['rejected']), (2, 1))
+
+    def test_model_service_outage_asks_page_to_retry(self):
+        """模型服务返回 502/503 或连不上时，不能变成 500 错误：没译成的句子交给页面稍后再试。"""
+        from unittest import mock
+        import httpx
+        import openai
+        from pathway_generator import content_translation
+        response = self.client.post('/api/ingest', json=request([source()]).model_dump())
+        self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
+        self.confirm_pending('p')
+        texts = content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+
+        async def outage(*args, **kwargs):
+            raise openai.APIConnectionError(request=httpx.Request('POST', 'https://model.invalid/v1'))
+
+        with mock.patch.object(content_translation, 'translate_missing', outage):
+            reply = self.client.post('/api/patients/p/translations/on-demand', json={'lang': 'zh', 'texts': texts[:2]})
+        self.assertEqual(reply.status_code, 200)
+        self.assertEqual(reply.json()['retry_later'], texts[:2])

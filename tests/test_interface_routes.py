@@ -60,6 +60,10 @@ class InterfaceRouteTests(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertIn(getattr(self.client, method)(path).status_code, {404, 405})
 
+    def test_clinician_story_list_shows_only_the_flu_case(self):
+        # 糖尿病病例已放弃：数据和接口保留，但医护端选择列表里不再出现。
+        self.assertEqual([case["id"] for case in self.client.get("/api/cases").json()["cases"]], ["influenza"])
+
     def test_role_routes_return_separate_templates(self):
         clinician = self.client.get("/clinician")
         self.assertEqual(clinician.status_code, 200)

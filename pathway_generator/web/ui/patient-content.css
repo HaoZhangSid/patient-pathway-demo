@@ -20,7 +20,7 @@
 .patient-bullets li { overflow-wrap: anywhere; }
 .patient-more { background: var(--color-surface); border: 1px solid var(--color-line); border-radius: var(--radius-card); margin: 0 0 1rem; overflow: hidden; }
 .patient-more > summary { padding: 1rem 1.25rem; cursor: pointer; color: var(--color-action); font-size: var(--font-size-body); font-weight: 600; line-height: var(--line-height-body); min-height: 3.5rem; }
-.patient-more > div, .patient-more > .patient-section { margin: 0 1.25rem 1.25rem; }
+.patient-more > div, .patient-more > .patient-section, .patient-more > :is(ul, ol, p) { margin: 0 1.25rem 1.25rem; }
 .patient-more > .patient-section { border: 0; padding: 0; box-shadow: none; }
 .patient-more .patient-result { margin-top: .75rem; }
 .patient-more[open] > summary { border-bottom: 1px solid var(--color-line); margin-bottom: 1rem; }
@@ -68,6 +68,6 @@ body[data-presentation="patient"] .empty-state p { font-size: var(--font-size-pa
   .patient-section, .patient-arrangement { padding: 1.25rem 1rem; }
   .patient-info-row { gap: .625rem; }
   .patient-more > summary { padding: 1rem; }
-  .patient-more > div, .patient-more > .patient-section { margin: 0 1rem 1.25rem; }
+  .patient-more > div, .patient-more > .patient-section, .patient-more > :is(ul, ol, p) { margin: 0 1rem 1.25rem; }
   body[data-presentation="patient"] .empty-state { padding: 1.5rem 1rem; }
 }

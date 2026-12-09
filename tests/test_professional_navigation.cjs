@@ -114,15 +114,16 @@ test("background content updates preserve an expanded menu, exact nodes and navi
   try {
     r.toggle.click();
     const nav = r.navigation, link = nav.querySelector('a[href="/knowledge"]'); link.focus();
-    r.$("#workspace-patient-name").textContent = "Different saved patient label";
-    r.$("#workspace-review-state").textContent = "Published";
+    r.$("#demo-run-status").textContent = "Record 3 of 12 published.";
     r.$("#page-meta").textContent = "Updated care records";
     assert.equal(r.navigation, nav);
     assert.equal(r.document.activeElement, link);
     assert.equal(r.navigation.hidden, false);
     assert.equal(r.toggle.getAttribute("aria-expanded"), "true");
-    assert.equal(r.$("#workspace-patient-name").textContent, "Different saved patient label");
-    assert.equal(r.$("#workspace-review-state").getAttribute("role"), "status");
+    assert.equal(r.$("#demo-run-status").textContent, "Record 3 of 12 published.");
+    assert.equal(r.$("#demo-run-summary").getAttribute("aria-live"), "polite");
+    // 演示控制在主区，不再挤在侧栏里。
+    assert.ok(!r.navigation.closest("aside").querySelector("#demo-controls"));
     assert.equal(r.$("#demo-controls").tagName, "DETAILS");
     assert.equal(r.$("#demo-controls").open, false);
     for (const id of ["case-select", "advance-button", "reset-button", "scenario-select", "scenario-button", "import-button"]) assert.ok(r.$("#" + id), id);

@@ -28,8 +28,8 @@
           "nameIsProperName": true,
           "openingHours": ["Monday–Friday 8:00–15:00 (non-urgent matters)", "Monday–Friday 8:00–16:00 (urgent matters)"],
           "phones": [
-            {"label": "Surnames beginning with A–Manninen", "number": "014 336 6146"},
-            {"label": "Surnames beginning with Manniola–Ö", "number": "014 336 6147"}
+            {"label": "Surnames from A to Manninen (alphabetical order)", "number": "014 336 6146"},
+            {"label": "Surnames from Manniola to Ö (alphabetical order)", "number": "014 336 6147"}
           ]
         },
         {

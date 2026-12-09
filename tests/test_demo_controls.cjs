@@ -226,12 +226,10 @@ test("医护用途入口默认不可操作，教程收起并区分重建过程�
   assert.equal(replay.getAttribute("aria-disabled"), "true");
   assert.equal(replay.tabIndex, -1);
   assert.equal(replay.textContent, "Review patient journey");
-  assert.equal(document.getElementById("open-simulation-button").textContent, "Open simulation controls");
-  const help = document.getElementById("workflow-help");
-  assert.equal(help.open, false);
-  assert.match(help.textContent, /rebuilt from approved records/);
-  assert.match(help.textContent, /pages actually published/);
-  assert.equal(help.querySelector("a").getAttribute("href"), "/help");
+  assert.equal(document.getElementById("open-simulation-button").textContent, "Demo controls");
+  // 页面不再堆说明文字：没有教程块和流程卡片，操作说明只在 /help。
+  assert.equal(document.getElementById("workflow-help"), null);
+  assert.equal(document.getElementById("workflow-switcher"), null);
   assert.equal(document.querySelector(".workflow-card-step, .workflow-card-steps"), null);
 });
 
@@ -282,7 +280,7 @@ test("旧正式过程不受普通生成忙碌、审核失败或演示目录失�
   r.patch({busy:true, demoReady:false, reviewError:{message:"Review unavailable"}, refreshingPatient:"demo-patient"});
   const replay = r.$("open-replay-button");
   assert.equal(replay.hasAttribute("href"), true);
-  assert.equal(r.$("open-simulation-button").disabled, true);
+  assert.equal(r.$("open-simulation-button").disabled, false, "打开演示控制只是展开面板，忙碌时也可以看");
   assert.match(r.$("replay-status").textContent, /Read-only.*approved records/);
   for (const [type, button, ctrlKey] of [["click",0,true],["auxclick",1,false]]) {
     const guardEvent = new r.window.MouseEvent(type,{bubbles:true,cancelable:true,button,ctrlKey});
@@ -311,15 +309,14 @@ test("点击时再次核对当前患者，尚未重绘的旧href也不能打开"
   assert.equal(r.writes().length, 0);
 });
 
-test("教程和模拟入口只打开说明及现有控件，刷新轮询保留焦点和开合", async (t) => {
+test("演示控制入口只展开现有面板，刷新轮询保留焦点和开合", async (t) => {
   const r = runtime(); t.after(r.close);
   r.$("demo-controls").scrollIntoView = () => {};
-  const help = r.$("workflow-help"), summary = help.querySelector("summary");
-  help.open = true; summary.focus();
+  const scenarios = r.$("scenario-select").closest("details"), summary = scenarios.querySelector("summary");
+  scenarios.open = true; summary.focus();
   await r.run("refreshPatient({quiet:true})");
   await r.run("pollDemoState()");
-  assert.equal(r.$("workflow-help"), help);
-  assert.equal(help.open, true);
+  assert.equal(scenarios.open, true);
   assert.equal(r.window.document.activeElement, summary);
   const before = clone(r.run("state.demo"));
   r.$("open-simulation-button").click();
@@ -503,7 +500,8 @@ test("historical import counts baseline sources instead of pretending one batch 
   assert.equal(r.$("delivery-count").textContent, "104");
   assert.match(r.$("sequence-progress").textContent, /Full-history import is separate/);
   assert.match(r.$("demo-run-status").textContent, /baseline history has been received/i);
-  assert.equal(r.$("advance-button").disabled, true);
+  // 全部收到后主按钮只剩“重新开始”（会先弹确认框）。
+  assert.equal(r.$("advance-button").textContent, "Start over");
 });
 
 test("an incorrect prescription and its correction remain two visibly distinct change records", (t) => {
@@ -548,12 +546,13 @@ test("review separates the just-arrived source from earlier unpublished changes 
   assert.match(document.querySelector(".review-intro").textContent, /earlier records that have not been published/);
   assert.deepEqual([...document.querySelectorAll(".review-change h3")].map((item) => item.textContent), ["Earlier unpublished instruction", "New appointment"]);
   const evidence = document.querySelector(".review-sources");
-  assert.equal(evidence.querySelector("h2").textContent, "Record received this time");
+  assert.equal(evidence.querySelector("h2").textContent, "Record received");
   assert.match(evidence.querySelector(":scope > .review-source").textContent, /Just arrived source/);
   assert.match(evidence.querySelector("details summary").textContent, /1 earlier record also included/);
   assert.match(evidence.querySelector("details").textContent, /Earlier unpublished source/);
   assert.doesNotMatch(evidence.textContent, /Published call source/);
-  assert.equal(r.$("advance-button").disabled, true);
+  // 有待审核内容时，主按钮带去审核区，而不是生成下一份。
+  assert.match(r.$("advance-button").textContent, /Review the waiting update/);
 });
 
 test("a confirmation opened for an older run cannot reset the newly refreshed run", async (t) => {
@@ -762,13 +761,10 @@ test("a changed patient display fallback has a readable before and after even wh
   const r = wordingReviewRuntime(before, after); t.after(r.close);
   const cards = r.window.document.querySelectorAll(".review-updated");
   assert.equal(cards.length, 1);
-  const columns = cards[0].querySelectorAll(".review-comparison-values > div");
-  assert.match(columns[0].textContent, /The wound is fully epithelialized\./);
-  assert.match(columns[1].textContent, /The wound is fully covered with new skin\./);
-  assert.notEqual(columns[0].querySelector("p").textContent, columns[1].querySelector("p").textContent);
-  assert.match(cards[0].querySelector(".review-evidence").textContent, /fully epithelialized/);
+  const line = cards[0].querySelector(".review-change-line");
+  assert.match(line.querySelector("del").textContent, /The wound is fully epithelialized\./);
+  assert.match(line.querySelector("ins").textContent, /The wound is fully covered with new skin\./);
 });
-
 test("new word explanations and grounded responsibility are visible review changes", (t) => {
   const before = activity("scan", "Foot scan", "scan-source", "An MRI scan was performed.");
   before.patient_display = { patient_title: "Foot scan", patient_text: before.patient_explanation,
@@ -781,15 +777,14 @@ test("new word explanations and grounded responsibility are visible review chang
     source_title: "About MRI", source_url: "https://example.org/mri" }] } };
   const r = wordingReviewRuntime(before, after); t.after(r.close);
   const card = r.window.document.querySelector(".review-updated");
-  const beforeColumns = [...card.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n");
-  const proposedColumns = [...card.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n");
-  assert.match(beforeColumns, /Not previously shown/);
-  assert.match(proposedColumns, /The radiology team performed the scan/);
+  const removed = [...card.querySelectorAll("del, .review-change-value:first-child")].map((cell) => cell.textContent).join("\n");
+  const added = [...card.querySelectorAll("ins, .review-change-value:last-child")].map((cell) => cell.textContent).join("\n");
+  assert.match(removed, /Not previously shown/);
+  assert.match(added, /The radiology team performed the scan/);
   assert.match(card.textContent, /Word explanation: MRI/);
-  assert.match(proposedColumns, /A scan that uses a magnet and radio waves/);
-  assert.match(proposedColumns, /https:\/\/example.org\/mri/);
+  assert.match(added, /A scan that uses a magnet and radio waves/);
+  assert.match(added, /https:\/\/example.org\/mri/);
 });
-
 test("normal clinical review still detects changed appointment timing", (t) => {
   const before = activity("call", "Nurse call", "call-source", "The nurse will call you.");
   before.planned_start = "2026-02-10T10:00:00+02:00";
@@ -805,15 +800,6 @@ test("normal clinical review still detects changed appointment timing", (t) => {
 function pendingReview(before, after, overrides = {}) {
   return {status:"pending", current:view(before ? [before] : []), proposed:view([after]), edits:[],
     proposal:{proposal_id:"saved-proposal",status:"pending",source_revision:1}, ...overrides};
-}
-
-function enterWording(r, title, explanation, reason = "Use clearer words") {
-  const form = r.window.document.querySelector(".review-edit-form");
-  const fields = form.querySelectorAll(".review-edit-input");
-  [title,explanation,reason].forEach((value,index) => {
-    fields[index].value = value; fields[index].dispatchEvent(new r.window.Event("input",{bubbles:true}));
-  });
-  return form;
 }
 
 function previewReady(r, changes = {}, eventChanges = {}) {
@@ -835,93 +821,20 @@ test("更正换了事实编号仍逐项比较日期、地点和同名的多条�
   after.facts[0].fact_id = "a-new-revision-id";
   after.facts[0].details[0].value = "Bring medicines and pump";
   const r = runtime({currentView:view([before]),review:pendingReview(before,after)}); t.after(r.close);
-  const rows = [...r.window.document.querySelectorAll(".review-comparison-row")];
-  assert.equal(rows.filter((row) => row.querySelector("h4").textContent === "Scheduled start").length,1);
-  assert.match(rows.find((row) => row.querySelector("h4").textContent === "Scheduled start").textContent,/10 February 2026.*11 February 2026/);
-  assert.match(rows.find((row) => row.querySelector("h4").textContent === "Location").textContent,/North clinic.*Central clinic/);
-  const preparation = rows.find((row) => row.querySelector("h4").textContent === "Preparation");
-  assert.match(preparation.querySelector(".review-comparison-value:first-child").textContent,/Bring a glucose record\nBring medicines/);
-  assert.match(preparation.querySelector(".review-comparison-value:last-child").textContent,/Bring a glucose record\nBring medicines and pump/);
+  // 每个变化一行“名称: 之前 → 之后”。
+  const lines = [...r.window.document.querySelectorAll(".review-change-line")];
+  const line = (label) => lines.filter((item) => item.querySelector(".review-change-label").textContent === `${label}:`);
+  assert.equal(line("Time").length,1);
+  assert.match(line("Time")[0].textContent,/10 February 2026.*→.*11 February 2026/);
+  assert.match(line("Place")[0].textContent,/North clinic.*→.*Central clinic/);
+  // 多行内容收进“之前／之后”对照，按需展开。
+  const preparation = [...r.window.document.querySelectorAll(".review-change-long")].find((item) => item.querySelector("summary").textContent === "Preparation changed");
+  assert.equal(preparation.open,false);
+  const [old, next] = preparation.querySelectorAll(".review-change-value p");
+  assert.match(old.textContent,/Bring a glucose record\nBring medicines/);
+  assert.match(next.textContent,/Bring a glucose record\nBring medicines and pump/);
   assert.doesNotMatch(r.content(),/2026-02-11T/);
 });
-
-test("标题说明草稿刷新不丢，未保存不能发布，一次请求保存两项并重开同版本预览", async (t) => {
-  const original = activity("scan","Foot scan","scan-source","Original patient explanation.");
-  const published = view();
-  const r = runtime({currentView:published,review:pendingReview(null,original),onPost:async(request,server) => {
-    assert.equal(request.endpoint,"/api/patients/demo-patient/review/edit");
-    assert.deepEqual(request.body,{proposal_id:"saved-proposal",activity_id:"scan",title:"Your scan result",
-      patient_explanation:"The scan did not show an infection.",expected_title:"Foot scan",
-      expected_patient_explanation:"Original patient explanation.",note:"Use clearer words"});
-    const updated = clone(original); updated.title = request.body.title; updated.patient_explanation = request.body.patient_explanation;
-    server.review = pendingReview(null,updated,{edits:[{activity_id:"scan",field:"title"},{activity_id:"scan",field:"patient_explanation"}]});
-    return {review:server.review};
-  }}); t.after(r.close);
-  enterWording(r,"Your scan result","The scan did not show an infection.");
-  r.run("renderPathway();updateControls()");
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Your scan result");
-  assert.match(r.content(),/Unsaved changes.*preview still shows saved wording/);
-  previewReady(r);
-  await r.run("decideReview('confirm')");
-  assert.equal(r.writes().length,0);
-  assert.match(r.$("notice-text").textContent,/unsaved wording changes/i);
-  r.window.document.querySelector(".review-edit-form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true}));
-  await r.idle();
-  assert.equal(r.writes().length,1);
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Your scan result");
-  assert.match(r.window.document.querySelector(".review-preview-frame").src,/preview_proposal=saved-proposal&preview_edits=2$/);
-  assert.equal(r.window.document.querySelector(".button-confirm").disabled,true);
-  assert.deepEqual(r.server.view,published,"措辞保存不修改已发布患者内容");
-  assert.match(r.$("notice-text").textContent,/Wording saved.*nothing has been published/);
-});
-
-test("保存失败保留整份草稿，刷新后仍能继续输入和保存", async (t) => {
-  const original = activity("scan","Foot scan","scan-source","Original wording.");
-  const r = runtime({review:pendingReview(null,original),onPost:async() => {throw new Error("Network unavailable");}}); t.after(r.close);
-  const form = enterWording(r,"My title","My explanation","My reason");
-  form.dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true})); await r.idle();
-  assert.match(r.content(),/Saving could not be confirmed.*Your draft is kept/);
-  await r.run("refreshPatient({quiet:true})");
-  const fields = r.window.document.querySelectorAll(".review-edit-input");
-  assert.deepEqual([...fields].map((field) => field.value),["My title","My explanation","My reason"]);
-  assert.equal(r.run("ClinicianReview.pending().length"),1);
-});
-
-test("别处保存了新措辞时保留本人的稿，明确比较确认后才能以最新版本保存", async (t) => {
-  const original = activity("scan","Foot scan","scan-source","Original wording.");
-  const r = runtime({review:pendingReview(null,original),onPost:async(request,server) => {
-    assert.equal(request.body.expected_title,"A colleague's saved title");
-    assert.equal(request.body.expected_patient_explanation,"A colleague's saved explanation");
-    const updated = clone(original); updated.title = request.body.title; updated.patient_explanation = request.body.patient_explanation;
-    server.review = pendingReview(null,updated,{edits:[{activity_id:"scan"},{activity_id:"scan"},{activity_id:"scan"}]});
-    return {review:server.review};
-  }}); t.after(r.close);
-  enterWording(r,"My draft title","My draft explanation");
-  const changed = clone(original); changed.title = "A colleague's saved title"; changed.patient_explanation = "A colleague's saved explanation";
-  r.server.review = pendingReview(null,changed,{edits:[{activity_id:"scan"}]});
-  await r.run("refreshPatient({quiet:true})");
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
-  assert.match(r.window.document.querySelector(".review-draft-conflict").textContent,/A colleague's saved title.*A colleague's saved explanation/);
-  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,true);
-  r.window.document.querySelector(".review-edit-rebase").click();
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
-  assert.equal(r.writes().length,0,"确认保留只调整比较基线，不静默保存或发布");
-  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,false);
-  r.window.document.querySelector(".review-edit-form").dispatchEvent(new r.window.Event("submit",{bubbles:true,cancelable:true})); await r.idle();
-  assert.equal(r.writes().length,1);
-});
-
-test("干净编辑器随新保存值更新，不会把旧措辞标成已保存", async (t) => {
-  const original = activity("scan","Foot scan","scan-source","Original wording.");
-  const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
-  const changed = clone(original); changed.title = "Latest saved title";
-  r.server.review = pendingReview(null,changed,{edits:[{activity_id:"scan"}]});
-  await r.run("refreshPatient({quiet:true})");
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"Latest saved title");
-  assert.equal(r.window.document.querySelector(".review-edit-save").disabled,true);
-  assert.equal(r.run("ClinicianReview.pending().length"),0);
-});
-
 test("只接纳当前iframe本人提案编辑版本的预览就绪消息，轮询新编辑会退出旧预览", async (t) => {
   const original = activity("scan","Foot scan","scan-source");
   const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
@@ -944,18 +857,14 @@ test("只接纳当前iframe本人提案编辑版本的预览就绪消息，轮�
   previewReady(r,{editCount:1}); assert.equal(button().disabled,false);
 });
 
-test("不发布理由随重绘保留，其他患者的未保存稿也会触发离开提醒", (t) => {
+test("不发布理由随重绘保留，审核页不再提供措辞编辑", (t) => {
   const original = activity("scan","Foot scan","scan-source");
   const r = runtime({review:pendingReview(null,original)}); t.after(r.close);
   const note = r.window.document.querySelector(".review-note"); note.value="Please clarify this source"; note.dispatchEvent(new r.window.Event("input"));
-  enterWording(r,"My unsaved title","My unsaved explanation");
   r.run("renderPathway();updateControls()");
   assert.equal(r.window.document.querySelector(".review-note").value,"Please clarify this source");
-  r.patch({patientId:"another-patient",review:null});
-  const event = new r.window.Event("beforeunload",{cancelable:true}); r.window.dispatchEvent(event);
-  assert.equal(event.defaultPrevented,true);
+  assert.equal(r.window.document.querySelector(".review-edit-form, .review-edit"),null);
 });
-
 test("回电请求未处理优先、标记与护理发布分开，加载失败保留已有问题", async (t) => {
   const r = runtime({contacts:{requests:[
     {request_id:"done",status:"handled",message:"Old handled request",created_at:"2026-02-01T10:00:00Z"},
@@ -964,7 +873,7 @@ test("回电请求未处理优先、标记与护理发布分开，加载失败�
   const cards = r.window.document.querySelectorAll(".clinician-callback-item");
   assert.match(cards[0].textContent,/Which medicine should I use/);
   assert.match(cards[1].textContent,/Old handled request/);
-  assert.match(r.window.document.querySelector(".clinician-callbacks").textContent,/does not record a completed phone call or confirm treatment/);
+  assert.match(r.window.document.querySelector(".clinician-callbacks").textContent,/does not record the call itself/);
   const previousFetch = r.window.fetch;
   r.window.fetch = async(url,options) => {if(String(url).endsWith("/contacts")) throw new Error("Unavailable");return previousFetch(url,options);};
   await r.run("refreshClinicianCallbacks()");
@@ -1006,7 +915,6 @@ test("页头来源库可查看每份原文并返回，审核草稿和未发布�
   received.sourcePayload.content = "The original report text remains available.";
   const original = activity("scan","Foot scan","scan-source");
   const r = runtime({sources:[received],review:pendingReview(null,original)}); t.after(r.close);
-  enterWording(r,"My draft title","My draft explanation");
   const frame = r.window.document.querySelector(".review-preview-frame");
   assert.equal(r.$("sources-button").closest(".header-actions")?.className,"header-actions");
   assert.equal(r.$("sources-button").disabled,false);
@@ -1018,10 +926,9 @@ test("页头来源库可查看每份原文并返回，审核草稿和未发布�
   assert.match(r.$("drawer-body").textContent,/The original report text remains available/);
   assert.match(r.$("drawer-body").querySelector(".payload-tree pre").textContent,/The original report text remains available/);
   r.$("drawer-body").querySelector(".drawer-back").click();
-  assert.equal(r.$("drawer-title").textContent,"Clinical source records");
+  assert.equal(r.$("drawer-title").textContent,"Source records");
   r.$("close-drawer").click();
   assert.equal(r.$("detail-dialog").open,false);
-  assert.equal(r.window.document.querySelector(".review-edit-input").value,"My draft title");
   assert.equal(r.window.document.querySelector(".review-preview-frame"),frame);
   assert.equal(r.writes().length,0);
 });
@@ -1058,7 +965,7 @@ test("专业端先读临床日期作者与原文，完整来源背景和原字�
   assert.equal(metadata.Unit,"telephone-triage");
   assert.ok(context.compareDocumentPosition(record) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
   assert.ok(record.compareDocumentPosition(background) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
-  const fields = [...body.querySelectorAll(":scope > details")].find((item) => item.querySelector("summary").textContent === "Original source fields");
+  const fields = [...body.querySelectorAll(":scope > details")].find((item) => item.querySelector("summary").textContent === "Raw data");
   assert.equal(fields.open,false);
   assert.deepEqual(JSON.parse(fields.querySelector("pre").textContent),received.sourcePayload);
   assert.ok(background.compareDocumentPosition(fields) & r.window.Node.DOCUMENT_POSITION_FOLLOWING);
@@ -1089,7 +996,6 @@ test("医护编辑提案及接收元数据统一到分钟，来源临床及作�
     const r=runtime({currentView:current,sources:[received],review:{current,proposal:{proposal_id:"system-time-proposal",created_at:raw,view:proposed},
       edits:[{activity_id:"care",editor:"reviewer",edited_at:raw}]}});t.after(r.close);
     assert.equal(r.window.document.querySelector(".review-revision").textContent,`${wordingOnly ? "Prepared" : "Received"} Wednesday 4 February 2026 at 12:04`);
-    assert.match(r.window.document.querySelector(".review-edit-record").textContent,/Wednesday 4 February 2026 at 12:04$/);
     r.run("openSource('care-source')");
     const labels=Object.fromEntries([...r.$("drawer-body").querySelectorAll(".source-background dt")].map(label=>[label.textContent,label.nextElementSibling.textContent]));
     assert.equal(labels.Received,"Wednesday 4 February 2026 at 12:04");
@@ -1136,7 +1042,7 @@ test("背景重审入口只准备待审背景，不接收新病例或直接发�
       server.review=fixture.review;server.demo=demo({status:"awaiting_review",review:{status:"pending",kind:"scope",proposal_id:"scope-proposal"}});
       return {job_id:"job-1"};
     }});t.after(r.close);
-  assert.match(r.window.document.querySelector(".review-scope-option").textContent,/Changes need review before publication/);
+  assert.match(r.window.document.querySelector(".review-scope-option").textContent,/You review the result before publishing/);
   scopeEntry(r).click();await r.idle();
   assert.equal(r.writes().length,1);assert.equal(scopeEntry(r),undefined);
   assert.deepEqual(r.server.view,fixture.current);assert.equal(r.run("state.view.version"),fixture.current.version);

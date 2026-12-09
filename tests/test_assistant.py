@@ -200,12 +200,14 @@ class DraftLanguageTests(unittest.TestCase):
 class SlowModelTests(unittest.TestCase):
     """模型服务很慢时：过一会儿同时请第二个模型，谁先开始写就用谁；都不回答时按时报错，不让患者一直等。"""
 
-    def run_stream(self, delays, hedge=0.05, timeout=1.0, errors=()):
+    def run_stream(self, delays, hedge=0.05, timeout=1.0, errors=(), fail_first=None, retry_delay=None):
         import asyncio
         from types import SimpleNamespace
         from unittest import mock
         from pathway_generator import assistant
         cancelled = []
+        failures = dict(fail_first or {})
+        calls = []
 
         class FakeStream:
             def __init__(self, model):
@@ -227,8 +229,12 @@ class SlowModelTests(unittest.TestCase):
                 except asyncio.CancelledError:
                     cancelled.append(self.model)
                     raise
+                calls.append(self.model)
                 if self.model in errors:
                     raise RuntimeError("boom")
+                if failures.get(self.model, 0) > 0:
+                    failures[self.model] -= 1
+                    raise RuntimeError("502 upstream")
                 yield SimpleNamespace(type="content.delta", snapshot=self.reply.model_dump_json())
 
             async def get_final_completion(self):
@@ -249,7 +255,16 @@ class SlowModelTests(unittest.TestCase):
 
         settings = SimpleNamespace(api_key="k", api_base_url="u", api_timeout=300, model="slow", second_model="fast")
         prep = {"reply_lang": "en", "ui_lang": "en", "request": []}
-        with mock.patch.object(assistant, "AsyncOpenAI", FakeClient),                 mock.patch.object(assistant, "_prepare", lambda *a, **k: dict(prep)),                 mock.patch.object(assistant, "_finalize", lambda reply, prep: {"reply": reply.answer}),                 mock.patch.object(assistant, "_clean_draft", same),                 mock.patch.object(assistant, "_record_usage", lambda *a, **k: None),                 mock.patch.object(assistant, "ASSISTANT_HEDGE_S", hedge),                 mock.patch.object(assistant, "ASSISTANT_TIMEOUT_S", timeout):
+        retry = retry_delay if retry_delay is not None else assistant.ASSISTANT_RETRY_DELAY_S
+        with (mock.patch.object(assistant, "AsyncOpenAI", FakeClient),
+              mock.patch.object(assistant, "_prepare", lambda *a, **k: dict(prep)),
+              mock.patch.object(assistant, "_finalize", lambda reply, prep: {"reply": reply.answer}),
+              mock.patch.object(assistant, "_clean_draft", same),
+              mock.patch.object(assistant, "_record_usage", lambda *a, **k: None),
+              mock.patch.object(assistant, "ASSISTANT_HEDGE_S", hedge),
+              mock.patch.object(assistant, "ASSISTANT_TIMEOUT_S", timeout),
+              mock.patch.object(assistant, "ASSISTANT_RETRY_DELAY_S", retry)):
+            self.calls = calls
             return asyncio.run(collect()), cancelled
 
     def test_second_model_answers_when_the_first_is_slow(self):
@@ -264,6 +279,19 @@ class SlowModelTests(unittest.TestCase):
     def test_first_model_error_switches_at_once(self):
         events, _ = self.run_stream({"slow": 0.0, "fast": 0.01}, hedge=5, errors=("slow",))
         self.assertEqual(events[-1], {"type": "final", "reply": "Answer from fast"})
+
+    def test_brief_outage_of_both_models_is_retried(self):
+        """两个模型都先报一次 502：隔几秒重新请求，患者照样得到回答。"""
+        events, _ = self.run_stream({"slow": 0.0, "fast": 0.0}, hedge=5, timeout=60,
+                                    fail_first={"slow": 1, "fast": 1}, retry_delay=0.01)
+        self.assertEqual(events[-1]["type"], "final")
+
+    def test_lasting_outage_still_ends_with_an_error(self):
+        """一直报错时，每个模型最多再试两次，然后告诉患者暂时不可用，不无限重试。"""
+        with self.assertRaises(RuntimeError):
+            self.run_stream({"slow": 0.0, "fast": 0.0}, hedge=5, timeout=60,
+                            errors=("slow", "fast"), retry_delay=0.01)
+        self.assertEqual(sorted(self.calls), ["fast"] * 3 + ["slow"] * 3)
 
     def test_gives_up_after_the_time_limit(self):
         with self.assertRaises(RuntimeError):

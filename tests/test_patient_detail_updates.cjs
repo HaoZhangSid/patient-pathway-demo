@@ -2211,16 +2211,13 @@ test("医护文案专项显示逐事实前后对比，不受上次临床变化�
   const r = await runtime(initial, {role:"clinician", review}); t.after(r.close);
   const content = r.window.document.getElementById("pathway-content");
   assert.match(content.textContent, /Clearer wording ready to review/);
-  assert.match(content.textContent, /No new clinical records, appointments or treatment changes were added/);
-  const comparison = content.querySelector(".review-comparison");
-  assert.ok(comparison, "本次表达变化应出现在审核列表中");
-  const previous = [...comparison.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n");
-  const next = [...comparison.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n");
-  assert.match(previous, /Currently shared.*No osteomyelitis on MRI/);
-  assert.match(next, /After publication.*The scan did not show a bone infection/);
-  assert.match(content.textContent, /Some wording could not be safely simplified and has been retained/);
-  assert.match(content.textContent, /Original evidence is preserved/);
-  assert.match(content.querySelector(".review-evidence").textContent, /No osteomyelitis on MRI/);
+  assert.match(content.textContent, /No new records or treatment changes/);
+  // 一行“之前 → 之后”，不再是逐字段的两列大表。
+  const line = content.querySelector(".review-change-line");
+  assert.ok(line, "本次表达变化应出现在审核列表中");
+  assert.match(line.querySelector("del").textContent, /No osteomyelitis on MRI/);
+  assert.match(line.querySelector("ins").textContent, /The scan did not show a bone infection/);
+  assert.match(content.textContent, /Some wording could not be safely simplified and was kept as it was/);
   assert.ok([...content.querySelectorAll("button")].some((button) => button.textContent === "Publish update"));
 });
 
@@ -2234,10 +2231,10 @@ test("医护能够比较仅患者标题变化，不能两列都只显示相同�
   const review = {status:"pending", current:initial, proposed,
     proposal:{proposal_id:"pending-title", status:"pending", source_revision:initial.version}};
   const r = await runtime(initial, {role:"clinician", review}); t.after(r.close);
-  const comparison = r.window.document.querySelector(".review-comparison");
-  assert.ok(comparison);
-  assert.match([...comparison.querySelectorAll(".review-comparison-value:first-child")].map((cell) => cell.textContent).join("\n"), /Respiratory virus investigation/);
-  assert.match([...comparison.querySelectorAll(".review-comparison-value:last-child")].map((cell) => cell.textContent).join("\n"), /Your flu test/);
+  const lines = [...r.window.document.querySelectorAll(".review-change-line")];
+  assert.ok(lines.length);
+  assert.match(lines.map((line) => line.querySelector("del").textContent).join("\n"), /Respiratory virus investigation/);
+  assert.match(lines.map((line) => line.querySelector("ins").textContent).join("\n"), /Your flu test/);
 });
 
 test("历史卡片在实际出现的医学词旁提供折叠解释，刷新后保留展开", async (t) => {

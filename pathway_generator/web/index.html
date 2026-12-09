@@ -15,7 +15,7 @@
     <script src="/ui/professional-navigation.js" defer></script>
     <script src="/ui/clinician-review.js" defer></script>
     <script src="/patient-ui.js" defer></script>
-    <script src="/app.js?v=20261130-hospital-change-1" defer></script>
+    <script src="/app.js?v=20261209-clinician-redesign" defer></script>
   </head>
   <body data-role="clinician" data-presentation="clinician">
     <a class="skip-link" href="#main-content">Skip to pathway review</a>
@@ -23,114 +23,30 @@
       <aside class="sidebar professional-sidebar" aria-label="Professional workspace">
         <div class="professional-brand-row"><a class="brand product-brand" href="/clinician" aria-label="PathMate home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span data-no-translate translate="no">PathMate</span></a><button class="professional-menu-toggle" type="button" aria-controls="professional-navigation" aria-expanded="false" hidden>Menu</button></div>
         <nav class="professional-nav" id="professional-navigation" aria-label="Workspace"><a href="/clinician" aria-current="page">Pathway review</a><a href="/knowledge">Knowledge library</a><a href="/help">User guide · 使用说明</a></nav>
-        <section class="workspace-patient" aria-labelledby="workspace-patient-label"><span id="workspace-patient-label">Current patient</span><strong id="workspace-patient-name">Opening record…</strong><p id="workspace-review-state" role="status">Checking for updates</p></section>
-        <details class="demo-controls" id="demo-controls">
-          <summary>Step-by-step simulation</summary>
-          <div class="demo-controls-content">
-        <div class="case-controls">
-          <label class="field-label" for="case-select">Choose a patient story</label>
-          <select id="case-select" aria-describedby="case-description"><option value="">Loading care stories…</option></select>
-          <p class="case-description" id="case-description">Connecting to the care records.</p>
-          <section class="demo-run-summary" id="demo-run-summary" aria-label="Simulation status" aria-live="polite" hidden>
-            <span class="demo-run-label">Simulation status</span>
-            <strong id="demo-run-name">Checking current demo…</strong>
-            <p id="demo-run-status">Checking saved progress.</p>
-          </section>
-          <div class="delivery-meter"><span id="delivery-label">Records processed</span><span id="delivery-count">—</span></div>
-          <div class="meter-track" aria-hidden="true"><span id="delivery-fill"></span></div>
-          <p class="control-note" id="sequence-progress">Generate one patient update, review it, then publish it before continuing.</p>
-          <button class="button button-primary" id="advance-button" type="button" disabled>Generate next patient update <span aria-hidden="true">→</span></button>
-          <div class="demo-reset-actions">
-            <button class="text-button" id="reset-button" type="button" disabled>Start over</button>
-          </div>
-          <section class="hospital-change-controls" id="hospital-change-controls" aria-labelledby="hospital-change-title">
-            <h2 id="hospital-change-title">Hospital system sends a change</h2>
-            <p class="control-note" id="hospital-change-help">Checking which appointments can be changed…</p>
-            <label class="field-label" for="hospital-change-type">Change</label>
-            <select id="hospital-change-type" disabled>
-              <option value="reschedule">Change an appointment time or place</option>
-              <option value="cancel">Cancel an appointment</option>
-              <option value="create">Book a new appointment</option>
-              <option value="correction">Correct an error in a record</option>
-            </select>
-            <div id="hospital-change-appointment-field">
-              <label class="field-label" for="hospital-change-appointment">Appointment</label>
-              <select id="hospital-change-appointment" disabled></select>
-            </div>
-            <div id="hospital-change-correction-field" hidden>
-              <label class="field-label" for="hospital-change-correction">Prepared correction</label>
-              <select id="hospital-change-correction" disabled></select>
-              <p class="control-note" id="hospital-change-correction-summary"></p>
-            </div>
-            <div id="hospital-change-what-field" hidden>
-              <label class="field-label" for="hospital-change-what">What the appointment is for</label>
-              <input id="hospital-change-what" type="text" maxlength="200" autocomplete="off" placeholder="For example, Blood test" disabled>
-            </div>
-            <div id="hospital-change-time-fields">
-              <label class="field-label" for="hospital-change-start">Date and time</label>
-              <input id="hospital-change-start" type="datetime-local" disabled>
-              <label class="field-label" for="hospital-change-arrival">Arrival time <span>(optional)</span></label>
-              <input id="hospital-change-arrival" type="datetime-local" disabled>
-            </div>
-            <div id="hospital-change-location-field">
-              <label class="field-label" for="hospital-change-location">Place</label>
-              <input id="hospital-change-location" type="text" maxlength="300" autocomplete="off" disabled>
-            </div>
-            <div id="hospital-change-preparation-field" hidden>
-              <label class="field-label" for="hospital-change-preparation">Preparation <span>(optional)</span></label>
-              <textarea id="hospital-change-preparation" rows="2" maxlength="1000" disabled></textarea>
-            </div>
-            <label class="hospital-change-auto"><input id="hospital-change-auto" type="checkbox" disabled> Publish automatically after processing</label>
-            <button class="button button-secondary" id="hospital-change-button" type="button" disabled>Send time or place change</button>
-            <p class="control-note" id="hospital-change-status" role="status"></p>
-          </section>
-          <details class="scenario-controls">
-            <summary>Replay a prepared scenario or import full history</summary>
-            <label class="field-label sequence-label" for="scenario-select">Prepare another demo</label>
-            <select id="scenario-select" aria-describedby="scenario-help" disabled><option value="">Select an option…</option></select>
-            <p class="control-note" id="scenario-help">Choosing an option does not change the current demo.</p>
-            <button class="button button-secondary" id="scenario-button" type="button" aria-describedby="scenario-help" disabled>Start selected demo</button>
-            <div class="history-import-option">
-              <p class="control-note" id="history-import-help">Or import the complete baseline history in one go. This does not use the selected change demo.</p>
-              <button class="button button-secondary" id="import-button" type="button" aria-describedby="history-import-help" disabled>Import baseline history</button>
-            </div>
-          </details>
-        </div>
-          </div>
-        </details>
         <div class="sidebar-footer" id="service-footer"><span class="service-indicator" id="service-dot" aria-hidden="true"></span><span id="service-status">Care records unavailable</span></div>
       </aside>
 
       <div class="professional-content"><main class="main-content" id="main-content" tabindex="-1">
         <header class="page-header">
-          <div><p class="eyebrow">Professional workspace</p><h1 id="page-title" tabindex="-1">Pathway review</h1><p class="page-meta" id="page-meta">Opening the care records…</p></div>
+          <div><h1 id="page-title" tabindex="-1">Pathway review</h1><p class="page-meta" id="page-meta">Opening the care records…</p></div>
           <div class="header-actions">
-            <button class="button button-secondary" id="sources-button" type="button" disabled>All source records <span id="source-count"></span></button>
-            <a class="workspace-link" id="other-view-link" href="/clinician" hidden>Clinician workspace</a>
+            <a class="button button-secondary" id="other-view-link" href="/clinician" hidden>Open patient view</a>
+            <a class="button button-secondary" id="open-replay-button" aria-disabled="true" tabindex="-1" aria-describedby="replay-status">Review patient journey</a>
+            <button class="button button-secondary" id="sources-button" type="button" disabled>Source records <span id="source-count"></span></button>
+            <button class="button button-secondary" id="open-simulation-button" type="button" aria-controls="demo-controls" disabled>Demo controls</button>
             <button class="icon-button" id="refresh-button" type="button" aria-label="Refresh patient pathway" title="Refresh patient pathway" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 7a7 7 0 0 1 11.6-1L20 9M4 15l2.3 3A7 7 0 0 0 18 17"/></svg></button>
           </div>
+          <p class="sr-only" id="replay-status" role="status">Choose a patient to review.</p>
         </header>
 
-        <section class="workflow-switcher" id="workflow-switcher" aria-labelledby="workflow-switcher-title">
-          <h2 class="sr-only" id="workflow-switcher-title">Journey tools</h2>
-          <div class="workflow-shortcuts">
-            <div class="workflow-entry">
-              <button class="button button-secondary" id="open-simulation-button" type="button" aria-describedby="simulation-status" disabled>Open simulation controls</button>
-              <p class="workflow-entry-status" id="simulation-status" role="status">Choose a patient to open the controls.</p>
-            </div>
-            <div class="workflow-entry">
-              <a class="button button-secondary" id="open-replay-button" aria-disabled="true" tabindex="-1" aria-describedby="replay-status">Review patient journey</a>
-              <p class="workflow-entry-status" id="replay-status" role="status">Choose a patient to review.</p>
-            </div>
+        <section class="demo-status-card" id="demo-run-summary" aria-label="Simulation status" aria-live="polite" hidden>
+          <div class="demo-status-copy">
+            <p class="demo-run-label" id="demo-run-name">Checking current demo…</p>
+            <p class="demo-run-status" id="demo-run-status">Checking saved progress.</p>
+            <div class="delivery-meter"><span id="delivery-label">Records received</span><span id="delivery-count">—</span></div>
+            <div class="meter-track" aria-hidden="true"><span id="delivery-fill"></span></div>
           </div>
-          <details class="workflow-help" id="workflow-help">
-            <summary>How these work</summary>
-            <div class="workflow-help-content">
-              <p><strong>Simulation:</strong> AI prepares one record at a time. Review the proposal, then publish it to update the patient page. Opening the controls does not start or reset a simulation.</p>
-              <p><strong>Journey review:</strong> Read-only stages rebuilt from approved records, without calling AI or changing progress. For pages actually published, use <strong>How to use → View published page archive</strong> in journey review.</p>
-              <a class="workflow-guide-link" href="/help">User guide · 使用说明</a>
-            </div>
-          </details>
+          <button class="button button-primary" id="advance-button" type="button" disabled>Generate next patient update <span aria-hidden="true">→</span></button>
         </section>
 
         <section class="job-panel" id="job-panel" aria-labelledby="job-title" hidden>
@@ -142,6 +58,78 @@
         <div id="pathway-content" aria-busy="true">
           <div class="empty-state loading-state"><span class="loading-line" aria-hidden="true"></span><p>Opening the care record…</p></div>
         </div>
+
+        <details class="demo-controls" id="demo-controls">
+          <summary>Demo controls</summary>
+          <div class="demo-controls-content case-controls">
+            <section class="demo-panel" aria-labelledby="demo-story-title">
+              <h2 id="demo-story-title">Patient story</h2>
+              <label class="field-label" for="case-select">Story</label>
+              <select id="case-select" aria-describedby="case-description"><option value="">Loading care stories…</option></select>
+              <p class="case-description" id="case-description">Connecting to the care records.</p>
+              <p class="control-note" id="sequence-progress"></p>
+              <div class="demo-reset-actions">
+                <button class="button button-secondary" id="reset-button" type="button" disabled>Start over</button>
+              </div>
+              <details class="scenario-controls">
+                <summary>Replay a prepared scenario or import full history</summary>
+                <label class="field-label sequence-label" for="scenario-select">Scenario</label>
+                <select id="scenario-select" aria-describedby="scenario-help" disabled><option value="">Select an option…</option></select>
+                <p class="control-note" id="scenario-help">Choosing an option does not change the current demo.</p>
+                <button class="button button-secondary" id="scenario-button" type="button" aria-describedby="scenario-help" disabled>Start selected demo</button>
+                <div class="history-import-option">
+                  <p class="control-note" id="history-import-help">Or import the whole history at once.</p>
+                  <button class="button button-secondary" id="import-button" type="button" aria-describedby="history-import-help" disabled>Import baseline history</button>
+                </div>
+              </details>
+            </section>
+            <section class="demo-panel hospital-change-controls" id="hospital-change-controls" aria-labelledby="hospital-change-title">
+              <h2 id="hospital-change-title">Hospital system sends a change</h2>
+              <p class="control-note" id="hospital-change-help">Checking which appointments can be changed…</p>
+              <label class="field-label" for="hospital-change-type">Change</label>
+              <select id="hospital-change-type" disabled>
+                <option value="reschedule">Change an appointment time or place</option>
+                <option value="cancel">Cancel an appointment</option>
+                <option value="create">Book a new appointment</option>
+                <option value="correction">Correct an error in a record</option>
+              </select>
+              <div id="hospital-change-appointment-field">
+                <label class="field-label" for="hospital-change-appointment">Appointment</label>
+                <select id="hospital-change-appointment" disabled></select>
+              </div>
+              <div id="hospital-change-correction-field" hidden>
+                <label class="field-label" for="hospital-change-correction">Prepared correction</label>
+                <select id="hospital-change-correction" disabled></select>
+                <p class="control-note" id="hospital-change-correction-summary"></p>
+              </div>
+              <div id="hospital-change-what-field" hidden>
+                <label class="field-label" for="hospital-change-what">What the appointment is for</label>
+                <input id="hospital-change-what" type="text" maxlength="200" autocomplete="off" placeholder="For example, Blood test" disabled>
+              </div>
+              <div id="hospital-change-time-fields">
+                <label class="field-label" for="hospital-change-start">Date and time</label>
+                <input id="hospital-change-start" type="datetime-local" disabled>
+                <label class="field-label" for="hospital-change-arrival">Arrival time <span>(optional)</span></label>
+                <input id="hospital-change-arrival" type="datetime-local" disabled>
+              </div>
+              <div id="hospital-change-location-field">
+                <label class="field-label" for="hospital-change-location">Place</label>
+                <input id="hospital-change-location" type="text" maxlength="300" autocomplete="off" disabled>
+              </div>
+              <div id="hospital-change-preparation-field" hidden>
+                <label class="field-label" for="hospital-change-preparation">Preparation <span>(optional)</span></label>
+                <textarea id="hospital-change-preparation" rows="2" maxlength="1000" disabled></textarea>
+              </div>
+              <label class="hospital-change-auto"><input id="hospital-change-auto" type="checkbox" disabled> Publish automatically after processing</label>
+              <button class="button button-secondary" id="hospital-change-button" type="button" disabled>Send time or place change</button>
+              <p class="control-note" id="hospital-change-status" role="status"></p>
+            </section>
+            <section class="demo-panel" id="extra-tools" aria-labelledby="extra-tools-title">
+              <h2 id="extra-tools-title">Other AI tools</h2>
+              <p class="control-note">Publish an update first.</p>
+            </section>
+          </div>
+        </details>
         <footer class="page-footer"><span id="record-version">Times shown in Finnish local time</span></footer>
       </main></div>
     </div>

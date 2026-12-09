@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import logging
 import re
 from datetime import datetime
 from typing import Any, Literal
@@ -448,10 +449,16 @@ async def answer(settings, view: dict, messages: list[dict], lang: str, store=No
 # 20 秒还没出字就同时请第二个模型回答，谁先开始写就用谁，另一个取消；整体最多等 ASSISTANT_TIMEOUT_S。
 ASSISTANT_HEDGE_S = 20
 ASSISTANT_TIMEOUT_S = 120
+# 模型服务有时一阵一阵地返回 502/503（2026-12-09 服务器上两个模型几秒内都报错，患者只看到“暂时不可用”）。
+# 还没开始写就出错的模型，隔几秒重新请求，每个最多再试 ASSISTANT_RETRIES 次；剩余时间不够就不再试。
+ASSISTANT_RETRIES = 2
+ASSISTANT_RETRY_DELAY_S = 3
 
 
-async def _stream_model(client, model: str, prep: dict, tag: str, queue: asyncio.Queue) -> None:
+async def _stream_model(client, model: str, prep: dict, tag: str, queue: asyncio.Queue, delay: float = 0) -> None:
     try:
+        if delay:
+            await asyncio.sleep(delay)
         async with client.chat.completions.stream(
                 model=model, messages=prep["request"],
                 response_format=AssistantReply, max_completion_tokens=6000, reasoning_effort="low") as stream:
@@ -462,6 +469,9 @@ async def _stream_model(client, model: str, prep: dict, tag: str, queue: asyncio
     except asyncio.CancelledError:
         raise
     except Exception as exc:  # 交给调用方决定：另一个模型还在答就继续等它
+        # 只记模型名和错误类型、状态码，不记患者的问题。
+        logging.getLogger(__name__).warning("assistant model %s failed: %s %s", model, type(exc).__name__,
+                                            getattr(exc, "status_code", ""))
         await queue.put((tag, "error", exc))
 
 
@@ -478,6 +488,7 @@ async def answer_stream(settings, view: dict, messages: list[dict], lang: str, s
                          timeout=min(settings.api_timeout, ASSISTANT_TIMEOUT_S), max_retries=0)
     queue: asyncio.Queue = asyncio.Queue()
     models = {"first": settings.model}
+    retries = {"first": 0, "second": 0}
     tasks = {"first": asyncio.create_task(_stream_model(client, settings.model, prep, "first", queue))}
     loop = asyncio.get_running_loop()
     started = loop.time()
@@ -505,6 +516,12 @@ async def answer_stream(settings, view: dict, messages: list[dict], lang: str, s
                 if winner is None and can_hedge:  # 第一个模型直接出错：马上换第二个模型，不用等 20 秒
                     models["second"] = settings.second_model
                     tasks["second"] = asyncio.create_task(_stream_model(client, settings.second_model, prep, "second", queue))
+                    # 不 continue：第一个模型也照样按下面的规则稍后重试，两个模型一起争取先答出来。
+                if (winner is None and retries[tag] < ASSISTANT_RETRIES
+                        and elapsed + ASSISTANT_RETRY_DELAY_S < ASSISTANT_TIMEOUT_S - 15):
+                    retries[tag] += 1
+                    tasks[tag] = asyncio.create_task(_stream_model(client, models[tag], prep, tag, queue,
+                                                                   delay=ASSISTANT_RETRY_DELAY_S))
                     continue
                 others_running = any(not task.done() for other, task in tasks.items() if other != tag)
                 if winner == tag or (winner is None and not others_running):
