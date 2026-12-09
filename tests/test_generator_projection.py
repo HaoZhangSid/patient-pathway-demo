@@ -75,7 +75,8 @@ class ProjectionTests(unittest.TestCase):
         self.assertEqual(tracks["diabetes"]["status"], "active")
         self.assertEqual(tracks["foot"]["status"], "completed")
         self.assertEqual(view["summary"]["fact_count"], 2)
-        self.assertEqual({k["knowledgeId"] for a in cards(view) for k in a["knowledge"]}, {"knowledge-t1d-patient", "knowledge-diabetic-foot-patient"})
+        # 糖尿病病例已放弃，对应的知识链接已从知识库删除；不能留下指向不存在条目的链接。
+        self.assertEqual({k["knowledgeId"] for a in cards(view) for k in a["knowledge"]}, set())
 
     def test_future_recall_does_not_replace_current_ongoing_stage(self):
         current_source = source("current", clinical="2026-03-05T09:00:00+02:00")

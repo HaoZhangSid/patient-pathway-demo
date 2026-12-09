@@ -207,7 +207,7 @@ class KnowledgeAdminTests(unittest.TestCase):
         influenza = next(row for row in concepts if row["key"] == "influenza")
         self.assertEqual(influenza["label"], "Influenza")
         self.assertTrue(influenza["aliases"])
-        self.assertTrue(any(row["key"] == "debridement" for row in concepts))
+        self.assertTrue(any(row["key"] == "nose_sample" for row in concepts))
 
     def test_list_rows_expose_published_time_and_draft_saved_time(self):
         detail = self.client.get("/api/knowledge/admin/entries/explanation-influenza").json()

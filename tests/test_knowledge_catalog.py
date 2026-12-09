@@ -3,7 +3,7 @@ import json
 import unittest
 from pathlib import Path
 
-from scripts.validate_knowledge_catalog import CATALOG_PATH, validate_catalog
+from scripts.validate_knowledge_catalog import CATALOG_PATH, maintained_fixtures, validate_catalog
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -11,10 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 class KnowledgeCatalogTests(unittest.TestCase):
     def setUp(self):
         self.catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-        self.fixtures = [json.loads(path.read_text(encoding="utf-8"))
-                         for path in sorted((ROOT / "data" / "synthetic").glob("case-*.json"))]
+        self.fixtures = maintained_fixtures()
 
-    def test_both_cases_use_the_same_versioned_source_catalog(self):
+    def test_maintained_cases_use_the_same_versioned_source_catalog(self):
         self.assertEqual(validate_catalog(self.catalog, self.fixtures), [])
 
     def test_case_cannot_silently_switch_source_or_entry_version(self):

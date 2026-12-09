@@ -125,15 +125,15 @@ test("source-link preview reuses the patient component and does not invent artic
 });
 
 
-test("an untouched published MRI article previews exact content without default-field changes",async()=>{
+test("an untouched published nose-sample article previews exact content without default-field changes",async()=>{
   const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,"..","data","knowledge","patient-explanations-v1.json"),"utf8"));
-  const original={...catalog.entries.find((item)=>item.explanationId === "explanation-mri"),explanationId:"article-a",title:"Title article-a"};
+  const original={...catalog.entries.find((item)=>item.explanationId === "explanation-nose-sample"),explanationId:"article-a",title:"Title article-a"};
   assert.equal(Object.hasOwn(original,"language"),false);assert.equal(Object.hasOwn(original,"displayLanguage"),false);assert.equal(Object.hasOwn(original.matching,"statuses"),false);
   const r=runtime({initialEntry:original});
   try{await r.ready();r.$('[data-section="rules"]').click();r.$("#run-match-preview").click();await until(()=>r.requests.some((request)=>request.url.endsWith("/preview")));
     const untouched=r.requests.find((request)=>request.url.endsWith("/preview")).body.entry;assert.deepEqual(untouched,original);assert.equal(r.$("#publish-entry").disabled,true);
-    r.$('[data-section="overview"]').click();r.input('[name="title"]',"A genuinely edited MRI title");r.$('[data-section="rules"]').click();r.$("#run-match-preview").click();await until(()=>r.requests.filter((request)=>request.url.endsWith("/preview")).length===2);
-    const changed=r.requests.filter((request)=>request.url.endsWith("/preview"))[1].body.entry;assert.deepEqual(changed,{...original,title:"A genuinely edited MRI title"});assert.deepEqual(r.errors,[]);
+    r.$('[data-section="overview"]').click();r.input('[name="title"]',"A genuinely edited nose-sample title");r.$('[data-section="rules"]').click();r.$("#run-match-preview").click();await until(()=>r.requests.filter((request)=>request.url.endsWith("/preview")).length===2);
+    const changed=r.requests.filter((request)=>request.url.endsWith("/preview"))[1].body.entry;assert.deepEqual(changed,{...original,title:"A genuinely edited nose-sample title"});assert.deepEqual(r.errors,[]);
   }finally{r.close();}
 });
 

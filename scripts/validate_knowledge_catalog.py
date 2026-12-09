@@ -54,10 +54,18 @@ def validate_catalog(catalog: dict[str, Any], fixtures: list[dict[str, Any]]) ->
     return errors
 
 
+# 已放弃的病例：数据保留，但不再随知识库维护，校验时跳过。
+RETIRED_FIXTURES = frozenset({"case-b-type1-diabetes-foot-debridement-v0.1.json"})
+
+
+def maintained_fixtures() -> list[dict[str, Any]]:
+    return [json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((ROOT / "data" / "synthetic").glob("case-*.json")) if path.name not in RETIRED_FIXTURES]
+
+
 def main() -> int:
     catalog = json.loads(CATALOG_PATH.read_text(encoding="utf-8"))
-    fixtures = [json.loads(path.read_text(encoding="utf-8"))
-                for path in sorted((ROOT / "data" / "synthetic").glob("case-*.json"))]
+    fixtures = maintained_fixtures()
     errors = validate_catalog(catalog, fixtures)
     for error in errors:
         print(f"ERROR {error}")

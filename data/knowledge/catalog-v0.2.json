@@ -23,16 +23,13 @@
     "current_flu": {
       "description": "A current clinician assessment names influenza (confirmed, suspected or active).",
       "pattern": "\\binfluenza\\b|\\bflu\\b",
-      "statuses": ["confirmed", "suspected", "active"],
+      "statuses": [
+        "confirmed",
+        "suspected",
+        "active"
+      ],
       "currentAssessmentOnly": true,
       "contextFactsWhenNoDiagnosis": false
-    },
-    "known_diabetes": {
-      "description": "A confirmed or active diagnosis names diabetes; without any such diagnosis, a recorded history statement may.",
-      "pattern": "\\b(?:diabetes|insulin.deficiency)\\b",
-      "statuses": ["confirmed", "active"],
-      "currentAssessmentOnly": false,
-      "contextFactsWhenNoDiagnosis": true
     }
   },
   "sources": [
@@ -63,36 +60,6 @@
       "retrievedAt": "2026-11-09",
       "httpStatusAtReview": 200,
       "articleTextSha256": "a35a87ae4d4961f8414d4c81f3e7a5fce2fd6a89ee223823cbf182681523634f",
-      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
-      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
-    },
-    {
-      "sourceId": "source-t1d-patient-fi",
-      "title": "Insulin-deficiency diabetes",
-      "publisherDisplay": "Finnish Medical Society Duodecim",
-      "url": "https://www.kaypahoito.fi/khp00125",
-      "sourceLanguage": "fi-FI",
-      "audience": "patient",
-      "publisherRevisionDate": "2026-09-28",
-      "revisionStatus": "date_confirmed_on_source",
-      "retrievedAt": "2026-11-09",
-      "httpStatusAtReview": 200,
-      "articleTextSha256": "cc106b982a7253fdec98942ad3277e4f9a51f0c3521873772546407ebd06b163",
-      "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
-      "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
-    },
-    {
-      "sourceId": "source-diabetic-foot-patient-fi",
-      "title": "Diabetes-related foot problems",
-      "publisherDisplay": "Finnish Medical Society Duodecim",
-      "url": "https://www.kaypahoito.fi/khp00087",
-      "sourceLanguage": "fi-FI",
-      "audience": "patient",
-      "publisherRevisionDate": "2021-07-27",
-      "revisionStatus": "date_confirmed_on_source",
-      "retrievedAt": "2026-11-09",
-      "httpStatusAtReview": 200,
-      "articleTextSha256": "747f9f76d0cc56d426af3279eab3b95aace60b2c1321a9e01b9a30b1d6e68f6d",
       "digestMethod": "SHA-256 of UTF-8 text: first article, else main, else document; remove script/style/nav/footer/header, collapse whitespace. Digest records the checked revision and does not freeze the external website.",
       "reviewType": "AI-assisted source identity and topic check; no clinical content approval or translation approval."
     }
@@ -241,52 +208,6 @@
         "phases": [
           "recovery"
         ]
-      }
-    },
-    {
-      "knowledgeId": "knowledge-t1d-patient",
-      "version": "0.1.0",
-      "sourceId": "source-t1d-patient-fi",
-      "displayTitle": "About type 1 and insulin-deficiency diabetes",
-      "displayLanguage": "en",
-      "sourceTopic": "Condition information",
-      "contentMode": "original_publisher_link",
-      "publicationState": "verified_source_link_only",
-      "reviewState": "source_identity_and_topic_checked_by_AI",
-      "englishMedicalContentStatus": "not_available_in_this_catalog",
-      "patientSpecificAdvice": false,
-      "matching": {
-        "priority": 10,
-        "trackIds": [
-          "diabetes"
-        ],
-        "requiresContext": {
-          "known_diabetes": true
-        },
-        "genericEvent": true
-      }
-    },
-    {
-      "knowledgeId": "knowledge-diabetic-foot-patient",
-      "version": "0.1.0",
-      "sourceId": "source-diabetic-foot-patient-fi",
-      "displayTitle": "About diabetes-related foot problems",
-      "displayLanguage": "en",
-      "sourceTopic": "Foot care, wounds and treatment",
-      "contentMode": "original_publisher_link",
-      "publicationState": "verified_source_link_only",
-      "reviewState": "source_identity_and_topic_checked_by_AI",
-      "englishMedicalContentStatus": "not_available_in_this_catalog",
-      "patientSpecificAdvice": false,
-      "matching": {
-        "priority": 10,
-        "trackIds": [
-          "foot"
-        ],
-        "requiresContext": {
-          "known_diabetes": true
-        },
-        "genericEvent": true
       }
     }
   ],

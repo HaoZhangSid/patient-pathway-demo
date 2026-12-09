@@ -12,6 +12,8 @@ from pathway_generator.presentation import add_care_steps, build_patient_summary
 from pathway_generator.presentation import _journey_highlights
 from pathway_generator.projection import build_pathway
 
+from knowledge_samples import sample_snapshot
+
 
 WHEN = "2026-03-12T10:00:00+02:00"
 
@@ -552,9 +554,11 @@ class GenericPatientPresentationTests(unittest.TestCase):
             activity_name="Knee MRI", fact_type="order", status="ordered",
             care_track="knee-assessment", care_track_title="Knee assessment",
             concept_keys=["mri"], patient_title="Your knee MRI")
-        view = patient_view(source, fact)
+        snapshot = sample_snapshot()
+        view = add_care_steps(build_pathway("technical-patient", [fact], [source], as_of=WHEN, version=1,
+                                            knowledge_snapshot=snapshot), snapshot)
         activity = activities(view)[0]
-        self.assertIn("explanation-mri", activity["patient_display"]["explanation_ids"])
+        self.assertIn("sample-mri", activity["patient_display"]["explanation_ids"])
         self.assertEqual(activity["facts"], [fact.model_dump(mode="json")],
                          "Fixed education must not add source facts")
         self.assertEqual(activity["status"], "ordered")

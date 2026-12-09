@@ -113,7 +113,9 @@ class PatientExplanationsTests(unittest.TestCase):
         self.assertEqual(load_patient_explanations(self.path)['entries'][0]['contentBlocks'][0]['text'], value['entries'][0]['contentBlocks'][0]['text'])
 
     def test_demo_videos_keep_fixed_text_and_identify_their_publishers(self):
-        library = load_patient_explanations()
+        # 真实知识库目前没有视频；用测试样本检查视频条目的规则。
+        from knowledge_samples import library_with_samples
+        library = library_with_samples()
         videos = [block for entry in library['entries'] for block in entry.get('contentBlocks', []) if block['type'] == 'video']
         self.assertEqual(len(videos), 2)
         sources = {source['sourceId']: source for source in library['sources']}

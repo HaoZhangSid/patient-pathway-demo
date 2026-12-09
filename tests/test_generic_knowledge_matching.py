@@ -5,7 +5,7 @@ from pathway_generator.knowledge_matching import (
     activity_concepts, knowledge_signature, match_explanations,
     match_legacy_knowledge, match_explanations_by_audience,
 )
-from pathway_generator.patient_explanations import load_patient_explanations
+from knowledge_samples import library_with_samples
 
 
 def matter(name="Knee ultrasound", kind="test", fact_type="order", **fact_fields):
@@ -19,7 +19,7 @@ def matter(name="Knee ultrasound", kind="test", fact_type="order", **fact_fields
 
 class GenericKnowledgeMatchingTests(unittest.TestCase):
     def setUp(self):
-        self.library = load_patient_explanations()
+        self.library = library_with_samples()
 
     def test_new_concept_is_supported_by_data_without_a_python_branch(self):
         entry = {"explanationId": "new-knee-ultrasound", "conceptKeys": ["knee_ultrasound"],
@@ -31,14 +31,14 @@ class GenericKnowledgeMatchingTests(unittest.TestCase):
         self.assertEqual(activity, before)
 
     def test_maintained_alias_handles_old_extractions_without_concept_keys(self):
-        self.assertIn("explanation-mri", match_explanations(matter("Knee MRI"), self.library))
+        self.assertIn("sample-mri", match_explanations(matter("Knee MRI"), self.library))
         self.assertIn("mri", activity_concepts(matter("Knee magnetic resonance imaging"), self.library))
 
     def test_specific_video_does_not_match_every_test_or_generic_imaging(self):
         for activity in [matter(), matter("Chest X-ray", concept_keys=["imaging"]),
                          matter("MRI device management", kind="care", fact_type="instruction")]:
             with self.subTest(activity=activity):
-                self.assertNotIn("explanation-mri", match_explanations(activity, self.library))
+                self.assertNotIn("sample-mri", match_explanations(activity, self.library))
 
     def test_details_and_other_matter_mentions_are_not_matching_vocabulary(self):
         activity = matter("Nurse appointment")
@@ -67,18 +67,18 @@ class GenericKnowledgeMatchingTests(unittest.TestCase):
 
     def test_imaging_report_does_not_gain_laboratory_specific_information(self):
         activity = matter("MRI report", fact_type="result", status="final", concept_keys=["mri", "test_result"])
-        self.assertEqual(match_explanations(activity, self.library), ["explanation-mri"])
+        self.assertEqual(match_explanations(activity, self.library), ["sample-mri"])
 
     def test_wound_education_requires_recorded_diabetes_context(self):
         activity = matter("Plantar foot abscess", kind="diagnosis", fact_type="diagnosis", status="confirmed")
-        self.assertNotIn("explanation-foot-wound", match_explanations(activity, self.library))
+        self.assertNotIn("sample-foot-wound", match_explanations(activity, self.library))
         activity["context_concept_keys"] = ["type1_diabetes"]
-        self.assertIn("explanation-foot-wound", match_explanations(activity, self.library))
+        self.assertIn("sample-foot-wound", match_explanations(activity, self.library))
 
     def test_patient_and_caregiver_content_are_selected_separately(self):
         activity = matter("Wound dressing care", kind="care", fact_type="instruction", status="active")
-        self.assertNotIn("explanation-caregiver-wound-dressing", match_explanations(activity, self.library))
-        self.assertIn("explanation-caregiver-wound-dressing", match_explanations(activity, self.library, "caregiver"))
+        self.assertNotIn("sample-caregiver-wound-dressing", match_explanations(activity, self.library))
+        self.assertIn("sample-caregiver-wound-dressing", match_explanations(activity, self.library, "caregiver"))
         self.assertEqual(match_explanations(activity, self.library, "unknown-audience"), [])
 
     def test_all_audiences_keep_independent_fixed_content(self):
@@ -87,9 +87,9 @@ class GenericKnowledgeMatchingTests(unittest.TestCase):
         selected = match_explanations_by_audience(activity, self.library)
         self.assertEqual(set(selected), {"patient", "caregiver", "professional"})
         self.assertEqual(selected["patient"], match_explanations(activity, self.library))
-        self.assertNotIn("explanation-caregiver-wound-dressing", selected["patient"])
+        self.assertNotIn("sample-caregiver-wound-dressing", selected["patient"])
         for audience in ("caregiver", "professional"):
-            self.assertIn("explanation-caregiver-wound-dressing", selected[audience])
+            self.assertIn("sample-caregiver-wound-dressing", selected[audience])
         self.assertEqual((activity, self.library), before)
 
     def test_entry_audience_does_not_substitute_another_audiences_blocks(self):
@@ -141,7 +141,8 @@ class GenericKnowledgeMatchingTests(unittest.TestCase):
         self.assertEqual(match_legacy_knowledge(activity, entries, {"current_flu": True}), ["knowledge-flu-testing-fi"])
         self.assertEqual(match_legacy_knowledge(activity, entries, {"current_flu": False}), [])
         activity["track_id"] = "diabetes"
-        self.assertEqual(match_legacy_knowledge(activity, entries, {"known_diabetes": True}), ["knowledge-t1d-patient"])
+        # 糖尿病链接已删除，换了照护线也不会借用流感链接。
+        self.assertEqual(match_legacy_knowledge(activity, entries, {"known_diabetes": True, "current_flu": True}), [])
 
     def test_signature_includes_both_maintained_catalogues(self):
         self.assertEqual(len(knowledge_signature()), 64)

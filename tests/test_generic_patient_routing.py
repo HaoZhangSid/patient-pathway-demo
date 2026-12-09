@@ -146,7 +146,8 @@ class ConditionContextTests(unittest.TestCase):
         from pathway_generator.knowledge_matching import load_condition_concepts
         concepts = load_condition_concepts({})
         self.assertIn("current_flu", concepts)
-        self.assertIn("known_diabetes", concepts)
+        # 糖尿病知识链接删除后，只为它服务的“已知糖尿病”条件也一起移除。
+        self.assertNotIn("known_diabetes", concepts)
 
 
 class HospitalChangeWordingTests(unittest.TestCase):
