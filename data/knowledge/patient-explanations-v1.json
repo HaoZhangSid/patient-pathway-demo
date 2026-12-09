@@ -1,6 +1,6 @@
 {
   "catalogId": "patient-explanations",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "language": "en",
   "reviewedAt": "2026-11-11",
   "maintainedIn": "data/knowledge/patient-explanations-v1.json",
@@ -234,7 +234,8 @@
         "nasopharyngeal_sample"
       ],
       "supportedEventTypes": [
-        "test"
+        "test",
+        "procedure"
       ],
       "contentBlocks": [
         {
@@ -287,7 +288,8 @@
         "priority": 10,
         "placement": "activity",
         "activityTypes": [
-          "test"
+          "test",
+          "procedure"
         ],
         "conceptsAny": [
           "nose_sample",
@@ -423,8 +425,10 @@
         "result_communication"
       ],
       "supportedEventTypes": [
+        "test",
         "test_result",
-        "when_to_contact_service"
+        "when_to_contact_service",
+        "care"
       ],
       "contentBlocks": [
         {
@@ -459,8 +463,23 @@
       "matching": {
         "priority": 70,
         "placement": "activity",
-        "conceptsAny": [
-          "result_communication"
+        "anyOf": [
+          {
+            "conceptsAny": [
+              "result_communication"
+            ]
+          },
+          {
+            "activityTypes": [
+              "test"
+            ],
+            "factTypes": [
+              "order"
+            ],
+            "conceptsAny": [
+              "laboratory_report"
+            ]
+          }
         ]
       }
     }
@@ -487,7 +506,9 @@
     ],
     "result_communication": [
       "result.*(?:contact|call|message|review)",
-      "(?:contact|call|message|review).*result"
+      "(?:contact|call|message|review).*result",
+      "\\b(?:pending|awaiting|waiting for)\\b.*\\bresults?\\b",
+      "\\bresults?\\b.*\\bpending\\b"
     ]
   }
 }

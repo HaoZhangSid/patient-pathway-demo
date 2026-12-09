@@ -13,7 +13,7 @@ _BLOCK_TYPES = {'text', 'image', 'video', 'audio', 'document'}
 _AUDIENCES = {'patient', 'caregiver', 'professional'}
 _EVENT_TYPES = {
     'condition', 'test', 'test_result', 'procedure', 'medication_general',
-    'wound_care', 'rehabilitation', 'caregiver', 'when_to_contact_service',
+    'care', 'wound_care', 'rehabilitation', 'caregiver', 'when_to_contact_service',
 }
 
 

@@ -144,6 +144,38 @@ class GenericKnowledgeMatchingTests(unittest.TestCase):
         # 糖尿病链接已删除，换了照护线也不会借用流感链接。
         self.assertEqual(match_legacy_knowledge(activity, entries, {"known_diabetes": True, "current_flu": True}), [])
 
+    def test_sample_collection_recorded_as_procedure_gets_the_sample_explanation(self):
+        activity = matter("Nasopharyngeal specimen collection", kind="procedure",
+                          fact_type="procedure", status="performed")
+        self.assertIn("explanation-nose-sample", match_explanations(activity, self.library))
+        unrelated = matter("Wound cleaning", kind="procedure", fact_type="procedure", status="performed")
+        self.assertNotIn("explanation-nose-sample", match_explanations(unrelated, self.library))
+
+    def test_waiting_for_results_explains_who_gives_the_result(self):
+        activity = matter("Home pending test results", kind="care", fact_type="context", status="reported")
+        self.assertIn("explanation-result-route", match_explanations(activity, self.library))
+        recorded_absence = matter("Telephone contact for result review", kind="contact",
+                                  fact_type="communication", status="reported", is_negated=True)
+        self.assertNotIn("explanation-result-route", match_explanations(recorded_absence, self.library))
+
+    def test_ordered_laboratory_test_explains_who_gives_the_result(self):
+        ordered = matter("Influenza A, influenza B, and SARS-CoV-2 PCR panel", fact_type="order", status="ordered")
+        self.assertIn("explanation-result-route", match_explanations(ordered, self.library))
+        imaging = matter("Chest X-ray", fact_type="order", status="ordered")
+        self.assertNotIn("explanation-result-route", match_explanations(imaging, self.library))
+
+    def test_sample_collection_procedure_gets_testing_link_not_treatment_link(self):
+        import json
+        from pathlib import Path
+        catalog = json.loads((Path(__file__).resolve().parents[1] / "data/knowledge/catalog-v0.2.json").read_text(encoding="utf-8"))
+        entries = {entry["knowledgeId"]: entry for entry in catalog["entries"]}
+        sampling = matter("Nasopharyngeal specimen collection", kind="procedure", fact_type="procedure")
+        sampling.update(track_id="respiratory", phase="investigation")
+        self.assertEqual(match_legacy_knowledge(sampling, entries, {"current_flu": True}), ["knowledge-flu-testing-fi"])
+        treatment = matter("Inhaled bronchodilator", kind="procedure", fact_type="procedure")
+        treatment.update(track_id="respiratory", phase="investigation")
+        self.assertEqual(match_legacy_knowledge(treatment, entries, {"current_flu": True}), ["knowledge-flu-treatment-fi"])
+
     def test_signature_includes_both_maintained_catalogues(self):
         self.assertEqual(len(knowledge_signature()), 64)
         self.assertEqual(knowledge_signature(), knowledge_signature())

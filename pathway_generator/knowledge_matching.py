@@ -18,7 +18,8 @@ ROOT = Path(__file__).resolve().parents[1]
 _EVENT_TYPES = {
     "diagnosis": {"condition"}, "test": {"test"},
     "procedure": {"procedure"}, "medication": {"medication_general"},
-    "care": {"wound_care", "rehabilitation"},
+    # 通用“照护”场景：在家等待、居家照护等；不限于伤口或康复。
+    "care": {"care", "wound_care", "rehabilitation"},
     "communication": {"caregiver", "when_to_contact_service"},
 }
 _EXCLUDED = {"refuted", "cancelled", "stopped"}

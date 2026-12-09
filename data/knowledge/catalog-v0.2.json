@@ -101,16 +101,34 @@
       "englishMedicalContentStatus": "not_available_in_this_catalog",
       "patientSpecificAdvice": false,
       "matching": {
-        "trackIds": [
-          "respiratory"
-        ],
-        "requiresContext": {
-          "current_flu": true
-        },
-        "genericEvent": true,
         "priority": 10,
-        "activityTypes": [
-          "test"
+        "anyOf": [
+          {
+            "trackIds": [
+              "respiratory"
+            ],
+            "requiresContext": {
+              "current_flu": true
+            },
+            "genericEvent": true,
+            "activityTypes": [
+              "test"
+            ]
+          },
+          {
+            "trackIds": [
+              "respiratory"
+            ],
+            "requiresContext": {
+              "current_flu": true
+            },
+            "activityTypes": [
+              "procedure"
+            ],
+            "namePatterns": [
+              "\\b(?:specimen|sample|swab)s?\\b"
+            ]
+          }
         ]
       }
     },
@@ -140,6 +158,9 @@
             "activityTypes": [
               "medication",
               "procedure"
+            ],
+            "excludeNamePatterns": [
+              "\\b(?:specimen|sample|swab)s?\\b"
             ]
           },
           {
