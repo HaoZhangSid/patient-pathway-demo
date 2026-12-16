@@ -79,7 +79,10 @@ class EpisodeStateTests(unittest.TestCase):
         states = refresh(view)
         self.assertEqual(states["background"]["state"], "completed")
         self.assertTrue(all(t["status"] == "completed" for t in view["tracks"]))
-        self.assertEqual(build_overview(view, {})["kind"], "complete")
+        result = build_overview(view, {})
+        self.assertEqual(result["kind"], "complete")
+        # 首页用记录写明结束的时间判断“刚结束”（30 天内）还是“没有进行中的路径”。
+        self.assertEqual(result["ended_at"], END)
         self.assertEqual(view["summary"]["active_tracks"], [])
         self.assertEqual([a["facts"] for t in view["tracks"] for a in t["activities"]], before)
 
@@ -271,6 +274,14 @@ class EpisodeStateTests(unittest.TestCase):
         for row in owner["facts"]:
             row.update(clinical_time=LATER, authored_at=LATER, received_at=LATER)
         self.assertEqual(refresh(view)["formal"]["state"], "current")
+
+
+class NoPathwayTests(unittest.TestCase):
+    def test_no_recorded_care_is_no_active_pathway(self):
+        view = {"patient_id": "synthetic-patient", "as_of": AS_OF, "tracks": [], "summary": {}}
+        result = build_overview(view, {})
+        self.assertEqual(result["kind"], "none")
+        self.assertEqual(result["headline"], "You have no active care pathways")
 
 
 if __name__ == "__main__":

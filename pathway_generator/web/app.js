@@ -1602,7 +1602,10 @@ async function refreshPlayback({step = null, kind = null, page = null, expectedI
       throw invalidPlaybackLink("This step is not available in this journey. Open the latest journey to choose a step.");
     }
     const selected = requestedStep;
-    const payload = await api(`/api/patients/${patient}/playback/${selected}?mode=${encodeURIComponent(loadedKind)}&playback_id=${encodeURIComponent(manifest.playback_id)}`);
+    // 界面语言不是英文时，同时取回这一步已经译好的内容（只读缓存，回看不触发翻译）。
+    const playbackI18n = globalThis.PathwayI18n;
+    const playbackLang = playbackI18n && !playbackI18n.isDefault ? `&lang=${encodeURIComponent(playbackI18n.lang)}` : "";
+    const payload = await api(`/api/patients/${patient}/playback/${selected}?mode=${encodeURIComponent(loadedKind)}&playback_id=${encodeURIComponent(manifest.playback_id)}${playbackLang}`);
     if (token !== state.loadToken) return false;
     if (payload.step !== selected || (payload.patient_id && payload.patient_id !== state.patientId)
       || (payload.playback_id && payload.playback_id !== manifest.playback_id)
@@ -1638,10 +1641,15 @@ async function refreshPlayback({step = null, kind = null, page = null, expectedI
     if (requestedPage !== "detail") {
       state.patientDetailRoute = null;
       state.patientDetailReturnRoute = null;
-      state.patientDetailReturnTo = "home";
+      // 直接打开（或刷新）回看里的步骤页时，保留链接里写的返回页（如从 Pathway 进入的 return_to=history），
+      // 否则页面会变成从首页打开的样式。
+      const requestedReturn = new URLSearchParams(window.location.search).get("return_to");
+      state.patientDetailReturnTo = ["step", "assessment"].includes(requestedPage)
+        && ["home", "history", "contact", "updates"].includes(requestedReturn) ? requestedReturn : "home";
     }
     if (requestedPage === "step") state.patientContentEventId = new URLSearchParams(window.location.search).get("event_id");
     else state.patientContentEventId = null;
+    if (playbackLang) playbackI18n.setContent(payload.translations);
     state.view = payload.pathway || null;
     state.notifications = {patient_id:state.patientId,status:"not_in_snapshot",items:[],unread_count:null};
     const sourceDocuments = state.view?.source_documents || {};
@@ -1673,17 +1681,20 @@ async function refreshPlayback({step = null, kind = null, page = null, expectedI
     setupPlaybackChannel();
     renderPathway();
     const nextPatientText = document.querySelector("#pathway-content .patient-page-content")?.innerText?.trim() || "";
+    // 当前页没变时，再看其它页面（步骤列表、预约详情等）的内容是否变了，提示里说清楚。
+    const nextContent = JSON.stringify(state.view?.patient_content?.events || []);
     const previousSnapshot = state.playbackRenderSnapshot;
     if (previousSnapshot && previousSnapshot.step !== state.playbackStep && previousSnapshot.kind === state.playbackKind
       && previousSnapshot.page === state.patientPage && previousSnapshot.id === manifest.playback_id) {
       state.playbackVisibleChange = {
         compared: true,
         changed: previousSnapshot.text !== nextPatientText,
+        otherPagesChanged: previousSnapshot.content !== nextContent,
         from: previousSnapshot.step,
         to: state.playbackStep,
       };
     } else state.playbackVisibleChange = {compared: false, changed: null, from: null, to: state.playbackStep};
-    state.playbackRenderSnapshot = {kind: state.playbackKind, step: state.playbackStep, page: state.patientPage, id: manifest.playback_id, text: nextPatientText};
+    state.playbackRenderSnapshot = {kind: state.playbackKind, step: state.playbackStep, page: state.patientPage, id: manifest.playback_id, text: nextPatientText, content: nextContent};
     renderPatientPlaybackShell();
     if (state.role === "clinician") broadcastPlaybackStep();
     else requestPlaybackSync();
@@ -1734,8 +1745,10 @@ function renderPlaybackClinician() {
       ? "Review the complete journey one step at a time. This read-only view does not change records."
       : "This shows saved patient pages. It is read-only and does not change records."));
   const meta = node("dl", "playback-meta");
-  const metaRows = sourceMode
-    ? [["Record", stepMeta.record_title || "Care record"], ["Record date", stepMeta.authored_at || stepMeta.clinical_time ? playbackPublishedLabel(stepMeta.authored_at || stepMeta.clinical_time) : "Not recorded"], ["Playback", "Reconstructed from approved facts"]]
+  const metaRows = sourceMode && stepMeta.before_records
+    ? [["Record", "No records have arrived yet"], ["Playback", "The patient has no care pathway at this point"]]
+    : sourceMode
+    ? [["Record", stepMeta.record_title || "Care record"], ...(stepMeta.revision ? [["Record type", "Revision of an earlier record"]] : []), ["Record date", stepMeta.authored_at || stepMeta.clinical_time ? playbackPublishedLabel(stepMeta.authored_at || stepMeta.clinical_time) : "Not recorded"], ["Playback", "Reconstructed from approved facts"]]
     : [["Published", stepMeta.published_at ? playbackPublishedLabel(stepMeta.published_at) : "Not recorded"], ["Source revision", stepMeta.source_revision], ["Publication", stepMeta.proposal_id || "Not recorded"]];
   metaRows
     .forEach(([label, value]) => { meta.append(node("dt", "", label), node("dd", "", value)); });
@@ -1867,6 +1880,31 @@ function renderPatientPlaybackShell() {
   const sourceMode = reviewKind === "source";
   const sourceCount = state.playbackCounts?.source;
   const publishedCount = state.playbackCounts?.published;
+  // 回看工具可以收起成一条小栏，只留上一步、下一步和当前步数，免得挡住患者页面。
+  // 收起状态在同一个浏览器标签内保留（刷新、换步骤都不弹回来）。
+  if (state.playbackToolsCollapsed === undefined) state.playbackToolsCollapsed = readPlaybackToolsCollapsed();
+  shell.classList.toggle("is-collapsed", Boolean(state.playbackToolsCollapsed));
+  if (state.playbackToolsCollapsed) {
+    const compact = node("div", "playback-review-compact");
+    const previous = node("button", "button button-secondary playback-compact-step", "‹");
+    previous.type = "button"; previous.dataset.playbackControl = "previous"; previous.setAttribute("aria-label", "Previous step");
+    previous.disabled = step <= 0 || !total || state.playbackTransitioning;
+    previous.addEventListener("click", () => setPlaybackStep(step - 1));
+    const label = node("span", "playback-compact-label", state.playbackTransitioning ? "Loading…" : `${sourceMode ? "Step" : "Page"} ${step + 1} of ${total}`);
+    label.setAttribute("role", "status"); label.setAttribute("aria-live", "polite");
+    const next = node("button", "button button-primary playback-compact-step", "›");
+    next.type = "button"; next.dataset.playbackControl = "next"; next.setAttribute("aria-label", "Next step");
+    next.disabled = step >= total - 1 || !total || state.playbackTransitioning;
+    next.addEventListener("click", () => setPlaybackStep(step + 1));
+    const show = node("button", "text-button playback-visibility-toggle", "Show");
+    show.type = "button"; show.dataset.playbackControl = "visibility";
+    show.setAttribute("aria-expanded", "false"); show.setAttribute("aria-label", "Show review tools");
+    show.addEventListener("click", () => setPlaybackToolsCollapsed(false));
+    compact.append(previous, label, next, show);
+    shell.append(compact);
+    finishPlaybackShell(shell, focusedControl, focusedLink, show);
+    return;
+  }
   const summary = node("div", "playback-review-summary");
   summary.append(node("strong", "playback-review-label", sourceMode ? "Journey review" : "Published page archive"));
   const links = node("div", "playback-review-links");
@@ -1884,7 +1922,11 @@ function renderPatientPlaybackShell() {
   });
   const exit = node("a", "patient-link", "Exit review");
   exit.href = patientPageUrl(state.patientPage);
-  links.append(toggle, exit);
+  const hide = node("button", "text-button playback-visibility-toggle", "Hide");
+  hide.type = "button"; hide.dataset.playbackControl = "visibility";
+  hide.setAttribute("aria-expanded", "true"); hide.setAttribute("aria-label", "Hide review tools");
+  hide.addEventListener("click", () => setPlaybackToolsCollapsed(true));
+  links.append(toggle, exit, hide);
   summary.append(links);
   const change = node("p", "playback-review-change");
   change.setAttribute("role", "status");
@@ -1894,8 +1936,10 @@ function renderPatientPlaybackShell() {
   else if (!state.playbackVisibleChange?.compared) change.textContent = sourceMode
     ? "Next: move forward. Choose a step to jump."
     : "Saved pages only. Use How to use to open the full journey.";
+  else if (!state.playbackVisibleChange.changed && state.playbackManifest?.steps?.[step]?.revision) change.textContent = "This record revises an earlier one. Nothing on this page changed; the step details say when it was updated.";
   else if (state.playbackVisibleChange.changed) change.textContent = `This page changed compared with ${sourceMode ? "step" : "saved page"} ${state.playbackVisibleChange.from + 1}.`;
-  else change.textContent = `No visible change from ${sourceMode ? "step" : "saved page"} ${state.playbackVisibleChange.from + 1}. Other pages or details may differ.`;
+  else if (state.playbackVisibleChange.otherPagesChanged) change.textContent = `No visible change on this page from ${sourceMode ? "step" : "saved page"} ${state.playbackVisibleChange.from + 1}. Details on other pages changed, such as the pathway or appointment details.`;
+  else change.textContent = `No visible change from ${sourceMode ? "step" : "saved page"} ${state.playbackVisibleChange.from + 1}. This record repeats information that was already shown.`;
   const controls = node("div", "patient-playback-controls");
   const previous = node("button", "button button-secondary", "Previous");
   previous.dataset.playbackControl = "previous";
@@ -1942,6 +1986,24 @@ function renderPatientPlaybackShell() {
   help.append(guideRow);
   const stepTitle = node("p", "patient-playback-step-description", playbackStepDescription(state.playbackMeta, reviewKind));
   shell.append(summary, controls, stepTitle, change, help);
+  finishPlaybackShell(shell, focusedControl, focusedLink, toggle);
+}
+
+function readPlaybackToolsCollapsed() {
+  try { return window.sessionStorage.getItem("pathmate-review-collapsed") === "1"; } catch { return false; }
+}
+
+function setPlaybackToolsCollapsed(collapsed) {
+  state.playbackToolsCollapsed = collapsed;
+  state.playbackToolsExpanded = false;
+  state.playbackFocusAfterLoad = null;
+  state.playbackLoadingFocus = null;
+  try { window.sessionStorage.setItem("pathmate-review-collapsed", collapsed ? "1" : "0"); } catch { /* 隐私模式下只在本页记住 */ }
+  renderPatientPlaybackShell();
+  elements["playback-review-shell"]?.querySelector('[data-playback-control="visibility"]')?.focus({preventScroll: true});
+}
+
+function finishPlaybackShell(shell, focusedControl, focusedLink, fallbackFocus) {
   if (!state.playbackResizeObserver && typeof ResizeObserver !== "undefined") {
     state.playbackResizeObserver = new ResizeObserver(updatePlaybackToolPlacement);
     state.playbackResizeObserver.observe(shell);
@@ -1954,7 +2016,7 @@ function renderPatientPlaybackShell() {
   if (focusedControl) {
     const target = shell.querySelector(`[data-playback-control="${focusedControl}"]`);
     // 切换结束重新挂载控件后，键盘仍停在原来的操作位置。
-    const focusTarget = target && !target.disabled ? target : toggle;
+    const focusTarget = target && !target.disabled ? target : fallbackFocus;
     focusTarget.focus({preventScroll: true});
     if (state.playbackTransitioning) state.playbackLoadingFocus = focusTarget;
   } else if (focusedLink) {

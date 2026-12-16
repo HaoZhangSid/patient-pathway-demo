@@ -50,12 +50,12 @@ class ResultPhraseTests(unittest.TestCase):
         lines = phrase_lines(report_state(REPORT))
         self.assertEqual(lines["results"], ["Influenza A virus: found.", "Influenza B virus: not found.",
                                             "COVID-19 virus: not found."])
-        self.assertEqual(lines["summary"], ["Respiratory virus test: Influenza A virus found."])
+        self.assertEqual(lines["summary"], ["Your results are ready. Influenza A virus was detected in your sample."])
         self.assertEqual(lines["report"], ["Respiratory virus test on a sample from the back of the nose."])
         self.assertEqual(fixed_translation("Influenza A virus: found. COVID-19 virus: not found.", "zh"),
                          "甲型流感病毒：检出。新冠病毒：未检出。")
         none = phrase_lines(report_state({**REPORT, "results": [{"code": "influenza_a_rna", "value": "not_detected"}]}))
-        self.assertEqual(none["summary"], ["Respiratory virus test: none of the tested viruses were found."])
+        self.assertEqual(none["summary"], ["Your results are ready. None of the tested viruses were detected in your sample."])
 
     def test_unknown_values_and_withdrawn_reports_keep_existing_display(self):
         self.assertIsNone(report_state({**REPORT, "status": "entered-in-error"}))
@@ -69,7 +69,7 @@ class ResultPhraseTests(unittest.TestCase):
         self.assertEqual([item["text"] for item in event["claims"]], [
             "Influenza A virus: found.", "Influenza B virus: not found.", "COVID-19 virus: not found.",
             "Respiratory virus test on a sample from the back of the nose."])
-        self.assertEqual(event["summary"]["text"], "Respiratory virus test: Influenza A virus found.")
+        self.assertEqual(event["summary"]["text"], "Your results are ready. Influenza A virus was detected in your sample.")
         self.assertEqual([item["text"] for item in event["actions"]], ["The doctor will tell you what happens next."])
 
     def test_report_card_lines_come_from_structured_report(self):

@@ -13,6 +13,8 @@ const script = fs.readFileSync(path.join(web, "ui", "professional-navigation.js"
 const templates = [
   { file: "index.html", current: "/clinician" },
   { file: "knowledge.html", current: "/knowledge" },
+  { file: "case-flow.html", current: "/flow" },
+  { file: "how-it-works.html", current: "/how" },
   { file: "user-guide.html", current: "/help" },
 ];
 function runtime(file = "index.html", { mobile = true, run = true, media = true, legacy = false } = {}) {
@@ -47,7 +49,7 @@ for (const { file, current } of templates) {
       assert.equal(r.toggle.textContent.trim(), "Menu");
       assert.equal(r.toggle.getAttribute("aria-controls"), r.navigation.id);
       assert.equal(r.navigation.hidden, false);
-      assert.deepEqual([...r.navigation.querySelectorAll("a")].map(a => a.getAttribute("href")), ["/clinician", "/knowledge", "/help"]);
+      assert.deepEqual([...r.navigation.querySelectorAll("a")].map(a => a.getAttribute("href")), ["/clinician", "/knowledge", "/flow", "/how", "/help"]);
       assert.equal(r.navigation.querySelector('[aria-current="page"]').getAttribute("href"), current);
       assert.equal(r.document.querySelectorAll('[src="/ui/professional-navigation.js"]').length, 1);
       assert.equal(r.document.querySelectorAll("#professional-navigation").length, 1);

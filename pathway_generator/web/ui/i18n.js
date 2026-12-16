@@ -66,6 +66,31 @@ globalThis.PathwayI18n = (() => {
     }
     return result;
   }
+  // 只查整句：界面词表或核对过的病历译文，没有就返回 null（不记漏译）。
+  function exactLookup(trimmed) {
+    const table = strings();
+    if (Object.prototype.hasOwnProperty.call(table, trimmed)) return table[trimmed];
+    if (!showOriginal() && Object.prototype.hasOwnProperty.call(content, trimmed)) { contentUsed = true; return content[trimmed]; }
+    return null;
+  }
+  // 页面显示记录类型名时会把连字符换成空格、或改大小写（“Same-day …” → “Same day …”）：
+  // 精确查不到时，按忽略连字符、空格和大小写的写法再查一次。
+  const looseKey = (value) => value.replace(/[\s_-]+/g, " ").trim().toLowerCase();
+  let looseIndex = null, looseSource = null, looseStrings = null;
+  function looseLookup(trimmed) {
+    if (trimmed.length > 200) return null;
+    const table = strings();
+    if (looseSource !== content || looseStrings !== table) {
+      looseIndex = new Map();
+      Object.entries(table).forEach(([key, value]) => { if (key.length <= 200) looseIndex.set(looseKey(key), {value, content:false}); });
+      Object.entries(content).forEach(([key, value]) => { const k = looseKey(key); if (key.length <= 200 && !looseIndex.has(k)) looseIndex.set(k, {value, content:true}); });
+      looseSource = content; looseStrings = table;
+    }
+    const hit = looseIndex.get(looseKey(trimmed));
+    if (!hit || (hit.content && showOriginal())) return null;
+    if (hit.content) contentUsed = true;
+    return hit.value;
+  }
   function translateOnce(text) {
     if (lang === "en" || typeof text !== "string") return text;
     const trimmed = text.trim();
@@ -91,11 +116,32 @@ globalThis.PathwayI18n = (() => {
       }
     }
     if (mixed) return text;
+    const loose = looseLookup(trimmed);
+    if (loose !== null) return text.replace(trimmed, loose);
+    // 同一时刻到达的几份记录用“ + ”连成一个名称（如回看的步骤名）：整串没有译文时逐个翻译再连回。
+    const parts = trimmed.split(" + ");
+    if (parts.length > 1) {
+      const translated = parts.map((part) => translate(part));
+      if (translated.some((value, index) => value !== parts[index])) return text.replace(trimmed, translated.join(" + "));
+    }
     // 页面有时把几句病历内容拼成一段显示：整段没有译文时逐句翻译再拼回，缺的句子各自补翻。
     const sentences = trimmed.split(/(?<=[.!?])\s+(?=[A-Z0-9"“(])/);
     if (sentences.length > 1) {
-      const translated = sentences.map((sentence) => translate(sentence));
-      if (translated.some((value, index) => value !== sentences[index])) {
+      // 译文按服务器收到的单位缓存，一个单位可能是连着的两三句：从每个位置起先找最长的一段整体译文，
+      // 找不到才逐句翻译。否则“已译的两句 + 已译的一句”拼成的段落会因为单句查不到而停在英文。
+      const translated = [], originals = [];
+      for (let start = 0; start < sentences.length;) {
+        let end = sentences.length, found = null;
+        for (; end > start + 1; end -= 1) {
+          found = exactLookup(sentences.slice(start, end).join(" "));
+          if (found !== null) break;
+        }
+        const piece = sentences.slice(start, end).join(" ");
+        translated.push(found !== null ? found : translate(piece));
+        originals.push(piece);
+        start = end;
+      }
+      if (translated.some((value, index) => value !== originals[index])) {
         return text.replace(trimmed, translated.join(lang === "zh" ? "" : " "));
       }
       // 一句都没有译文：整段也交给页面补翻（界面上写死的多句提示只认整段）。

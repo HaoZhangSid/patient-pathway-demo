@@ -15,11 +15,13 @@ import json
 import re
 from typing import Any, Iterable
 
-from .appointment_phrases import arrangement_state, phrase_lines, restates_arrangement, service_name
+from .appointment_phrases import arrangement_state, phrase_lines, restates_arrangement
 from .models import BoundFact, SourceEnvelope
 from .patient_content_models import PatientContent, PatientCopy, PatientEvent
 from .patient_events import EVENT_BUILDER_VERSION, build_patient_content_draft
 from .patient_visibility import source_only_fact_ids
+from .step_names import apply_step_names
+from .typical_pathways import possible_next_steps
 
 
 PATIENT_HISTORY_SCHEMA_VERSION = "patient-history-0.3"
@@ -266,6 +268,41 @@ def dedupe_same_time_waiting(events: list[dict]) -> None:
             event["waiting"] = kept
 
 
+def retire_replaced_instructions(events: list[dict], view: dict[str, Any]) -> None:
+    """后来的书面说明按来源关系（replaces-instruction）明确替换了某句旧说明时（判断见 instruction_replacement）：
+    旧句子不再是“您需要做的事”，移到这一步的“以前的计划”；给出新说明的那一步记下它替换了哪句，
+    首页据此提示“用药说明已更新”。医护消息是原文，不改动。"""
+    replaced: dict[str, dict] = {}
+    for track in view.get("tracks") or []:
+        for activity in track.get("activities") or []:
+            for fact_id, value in (activity.get("instruction_applicability") or {}).items():
+                if value.get("reason") == "recorded_instruction_replaced" and value.get("replacement_fact_ids"):
+                    replaced[fact_id] = value
+    if not replaced:
+        return
+    by_fact = {fact_id: event for event in events for fact_id in event.get("fact_ids") or []}
+    for event in events:
+        if event.get("kind") == "message":
+            continue
+        keep, retire = [], []
+        for item in event.get("actions") or []:
+            ids = item.get("fact_ids") or []
+            (retire if ids and all(fact_id in replaced for fact_id in ids) else keep).append(item)
+        if not retire:
+            continue
+        event["actions"] = keep
+        event["historical_plan_details"] = [*event.get("historical_plan_details", []), *retire]
+        for item in retire:
+            for fact_id in item.get("fact_ids") or []:
+                for replacement_id in replaced[fact_id]["replacement_fact_ids"]:
+                    target = by_fact.get(replacement_id)
+                    if target is not None and target is not event:
+                        rows = target.setdefault("replaces_instructions", [])
+                        entry = {"event_id": event.get("event_id"), "text": item.get("text"), "fact_ids": item.get("fact_ids")}
+                        if entry not in rows:
+                            rows.append(entry)
+
+
 def mark_ended_instructions(events: list[dict], cutoff) -> None:
     """说明自己写了有效期（“until 6 February 2026 at 23:59”）而这一版内容已过了这个时间：
     标出已结束，页面不再把它当成“您需要做的事”。没有写结束时间的说明不动。"""
@@ -314,7 +351,7 @@ def retire_past_plans(events: list[dict], step_time, cutoff) -> None:
 def apply_arrangement_phrases(events: list[dict], view: dict[str, Any], cutoff) -> None:
     """预约和电话改用“状态加句式”：AI 复述预约时间、状态的句子换成按此刻状态生成的固定句式。
 
-    只处理名称表里有、且带服务类型和联系方式的预约；其余句子不动。预约本身所在的步骤用名称表里的名字。
+    只处理名称表里有、且带服务类型和联系方式的预约；其余句子不动。步骤名由 apply_step_names 统一起。
     """
     activities = {activity["id"]: activity for track in view.get("tracks") or []
                   for activity in track.get("activities") or [] if activity.get("id")}
@@ -364,20 +401,17 @@ def apply_arrangement_phrases(events: list[dict], view: dict[str, Any], cutoff) 
             event[status_field] = block + list(event.get(status_field) or [])
             if lines["actions"]:
                 event["actions"] = [make(text, "summary") for text in lines["actions"]] + list(event.get("actions") or [])
-        if len(own) == 1 and event.get("kind") not in {"message", "result", "medication"}:
-            state = states[own[0]]
-            event["title"] = service_name(state["service"], state["mode"]) or event["title"]
 
 
 def apply_medication_phrases(events: list[dict], view: dict[str, Any], cutoff) -> None:
     """用药说明改用“状态加句式”：来源文档随附结构化用药医嘱时，AI 复述药名、剂量、间隔、上限和有效期的句子
-    换成按医嘱字段和此刻状态生成的固定句式；摘要换成状态句，步骤名用名称表里的名字。
+    换成按医嘱字段和此刻状态生成的固定句式；摘要换成状态句（步骤名由 apply_step_names 统一起）。
 
     带条件的规则（“如果……就联系护士”）不在句式范围内，保持原样。一份文档附带多条医嘱、或医嘱字段
     不在用词表里时整步不动。
     """
     from .medication_phrases import (RECORD_MANAGEMENT, medication_state, phrase_lines, requests_in,
-                                     restates_medication, step_name)
+                                     restates_medication)
 
     facts = {fact["fact_id"]: fact for track in view.get("tracks") or []
              for activity in track.get("activities") or [] for fact in activity.get("facts") or []
@@ -429,7 +463,6 @@ def apply_medication_phrases(events: list[dict], view: dict[str, Any], cutoff) -
                             "fact_ids": summary.get("fact_ids") if from_source(summary.get("fact_ids") or []) else fact_ids,
                             "source_revision_refs": summary.get("source_revision_refs") or [],
                             "visibility": summary.get("visibility") or "summary"}
-        event["title"] = step_name()
         # 是否已结束以医嘱的有效期字段为准，不再从句子里找日期。
         if state["status"] == "ended":
             event["instruction_ended_at"] = state["end"]
@@ -492,6 +525,22 @@ def apply_result_phrases(events: list[dict], view: dict[str, Any]) -> None:
                             "visibility": summary.get("visibility") or "summary"}
 
 
+def apply_record_updates(events: list[dict], view: dict[str, Any]) -> None:
+    """一步的来源里有修订或更正版记录时，记下“谁在什么时候更新了这份记录”（固定句式），
+    步骤详情里如实显示；是否另发通知由通知规则决定，这里不判断改动大小。"""
+    from .message_phrases import record_update_line
+
+    documents = view.get("source_documents") or {}
+    for event in events:
+        rows = []
+        for key in dict.fromkeys(event.get("source_keys") or []):
+            line = record_update_line(documents.get(key))
+            if line and line not in [row["text"] for row in rows]:
+                rows.append({"text": line, "source_key": key, "authored_at": documents[key].get("authored_at")})
+        if rows:
+            event["record_updates"] = rows
+
+
 def apply_message_verbatim(events: list[dict], view: dict[str, Any]) -> None:
     """医护写给患者的消息原样显示：消息步骤带上来源消息的原文（发信人、主题、正文各行），
     概述换成“谁在什么时候发来”的固定句，不再显示 AI 对这条消息的改写、摘要或拆句。
@@ -518,7 +567,6 @@ def apply_message_verbatim(events: list[dict], view: dict[str, Any]) -> None:
                             "fact_ids": summary.get("fact_ids") or list(event.get("fact_ids") or []),
                             "source_revision_refs": summary.get("source_revision_refs") or [],
                             "visibility": summary.get("visibility") or "summary"}
-        event["title"] = lines["title"]
         # 原文已完整显示；AI 从同一条消息拆出来的句子不再并列显示，免得同一页说两遍或说法不一。
         for field in ("claims", "actions", "waiting", "historical_plan_details", "detail_sections"):
             event[field] = []
@@ -738,6 +786,64 @@ def _drop_restated_copy(merged: dict[str, Any], fact_index: dict[str, dict[str, 
         merged[field] = [item for item in merged.get(field, []) if id(item) not in dropped]
 
 
+def _instant(value: Any) -> datetime | None:
+    text = str(value or "")
+    if "T" not in text:
+        return None  # 只有日期的记录不能证明发生在哪个时段
+    try:
+        moment = datetime.fromisoformat(text.replace("Z", "+00:00"))
+    except ValueError:
+        return None
+    return moment if moment.tzinfo else moment.replace(tzinfo=ZoneInfo("Europe/Helsinki"))
+
+
+def _performed_bookings(events: list[dict[str, Any]], fact_index: dict[str, dict[str, Any]],
+                        same=lambda event_id: event_id) -> list[tuple[str, str]]:
+    """还没收到预约系统“已完成”记录时，已发生的就诊／采样／电话和它的预约是同一步。
+
+    只在三点都成立时配对：同一类预约（按记录明确的概念或作者角色，见 step_names.event_service）、
+    发生时间落在预约时段内（开始前 30 分钟到结束后 90 分钟），并且双方都只有这一个候选。
+    same 把已确认是同一预约（或同一步）的几个事件归到一起，按归并后的一步计数。
+    返回 (已发生的一步, 预约) 的事件编号。
+    """
+    from datetime import timedelta
+    from .step_names import event_service
+
+    def rows(event):
+        return [fact_index[fact_id] for fact_id in event.get("fact_ids", []) if fact_id in fact_index]
+
+    planned, happened = [], []
+    for event in events:
+        facts = rows(event)
+        service = event_service(event, facts)
+        if not service:
+            continue
+        if event.get("kind") == "appointment" and event.get("status") in {"planned", "waiting"}:
+            booked = [fact for fact in facts if fact.get("fact_type") == "appointment" and fact.get("status") != "cancelled"]
+            start = _instant((event.get("planned_time") or {}).get("value"))
+            starts = {_instant(fact.get("scheduled_start")) for fact in booked} - {None}
+            if not start and len(starts) == 1:
+                start = starts.pop()
+            if not start:
+                continue
+            ends = [_instant(fact.get("scheduled_end")) for fact in booked
+                    if _instant(fact.get("scheduled_start")) == start]
+            end = max([moment for moment in ends if moment] or [start])
+            planned.append((event["event_id"], service, start - timedelta(minutes=30), end + timedelta(minutes=90)))
+        elif event.get("kind") != "appointment" and event.get("status") in {"completed", "recorded"}:
+            moments = {_instant(fact.get(key)) for fact in facts if fact.get("fact_type") != "appointment"
+                       and not fact.get("is_historical") for key in ("performed_start", "occurred_at", "clinical_time")} - {None}
+            if moments:
+                happened.append((event["event_id"], service, moments))
+    candidates = [(done, booking) for booking, service, early, late in planned
+                  for done, other, moments in happened
+                  if other == service and any(early <= moment <= late for moment in moments)]
+    pairs = {(same(done), same(booking)) for done, booking in candidates}
+    return [(done, booking) for done, booking in pairs
+            if sum(1 for item in pairs if item[0] == done) == 1
+            and sum(1 for item in pairs if item[1] == booking) == 1]
+
+
 def _collapse_same_arrangement_events(events: list[dict[str, Any]],
                                       fact_index: dict[str, dict[str, Any]]) -> list[dict[str, Any]]:
     """Show one patient card for linked versions of a booking and its fulfillment."""
@@ -777,6 +883,15 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
                         )):
                     union(event["event_id"], target_id)
                     fulfilled_roots.add(event["event_id"])
+
+    # 预约系统的“已完成”记录还没到，但已发生的就诊／采样／电话明确是这次预约：合成一步，显示已完成。
+    performed = _performed_bookings(events, fact_index, find)
+    booked_roots = {booking for _, booking in performed}
+    # 这些预约已经做完：它们的“已约”句子和依附于预约的提醒（“11:00 前没打来就……”）属于以前的安排。
+    carried_out = {event["event_id"] for event in events if find(event["event_id"]) in booked_roots}
+    for done, booking in performed:
+        union(done, booking)
+        fulfilled_roots.add(done)
 
     # 同一份记录被分成两个同名步骤（如随访电话本身，和同一份电话记录里的结果复述、痊愈判断）：
     # 对患者是同一件事。只在标题相同、都已发生，且一方的来源记录全部包含在另一方之中时合并；
@@ -856,6 +971,18 @@ def _collapse_same_arrangement_events(events: list[dict[str, Any]],
         merged["source_keys"] = list(dict.fromkeys(source for row in rows for source in row.get("source_keys", [])))
         for field in ("claims", "actions", "historical_plan_details", "waiting", "changes", "detail_sections", "missing_fields"):
             merged[field] = _merge_copy_items([item for row in rows for item in row.get(field, [])])
+        bookings_done = [row for row in rows if row["event_id"] in carried_out]
+        if bookings_done and len(clinical) == 1:
+            def outdated(item):
+                return not standing_safety_item(str(item.get("text") or ""),
+                                                [fact_index.get(fact_id) or {} for fact_id in item.get("fact_ids", [])])
+            texts = {str(item.get("text") or "").strip() for row in bookings_done
+                     for field in ("claims", "actions", "waiting") for item in row.get(field, []) if outdated(item)}
+            retired = []
+            for field in ("claims", "actions", "waiting"):
+                retired += [item for item in merged[field] if str(item.get("text") or "").strip() in texts]
+                merged[field] = [item for item in merged[field] if str(item.get("text") or "").strip() not in texts]
+            merged["historical_plan_details"] = _merge_copy_items([*merged["historical_plan_details"], *retired])
         stale_actions, current_actions = merged.pop("_stale_actions", None), merged.pop("_current_actions", None)
         if stale_actions is not None:
             current_texts = {str(item.get("text") or "").strip() for item in current_actions}
@@ -1018,11 +1145,18 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
     retire_superseded_waiting(events, step_time)
     retire_past_plans(events, step_time, content.cutoff)
     retire_arrangement_conditions(events, step_time, fact_index)
+    retire_replaced_instructions(events, view)
     mark_ended_instructions(events, content.cutoff)
     apply_arrangement_phrases(events, view, content.cutoff)
     apply_medication_phrases(events, view, content.cutoff)
     apply_result_phrases(events, view)
     apply_message_verbatim(events, view)
+    apply_record_updates(events, view)
+    # Clinical Notes 的结构化分节（测量表、样本信息、结果标签、治疗决定），只读结构化事实。
+    from .clinical_notes import apply_note_sections
+    apply_note_sections(events, view)
+    # 标题最后按固定清单统一起名（步骤类型、经手人、所属预约），不用 AI 或记录里某项的名字。
+    apply_step_names(events, view)
     dedupe_same_time_waiting(events)
     for event in events:
         summary = event.get("summary")
@@ -1033,6 +1167,8 @@ def build_patient_history_projection(view: dict[str, Any]) -> dict[str, Any] | N
         "patient_id": content.patient_id,
         "cutoff": content.cutoff,
         "events": events,
+        # 一般就医流程里病人当前位置之后的步骤（一般知识，不是个人计划）；只用已收到的记录推出。
+        "possible_next": possible_next_steps(events, view),
     }
 
 

@@ -348,7 +348,7 @@ class NotificationWordingTests(unittest.TestCase):
         values[0]["patient_title"], values[1]["patient_title"] = "Booked physician", "Face-to-face assessment"
         notices = _notification_candidates(None, view([row], values, split=True), {}, [row])
         self.assertEqual([notice["title"] for notice in notices if notice["kind"] == "appointment"],
-                         ["New appointment"])  # 通用名只是 “Appointment details”，标题不再重复它
+                         ["New appointment"])  # 通用名只是 “Booked appointment”，标题不再重复它
 
     def test_structured_empty_field_quote_is_certified(self):
         from pathway_generator.report_notifications import certified_notification_facts

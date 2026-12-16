@@ -1,0 +1,180 @@
+{
+  "version": "step-names-1.3",
+  "purpose": "患者看到的步骤标题固定清单。标题由代码按步骤类型、经手人角色和记录内容查表决定，不由 AI 起名；同一步在每次发布、来源回看里都叫同一个名字。预约步骤用 appointment-phrases-v1.json 的服务名称，消息用 message-phrases-v1.json 的发信人标题，用药用 medication-phrases-v1.json 的名称；这里只放其余步骤的名字。医护在审核里亲手改过的标题保持原样。",
+  "review": {
+    "status": "drafted_not_externally_reviewed",
+    "note": "由开发者起草。中英文都未经医护人员或专业译者审核；正式使用前需要一次性审核（审核一次，所有病人通用）。",
+    "drafted": "2026-12-09"
+  },
+  "names": {
+    "first_contact_symptoms": {
+      "en": "First contact about your symptoms",
+      "zh": "第一次因症状联系"
+    },
+    "contact_symptoms": {
+      "en": "Contact about your symptoms",
+      "zh": "因症状联系"
+    },
+    "doctor_reviewed_result": {
+      "en": "Doctor reviewed your test result",
+      "zh": "医生查看了你的检查结果"
+    },
+    "nurse_appointment": {
+      "en": "Nurse appointment",
+      "zh": "护士就诊"
+    },
+    "test_result": {
+      "en": "Test result",
+      "zh": "检查结果"
+    },
+    "pcr_sample_collected": {
+      "en": "PCR sample collected",
+      "zh": "PCR 样本已采集"
+    },
+    "pcr_test_results": {
+      "en": "PCR test results",
+      "zh": "PCR 检测结果"
+    },
+    "pcr_test": {
+      "en": "PCR test",
+      "zh": "PCR 检测"
+    }
+  },
+  "generic": {
+    "contact": {
+      "en": "Contact with your care team",
+      "zh": "与医护团队联系"
+    },
+    "assessment": {
+      "en": "Clinical assessment",
+      "zh": "临床评估"
+    },
+    "procedure": {
+      "en": "Procedure",
+      "zh": "检查或处置"
+    },
+    "care": {
+      "en": "Care information",
+      "zh": "护理信息"
+    },
+    "discharge": {
+      "en": "Discharge information",
+      "zh": "出院信息"
+    },
+    "follow_up": {
+      "en": "Follow-up information",
+      "zh": "随访信息"
+    },
+    "other": {
+      "en": "Recorded care information",
+      "zh": "医护记录"
+    }
+  },
+  "booking_concepts": {
+    "note": "预约还没有带服务类型的正式预约记录时，用记录里这条预约明确提到的概念（抽取时只标原文明确写到的概念，不推断）判断是哪类预约，名字用 appointment-phrases 里该类预约的名称。只对上一类、且联系方式明确（或这类预约只有一种方式）时才用；对不上或对上几类时仍用通用名，不猜。",
+    "services": {
+      "physician_assessment": [
+        "physician_assessment",
+        "face_to_face_assessment",
+        "in_person_assessment",
+        "doctor_appointment",
+        "general_practitioner_appointment"
+      ],
+      "specimen_collection": [
+        "sample_collection",
+        "specimen_collection",
+        "swab_collection"
+      ],
+      "nurse_follow_up": [
+        "nurse_follow_up",
+        "nurse_follow_up_call"
+      ]
+    },
+    "modes": {
+      "in_person": [
+        "face_to_face_assessment",
+        "in_person_assessment",
+        "in_person_visit",
+        "health_centre_visit"
+      ],
+      "phone": [
+        "telephone_call",
+        "phone_call",
+        "telephone_appointment",
+        "nurse_follow_up_call"
+      ],
+      "video": [
+        "video_call",
+        "video_appointment"
+      ]
+    },
+    "performed_note": "已经发生的就诊、采样或电话属于哪一类预约：只看记录明确标出的概念（预约事实本身除外）。用来给还没和预约合并的已发生步骤起名，并在时间落在预约时段内时把它和那次预约合成一步。",
+    "performed": {
+      "physician_assessment": [
+        "face_to_face_assessment",
+        "physician_assessment",
+        "in_person_assessment"
+      ],
+      "specimen_collection": [
+        "nasopharyngeal_specimen",
+        "specimen_collection",
+        "sample_collection",
+        "swab_collection"
+      ],
+      "nurse_follow_up": [
+        "follow_up_call",
+        "nurse_follow_up",
+        "nurse_follow_up_call"
+      ]
+    }
+  },
+  "confirmed_diagnoses": {
+    "influenza_a": {
+      "pattern": "\\bconfirms influenza A\\b",
+      "en": "Doctor confirms influenza A",
+      "zh": "医生确诊甲型流感",
+      "name": {
+        "en": "influenza A",
+        "zh": "甲型流感"
+      }
+    },
+    "influenza_b": {
+      "pattern": "\\bconfirms influenza B\\b",
+      "en": "Doctor confirms influenza B",
+      "zh": "医生确诊乙型流感",
+      "name": {
+        "en": "influenza B",
+        "zh": "乙型流感"
+      }
+    },
+    "sars_cov_2": {
+      "pattern": "\\bconfirms (?:COVID-19|SARS-CoV-2)\\b",
+      "en": "Doctor confirms COVID-19",
+      "zh": "医生确诊新冠",
+      "name": {
+        "en": "COVID-19",
+        "zh": "新冠"
+      }
+    }
+  },
+  "care_summary": {
+    "confirmed_home_care": {
+      "en": "The doctor confirmed {diagnosis} and recommended home care.",
+      "zh": "医生确诊了{diagnosis}，建议居家护理。"
+    },
+    "message_sent": {
+      "en": "Your results and care instructions were sent to you in a secure message.",
+      "zh": "检测结果和护理说明已通过安全消息发给您。"
+    }
+  },
+  "home_titles": {
+    "diagnosis": {
+      "en": "Diagnosis and care instructions",
+      "zh": "诊断和护理说明"
+    },
+    "recovering": {
+      "en": "Recovering at home",
+      "zh": "居家康复中"
+    }
+  }
+}

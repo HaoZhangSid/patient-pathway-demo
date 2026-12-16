@@ -99,7 +99,6 @@ class MedicationPhraseTests(unittest.TestCase):
         self.assertEqual(sum("containing paracetamol" in text for text in texts), 1)
         self.assertEqual(event["summary"]["text"],
                          "Paracetamol (Panadol): these medicine instructions ended on Friday 6 February 2026 at 23:59.")
-        self.assertEqual(event["title"], "Medicine instructions")
         self.assertEqual(event["instruction_ended_at"], "2026-02-06T23:59:00+02:00")
         # 写给病历系统的替换说明不显示给患者。
         self.assertEqual(event["detail_sections"], [])

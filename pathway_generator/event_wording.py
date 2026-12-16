@@ -192,6 +192,15 @@ def _title(event: PatientEvent, facts: list[BoundFact], uses: dict[str, FactUse]
             return "Doctor's appointment"
         if "nurse" in roles:
             return "Nurse assessment"
+    if event.kind == "contact":
+        # 同一规则用于联系这一步：名称说“谁、为什么联系”，不拿某个症状或发现（如 “Muscle aches”）当标题。
+        # 只有这一步的来由全是患者报告的症状时才这样命名；其余情况仍按下面的通用顺序取名。
+        reasons = [fact for fact in facts
+                   if (use := uses.get(fact.fact_id)) and "event_reason" in use.uses and _SOURCE_ONLY not in use.uses]
+        if reasons and all(fact.fact_type == "symptom" for fact in reasons):
+            roles = " ".join(str(fact.author_role or "") for fact in facts).casefold()
+            who = "Nurse" if "nurse" in roles else "Doctor" if re.search(r"physician|practitioner|doctor", roles) else ""
+            return f"{who} contact about your symptoms" if who else "Contact about your symptoms"
     priorities = ("event_reason", "outcome", "action", "waiting", "detail")
     # 与提示词同一规则：否定的发现（如“没有呼吸困难”）不作这一步的名称；全部都是否定时才退回使用。
     for allow_negated in (False, True):

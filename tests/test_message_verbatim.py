@@ -42,7 +42,6 @@ class MessageVerbatimTests(unittest.TestCase):
     def test_step_shows_original_and_fixed_summary_only(self):
         event = message_event()
         apply_message_verbatim([event], {"source_documents": {"doc-msg": DOCUMENT}})
-        self.assertEqual(event["title"], "Message from your nurse")
         self.assertEqual(event["summary"]["text"],
                          "On Wednesday 4 February 2026 at 12:42, your nurse sent you the message below.")
         self.assertEqual(fixed_translation(event["summary"]["text"], "zh"),

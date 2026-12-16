@@ -41,4 +41,5 @@
 - 运行方式：系统服务 `pathway`，只监听服务器内部的 `127.0.0.1:8782`，内存上限 450MB；由 Caddy 在 `/etc/caddy/Caddyfile` 末尾的 `pathmate.129-151-208-3.nip.io` 配置块转发，并自动申请 HTTPS 证书。加这个配置块之前的原文件保存在 `/etc/caddy/Caddyfile.before-pathway`。
 - 查看登录账号：`sudo grep DEMO_ACCESS /opt/pathway/.env`。
 - 更新页面代码：把 `pathway_generator` 打包上传，解压到 `/opt/pathway/app`，再执行 `sudo chown -R pathway:pathway /opt/pathway/app`。只改了前端文件时不用重启；改了 Python 代码要执行 `sudo systemctl restart pathway`。之后检查 `/api/health`、实际页面，以及英文网站仍返回 200。
+- 更新病例库（本地重新生成了流感过程、需要线上同步时）：先用 `VACUUM INTO` 从本地病例库导出一份副本到 `E:/Temp/patient-pathway-tests/`，再在副本里删掉 `syn-patient-flu-001` 以外的病人数据（各表 `patient_id`，`demo_branches` 用 `branch_patient_id`），然后再执行一次 `VACUUM`，副本大约 60MB。上传后停止 `pathway` 服务，替换 `/opt/pathway/data/demo.sqlite3`，同时删掉同名的 `-wal`/`-shm` 文件，再改所有者并启动服务。这样做会清掉线上的已读状态和语言偏好；知识库 `knowledge-admin.sqlite3` 不动。
 - 修改 Caddy 配置后，先运行 `sudo caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile`，再用 `sudo systemctl reload caddy` 平滑重载，不要用 restart。

@@ -100,14 +100,19 @@ class PlaybackApiTests(unittest.TestCase):
         self.assertEqual(manifest.status_code, 200, manifest.text)
         payload = manifest.json()
         self.assertEqual(payload["kind"], "source")
-        self.assertEqual(payload["total"], 2)
-        first_step = self.client.get("/api/patients/p/playback/0", params={"mode": "source", "playback_id": payload["playback_id"]})
-        second_step = self.client.get("/api/patients/p/playback/1", params={"mode": "source", "playback_id": payload["playback_id"]})
-        self.assertEqual(first_step.status_code, 200, first_step.text)
-        self.assertEqual(second_step.status_code, 200, second_step.text)
-        first_facts = first_step.json()["pathway"]["summary"]["fact_count"]
-        second_facts = second_step.json()["pathway"]["summary"]["fact_count"]
-        self.assertEqual((first_facts, second_facts), (1, 2))
+        # 第一步是“任何记录都还没到”：没有事实，首页是“没有进行中的路径”。
+        self.assertEqual(payload["total"], 3)
+        self.assertTrue(payload["steps"][0]["before_records"])
+        self.assertEqual(payload["steps"][0]["source_keys"], [])
+        steps = [self.client.get(f"/api/patients/p/playback/{index}", params={"mode": "source", "playback_id": payload["playback_id"]})
+                 for index in range(3)]
+        for step in steps:
+            self.assertEqual(step.status_code, 200, step.text)
+        facts = tuple(step.json()["pathway"]["summary"]["fact_count"] for step in steps)
+        self.assertEqual(facts, (0, 1, 2))
+        empty = steps[0].json()["pathway"]
+        self.assertEqual(empty["patient_summary"]["home"]["kind"], "none")
+        self.assertNotIn("patient_content", empty)
         self.assertEqual(self.store.published_history("p"), before)
 
     def test_playback_pages_are_explicit_same_service_routes(self):

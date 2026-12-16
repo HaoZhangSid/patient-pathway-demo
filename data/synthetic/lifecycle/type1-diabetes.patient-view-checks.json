@@ -1,0 +1,52 @@
+{
+  "formatVersion": "1.1",
+  "purpose": "回归题库：糖尿病足部手术病例全部记录发布后，患者页面应当呈现的事实。由作者根据原始病历整理，不是生成结果；只用于开发时自动对答案。作为流感之外的第二个检验对象，确认规则不是只对流感有效。page_* 题检查的是浏览器里患者实际看到的文字（en 和 zh 页面）。",
+  "patientId": "syn-patient-t1d-foot-001",
+  "asOf": "2025-11-14T09:25:00+02:00",
+  "checks": [
+    {"id": "no-duplicate-steps", "kind": "unique_event_titles", "why": "同一件事不能出现两个步骤"},
+    {"id": "home-next-annual-review", "kind": "page_required", "pages": ["home"], "pattern": "5 March", "why": "伤口已愈合，但糖尿病照护继续：首页显示 2026 年 3 月 5 日的年度复查"},
+
+    {"id": "urgent-assessment", "kind": "appointment_slot", "start": "2025-10-05T10:05", "why": "周日急诊初级保健 10:05"},
+    {"id": "mri-appointment", "kind": "appointment_slot", "start": "2025-10-07T11:00", "why": "足部 MRI 10 月 7 日 11:00"},
+    {"id": "wound-review-oct10", "kind": "appointment_slot", "start": "2025-10-10T10:00", "why": "伤口门诊 10 月 10 日 10:00"},
+    {"id": "wound-review-oct17", "kind": "appointment_slot", "start": "2025-10-17T10:00", "why": "伤口门诊 10 月 17 日 10:00"},
+    {"id": "work-call", "kind": "appointment_slot", "start": "2025-10-20T11:00", "why": "电话复诊（工作能力）10 月 20 日 11:00"},
+    {"id": "work-call-by-phone", "kind": "contact_mode", "start": "2025-10-20T11:00", "expected": "phone", "why": "电话复诊显示为电话方式"},
+    {"id": "wound-review-nov14", "kind": "appointment_slot", "start": "2025-11-14T09:00", "why": "伤口门诊 11 月 14 日 09:00"},
+    {"id": "annual-labs", "kind": "appointment_slot", "start": "2026-03-05T07:30", "why": "年度抽血和尿样 2026 年 3 月 5 日 07:30"},
+    {"id": "annual-review", "kind": "appointment_slot", "start": "2026-03-05T09:00", "why": "年度糖尿病医生复查 2026 年 3 月 5 日 09:00"},
+    {"id": "annual-review-place", "kind": "page_required", "pages": ["appointments"], "patterns": ["Specialist Outpatient Centre", "Diabetes Clinic reception 3"], "why": "年度复查地点：专科门诊中心 B 入口二楼糖尿病门诊 3 号接待处"},
+
+    {"id": "culture-result", "kind": "result_polarity", "name": "Staphylococcus aureus|S\\. aureus|MSSA", "among": "Staphylococcus aureus|S\\. aureus|MSSA|osteomyelitis|bone infection", "expected": "detected", "why": "深部组织培养长出对甲氧西林敏感的金黄色葡萄球菌"},
+    {"id": "mri-no-bone-infection", "kind": "result_polarity", "name": "osteomyelitis|bone infection", "among": "Staphylococcus aureus|S\\. aureus|MSSA|osteomyelitis|bone infection", "expected": "not_detected", "why": "MRI 没有显示骨感染的诊断性表现；否定不能丢"},
+
+    {"id": "antibiotic-ended", "kind": "instruction_ended", "event_kind": "medication", "until": "2025-10-18", "why": "口服氟氯西林最后一剂在 10 月 18 日"},
+    {"id": "antibiotic-schedule", "kind": "required_text", "pattern": "07:00, 15:00 and 23:00", "why": "每天 07:00、15:00、23:00 各一片"},
+    {"id": "antibiotic-food", "kind": "required_text", "pattern": "one hour before[^.]*two hours after", "why": "饭前至少一小时或饭后两小时服用"},
+    {"id": "antibiotic-not-on-home", "kind": "page_forbidden", "pages": ["home"], "pattern": "Flucloxacillin", "why": "已结束的抗生素不能出现在首页"},
+
+    {"id": "wound-healed", "kind": "required_text", "pattern": "\\b(?:wound|ulcer)\\b[^.]{0,80}\\b(?:healed|resolved|fully epithelialized)\\b|\\b(?:healed|resolved)\\b[^.]{0,80}\\b(?:wound|ulcer)\\b", "why": "11 月 14 日伤口完全上皮化，足部伤口这一段已结束"},
+    {"id": "no-stale-offloading", "kind": "forbidden_current_text", "pattern": "\\b(?:continue|keep using|use) (?:the |your )?off-loading (?:shoe|device)\\b", "why": "临时减压鞋已在 11 月 14 日停用，不能仍作为当前安排"},
+    {"id": "no-stale-daily-dressing", "kind": "forbidden_current_text", "pattern": "change (?:your |the )?dressing (?:once a day|daily)", "why": "每日换药只到 10 月 19 日，不能仍作为当前安排"},
+
+    {"id": "helpline-116117", "kind": "required_text", "pattern": "116117"},
+    {"id": "emergency-112", "kind": "required_text", "pattern": "\\b112\\b"},
+    {"id": "home-urgent-numbers", "kind": "page_required", "pages": ["home"], "patterns": ["116117", "\\b112\\b"], "why": "首页危险信号卡片里要有 112 和 116117"},
+
+    {"id": "no-internal-wording", "kind": "forbidden_text", "patterns": ["\\bthe patient\\b", "\\[fact-", "\\(source\\b", "Finnish local time", "UTC\\+0[23]:00", "replaces only", "remains? part of the (?:care )?record"], "why": "写给医护或系统的话不能出现在患者页面"},
+    {"id": "no-internal-wording-on-pages", "kind": "page_forbidden", "pattern": "responsible party for this appointment is not specified|Completion record:|Reason for visit:|replaces only|remains? (?:part of|in) your record", "why": "写给医护或系统的话（含通知）不能出现在患者页面"},
+    {"id": "no-clinician-sections", "kind": "page_forbidden", "patterns": ["Clinical Notes", "For nurses and other care professionals"], "why": "患者页面不能出现像医生专用区的标题和写给医护的区块"},
+    {"id": "no-repeated-sentences", "kind": "repeated_sentences", "pages": ["step:*", "care", "report:*"], "why": "同一页不重复同一句话"},
+    {"id": "bone-infection-wording", "kind": "term_variants", "variants": ["osteomyelitis", "bone infection"], "why": "骨感染只用一种说法（专业词可在“解释这些词”里解释）"},
+
+    {"id": "zh-dates", "kind": "translation_dates", "lang": "zh", "why": "中文译文的月和日不能对调"},
+    {"id": "zh-dates-on-pages", "kind": "page_forbidden", "lang": "zh", "patterns": ["(?<!\\d)5月10日", "(?<!\\d)7月10日", "(?<!\\d)8月10日", "(?<!\\d)5月3日"], "why": "中文页面上 10月5日、10月7日、10月8日、3月5日 不能写反"},
+    {"id": "zh-polite-you", "kind": "page_forbidden", "lang": "zh", "pattern": "你", "why": "中文称呼用“您”"},
+    {"id": "zh-no-internal-wording", "kind": "page_forbidden", "lang": "zh", "patterns": ["完成记录：", "就诊原因：", "临床记录", "供护士和其他医护人员参考"], "why": "中文页面同样不能出现写给医护的话和医生专用区标题"},
+    {"id": "zh-source-names", "kind": "page_forbidden", "lang": "zh", "pages": ["step:*"], "pattern": "Wound-clinic review note|Hospital discharge summary|Emergency department physician note|Deep tissue microbiology report|Foot-team surgical consultation|Wound-clinic outcome note", "why": "来源文档名在中文页面要翻译"},
+    {"id": "zh-floor-wording", "kind": "term_variants", "lang": "zh", "variants": ["一楼", "底层|地面层"], "why": "芬兰的 ground floor 就是一楼，只用一种说法"},
+    {"id": "judgment-second-opinion", "kind": "judgment_review", "why": "AI 对事实类别和时间状态的判断都经第二个模型独立复核；每次分歧都记下，并已取保守做法"},
+    {"id": "zh-fallback-rate", "kind": "translation_fallback_metric", "lang": "zh", "why": "只记录指标，不判定失败"}
+  ]
+}

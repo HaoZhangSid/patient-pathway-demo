@@ -114,6 +114,18 @@
           "reason": "Recorded as a patient-reported symptom screen that informs the documented assessment."
         },
         {
+          "factId": "flu-src001-fact-assessment-01",
+          "fact": "The triage nurse's working assessment is influenza-like illness after household influenza A exposure; influenza is suspected but not confirmed.",
+          "exactQuote": "Nurse assessment: Influenza-like illness after household exposure to influenza A; influenza is suspected but not confirmed.",
+          "assertionIds": [],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-triage-001"
+          ],
+          "disposition": "projected",
+          "reason": "Shown at triage as the provisional reason for the same-day assessment; the physician's provisional diagnosis remains a separate later assertion."
+        },
+        {
           "factId": "flu-src001-fact-007",
           "fact": "The patient reports no chronic lung or heart disease and no immunosuppressive treatment.",
           "exactQuote": "She reports no chronic lung or heart disease and no immunosuppressive treatment.",
@@ -461,8 +473,8 @@
         },
         {
           "factId": "flu-src002-fact-012",
-          "fact": "The patient is stable for home while results are pending, and the physician plans to review the report and send the result and care plan in a secure message.",
-          "exactQuote": "The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message.",
+          "fact": "The patient is stable for home while results are pending; the physician plans to review the report and send the result and care plan in a secure message, and results are usually available within 24 hours.",
+          "exactQuote": "The patient is stable for home while results are pending. The physician will review the report and send the result and care plan in a secure message. Results are usually available within 24 hours.",
           "assertionIds": [
             "assert-flu-home-while-pending-001"
           ],
@@ -786,6 +798,21 @@
           ],
           "disposition": "projected",
           "reason": "The documented absence of an antibiotic order and the physician's stated assessment are kept distinct from a general rule that antibiotics are never needed."
+        },
+        {
+          "factId": "flu-src005-fact-care-plan-01",
+          "fact": "The physician records home care until recovery as the care plan, with the nurse telephone follow-up on 10 February 2026.",
+          "exactQuote": "Care plan: Home care until recovery, with the nurse telephone follow-up on 10 February 2026.",
+          "assertionIds": [
+            "assert-flu-home-care-plan-001"
+          ],
+          "projectionIds": [],
+          "pathwayNodeIds": [
+            "pathnode-flu-management-001",
+            "pathnode-flu-follow-up-001"
+          ],
+          "disposition": "projected",
+          "reason": "States the care setting for the rest of the episode: the patient recovers at home and the next planned contact is the nurse call."
         },
         {
           "factId": "flu-src005-fact-007",

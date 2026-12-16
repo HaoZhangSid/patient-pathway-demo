@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#1b2430">
+    <meta name="description" content="How PathMate works behind the scenes: from hospital records to a patient's phone.">
+    <link rel="icon" href="/ui/brand.svg" type="image/svg+xml">
+    <title>How it works · PathMate</title>
+    <link rel="stylesheet" href="/ui/tokens.css">
+    <link rel="stylesheet" href="/ui/base.css">
+    <link rel="stylesheet" href="/ui/shell.css">
+    <script src="/ui/professional-navigation.js" defer></script>
+    <style>
+    /* 给观众看的“背后怎么运转”示意图（2026-12-10 用户要求）：不讲技术，只画数据从医院记录到患者手机的路线。
+       每个方框的说法都对照过代码：AI 整理保留原文引用、医护确认后才发布、知识库用于整理和患者页面、
+       助手只读已发布内容并可起草译成芬兰语的消息、译文先检查数字和否定。例子取自流感演示病例；病例或流程变了要同步改这里。 */
+.how-page{--ink:light-dark(#10131a,#e8ebf1);--mute:light-dark(#5a6170,#9aa3b2);--card:light-dark(#ffffff,#1d232d);
+--line:light-dark(#9aa3b2,#5a6475);--brand:light-dark(#0b3d6e,#7fb2e5);--brandBg:light-dark(#0b3d6e,#244b73);
+--know:light-dark(#2f7d4f,#6cc492);--knowBg:light-dark(#eef7f1,#16261c);--human:light-dark(#9a5b00,#f0b45c);--humanBg:light-dark(#fff6e8,#2a2114);
+--loop:light-dark(#c1121f,#ff7a83);--soft:light-dark(#f3f5f8,#161b23)}
+.how-page *{box-sizing:border-box;min-width:0}
+.how-page{color:var(--ink);font-size:16px;line-height:1.45;max-width:1180px}
+.how-page h1{font-size:clamp(28px,3.8vw,42px);line-height:1.1;margin:0 0 8px}
+.how-page .sub{color:var(--mute);margin:0 0 26px;font-size:18px;max-width:760px}
+.how-page .flow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 34px;align-items:stretch}
+.how-page .stage{position:relative;display:flex;flex-direction:column;gap:8px;text-align:left;font:inherit;color:inherit;
+  background:var(--card);border:2px solid var(--line);border-radius:18px;padding:16px 16px 18px;cursor:pointer;box-shadow:0 2px 8px #0000000f}
+.how-page .stage:hover,.how-page .stage:focus-visible,.how-page .stage[aria-pressed="true"]{border-color:var(--brand);outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--brand) 25%,transparent)}
+.how-page .stage .num{font-size:13px;font-weight:700;letter-spacing:.06em;color:var(--mute);text-transform:uppercase}
+.how-page .stage h2{font-size:21px;line-height:1.2;margin:0}
+.how-page .stage p{margin:0;color:var(--mute);font-size:15px}
+.how-page .icon{width:46px;height:46px;border-radius:12px;display:grid;place-items:center;background:var(--soft);color:var(--brand)}
+.how-page .icon svg{width:28px;height:28px}
+.how-page .flow .stage:not(:last-child)::after{content:"";position:absolute;right:-30px;top:50%;width:24px;height:0;border-top:3px solid var(--line)}
+.how-page .flow .stage:not(:last-child)::before{content:"";position:absolute;right:-34px;top:calc(50% - 6.5px);border-left:10px solid var(--line);border-top:8px solid transparent;border-bottom:8px solid transparent}
+.how-page .stage.human{background:var(--humanBg);border-color:var(--human)}
+.how-page .stage.human .icon{color:var(--human);background:var(--card)}
+.how-page .stage.app{background:var(--brandBg);border-color:var(--brandBg);color:#fff}
+.how-page .stage.app h2{color:#fff}
+.how-page .stage.app p,.how-page .stage.app .num{color:#dbe6f2}
+.how-page .stage.app .icon{background:#ffffff22;color:#fff}
+.how-page .chips{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 0;padding:0;list-style:none}
+.how-page .chips li{background:#ffffff26;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600}
+.how-page .under{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0 34px;margin-top:0}
+.how-page .feeds{grid-column:2 / 5;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 34px;height:34px}
+.how-page .feeds span{position:relative}
+.how-page .feeds span.on::before{content:"";position:absolute;left:50%;top:9px;bottom:0;border-left:3px dashed var(--know)}
+.how-page .feeds span.on::after{content:"";position:absolute;left:calc(50% - 6.5px);top:0;border-bottom:10px solid var(--know);border-left:8px solid transparent;border-right:8px solid transparent}
+.how-page .stage.know{grid-column:2 / 5;flex-direction:row;align-items:center;gap:14px;background:var(--knowBg);border-color:var(--know)}
+.how-page .stage.know .icon{color:var(--know);background:var(--card);flex:none}
+.how-page .stage.know div{display:flex;flex-direction:column;gap:4px}
+.how-page .side{grid-column:4;display:none}
+.how-page .loop{position:relative;margin:26px 0 0;border:2px dashed var(--loop);border-radius:18px;padding:14px 18px 14px 64px;background:var(--card);
+  text-align:left;font:inherit;color:inherit;width:100%;cursor:pointer}
+.how-page .loop:hover,.how-page .loop:focus-visible,.how-page .loop[aria-pressed="true"]{outline:none;box-shadow:0 0 0 3px color-mix(in srgb,var(--loop) 25%,transparent)}
+.how-page .loop svg{position:absolute;left:16px;top:50%;translate:0 -50%;width:34px;height:34px;color:var(--loop)}
+.how-page .loop b{font-size:18px}
+.how-page .loop span{display:block;color:var(--mute);font-size:15px}
+.how-page .detail{margin:22px 0 0;border-radius:18px;background:var(--soft);padding:16px 20px;min-height:96px}
+.how-page .detail h3{margin:0 0 6px;font-size:17px}
+.how-page .detail p{margin:0 0 6px}
+.how-page .detail .eg{font-size:13px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;color:var(--mute);margin-top:10px}
+.how-page .detail q{display:block;quotes:none;border-left:4px solid var(--brand);padding:2px 0 2px 12px;margin:4px 0 0}
+.how-page .promises{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin:26px 0 0;padding:0;list-style:none}
+.how-page .promises li{display:flex;gap:10px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600}
+.how-page .promises svg{flex:none;width:24px;height:24px;color:var(--know)}
+.how-page .foot{color:var(--mute);font-size:13px;margin-top:26px}
+@media(max-width:900px){
+  .how-page .flow,.how-page .under{grid-template-columns:minmax(0,1fr);gap:30px}
+  .how-page .flow .stage:not(:last-child)::after{right:auto;left:50%;top:auto;bottom:-26px;width:0;height:22px;border-top:0;border-left:3px solid var(--line)}
+  .how-page .flow .stage:not(:last-child)::before{right:auto;left:calc(50% - 6.5px);top:auto;bottom:-31px;border-left:8px solid transparent;border-right:8px solid transparent;border-top:10px solid var(--line);border-bottom:0}
+  .how-page .feeds{display:none}
+  .how-page .under{margin-top:30px}
+  .how-page .stage.know{grid-column:1}
+  .how-page .promises{grid-template-columns:minmax(0,1fr)}
+}
+    </style>
+  </head>
+  <body data-presentation="professional">
+    <a class="skip-link" href="#how-main">Skip to how it works</a>
+    <div class="professional-shell">
+      <aside class="professional-sidebar" aria-label="Professional workspace">
+        <div class="professional-brand-row"><a class="product-brand" href="/clinician" aria-label="PathMate home"><img src="/ui/brand.svg" width="40" height="40" alt=""><span data-no-translate translate="no">PathMate</span></a><button class="professional-menu-toggle" type="button" aria-controls="professional-navigation" aria-expanded="false" hidden>Menu</button></div>
+        <nav class="professional-nav" id="professional-navigation" aria-label="Workspace">
+          <a href="/clinician">Pathway review</a>
+          <a href="/knowledge">Knowledge library</a>
+          <a href="/flow">Case flow</a>
+          <a href="/how" aria-current="page">How it works</a>
+          <a href="/help">User guide · 使用说明</a>
+        </nav>
+        <p class="professional-sidebar-note">Professional workspace</p>
+      </aside>
+      <main id="how-main" class="main-content" tabindex="-1">
+        <div class="how-page">
+  <h1>How PathMate works</h1>
+  <p class="sub">From the hospital's records to a clear, step-by-step guide on the patient's phone. Select any box to see an example from Marja's flu journey.</p>
+
+  <div class="flow">
+    <button class="stage" type="button" data-key="records" aria-pressed="false">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h7l5 5v13H7z"/><path d="M14 3v5h5"/><path d="M10 13h6M10 17h6"/></svg></span>
+      <span class="num">Step 1</span><h2>Hospital records</h2>
+      <p>Bookings, nurse calls, doctor's notes, lab results and messages arrive from the hospital's systems, one by one.</p>
+    </button>
+    <button class="stage" type="button" data-key="ai" aria-pressed="false">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8z"/><path d="M18 15l.9 2.1L21 18l-2.1.9L18 21l-.9-2.1L15 18l2.1-.9z"/></svg></span>
+      <span class="num">Step 2</span><h2>AI organises</h2>
+      <p>AI picks out what matters to the patient and turns it into clear steps. Every sentence keeps a link to the exact words in the record.</p>
+    </button>
+    <button class="stage human" type="button" data-key="review" aria-pressed="false">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.5"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M15.5 11.5l2 2 4-4"/></svg></span>
+      <span class="num">Step 3</span><h2>Care team checks</h2>
+      <p>A clinician sees exactly what the patient will see, then confirms, edits or rejects it. Nothing reaches the patient before this.</p>
+    </button>
+    <button class="stage app" type="button" data-key="app" aria-pressed="false">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2.5" width="12" height="19" rx="2.5"/><path d="M10.5 18.5h3"/></svg></span>
+      <span class="num">Step 4</span><h2>Patient's app</h2>
+      <p>Where am I now, what happens next, and what has changed.</p>
+      <ul class="chips"><li>Home &amp; pathway</li><li>Updates</li><li>AI assistant</li><li>Her language</li></ul>
+    </button>
+  </div>
+
+  <div class="under">
+    <div class="feeds" aria-hidden="true"><span class="on"></span><span></span><span class="on"></span></div>
+    <button class="stage know" type="button" data-key="knowledge" aria-pressed="false">
+      <span class="icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5.5C4 4.7 4.7 4 5.5 4H11v16H5.5c-.8 0-1.5-.7-1.5-1.5z"/><path d="M20 5.5c0-.8-.7-1.5-1.5-1.5H13v16h5.5c.8 0 1.5-.7 1.5-1.5z"/></svg></span>
+      <div><span class="num">Used in steps 2 and 4</span><h2>Knowledge library</h2>
+      <p>Written and reviewed by the team: plain-language step names, standard wording, typical care pathways, and explanations of conditions and tests.</p></div>
+    </button>
+  </div>
+
+  <button class="loop" type="button" data-key="change" aria-pressed="false">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8"/><path d="M4 3v5h5"/><path d="M4 13a8 8 0 0 0 14.3 4.9L20 16"/><path d="M20 21v-5h-5"/></svg>
+    <b>When something changes</b>
+    <span>A moved appointment, a cancelled booking or a corrected result goes through the same steps again, and the patient sees exactly what changed.</span>
+  </button>
+
+  <section class="detail" id="detail" aria-live="polite"></section>
+
+  <ul class="promises">
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Every sentence can be traced back to the record</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Nothing is shown to the patient until a clinician confirms it</li>
+    <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Messages from the care team are shown word for word</li>
+  </ul>
+  <p class="foot">Demo with simulated patient data. PathMate has not been clinically validated.</p>
+        </div>
+      </main>
+    </div>
+    <script>
+    (() => {
+      // 每个方框点开后的说明和流感病例里的例子（例子原文来自演示病例，病例变了要同步改）。
+      const details = {
+        records: {title: "Hospital records", text: "PathMate receives the records the hospital already keeps. It does not ask staff to write anything extra for the app.",
+          example: "4 February, 12:02 — the laboratory report: influenza A RNA was detected."},
+        ai: {title: "AI organises", text: "The AI reads each new record, picks out what the patient needs to know or do, and places it in the right step. It keeps the exact words it relied on, so every sentence can be checked against the record.",
+          example: "“Bring identification and a list of medicines.” — taken from the nurse's booking note for the doctor's appointment."},
+        review: {title: "Care team checks", text: "Before anything is published, a clinician previews the patient's pages, with every sentence linked to its source. They can confirm, edit or reject the update.",
+          example: "Each update to Marja's pathway was confirmed by her care team before she could see it."},
+        app: {title: "Patient's app", text: "Home shows the current step and the next one. The pathway shows every step in order. Updates collect new messages and changes. The AI assistant answers questions using only the patient's published record, shows where each answer comes from, and gives a fixed safety message for urgent symptoms. It can also help write a message to the care team, which the nurse receives in Finnish. Care information can be shown in the patient's own language; numbers, dates and words such as “not” are checked before a translation is shown.",
+          example: "Home: “Current step — Doctor's appointment, Wednesday 4 February 2026 at 9:20, North Health Centre.”"},
+        knowledge: {title: "Knowledge library", text: "The team writes and reviews this library once and reuses it for every patient. The AI uses it to name steps and phrase common situations consistently; the patient's app uses it for the Learn pages and to explain medical words.",
+          example: "“PCR test” — explained in plain words, with a picture of how the sample is taken from the back of the nose."},
+        change: {title: "When something changes", text: "A new or corrected record starts the same journey: AI organises it, the care team checks it, and the patient's app highlights the difference instead of quietly replacing it.",
+          example: "“Appointment time updated — New time 9:30, previously 10:00” for Marja's nurse follow-up call."}
+      };
+      const panel = document.getElementById("detail");
+      const buttons = [...document.querySelectorAll("[data-key]")];
+      function show(key) {
+        const item = details[key];
+        buttons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.key === key)));
+        panel.replaceChildren();
+        const title = document.createElement("h3"); title.textContent = item.title;
+        const text = document.createElement("p"); text.textContent = item.text;
+        const label = document.createElement("p"); label.className = "eg"; label.textContent = "In Marja's flu journey";
+        const quote = document.createElement("q"); quote.textContent = item.example;
+        panel.append(title, text, label, quote);
+      }
+      buttons.forEach((button) => button.addEventListener("click", () => show(button.dataset.key)));
+      show(new URLSearchParams(location.search).get("show") in details ? new URLSearchParams(location.search).get("show") : "records");
+    })();
+    </script>
+  </body>

@@ -1,22 +1,51 @@
 {
   "version": "message-phrases-1.0",
-  "purpose": "医护人员写给患者的消息原样显示时用的固定说明句。消息正文不经 AI 改写或简化，中文页面逐句直接翻译；这里只登记消息外面的说明（谁、什么时候发来的消息）。发信人的角色由代码从来源记录的作者角色原样查表，表里没有的角色用“你的医护团队”。",
+  "purpose": "医护人员写给患者的消息原样显示时用的固定说明句。消息正文不经 AI 改写或简化，中文页面逐句直接翻译；这里只登记消息外面的说明（谁、什么时候发来的消息）。发信人的角色由代码从来源记录的作者角色原样查表，表里没有的角色用“你的医护团队”。另登记一句“谁在什么时候更新了这份记录”，用于来源记录是修订或更正版时，在对应步骤里如实说明。",
   "review": {
     "status": "drafted_not_externally_reviewed",
     "note": "由开发者起草。项目没有外部帮助，中英文都未经医护人员或专业译者审核；正式使用前需要一次性审核（审核一次，所有病人通用）。",
     "drafted": "2026-12-07"
   },
   "senders": {
-    "registered nurse": {"en": "your nurse", "zh": "护士", "title_en": "Message from your nurse", "title_zh": "护士发来的消息"},
-    "nurse": {"en": "your nurse", "zh": "护士", "title_en": "Message from your nurse", "title_zh": "护士发来的消息"},
-    "general practitioner": {"en": "your doctor", "zh": "医生", "title_en": "Message from your doctor", "title_zh": "医生发来的消息"},
-    "physician": {"en": "your doctor", "zh": "医生", "title_en": "Message from your doctor", "title_zh": "医生发来的消息"}
+    "registered nurse": {
+      "en": "your nurse",
+      "zh": "护士",
+      "title_en": "Message from your nurse",
+      "title_zh": "护士发来的消息"
+    },
+    "nurse": {
+      "en": "your nurse",
+      "zh": "护士",
+      "title_en": "Message from your nurse",
+      "title_zh": "护士发来的消息"
+    },
+    "general practitioner": {
+      "en": "your doctor",
+      "zh": "医生",
+      "title_en": "Message from your doctor",
+      "title_zh": "医生发来的消息"
+    },
+    "physician": {
+      "en": "your doctor",
+      "zh": "医生",
+      "title_en": "Message from your doctor",
+      "title_zh": "医生发来的消息"
+    }
   },
-  "unknown_sender": {"en": "your care team", "zh": "医护团队", "title_en": "Message from your care team", "title_zh": "医护团队发来的消息"},
+  "unknown_sender": {
+    "en": "your care team",
+    "zh": "医护团队",
+    "title_en": "Message from your care team",
+    "title_zh": "医护团队发来的消息"
+  },
   "sentences": {
     "summary": {
       "en": "On {when}, {sender} sent you the message below.",
       "zh": "{when}，{sender}给您发来了下面这条消息。"
+    },
+    "record_updated": {
+      "en": "{sender} updated this record on {when}.",
+      "zh": "{sender}于{when}更新了这份记录。"
     }
   }
 }

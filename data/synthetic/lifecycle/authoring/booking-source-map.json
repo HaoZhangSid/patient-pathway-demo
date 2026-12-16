@@ -3,7 +3,7 @@
   "reviewDate": "2026-11-09",
   "reviewType": "AI_source_reading",
   "fixtureHashes": {
-    "case-a-influenza-v0.1.json": "6d4614ec1e321eab98d0401c9ad52dbbbf55f32713bdac05793a1e71db084d43",
+    "case-a-influenza-v0.1.json": "ddbd8c70ef9a11b207ed6fb47a92160bd894141de53b1bf494ca11c24607b74d",
     "case-b-type1-diabetes-foot-debridement-v0.1.json": "2ab2953f9a8f4e554de2b33f51318fc32941b24f4eca568e0c22eb6af54e993d"
   },
   "limitations": [
@@ -34,14 +34,24 @@
         "nodeIds": [
           "pathnode-flu-assessment-001"
         ],
-        "periodMeaning": "planned_start_only_end_unknown"
+        "periodMeaning": "planned_start_only_end_unknown",
+        "bringItems": [
+          "Identification",
+          "A list of your current medicines"
+        ],
+        "preparationItems": [
+          "Use the respiratory entrance signs.",
+          "Tell reception about your fever and cough when you arrive.",
+          "You do not need to fast."
+        ],
+        "clinician": "Dr Matti Korhonen, general practitioner"
       },
       "completionEvidence": {
         "sourceRecordId": "doc-flu-002-physician-assessment",
         "quote": "Reason for visit: Acute fever and respiratory symptoms on illness day 4.",
         "clinicalTime": "2026-02-04T09:20:00+02:00"
       },
-      "notes": null
+      "notes": "2026-12-10: bringItems, preparationItems and clinician are fictional structured booking fields authored to support the concept app design; they restate the booking preparation sentence and the signing physician of doc-flu-002, not recovered hospital data."
     },
     {
       "arrangementId": "flu-sample",
@@ -94,14 +104,19 @@
         "nodeIds": [
           "pathnode-flu-follow-up-001"
         ],
-        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration"
+        "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
+        "preparationItems": [
+          "Keep your phone with you and make sure you can answer it.",
+          "Find a quiet place where you can talk."
+        ],
+        "clinician": "Laura Korhonen, registered nurse"
       },
       "completionEvidence": {
         "sourceRecordId": "doc-flu-007-follow-up",
         "quote": "Planned nurse follow-up call completed on 10 February 2026.",
         "clinicalTime": "2026-02-10T10:15:00+02:00"
       },
-      "notes": null
+      "notes": "2026-12-10: preparationItems and clinician are fictional structured booking fields authored to support the concept app design (the calling nurse is the nurse who sent the result message); not recovered hospital data."
     },
     {
       "arrangementId": "t1d-urgent-assessment",

@@ -494,11 +494,20 @@ class AssistantContext(BaseModel):
     term: str = Field(default="", max_length=80)
 
 
+class AssistantPlayback(BaseModel):
+    """在“就诊流程回顾”里提问：助手只依据回看当前这一步患者看到的内容回答。"""
+    model_config = ConfigDict(extra="forbid")
+    mode: Literal["published", "source"] = "source"
+    step: int = Field(ge=0, le=500)
+    playback_id: str | None = Field(default=None, max_length=300)
+
+
 class AssistantRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
     messages: list[AssistantMessage] = Field(min_length=1, max_length=20)
     lang: str = Field(default="en", max_length=5)
     context: AssistantContext | None = None
+    playback: AssistantPlayback | None = None
 
 
 def create_app(settings: Settings | None = None, service: GeneratorService | None = None, *, case_catalog: dict | None = None, knowledge_store: DraftStore | None = None):
@@ -1100,7 +1109,8 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         }
 
     @app.get("/api/patients/{patient_id}/playback/{step}")
-    def playback_step(patient_id: str, step: int, playback_id: str | None = None, mode: str = "published"):
+    def playback_step(patient_id: str, step: int, playback_id: str | None = None, mode: str = "published",
+                      lang: str | None = None):
         """Read one published snapshot for manual patient-facing review.
 
         This endpoint deliberately never rebuilds, publishes, resets, or calls a
@@ -1125,9 +1135,24 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             try:
                 pathway = build_source_playback_view(patient_id, published, service.store.source_history(patient_id), steps,
                                                      step, load_published_knowledge_snapshot(),
-                                                     relation_facts=service.store.approved_relation_facts(patient_id, published))
+                                                     relation_facts=service.store.approved_relation_facts(patient_id, published),
+                                                     earlier_views=[item["view"] for item in history])
             except (IndexError, KeyError, TypeError, ValueError) as exc:
                 raise HTTPException(409, "This source playback cannot be reconstructed safely. The published pathway is unchanged.") from exc
+            # 正式发布时会和上一版比较同一预约的计划时间（改期框的“原来时间”）；回看逐步重建，
+            # 这里同样和上一步比较，改期那一步才显示“New time / Previously”。
+            if step > 0:
+                try:
+                    from .patient_content import schedule_changes
+                    previous = build_source_playback_view(patient_id, published, service.store.source_history(patient_id), steps,
+                                                          step - 1, load_published_knowledge_snapshot(),
+                                                          relation_facts=service.store.approved_relation_facts(patient_id, published),
+                                                          earlier_views=[item["view"] for item in history])
+                    changes = schedule_changes(previous, pathway)
+                    if changes and isinstance(pathway.get("patient_content"), dict):
+                        pathway["patient_content"] = {**pathway["patient_content"], "schedule_changes": changes}
+                except (IndexError, KeyError, TypeError, ValueError):
+                    pass
             pathway = _patient_view_copy(pathway)
             step_meta = steps[step]
             step_meta = {**step_meta, "playback_status": "reconstructed_from_approved_facts"}
@@ -1153,7 +1178,55 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
             "total": len(steps) if mode == "source" else len(history),
             "step_meta": step_meta,
             "pathway": pathway,
+            # 回看是只读的，不按需调用模型；这里只取已经译好（预先跑出）的句子，其余照常显示英文。
+            **({"translations": playback_translations(patient_id, pathway, lang)} if lang else {}),
         }
+
+    def playback_translation_texts(patient_id: str, pathway: dict) -> list[str]:
+        """回看某一步患者能看到的文字：这一步重建的就诊路径（含原始病历），加上和正式页面共用的院区、词条、知识库讲解。"""
+        from .content_translation import collect_display_texts, collect_texts
+        texts = collect_texts(pathway) + collect_display_texts(pathway)
+        display_strings({key: value for key, value in pathway.items() if key != "source_documents"}, texts)
+        display_strings(pathway.get("source_documents") or {}, texts)
+        # “解释这些词”的词名是页面按词条规则从这一步的病历文字里截出来的（如 “Influenza A virus”）：
+        # 正式页面按需补翻，回看不能补翻，所以按同样的规则先找出这些词。
+        texts += playback_term_words(texts)
+        texts += publication_translation_texts(patient_id) + extended_translation_texts(patient_id)
+        # 页面把几条“Contact your health centre if …”合成“Contact your health centre if:”加列表，
+        # 列表项是 if 后面那半句（首字母大写）；按同样的规则先备好这些列表项。
+        lead = re.compile(r"^Contact (?:your|the) health cent(?:re|er) if (.+)$", re.I)
+        texts += [tail[0].upper() + tail[1:] for tail in (m.group(1) for m in map(lead.match, texts) if m)]
+        # 页面脚本里写死、界面词表还没收的句子：正式页面按需补翻，回看不能补翻，所以把已译好的一并给出。
+        texts += sorted(patient_ui_literals())
+        return list(dict.fromkeys(texts))
+
+    term_patterns_holder: dict[str, list] = {}
+
+    def playback_term_words(texts: list[str]) -> list[str]:
+        if "patterns" not in term_patterns_holder:
+            try:
+                terms = list((term_help() or {}).get("terms") or [])
+            except Exception:  # 词条读不到时只少了词名译文，页面照常显示英文词名
+                return []
+            compiled = []
+            for term in terms:
+                try:
+                    compiled.append(re.compile(rf"(?<![\w-])(?:{term['pattern']})(?![\w-])", re.I))
+                except (KeyError, re.error):
+                    continue
+            term_patterns_holder["patterns"] = compiled
+        corpus = "\n".join(dict.fromkeys(texts))
+        words: list[str] = []
+        for pattern in term_patterns_holder["patterns"]:
+            words.extend(match.group(0) for match in pattern.finditer(corpus))
+        return list(dict.fromkeys(words))
+
+    def playback_translations(patient_id: str, pathway: dict, lang: str) -> dict:
+        from .content_translation import LANGUAGES, cached_translations
+        if lang not in LANGUAGES:
+            return {}
+        return cached_translations(service.store, playback_translation_texts(patient_id, pathway), lang,
+                                   settings.translation_model)
 
     @app.get("/api/patients/{patient_id}/sources")
     def sources(patient_id: str): return {"sources": service.store.source_history(patient_id)}
@@ -1245,7 +1318,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
 
     @app.get("/api/typical-pathways")
     def typical_pathways():
-        """维护中的一般就医流程（一般知识，非个人计划）；页面只在有匹配诊断时显示其后的可能步骤。"""
+        """维护中的一般就医流程（一般知识，非个人计划）。“可能的下一步”由后台在步骤列表里算好；这里供翻译预先收集步骤名。"""
         path = Path(__file__).resolve().parents[1] / "data" / "knowledge" / "typical-pathways-v1.json"
         try:
             return json.loads(path.read_text(encoding="utf-8"))
@@ -1287,7 +1360,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         # 首屏内容加点开才看到的内容（原始病历、院区路线、词条、知识库讲解）：已译好的一次给齐，
         # 页面打开详情时不用先显示英文再去补翻。
         texts = list(dict.fromkeys(publication_translation_texts(patient_id) + extended_translation_texts(patient_id)))
-        return {"language": lang, "translations": cached_translations(service.store, texts, lang, settings.model),
+        return {"language": lang, "translations": cached_translations(service.store, texts, lang, settings.translation_model),
                 "sentences": len(texts)}
 
     visible_strings_memo: dict[str, tuple] = {}
@@ -1353,12 +1426,12 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 # 模型服务暂时不可用（502/503、超时）：已有的译文照常返回，没译成的句子放进 retry_later，
                 # 页面过一会儿再请求。以前这里会变成 500 错误，页面拿不到任何译文。
                 pass
-        translations = cached_translations(service.store, texts, body.lang, settings.model)
+        translations = cached_translations(service.store, texts, body.lang, settings.translation_model)
         # 没有缓存记录的句子是这次模型调用失败（超时、服务忙）：页面过一会儿可以再请求。
         # 检查没通过的、不属于这位患者内容的句子不在这里，页面不必重试，按设计显示英文。
         from .content_translation import cache_key as translation_key
         retry_later = [text for text in texts if text not in translations
-                       and service.store.get_cached(translation_key(text, body.lang, settings.model)) is None]
+                       and service.store.get_cached(translation_key(text, body.lang, settings.translation_model)) is None]
         return {"language": body.lang, "accepted": len(texts), "rejected": len(body.texts) - len(texts),
                 "translations": translations, "retry_later": retry_later}
 
@@ -1374,16 +1447,29 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
         except RuntimeError as exc:
             raise HTTPException(503, str(exc)) from None
 
+    def assistant_view_and_contacts(patient_id: str, playback: AssistantPlayback | None) -> tuple[dict, dict | None]:
+        """助手依据的内容：正式页面用当前已发布内容；回看时用这一步重建的内容（和回看页面显示的同一份），
+        “今天”和联系方式也按这一步，不能拿后面才收到的结果回答前面的步骤。"""
+        if playback is None:
+            try:
+                contacts = patient_contacts(patient_id)
+            except Exception:  # 联系方式读不到时助手照常回答，只是不能引用电话和服务时间
+                contacts = None
+            return published_patient_view(patient_id), contacts
+        view = playback_step(patient_id, playback.step, playback.playback_id, playback.mode)["pathway"]
+        try:
+            contacts = {**published_contacts(view, service.store.source_history(patient_id)), "requests": []}
+        except Exception:
+            contacts = None
+        return view, contacts
+
     @app.post("/api/patients/{patient_id}/assistant")
     async def patient_assistant(patient_id: str, body: AssistantRequest):
         """智能助手：只依据患者能看到的已发布内容回答；危险信号固定回复；聊天内容不存储。"""
         from .assistant import answer as assistant_answer
+        view, contacts = assistant_view_and_contacts(patient_id, body.playback)
         try:
-            contacts = patient_contacts(patient_id)
-        except Exception:  # 联系方式读不到时助手照常回答，只是不能引用电话和服务时间
-            contacts = None
-        try:
-            return await assistant_answer(settings, published_patient_view(patient_id),
+            return await assistant_answer(settings, view,
                                           [item.model_dump() for item in body.messages], body.lang,
                                           store=service.store, patient_id=patient_id, contacts=contacts,
                                           context=body.context.model_dump() if body.context else None)
@@ -1396,11 +1482,7 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     async def patient_assistant_stream(patient_id: str, body: AssistantRequest):
         """同上，但边生成边送出（每行一个 JSON 事件）：thinking → kind → draft（未核对的文字，逐渐变长）→ final（核对后的结果）。"""
         from .assistant import answer_stream
-        try:
-            contacts = patient_contacts(patient_id)
-        except Exception:
-            contacts = None
-        view = published_patient_view(patient_id)
+        view, contacts = assistant_view_and_contacts(patient_id, body.playback)
 
         async def events():
             try:
@@ -1441,14 +1523,21 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
                 "service_name": route.get("service_name")}
 
     @app.get("/api/patients/{patient_id}/assistant/suggestions")
-    def assistant_suggestions(patient_id: str):
-        """按患者自己的病历给出推荐问题（英文原句，页面按界面语言显示）。"""
+    def assistant_suggestions(patient_id: str, step: int | None = None, mode: str = "source",
+                              playback_id: str | None = None):
+        """按患者自己的病历给出推荐问题（英文原句，页面按界面语言显示）；回看时按这一步的内容。"""
         from .assistant import suggested_questions
         try:
             terms = term_help()["terms"]
         except Exception:
             terms = []
-        return {"suggestions": suggested_questions(published_patient_view(patient_id), terms)}
+        playback = None
+        if step is not None:
+            if mode not in {"published", "source"}:
+                raise HTTPException(400, "Playback mode must be published or source.")
+            playback = AssistantPlayback(mode=mode, step=step, playback_id=playback_id)
+        view, _ = assistant_view_and_contacts(patient_id, playback)
+        return {"suggestions": suggested_questions(view, terms)}
 
     @app.get("/api/patients/{patient_id}/contacts")
     def patient_contacts(patient_id: str):
@@ -1845,6 +1934,10 @@ def create_app(settings: Settings | None = None, service: GeneratorService | Non
     def clinician_playback_page(patient_id: str): return FileResponse(web / "index.html")
     @app.get("/knowledge")
     def knowledge_page(): return FileResponse(web / "knowledge.html")
+    @app.get("/flow")
+    def case_flow_page(): return FileResponse(web / "case-flow.html")
+    @app.get("/how")
+    def how_it_works_page(): return FileResponse(web / "how-it-works.html")
     @app.get("/help")
     def user_guide_page():
         return FileResponse(web / "user-guide.html", headers={"Cache-Control": "no-store, max-age=0"})

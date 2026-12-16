@@ -1147,8 +1147,8 @@ const PatientUI = (() => {
           if (term.source.title) link.title = [term.source.publisher, term.source.title].filter(Boolean).join(" · ");
           actions.append(link);
         }
-        if (!state.playbackReadOnly) {
-          // 固定解释立即显示；需要时再请助手结合这位患者的病历解释这个词。
+        {
+          // 固定解释立即显示；需要时再请助手结合这位患者的病历解释这个词（回看里也可以，按这一步的内容解释）。
           const askWord = node("button", "patient-term-help-ask"); askWord.type = "button";
           askWord.append(icon("message", 18), node("span", "", "Explain this for my situation"));
           askWord.addEventListener("click", () => {
@@ -1585,8 +1585,10 @@ const PatientUI = (() => {
     const intro = node("div", "patient-learn-intro");
     intro.append(node("p", "patient-learn-subtitle", "For your current care pathway"));
     const events = publishedPatientEvents() || [];
-    const withActions = events.filter((event) => patientEventItems(event, "actions").length);
-    const latest = withActions[withActions.length - 1];
+    // 卡片日期跟点进去的页面一致：取页面实际列出的说明（最近的居家护理说明、现行用药说明）中最晚的一步；
+    // 不能取任意带待办的步骤，否则还没发生的预约（比如回访电话的准备事项）会把日期带到未来。
+    const shown = [events.findLast((event) => homeCareStep(event)), ...currentMedicineEvents(events)].filter(Boolean);
+    const latest = shown.sort((a, b) => events.indexOf(a) - events.indexOf(b))[shown.length - 1];
     const when = latest ? patientEventTime(latest).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "") : "";
     intro.append(learnCard("Your care instructions", when && when !== "Date and time not recorded" ? `From your care team · ${when}` : "From your care team",
       "learn-instructions", "report"));
@@ -1624,38 +1626,85 @@ const PatientUI = (() => {
     });
     return nodes;
   }
-  function renderHomeCareProse(summary) {
-    const events = publishedPatientEvents() || [];
-    // 求助句：条件句、“Contact … if”，以及任何提到拨打 112 / 116117 的句子（AI 可能把它写成 “For severe …, call 112.”）。
-    const seekHelp = (text) => /^\s*(?:If\b|In case of\b|Contact\b.*\bif\b|For (?:urgent|a life-threatening)\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i.test(text);
-    const texts = (event) => patientEventItems(event, "actions").map((item) => textValue(item.text).trim()).filter(Boolean);
-    const eligible = (event) => !["appointment", "message", "medication"].includes(event.kind) && !event.instruction_ended_at;
-    // 来源步骤：最近一个确有居家护理要点（不是“何时求助”句）的步骤。
-    const sourceIndex = events.map((event, index) => eligible(event) && texts(event).some((text) => !seekHelp(text)) ? index : -1)
-      .filter((index) => index >= 0).pop();
-    if (sourceIndex === undefined) return null;
-    const source = events[sourceIndex];
-    const home = texts(source).filter((text) => !seekHelp(text));
-    // “何时求助”取来源步骤及其后各步的原句；都没有时才用摘要里的条件性说明，避免同一句换个说法出现两次。
-    let help = events.slice(sourceIndex).filter(eligible).flatMap(texts).filter(seekHelp);
-    if (!help.length) help = list(summary.sections?.conditional).flatMap((raw) => {
+  // 求助句：条件句、“联系/请求回电/拨打 … if …”，以及任何提到拨打 112 / 116117 的句子（AI 可能把它写成 “For severe …, call 112.”）。
+  const SEEK_HELP_TEXT = /^\s*(?:If\b|In case of\b|(?:Contact|Request|Call|Phone|Seek|Ask for)\b.*\bif\b|For (?:urgent|a life-threatening)\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i;
+  // 预约步骤里只有通用的求助句（联系卫生中心、请求回电、112、116117）属于整个护理计划；
+  // “没接到电话就……”这类只管这次预约的句子留在预约详情。
+  const GENERAL_SEEK_HELP_TEXT = /^\s*(?:(?:Contact|Request|Call|Phone|Seek|Ask for)\b.*\bif\b|In case of\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i;
+  function careActionTexts(event) {
+    return patientEventItems(event, "actions").map((item) => textValue(item.text).trim()).filter(Boolean);
+  }
+  // 居家护理说明步骤：不是预约、消息或用药，说明仍有效，且至少有一条不是“何时求助”的护理要点。
+  // 首页“现在”卡、它的按钮、详情页的小标签和 Learn 的护理说明都用这一个判断。
+  function homeCareStep(event) {
+    return Boolean(event) && !["appointment", "message", "medication"].includes(event.kind) && !event.instruction_ended_at
+      && careActionTexts(event).some((text) => !SEEK_HELP_TEXT.test(text));
+  }
+  // 一个护理步骤的说明内容：开头用这一步审核过的概述，要点是它自己的护理句；
+  // “何时求助”取它及其后各步的原句；都没有时才用摘要里的条件性说明，避免同一句换个说法出现两次。
+  function homeCareParts(events, source, summary) {
+    const index = events.indexOf(source);
+    const home = careActionTexts(source).filter((text) => !SEEK_HELP_TEXT.test(text));
+    let help = events.slice(Math.max(index, 0))
+      .filter((event) => !["message", "medication"].includes(event.kind) && !event.instruction_ended_at)
+      .flatMap((event) => careActionTexts(event).filter((text) => (event.kind === "appointment" ? GENERAL_SEEK_HELP_TEXT : SEEK_HELP_TEXT).test(text)));
+    if (!help.length) help = list(summary?.sections?.conditional).flatMap((raw) => {
       const item = display(raw);
       return list(item.texts).length ? list(item.texts) : [item.patient_text || item.text];
     }).map((text) => textValue(text).trim()).filter(Boolean);
-    help = [...new Set(help)];
+    return {intro:textValue(source.summary?.text).trim(), home, help:[...new Set(help)], medicines:currentMedicineEvents(events)};
+  }
+  // 现在仍有效的用药说明步骤（还没过有效期、有要点）。过期的只在 Pathway 和 Earlier care 里。
+  function currentMedicineEvents(events) {
+    return list(events).filter((event) => event.kind === "medication" && !event.instruction_ended_at
+      && !["cancelled", "stopped"].includes(event.status) && careActionTexts(event).length);
+  }
+  // 用药说明里的用法句（不含“有效时间”那句），原样取自这一步。
+  function medicineDoseTexts(event) {
+    return patientEventItems(event, "actions").filter((item) => !/^This instruction appl/i.test(textValue(item.text)))
+      .map((item) => textValue(item.text).trim()).filter(Boolean);
+  }
+  // 首页护理卡里的黄框：现行用药说明明确替换了以前的说法时，提示“用药说明已更新”，给出新用法和入口。
+  function homeMedicineUpdateBox(events) {
+    const event = currentMedicineEvents(events).findLast((item) => list(item.replaces_instructions).length);
+    if (!event) return null;
+    const box = node("div", "patient-change-box patient-home-medicine-update"); box.setAttribute("role", "note");
+    box.append(node("p", "patient-change-title", "Medicine instructions updated"));
+    const dose = medicineDoseTexts(event)[0];
+    if (dose) box.append(node("p", "patient-change-text", dose));
+    const link = patientEventPageLink("View medicine instructions", event, "home", "patient-link patient-change-link");
+    box.append(link);
+    return box;
+  }
+  // 设计稿 “Home care instructions” 的正文：概述一段，要点列表，再是 “When to seek help”。句子原样显示，只按开头分组。
+  function appendHomeCareParts(parent, parts) {
+    if (parts.intro) parent.append(node("p", "patient-home-care-text", parts.intro));
+    if (parts.home.length) {
+      if (parts.home.length > 1) parent.append(node("p", "patient-home-care-text", "Here are some instructions to help you recover:"));
+      const ul = node("ul", "patient-home-care-list");
+      parts.home.forEach((text) => ul.append(node("li", "", text)));
+      parent.append(ul);
+    }
+    // 现行用药说明：有效时间和用法句原样列出，放在“何时求助”之前。
+    list(parts.medicines).forEach((event, index) => {
+      if (!index) parent.append(node("h2", "", "Medicines"));
+      if (textValue(event.summary?.text)) parent.append(node("p", "patient-home-care-text", textValue(event.summary.text)));
+      const ul = node("ul", "patient-home-care-list");
+      careActionTexts(event).forEach((text) => ul.append(node("li", "", text)));
+      parent.append(ul);
+    });
+    if (parts.help.length) {
+      parent.append(node("h2", "", "When to seek help"), ...seekHelpNodes(parts.help, "patient-home-care-text", "patient-home-care-list"));
+    }
+  }
+  function renderHomeCareProse(summary) {
+    const events = publishedPatientEvents() || [];
+    // 来源步骤：最近一个居家护理说明步骤。
+    const source = events.findLast((event) => homeCareStep(event));
+    if (!source) return null;
     const section = node("section", "patient-home-care");
     section.append(node("h2", "", "Home care instructions"));
-    const intro = textValue(source.summary?.text).trim();
-    if (intro) section.append(node("p", "patient-home-care-text", intro));
-    if (home.length) {
-      if (home.length > 1) section.append(node("p", "patient-home-care-text", "Here are some instructions to help you recover:"));
-      const ul = node("ul", "patient-home-care-list");
-      home.forEach((text) => ul.append(node("li", "", text)));
-      section.append(ul);
-    }
-    if (help.length) {
-      section.append(node("h2", "", "When to seek help"), ...seekHelpNodes(help, "patient-home-care-text", "patient-home-care-list"));
-    }
+    appendHomeCareParts(section, homeCareParts(events, source, summary));
     const when = patientEventTime(source).replace(/^[A-Za-z]+day /, "").replace(/ at .*$/, "");
     section.append(node("p", "patient-home-care-source", `From: ${source.title || "your care team"} · ${when}`));
     return section;
@@ -3486,6 +3535,18 @@ ${copy.textContent}`;
   function patientEventItems(event, key) {
     return list(event[key]).filter((item) => item && item.text);
   }
+  // 这一步的细节句子中只由“开检查/开医嘱”事实支撑的那些。
+  function patientEventOrderItems(event) {
+    return patientEventTypedItems(event, ["claims", "detail_sections"], ["order"]);
+  }
+  // 一步里只由某几类事实支撑的句子（按事实类型挑，不看措辞）。
+  function patientEventTypedItems(event, fields, types) {
+    const facts = new Map(activeActivities().flatMap((activity) => list(activity.facts)).map((fact) => [fact.fact_id, fact]));
+    return fields.flatMap((field) => patientEventItems(event, field)).filter((item) => {
+      const ids = list(item.fact_ids);
+      return ids.length && ids.every((id) => types.includes(facts.get(id)?.fact_type));
+    });
+  }
   function patientEventNarrative(event) {
     if (event?.summary?.text) return [event.summary];
     if (event?.wording_edited) return [];
@@ -3583,7 +3644,8 @@ ${copy.textContent}`;
       const marker = node("span", `patient-story-marker${current ? " patient-story-marker-current" : completed ? " patient-story-marker-complete" : upcoming ? " patient-story-marker-planned" : ""}`);
       marker.setAttribute("aria-hidden", "true");
       if (!current) marker.append(icon(completed ? "check" : upcoming ? "clock" : "report", 18));
-      const assessment = assessmentEventForPatientRecord(event);
+      // 有统一步骤内容的一步（含医生就诊）都开标准步骤页（设计稿每页同一结构）；旧评估页只留给没有步骤内容的记录。
+      const assessment = event.event_id ? null : assessmentEventForPatientRecord(event);
       const className = "patient-story-card patient-content-event-card patient-pathway-card";
       const card = assessment ? assessmentPageLink("", assessment, "history", className)
         : event.event_id ? patientEventPageLink("", event, "history", className)
@@ -3607,66 +3669,33 @@ ${copy.textContent}`;
       section.append(timeline, renderPathwayEnd(events));
       return section;
     }
-    const possible = node("div", "patient-possible-slot");
-    section.append(timeline, possible);
-    fillPossibleNextSteps(possible, events);
+    const possible = renderPossibleNextSteps(patientContent?.possible_next);
+    section.append(timeline);
+    if (possible) section.append(possible);
     return section;
   }
-  // “可能的下一步”（2026-12-03 按 Figma 与评论 #14）：来自维护中的一般就医流程（一般知识，不是个人计划），
-  // 只在记录中已有匹配诊断时显示，且只列在最近一个已记录步骤之后的步骤；单独分组并写明不是为你安排的。
-  let typicalPathways = null;
-  let typicalPathwaysRequest = null;
-  function loadTypicalPathways() {
-    if (typicalPathways) return Promise.resolve(typicalPathways);
-    if (!typicalPathwaysRequest) {
-      typicalPathwaysRequest = Promise.resolve().then(() => fetch("/api/typical-pathways"))
-        .then((response) => response?.ok ? response.json() : {pathways:[]})
-        .then((data) => { typicalPathways = list(data?.pathways); return typicalPathways; })
-        .catch(() => { typicalPathwaysRequest = null; return []; });
-    }
-    return typicalPathwaysRequest;
-  }
-  function possibleNextSteps(pathways, events) {
-    const diagnosisKeys = new Set(activeActivities().flatMap((activity) => list(activity.facts))
-      .filter((fact) => fact.fact_type === "diagnosis" && ["suspected", "confirmed", "reported"].includes(fact.status) && !fact.is_negated)
-      .flatMap((fact) => list(fact.concept_keys)));
-    const pathway = pathways.find((item) => list(item.diagnosisConceptKeys).some((key) => diagnosisKeys.has(key)));
-    if (!pathway) return null;
-    const matches = (step, event) => {
-      const rule = step.doneWhen || {};
-      if (!list(rule.kinds).includes(event.kind)) return false;
-      return !rule.titlePattern || new RegExp(rule.titlePattern, "i").test(textValue(event.title));
-    };
-    const steps = list(pathway.steps);
-    let last = -1;
-    steps.forEach((step, index) => { if (events.some((event) => matches(step, event))) last = index; });
-    const remaining = steps.slice(last + 1);
-    return remaining.length ? {pathway, steps:remaining} : null;
-  }
-  function fillPossibleNextSteps(slot, events) {
-    loadTypicalPathways().then((pathways) => {
-      if (!slot.isConnected) return;
-      const found = possibleNextSteps(pathways, events);
-      if (!found) { slot.remove(); return; }
-      // ITERATION3：时间线下方一张白卡，标题、说明“可能会被建议，尚未确定”，灰底小块只写步骤名。
-      const group = node("section", "patient-possible-steps");
-      group.append(node("h2", "patient-possible-title", "Possible next steps"));
-      group.append(node("p", "patient-possible-note", "These steps may be recommended later. They are not confirmed and are not a plan made for you."));
-      const items = node("ol", "patient-possible-list");
-      found.steps.forEach((step) => {
-        const li = node("li", "patient-possible-item");
-        li.append(node("strong", "", step.title));
-        if (step.description) li.title = step.description;
-        items.append(li);
-      });
-      group.append(items);
-      if (found.pathway.sourceUrl) {
-        const source = node("a", "patient-possible-source", found.pathway.sourceLabel || "Source");
-        source.href = found.pathway.sourceUrl; source.target = "_blank"; source.rel = "noopener noreferrer";
-        const line = node("p", "patient-possible-note"); line.append("General information · ", source); group.append(line);
-      }
-      slot.replaceChildren(group);
+  // “可能的下一步”（Figma 2026-12-09）：后台按维护中的一般就医流程算好（patient_content.possible_next），
+  // 只用已收到的记录判断病人走到了哪一步；这是一般知识，不是为你安排的计划，页面写明还没确定。
+  function renderPossibleNextSteps(possible) {
+    const steps = list(possible?.steps);
+    if (!steps.length) return null;
+    const group = node("section", "patient-possible-steps");
+    group.append(node("h2", "patient-possible-title", "Possible next steps"));
+    group.append(node("p", "patient-possible-note", "These steps may be recommended later. They are not confirmed and are not a plan made for you."));
+    const items = node("ol", "patient-possible-list");
+    steps.forEach((step) => {
+      const li = node("li", "patient-possible-item");
+      li.append(node("strong", "", step.title));
+      if (step.description) li.title = step.description;
+      items.append(li);
     });
+    group.append(items);
+    if (possible.source_url) {
+      const source = node("a", "patient-possible-source", possible.source_label || "Source");
+      source.href = possible.source_url; source.target = "_blank"; source.rel = "noopener noreferrer";
+      const line = node("p", "patient-possible-note"); line.append("General information · ", source); group.append(line);
+    }
+    return group;
   }
   // 说明写了有效期且已经过了：先说清它已结束，再列出当时的说明，免得患者以为现在仍照此做。
   function appendEndedInstructionNotice(parent, event) {
@@ -3732,15 +3761,22 @@ ${copy.textContent}`;
     }
     // 设计稿步骤页：与 Pathway 页同一套状态（当前一步为 Current，做完的为 Completed），胶囊标签加 “4 February 2026 · 8:15”。
     const allEvents = list(state.view?.patient_content?.events);
-    const isCurrent = allEvents[currentPatientEventIndex(allEvents)]?.event_id === event.event_id;
+    // 与 Pathway 页同一判断：路径已结束时没有“当前一步”，最后一步也标 Completed。
+    const isCurrent = !patientPathwayEnded(allEvents) && allEvents[currentPatientEventIndex(allEvents)]?.event_id === event.event_id;
     const badgeText = isCurrent ? "Current" : {"Completed step":"Completed", "Upcoming step":"Upcoming", "Earlier step":"Earlier"}[pathwayStepLabel(event)] || pathwayStepLabel(event);
     const badgeClass = isCurrent ? "patient-step-badge-current" : pathwayStepDone(event) ? "patient-step-badge-completed" : "";
-    const {header} = detailPageHeader(event.title || "Care record", {
+    // 设计稿 2026-12-09：从首页 “View care instructions” 打开居家护理说明步骤时，整页就是 “Home care instructions”
+    // （与 Learn 同一份内容）；从 Pathway 打开仍是这一步自己的步骤页。
+    const careParts = returnPage === "home" && homeCareStep(event) ? homeCareParts(allEvents, event, state.view?.patient_summary) : null;
+    const {header} = detailPageHeader(careParts ? "Home care instructions" : event.title || "Care record", {
       status:node("span", `patient-story-status patient-step-badge ${badgeClass}`, badgeText),
       time:patientEventTime(event).replace(/^[A-Z][a-z]+day /, "").replace(/ at (\d)/, " · $1"),
       notice:patientEventClosureNotice(event, state.view?.patient_content?.events),
     });
     page.append(header);
+    // 来源记录被修订或更正过：如实写一行“谁在什么时候更新了这份记录”（后端固定句式），不用黄框打扰；
+    // 是否值得另发通知由通知规则按患者能看到的内容判断。
+    list(event.record_updates).forEach((item) => { if (textValue(item?.text)) page.append(node("p", "patient-record-update", textValue(item.text))); });
     const content = node("div", "patient-step-content patient-detail-content patient-content-event-content");
     // 尚未发生的预约按设计稿“预约详情”排（apptB）：小标签、右上角关闭，再按图标小节列出
     // 预约时间、要带的东西、怎么准备、医护人员、地点和楼层图；为什么约、原始记录收进 Clinical Notes。
@@ -3759,25 +3795,26 @@ ${copy.textContent}`;
       header.classList.add("patient-appointment-heading");
     };
     if (appointment) {
-      asDetail("Appointment details");
+      // 从 Pathway 打开时按设计稿步骤页（influenza-more details-step2 upcoming）：保留返回链接、Current 标签和日期，
+      // 先 Overview，再预约小节；从首页等处打开仍是“预约详情”样式（右上角关闭）。
+      const stepPage = returnPage === "history";
+      if (!stepPage) asDetail("Appointment details");
       appendAppointmentSections(content, event, appointment);
-      appendPatientStepSections(content, event, {appointment:true});
+      appendPatientStepSections(content, event, {appointment:true, stepPage});
     } else {
       if (returnPage === "home") asDetail(patientEventEyebrow(event));
-      appendPatientStepSections(content, event);
+      appendPatientStepSections(content, event, {careParts});
     }
     page.append(content);
     return page;
   }
   // 从首页打开的步骤详情上方的小标签（设计稿：APPOINTMENT DETAILS / CARE INSTRUCTIONS）。
   function patientEventEyebrow(event) {
-    const seekHelp = /^\s*(?:If\b|In case of\b|Contact\b.*\bif\b|For (?:urgent|a life-threatening)\b|Call (?:112|116117)\b)|\bcall (?:112|116117)\b/i;
     if (event.kind === "appointment") return "Appointment details";
     if (event.kind === "medication") return "Medicine details";
     if (event.kind === "message") return "Message";
     if (["result", "test", "report"].includes(event.kind)) return "Test details";
-    const homeCare = patientEventItems(event, "actions").some((item) => !seekHelp.test(textValue(item.text)));
-    return homeCare ? "Care instructions" : "Step details";
+    return homeCareStep(event) ? "Care instructions" : "Step details";
   }
   // 预约详情的一个图标小节：大写小标题，下面是一段文字或要点列表。
   function appointmentSection(iconName, label, ...children) {
@@ -3815,16 +3852,28 @@ ${copy.textContent}`;
       .filter(Boolean);
     return [...new Set(names)][0] || "";
   }
+  // 设计稿的医护人员写法：“Doctor Matti Korhonen”“Nurse Laura Korhonen”——职称和 “Dr” 只留一个通俗称呼。
+  function plainClinicianName(text) {
+    // “名字, 职务”（如 “Laura Korhonen, registered nurse”“Dr Matti Korhonen, general practitioner”）写成通俗称呼。
+    const value = textValue(text).trim();
+    const named = value.match(/^(?:dr\.?\s+)?([^,]+?),\s*(registered nurse|nurse|general practitioner|physician|doctor)$/i);
+    if (named) return `${/nurse/i.test(named[2]) ? "Nurse" : "Doctor"} ${named[1].trim()}`;
+    return value
+      .replace(/^(?:general practitioner|physician|doctor)\s+(?:dr\.?\s+)?/i, "Doctor ")
+      .replace(/^dr\.?\s+/i, "Doctor ")
+      .replace(/^(?:registered\s+)?nurse\s+/i, "Nurse ");
+  }
   function appendAppointmentSections(content, event, appointment) {
     const change = patientEventChangeBox(event); if (change) content.append(change);
     const plannedStart = textValue(event.planned_time?.value).slice(0, 16);
-    // 电话、视频按约定的时间段写（首页卡同样叫 “Call window”）；到场的预约叫 “Appointment time”。
+    // 设计稿：电话、视频和到场的预约，时间小节都叫 “Appointment time”（电话、视频写出整个时段）。
     const windowRow = appointmentWindowRow(event, appointment, (iconName, label, value) => ({label, value}), "Appointment time");
     // 到达时间取这一步最新那版预约事实自己的到达时间；旧版本的到达时间不当作现在的安排。
     const latestFact = list(appointment.facts).filter((fact) => fact.fact_type === "appointment" && list(event.fact_ids).includes(fact.fact_id))
       .find((fact) => textValue(fact.scheduled_start).slice(0, 16) === plannedStart);
     const arrive = latestFact?.arrival_time ? formatDate(latestFact.arrival_time).replace(/^.* at /, "") : "";
-    const timeSection = appointmentSection("clock", windowRow?.label || "Appointment time",
+    // 设计稿预约详情一律叫 “Appointment time”（电话预约也是），时段原样写出。
+    const timeSection = appointmentSection("clock", "Appointment time",
       node("p", "patient-appointment-value", windowRow?.value || patientEventTime(event)),
       arrive ? node("p", "patient-appointment-arrive", `Please arrive at ${arrive}.`) : null);
     content.append(timeSection);
@@ -3842,25 +3891,31 @@ ${copy.textContent}`;
     if (prepare.length) content.append(appointmentSection("help", "How to prepare for the appointment", appointmentBullets(prepare)));
     const clinician = textValue(list(latestFact?.details).find((detail) => textValue(detail.name) === "clinician")?.value).trim()
       || appointmentClinician(event);
-    if (clinician) content.append(appointmentSection("stethoscope", "Healthcare professional", node("p", "patient-appointment-value", clinician)));
+    if (clinician) content.append(appointmentSection("stethoscope", "Healthcare professional", node("p", "patient-appointment-value", plainClinicianName(clinician))));
     const place = appointmentPlaceRow(appointment, (iconName, label, value) => ({iconName, label, value:textValue(value)}));
     if (place) {
       const parts = place.label === "Where" ? place.value.split(",").map((part) => part.trim()).filter(Boolean) : [place.value];
       const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-      const section = appointmentSection(place.iconName, place.label, node("p", place.label === "Where" ? "patient-appointment-place" : "patient-appointment-value", parts[0]));
+      // 设计稿：电话、视频预约也放在最后的 “Where” 里，写 “Phone appointment”；记录里“谁联系谁”的原句在下一行。
+      const remote = place.label !== "Where";
+      const remoteName = /video/i.test(place.value) ? "Video appointment" : "Phone appointment";
+      const section = remote
+        ? appointmentSection("phone", "Where", node("p", "patient-appointment-place", remoteName),
+          /^By (?:phone|video call)$/i.test(place.value) ? null : node("p", "patient-appointment-value", place.value))
+        : appointmentSection(place.iconName, place.label, node("p", "patient-appointment-place", parts[0]));
       const address = node("p", "patient-appointment-address");
-      section.append(address);
-      const detail = parts.length > 1 ? node("p", "patient-appointment-value", parts.slice(1).map(capital).join(" · ")) : null;
+      if (!remote) section.append(address);
+      const detail = !remote && parts.length > 1 ? node("p", "patient-appointment-value", parts.slice(1).map(capital).join(" · ")) : null;
       if (detail) section.append(detail);
-      // 到场的预约把地点放在后面（设计稿）；电话、视频的“怎么进行”紧跟在时间下面。
-      if (place.label === "Where") content.append(section); else timeSection.after(section);
+      content.append(section);
       if (place.label === "Where") {
         const siteSlot = node("div", "patient-site-slot patient-appointment-site");
         section.append(siteSlot);
         fillAppointmentSite(siteSlot, appointment, address, {detail, location: place.value});
       }
     }
-    if (groups.help.length) content.append(appointmentSection("pulse", "When to seek help",
+    // 电话、视频预约的详情按设计稿不放“何时求助”（这些句子在护理说明里）；到场的预约仍保留。
+    if (groups.help.length && (!place || place.label === "Where")) content.append(appointmentSection("pulse", "When to seek help",
       ...seekHelpNodes(groups.help.map((item) => textValue(item.text).trim()), "patient-appointment-value", "patient-appointment-list")));
     if (questions.length) content.append(appointmentSection("phone", "Changes or questions", appointmentBullets(questions)));
   }
@@ -3877,12 +3932,65 @@ ${copy.textContent}`;
       && fact.fact_type === "appointment" && textValue(fact.scheduled_start).slice(0, 16) === plannedStart)) : [];
     return timed.length === 1 ? timed[0] : null;
   }
+  // Clinical Notes 的结构化分节（服务端按名称表从结构化事实排好，见 clinical_notes.py）：
+  // 标签-数值表格、结果标签、✓/✗ 决定列表、检查目标列表。标题是界面固定句子。
+  const NOTE_SECTION_HEADINGS = {
+    measurements:"Measurements", tests_ordered:"Tests ordered", sample_tested_for:"What was the sample tested for?",
+    why_test:"Why was the test taken?", sample_information:"Sample information", test_results:"Test results",
+    treatment_decision:"What was decided about your treatment?"};
+  function noteSectionFactIds(event, keys = null) {
+    return new Set(list(event.note_sections).filter((section) => !keys || keys.includes(section.key))
+      .flatMap((section) => list(section.fact_ids)));
+  }
+  function appendNoteSection(parent, section) {
+    const heading = NOTE_SECTION_HEADINGS[section.key];
+    if (!heading) return;
+    const box = node("section", `patient-event-copy patient-note-section patient-note-${section.type}`);
+    box.append(node("h4", "", heading));
+    if (section.intro) box.append(node("p", "patient-body", section.intro));
+    if (section.text) box.append(node("p", "patient-body", section.text));
+    if (section.type === "list" && list(section.items).length) box.append(listText(list(section.items)));
+    if (section.type === "table" || section.type === "results") {
+      const table = node("dl", "patient-note-table");
+      list(section.rows).forEach((row) => {
+        const line = node("div", "patient-note-row");
+        const value = node("dd", "");
+        if (section.type === "results") value.append(node("span", `patient-result-badge patient-result-${row.tone === "positive" ? "positive" : "neutral"}`, row.value));
+        else value.textContent = textValue(row.value);
+        line.append(node("dt", "", row.label), value);
+        table.append(line);
+      });
+      box.append(table);
+    }
+    if (section.type === "decisions") {
+      const ul = node("ul", "patient-note-decisions");
+      list(section.rows).forEach((row) => {
+        const li = node("li", `patient-note-decision patient-note-decision-${row.tone === "yes" ? "yes" : "no"}`);
+        li.append(icon(row.tone === "yes" ? "check" : "close", 18), node("span", "", row.text));
+        ul.append(li);
+      });
+      box.append(ul);
+    }
+    if (section.note) box.append(node("p", "patient-body", section.note));
+    if (section.image?.url) {
+      const img = node("img", "patient-note-image");
+      img.src = section.image.url; img.alt = textValue(section.image.alt); img.loading = "lazy";
+      box.append(img);
+    }
+    parent.append(box);
+  }
   // 步骤详情页（2026-12-03 按团队 Figma）：先 Overview，再本人要做的事和接下来会发生什么；
   // 其余记录内容收进 “Clinical Notes” 折叠区，来源入口也放在里面。内容本身不删减。
   function appendPatientStepSections(parent, event, options = {}) {
     // Overview 放审核过的概述；没有概述时取前两句记录（设计稿 Overview 为两三句），
     // 连记录句也没有时取第一条细节。用过的句子不在 Clinical Notes 里重复，其余内容不丢。
-    let narrative = patientEventNarrative(event).slice(0, event?.summary?.text ? 1 : 2);
+    // 预约状态句（“Doctor's appointment, …: completed.”）不进 Overview：状态和时间已在标题下的标签里（设计稿）。
+    const statusLine = (item) => item?.phrase === "appointment" && /: (?:completed|booked)\.$/.test(textValue(item.text));
+    const shownWaiting = new Set();
+    // 已排进 Clinical Notes 表格或“接下来”的句子（测量值、开出的检查）不拿来做 Overview。
+    const inTables = noteSectionFactIds(event, ["measurements", "tests_ordered", "sample_tested_for"]);
+    const tabledLine = (item) => !event?.summary?.text && list(item?.fact_ids).length && list(item.fact_ids).every((id) => inTables.has(id));
+    let narrative = patientEventNarrative(event).filter((item) => !statusLine(item) && !tabledLine(item)).slice(0, event?.summary?.text ? 1 : 2);
     // 已完成的步骤优先用依据“已执行”事实的那条细节，避免用“已预约”的旧句概括一件已经做完的事。
     const factStatus = new Map(activeActivities().flatMap((activity) => list(activity.facts)).map((fact) => [fact.fact_id, fact.status]));
     const details = patientEventItems(event, "detail_sections");
@@ -3890,18 +3998,61 @@ ${copy.textContent}`;
       ? details.find((item) => list(item.fact_ids).some((id) => ["performed", "completed", "final"].includes(factStatus.get(id)))) : null;
     const detailLead = !narrative.length && !event.wording_edited ? (performed ? [performed] : details.slice(0, 1)) : [];
     narrative = narrative.length ? narrative : detailLead;
-    const overview = narrative.length > 1 ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative;
-    // 预约详情页（options.appointment）：变化黄框和要做的事已按设计稿小节排在前面；概述改放进 Clinical Notes。
-    if (!options.appointment) {
+    let overview = narrative.length > 1 ? [{text:narrative.map((item) => textValue(item.text).trim()).join(" ")}] : narrative;
+    // 医生确诊并决定居家护理的一步：Overview 用固定的两句概述（设计稿 “The doctor confirmed influenza A …”），
+    // 原来的概述移进 Clinical Notes 的 “What was recorded”，内容不丢。
+    const fullSummary = event.care_summary && !options.careParts ? overview : [];
+    if (event.care_summary && !options.careParts) overview = [{text:event.care_summary}];
+    // 居家护理说明页（options.careParts）：概述、要做的事、何时求助按 “Home care instructions” 排，
+    // 不再另列 Overview 和 “What you need to do”；记录原文仍在下面的 Clinical Notes。
+    const care = options.careParts;
+    if (care) {
+      const change = patientEventChangeBox(event); if (change) parent.append(change);
+      const prose = node("section", "patient-home-care patient-step-care");
+      // 没有审核过的概述时，开头用与 Overview 相同的记录句，内容不因换排法而丢失。
+      appendHomeCareParts(prose, {...care, intro:care.intro || overview.map((item) => textValue(item.text).trim()).join(" ")});
+      parent.append(prose);
+    } else if (!options.appointment) {
       const change = patientEventChangeBox(event); if (change) parent.append(change);
       patientEventListSection(parent, "Overview", {items:overview});
+    } else if (options.stepPage) {
+      // 步骤页样式的预约：Overview 放在最前（变化黄框之后），不再收进 Clinical Notes。
+      const lead = node("div");
+      patientEventListSection(lead, "Overview", {items:overview});
+      const change = parent.querySelector(":scope > .patient-change-box");
+      if (change) change.after(...lead.childNodes); else parent.prepend(...lead.childNodes);
     }
+    // 检查结果按设计稿放在页面上（不收进 Clinical Notes）：每项一行，右边是检出与否的标签。
+    if (!options.appointment && !care) list(event.note_sections).filter((section) => section.key === "test_results").forEach((section) => appendNoteSection(parent, section));
     appendEndedInstructionNotice(parent, event);
     appendVerbatimMessage(parent, event);
-    if (!options.appointment) patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
+    // 医生给出治疗决定的一步（设计稿 Doctor Confirms Influenza A）：要做的事分成“在家怎么护理”和“什么时候联系卫生中心”，
+    // 句子原样，只按开头分组（与首页护理说明同一判断）。
+    const decided = list(event.note_sections).some((section) => section.key === "treatment_decision");
+    if (!options.appointment && !care && decided && !event.instruction_ended_at) {
+      const texts = careActionTexts(event);
+      patientEventListSection(parent, "How should you care for yourself at home?", {items:texts.filter((text) => !SEEK_HELP_TEXT.test(text)).map((text) => ({text}))});
+      const help = texts.filter((text) => SEEK_HELP_TEXT.test(text));
+      if (help.length) {
+        const section = node("section", "patient-event-copy");
+        section.append(node("h4", "", "When should you contact the health centre?"), ...seekHelpNodes(help, "patient-body", "patient-bullets"));
+        parent.append(section);
+      }
+    } else if (!options.appointment && !care) patientEventListSection(parent, event.instruction_ended_at ? "What the instruction said" : "What you need to do", {items:patientEventItems(event, "actions")});
     // 预约详情页的时间小节已说明在等什么，不再重复 “What happens next?”。
-    if (!options.appointment) patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting")});
-    const notes = node("details", "patient-clinical-notes");
+    // 已完成的一步没有“在等什么”时，按设计稿（医生就诊 → 采集 PCR 样本）用这一步记录里开出的检查说明接下来的事；
+    // 只取本步骤自己的 order 事实所对应的句子，不另写内容。这些句子不再在 Clinical Notes 里重复。
+    // 只用于评估这一步：检查是评估的结果；取样等步骤里的“已开检查”是在这一步之前发生的，不算“接下来”。
+    const ordered = event.kind === "assessment" && !patientEventItems(event, "waiting").length && pathwayStepDone(event)
+      ? patientEventOrderItems(event) : [];
+    const resultNext = (event.kind === "result" || event.step_key === "specimen_collection") && pathwayStepDone(event) && !patientEventItems(event, "waiting").length
+      ? pendingWorkPlan(list(state.view?.patient_content?.events), event).map((text) => ({text})) : [];
+    if (!options.appointment) patientEventListSection(parent, "What happens next?", {items:patientEventItems(event, "waiting").length ? patientEventItems(event, "waiting") : ordered.length ? ordered : resultNext});
+    // 设计稿 “What happens while you wait?”：医生就诊时写下的“看完报告会怎样联系你”这类工作安排，
+    // 原样取自记录（只认 work_plan 事实），不再收在 Earlier plan details 里。
+    const whileWaiting = event.kind === "assessment" && !options.appointment ? patientEventTypedItems(event, ["historical_plan_details", "detail_sections"], ["work_plan"]) : [];
+    patientEventListSection(parent, "What happens while you wait?", {items:whileWaiting});
+    whileWaiting.forEach((item) => shownWaiting.add(textValue(item.text)));    const notes = node("details", "patient-clinical-notes");
     const stableKey = JSON.stringify([state.view?.patient_id || state.patientId, "clinical-notes", event.event_id, event.event_revision || ""]);
     notes.dataset.patientSection = stableKey;
     notes.open = expanded.has(stableKey);
@@ -3910,15 +4061,20 @@ ${copy.textContent}`;
     summary.append(node("span", "", "Clinical Notes"), icon("chevron", 20));
     notes.append(summary);
     const body = node("div", "patient-clinical-notes-body");
-    if (options.appointment) patientEventListSection(body, "Why this appointment", {items:overview});
+    if (options.appointment && !options.stepPage) patientEventListSection(body, "Why this appointment", {items:overview});
+    // 结构化分节在前；用进分节的事实，其原句不再在下面的列表里重复。
+    list(event.note_sections).filter((section) => section.key !== "test_results").forEach((section) => appendNoteSection(body, section));
+    const tabled = noteSectionFactIds(event);
+    const covered = (item) => list(item.fact_ids).length && list(item.fact_ids).every((id) => tabled.has(id));
     const shown = new Set(narrative.map((item) => textValue(item?.text)));
     // 人工清空过说明时，旧自动文字不能从这里回来。
     // 审核过的概述取代自动生成的记录句，二者不并列显示。
     const recorded = event.wording_edited || event.summary?.text ? []
-      : patientEventItems(event, "claims").filter((item) => !shown.has(textValue(item.text)));
-    patientEventListSection(body, "What was recorded", {items:recorded});
-    patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections").filter((item) => !shown.has(textValue(item.text)))});
-    patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details")});
+      : patientEventItems(event, "claims").filter((item) => !shown.has(textValue(item.text)) && !covered(item) && !statusLine(item));
+    patientEventListSection(body, event.kind === "assessment" && list(event.note_sections).length ? "Clinical observations" : "What was recorded", {items:[...fullSummary, ...recorded]});
+    ordered.forEach((item) => shown.add(textValue(item.text)));
+    patientEventListSection(body, "More details", {items:patientEventItems(event, "detail_sections").filter((item) => !shown.has(textValue(item.text)) && !covered(item))});
+    patientEventListSection(body, "Earlier plan details", {items:patientEventItems(event, "historical_plan_details").filter((item) => !shownWaiting.has(textValue(item.text)))});
     const missing = list(event.missing_fields).filter((item) => item?.field || item?.reason);
     if (missing.length) patientEventListSection(body, "Not recorded in this care record", {items:missing.map((item) => ({text:item.reason || item.field}))}, "patient-event-copy patient-event-missing");
     if (event.legacy_detail_route) body.append(navigationButton("Open related care details", event.legacy_detail_route));
@@ -4465,49 +4621,236 @@ ${copy.textContent}`;
     if (value instanceof Node) copy.append(value); else copy.append(node("p", "patient-now-row-value", value));
     row.append(copy); return row;
   }
+  // 首页卡（队友意见第 1、2、9 条）：“当前一步”跟着后台算出的首页状态（patient_summary.home），
+  // 而不是简单地取“第一个还没发生的步骤”。
+  // - 后台说正在等结果（waiting）且没有将来的步骤：显示“等结果”，不把做完的取样当成当前一步；
+  // - 有将来的安排，但后台说的当前情况不是这个安排（不是 arranged）：深色卡是现在的情况，
+  //   下面另起一张白色 “Next step” 卡（设计稿 2026-12-09）；
+  // - 没有将来的步骤、最近的安排被取消：上面是现在的情况，下面说明这个安排已取消。
+  // 深色卡下面的白卡（设计稿 2026-12-09）依次取：已约好的下一步（有时间和按钮）→ 一般流程里
+  // “可能的下一步”（写明还没确定）→ 路径结束时“没有待办的预约或事项”。
+  // 返回 {main: 深色卡里的内容, next: 深色卡下面单独的下一步卡或 null}。
   function renderHomeStepCard(summary, events) {
-    const event = events[currentPatientEventIndex(events)];
+    const home = summary?.home || {};
+    const index = currentPatientEventIndex(events);
+    const event = events[index];
     const upcoming = ["planned", "waiting"].includes(event.status);
-    const panel = node("section", "patient-now patient-now-step");
-    const ended = patientPathwayEnded(events);
-    panel.append(node("p", "patient-now-label", ended ? "Pathway ended" : "Current step"),
-      node("h2", "", ended ? "This care pathway has ended" : event.title || "Your care"));
+    const only = (main) => ({main, next:null});
+    const pathway = homePathwayStatus(events);
+    if (pathway !== "active") return {main:homeNoPathwayPanel(pathway), next:homeNoNextStepCard()};
+    if (upcoming) {
+      // 只有预约、还没开始任何护理时，那次预约就是当前步骤（设计稿“约了看医生”那屏）。
+      // 记录里写明了正在进行的护理（如“居家护理到康复”）时，当前步骤仍是它，预约是下一步。
+      const now = (home.kind && home.kind !== "arranged") || currentCareSetting()
+        ? homeNowEvent(summary, events.slice(0, index)) : null;
+      if (now) return {main:homeStepPanel(summary, now, {brief:true, title:currentCareSetting()}), next:homeNextStepCard(summary, event)};
+      const later = events.slice(index + 1).find((item) => ["planned", "waiting"].includes(item.status));
+      return {main:homeStepPanel(summary, event), next:later ? homeNextStepCard(summary, later) : homePossibleStepCard()};
+    }
+    if (home.kind === "waiting") return {main:homeWaitingPanel(home, events, event), next:homePossibleStepCard()};
+    const lastDone = events.findLastIndex((item) => pathwayStepDone(item));
+    const cancelled = events.findLastIndex((item) => item.status === "cancelled" && item.kind === "appointment");
+    if (cancelled > lastDone) {
+      const now = homeNowEvent(summary, events.filter((item, position) => position !== cancelled));
+      if (now) return only(homePanels(homeStepPanel(summary, now, {brief:true, title:currentCareSetting()}),
+        homeStepPanel(summary, events[cancelled], {label:"Cancelled", secondary:true, cancelled:true})));
+    }
+    // 没有已约的下一步，也没有可能的下一步：如实说没有待办的预约或任务。
+    const pending = events.some((item) => ["planned", "waiting"].includes(item.status));
+    // 用药补充说明不是“现在的处境”（与 homeNowEvent 同一规则）：它是最后一步时，当前卡仍是护理说明那一步，用药更新在卡里的黄框中。
+    const now = event.kind === "medication" ? homeNowEvent(summary, events) : null;
+    if (now) return {main:homeStepPanel(summary, now, {brief:true, title:currentCareSetting()}), next:homePossibleStepCard() || (pending ? null : homeNoNextStepCard())};
+    return {main:homeStepPanel(summary, event), next:homePossibleStepCard() || (pending ? null : homeNoNextStepCard())};
+  }
+  // 设计稿“没有进行中的路径”首页的两种状态：
+  // - "ended"：记录明确写了路径结束（首页状态 complete），结束后 30 天内；
+  // - "none"：结束已超过 30 天，或患者从来没有过路径（一条护理记录都没有）。
+  // “现在”在回看里取这一步的时间（页面的 as_of），实时页面取当前时间。结束时间不明时按刚结束处理。
+  const RECENTLY_ENDED_MS = 30 * 24 * 60 * 60 * 1000;
+  function homePathwayStatus(events) {
+    const home = state.view?.patient_summary?.home || {};
+    if (home.kind === "none") return "none";
+    if (!patientPathwayEnded(list(events))) return "active";
+    const ended = Date.parse(textValue(home.ended_at));
+    const now = state.playbackReadOnly ? Date.parse(textValue(state.view?.as_of)) : Date.now();
+    return Number.isFinite(ended) && Number.isFinite(now) && now - ended > RECENTLY_ENDED_MS ? "none" : "ended";
+  }
+  function homeNoPathwayPanel(pathway) {
+    const panel = node("section", "patient-now patient-now-step patient-now-no-pathway");
+    panel.append(node("p", "patient-now-label", "Pathway completed"),
+      node("h2", "", pathway === "ended" ? "Your care pathway has ended" : "You have no active care pathways"));
+    if (pathway === "ended") {
+      const contents = node("div", "patient-now-content");
+      contents.append(node("p", "patient-now-description", "A healthcare professional has marked the care pathway as ended."));
+      panel.append(contents);
+    }
+    return panel;
+  }
+  // 记录里明确写的、当前有效的护理场所或阶段（如医生记录 “Care plan: Home care until recovery”）：
+  // 首页“现在”卡用它的名字做标题；没有这类记录时仍用那一步自己的名字。
+  function currentCareSetting() {
+    const settings = activeActivities().flatMap((activity) => list(activity.facts))
+      .filter((fact) => fact.fact_type === "care_transition" && ["planned", "active"].includes(fact.status) && !fact.is_negated)
+      // “等结果期间先回家”是临时安排，不当作现在的护理场所（与 clinical_notes.INTERIM_CARE 同一规则）。
+      .filter((fact) => !/\b(?:while|until)\b[^.]*\bresults?\b[^.]*\b(?:pending|available|back|ready)\b/i.test(textValue(fact.text)))
+      .sort((left, right) => textValue(left.authored_at || left.clinical_time).localeCompare(textValue(right.authored_at || right.clinical_time)));
+    const latest = settings.at(-1);
+    return textValue(latest?.patient_title || latest?.activity_name).trim();
+  }
+  // 现在的情况：后台首页状态对应的那一步（已发生的）；对不上时用最近一个已发生的步骤。
+  function homeNowEvent(summary, candidates) {
+    const facts = new Set(homePatientRecord(summary).fact_ids);
+    // 医护消息和用药补充说明不是“现在的处境”：消息在首页另有“未读消息”卡，用药说明并入护理说明。
+    const done = [...candidates].reverse().filter((item) => pathwayStepDone(item) && !["message", "medication"].includes(item.kind));
+    const matching = done.filter((item) => list(item.fact_ids).some((factId) => facts.has(factId)));
+    // 同一状态对应几步时（医生看结果、护士转达的消息），优先给出现在要照做的护理说明的那一步。
+    const picked = matching.find((item) => patientEventItems(item, "actions").length) || matching[0] || done[0] || null;
+    // 后台状态停在更早的一步（如检测结果）时，之后医生给出的居家护理说明才是“现在要照做的”；
+    // 这之后又有新的一步（如新结果）时，仍以那一步为准。
+    const care = done.find((item) => homeCareStep(item));
+    return care && (!picked || candidates.indexOf(care) > candidates.indexOf(picked)) ? care : picked;
+  }
+  // 等结果、结果刚出时“谁会怎样联系你”：取这一步及之前记录里写下的工作安排原句（work_plan 事实，
+  // 如医生就诊时写的 “Your doctor will review the report and send the result …”）。
+  // 这一步之后已有医生看过结果的一步时，这句话已经兑现，不再显示。
+  function pendingWorkPlan(events, event) {
+    const position = events.findIndex((item) => item.event_id === event?.event_id);
+    if (position < 0 || events.slice(position + 1).some((item) => item.step_key === "doctor_reviewed_result")) return [];
+    const earlier = events.slice(0, position + 1).reverse();
+    for (const item of earlier) {
+      const lines = patientEventTypedItems(item, ["waiting", "historical_plan_details", "detail_sections"], ["work_plan"]);
+      if (lines.length) return [...new Set(lines.map((line) => textValue(line.text).trim()))];
+    }
+    return [];
+  }
+  function homePanels(...panels) {
+    const group = document.createDocumentFragment();
+    group.append(...panels);
+    return group;
+  }
+  function homeWaitingPanel(home, events, event) {
+    const panel = node("section", "patient-now patient-now-step patient-now-waiting");
+    panel.append(node("p", "patient-now-label", "Current step"), node("h2", "", textValue(home.headline) || "Waiting for your result"));
+    const contents = node("div", "patient-now-content");
+    // 先说做了什么（这一步的概述），再说在等什么、谁负责（各步骤记录的 waiting）；都没有时用后台的说明。
+    // 预约系统的状态句（“…appointment…: completed.”）只说明预约做完了；等结果时先说实际做了什么（“采了鼻咽样本”）。
+    const claims = patientEventItems(event, "claims");
+    const lead = textValue(event.summary?.text) || (claims.find((item) => item.phrase !== "appointment") || claims[0])?.text;
+    let waiting = [...new Set(events.flatMap((item) => patientEventItems(item, "waiting")).map((item) => textValue(item.text).trim()))];
+    // 记录没写“在等什么”时，用之前写下的“医生看完会怎样联系你”（设计稿 “Your doctor will contact you …”）。
+    if (!waiting.length) waiting = pendingWorkPlan(events, event);
+    const lines = [lead, ...waiting].filter(Boolean);
+    (lines.length ? lines : [textValue(home.description)]).filter(Boolean)
+      .forEach((text) => contents.append(node("p", "patient-now-description", text)));
+    const link = patientEventPageLink("View details", event, "home", "patient-next-details");
+    link.querySelector("svg")?.remove();
+    contents.append(link);
+    panel.append(contents); return panel;
+  }
+  function homeStepPanel(summary, event, options = {}) {
+    const upcoming = ["planned", "waiting"].includes(event.status);
+    const panel = node("section", `patient-now patient-now-step${options.secondary ? " patient-now-secondary" : ""}`);
+    // 设计稿：医生确诊并给出居家护理说明的当天，首页卡叫 “Diagnosis and care instructions”，正文是固定的两句概述；
+    // 之后的日子（护理仍在进行）叫 “Recovering at home”，正文是护理要点原句。
+    const careStage = !options.secondary && event.care_summary && homeCareStep(event) ? homeCareStage(event) : null;
+    panel.append(node("p", "patient-now-label", options.label || "Current step"),
+      node("h2", "", careStage === "diagnosis" ? "Diagnosis and care instructions" : careStage === "recovering" ? "Recovering at home" : options.title || event.title || "Your care"));
     const contents = node("div", "patient-now-content");
     const change = patientEventChangeBox(event); if (change) contents.append(change);
+    if (options.brief && homeCareStep(event)) {
+      const medicine = homeMedicineUpdateBox(publishedPatientEvents()); if (medicine) contents.append(medicine);
+    }
     if (upcoming) {
-      const planned = event.planned_time?.value;
-      const next = summary.next_arrangement;
-      const sameTime = next && planned && textValue(next.scheduled_start).slice(0, 16) === textValue(planned).slice(0, 16);
-      const own = patientEventActivity(event);
-      const timeName = event.kind === "appointment" ? "Appointment time" : "When";
-      if (planned) contents.append((own && appointmentWindowRow(event, own, homeStepRow, timeName))
-        || homeStepRow("clock", timeName, patientEventTime({planned_time:event.planned_time})));
-      // 设计稿首页卡的 Where 只写地点名（如 North Health Centre）；入口、楼层等完整指引在预约详情页。
-      const place = appointmentPlaceRow(own || (sameTime ? next : null),
-        (iconName, name, value) => homeStepRow(iconName, name, name === "Where" ? textValue(value).split(",")[0].trim() : value));
-      if (place) contents.append(place);
-      const waiting = patientEventItems(event, "waiting")[0];
-      if (!planned && waiting) contents.append(node("p", "patient-now-description", waiting.text));
+      contents.append(...homeUpcomingRows(summary, event, homeStepRow));
     } else {
       // 首页卡只放开头一两句（后端按整句截取的 brief），全文在“View details”的步骤详情里。
-      const lead = textValue(event.summary?.brief) || textValue(event.summary?.text) || patientEventItems(event, "claims").map((item) => item.text)[0];
-      // 路径结束时先说结束，再给最后一步的简述。
-      if (ended && textValue(state.view?.patient_summary?.home?.description)) contents.append(node("p", "patient-now-description", textValue(state.view.patient_summary.home.description)));
-      if (lead) contents.append(node("p", "patient-now-description", ended ? `Last step — ${event.title || "Your care"}: ${lead}` : lead));
-      const actions = patientEventItems(event, "actions");
+      // 标题是护理场所（如 Home care）时，正文给这一步的前两条护理要点原句，与标题说的是同一件事。
+      const carePoints = options.brief && options.title && homeCareStep(event)
+        ? careActionTexts(event).filter((text) => !SEEK_HELP_TEXT.test(text)).slice(0, 2).join(" ") : "";
+      // 预约状态句（“Doctor's appointment, …: completed.”）不当作首页正文，状态已在卡片标签里。
+      const notStatus = (text) => !/: (?:completed|booked)\.$/.test(textValue(text).trim()) && textValue(text);
+      const lead = (careStage === "diagnosis" ? textValue(event.care_summary) : "") || carePoints || notStatus(event.summary?.brief) || notStatus(event.summary?.text)
+        || patientEventItems(event, "claims").map((item) => item.text).find(notStatus);
+      if (lead) contents.append(node("p", "patient-now-description", lead));
+      // 结果刚出、医生还没看时，说明接下来谁会联系你（设计稿 “Your doctor will contact you about the treatment.”）。
+      if (event.kind === "result") pendingWorkPlan(list(state.view?.patient_content?.events), event)
+        .forEach((text) => contents.append(node("p", "patient-now-description", text)));
+      if (options.cancelled) contents.append(node("p", "patient-now-description", "This arrangement was cancelled. No new time has been shared yet."));
+      const actions = options.brief || options.cancelled ? [] : patientEventItems(event, "actions");
       if (actions.length) {
         const help = node("ul", "patient-now-alerts");
         actions.forEach((item) => { const li = node("li", "", ""); li.append(node("span", "patient-now-alert-mark", "!"), node("span", "", item.text)); help.append(li); });
         contents.append(help);
       }
     }
-    const assessment = assessmentEventForPatientRecord(event);
-    const label = upcoming && event.kind === "appointment" ? "View appointment details" : "View details";
+    const assessment = event.event_id ? null : assessmentEventForPatientRecord(event);
+    const label = upcoming && event.kind === "appointment" ? "View appointment details"
+      : options.brief && homeCareStep(event) ? "View care instructions" : "View details";
+    contents.append(homeStepLink(label, event, assessment));
+    panel.append(contents); return panel;
+  }
+  // 首页“现在”是医生给出说明的当天（芬兰时间）还是之后：回看里取这一步的时间，实时页面取当前时间。
+  function homeCareStage(event) {
+    const day = (value) => {
+      const time = Date.parse(textValue(value));
+      return Number.isFinite(time) ? new Intl.DateTimeFormat("en-CA", {timeZone:"Europe/Helsinki"}).format(new Date(time)) : "";
+    };
+    const given = day(event.occurred_time?.value);
+    const now = day(state.playbackReadOnly ? state.view?.as_of : new Date().toISOString());
+    if (!given || !now) return null;
+    return now > given ? "recovering" : "diagnosis";
+  }
+  function homeStepLink(label, event, assessment = null) {
     const link = assessment ? assessmentPageLink(label, assessment, "home", "patient-next-details")
       : patientEventPageLink(label, event, "home", "patient-next-details");
     link.querySelector("svg")?.remove();
-    contents.append(link);
-    panel.append(contents); return panel;
+    return link;
+  }
+  // 尚未发生的一步在首页上的时间和进行方式；row(iconName, label, value) 决定每行怎么排。
+  function homeUpcomingRows(summary, event, row) {
+    const rows = [];
+    const planned = event.planned_time?.value;
+    const next = summary.next_arrangement;
+    const sameTime = next && planned && textValue(next.scheduled_start).slice(0, 16) === textValue(planned).slice(0, 16);
+    const own = patientEventActivity(event);
+    const timeName = event.kind === "appointment" ? "Appointment time" : "When";
+    if (planned) rows.push((own && appointmentWindowRow(event, own, row, timeName))
+      || row("clock", timeName, patientEventTime({planned_time:event.planned_time})));
+    // 设计稿首页卡的 Where 只写地点名（如 North Health Centre）；入口、楼层等完整指引在预约详情页。
+    const place = appointmentPlaceRow(own || (sameTime ? next : null),
+      (iconName, name, value) => row(iconName, name, name === "Where" ? textValue(value).split(",")[0].trim() : value));
+    if (place) rows.push(place);
+    const waiting = patientEventItems(event, "waiting")[0];
+    if (!planned && waiting) rows.push(node("p", "patient-now-description", waiting.text));
+    return rows;
+  }
+  // 设计稿 2026-12-09 “NEXT STEP”：现在的情况之外另起一张白卡。时间和进行方式各一行（不加图标和小标签），
+  // 按钮打开这一步的详情。
+  function homeNextStepCard(summary, event) {
+    const card = node("section", "patient-home-next-step");
+    card.append(node("p", "patient-home-next-step-label", "Next step"), node("h2", "", event.title || "Your next step"));
+    // 改期、改动后的预约在首页也直接显示黄框（新时间／原来时间），与预约详情页同一个框。
+    const change = patientEventChangeBox(event); if (change) card.append(change);
+    const line = (iconName, label, value) => node("p", "patient-home-next-step-line",
+      label === "Where" ? textValue(value) : textValue(value).replace(/ at (\d)/, ", $1"));
+    card.append(...homeUpcomingRows(summary, event, line));
+    card.append(homeStepLink(event.kind === "appointment" ? "View appointment details" : "View details", event));
+    return card;
+  }
+  // 没有已约好的下一步时：后台按一般就医流程算出的紧接着的一步（只取通常都会有的步骤），写明还没确定。
+  function homePossibleStepCard() {
+    const step = list(state.view?.patient_content?.possible_next?.steps)[0];
+    if (!step?.usual) return null;
+    const card = node("section", "patient-home-next-step patient-home-possible-step");
+    card.append(node("p", "patient-home-next-step-label", "Next possible step"), node("h2", "", step.title),
+      node("p", "patient-home-next-step-line", "This step has not been confirmed. You will get more information from your healthcare professional."));
+    return card;
+  }
+  function homeNoNextStepCard() {
+    const card = node("section", "patient-home-next-step patient-home-no-next-step");
+    card.append(node("p", "patient-home-next-step-label", "Next step"),
+      node("p", "patient-home-next-step-line", "You have no upcoming appointments or tasks."));
+    return card;
   }
   function finishHomePage(pageContent, summary) {
     // 首页按团队 Figma 只保留当前情况卡、这次的变化和去往 Pathway、Learn 的入口；
@@ -4519,7 +4862,10 @@ ${copy.textContent}`;
     // 其余更新看页头铃铛。只有查不到更新状态时才留一条说明，不能让人以为没有更新。
     if (notificationsUnavailable()) pageContent.append(renderNotificationSummary());
     const entries = node("nav", "patient-home-entries"); entries.setAttribute("aria-label", "More about your care");
-    entries.append(homeEntryLink("View current pathway", "history"));
+    // 设计稿 2026-12-09：路径入口下面再给一个去 Contact 页的入口；没有进行中的路径时，路径入口是“以前的路径”。
+    const pathway = homePathwayStatus(publishedPatientEvents());
+    entries.append(homeEntryLink(pathway === "active" ? "View current pathway" : "View past pathways", "history"),
+      homeEntryLink("Contact health centre", "contact"));
     pageContent.append(entries);
     const unreadMessage = renderHomeUnreadMessage(); if (unreadMessage) pageContent.append(unreadMessage);
     return pageContent;
@@ -4528,9 +4874,17 @@ ${copy.textContent}`;
     const pageContent = node("div", "patient-page-content patient-page-home");
     const overview = node("div", "patient-overview patient-home-next"); overview.id = "patient-overview";
     const stepEvents = publishedPatientEvents();
+    if (!stepEvents && homePathwayStatus([]) === "none") {
+      // 一条记录都没有（回看第一步，或从来没有过路径的患者）：只有设计稿“没有进行中的路径”两张卡。
+      overview.append(homeNoPathwayPanel("none"));
+      pageContent.append(overview, homeNoNextStepCard());
+      return finishHomePage(pageContent, summary);
+    }
     if (stepEvents) {
-      overview.append(renderHomeStepCard(summary, stepEvents));
+      const {main, next} = renderHomeStepCard(summary, stepEvents);
+      overview.append(main);
       pageContent.append(overview);
+      if (next) pageContent.append(next);
       return finishHomePage(pageContent, summary);
     }
     overview.append(renderHome(summary, tracks));
@@ -4561,8 +4915,8 @@ ${copy.textContent}`;
         const currentRecord = homePatientRecord(summary);
         const assessment = assessmentEventForPatientRecord(currentRecord);
         const event = homePatientContentEvent(summary);
-        if (assessment) overview.append(assessmentPageLink("View details", assessment, "home", "patient-next-details"));
-        else if (event) overview.append(patientEventPageLink("View details", event, "home", "patient-next-details"));
+        if (event) overview.append(patientEventPageLink("View details", event, "home", "patient-next-details"));
+        else if (assessment) overview.append(assessmentPageLink("View details", assessment, "home", "patient-next-details"));
         else overview.append(patientDetailPageLink("View details", activityRoute(activity), "home", "patient-next-details"));
       }
     }
@@ -4584,7 +4938,10 @@ ${copy.textContent}`;
     const patientContent = state.view?.patient_content?.schema_version && list(state.view?.patient_content?.events).length
       ? state.view.patient_content : null;
     if (patientContent) pageContent.append(renderPatientContentHistory(patientContent));
-    else {
+    else if (!list(tracks).some((track) => list(track.activities).length)) {
+      // 一条护理记录都没有时（回看第一步、从没有过路径的患者）没有可列的路径。
+      pageContent.append(node("p", "patient-body", "You have no care pathways yet."));
+    } else {
       const journey = renderJourney(tracks); if (journey) pageContent.append(journey);
       const records = renderPatientRecords(summary);
       if (records.children.length > 2) pageContent.append(records);
@@ -4882,7 +5239,10 @@ ${copy.textContent}`;
     updateMeter();
     ensurePatientNavigation(wrapper);
     updatePageNavigation();
-    if (["my-profile", "language", "assessment", "step", "update-detail", "detail"].includes(page) || tracks.some((track) => list(track.activities).length)) {
+    // 已发布、但一条护理记录都没有（首页状态 none）：照常显示各页，首页是设计稿“没有进行中的路径”。
+    const noPathway = state.view?.patient_summary?.home?.kind === "none" && !state.view?.review_pending
+      && !["awaiting_review", "updating"].includes(state.view?.status);
+    if (["my-profile", "language", "assessment", "step", "update-detail", "detail"].includes(page) || noPathway || tracks.some((track) => list(track.activities).length)) {
       if (page === "my-profile") wrapper.append(renderProfileHub());
       else if (page === "language") wrapper.append(renderLanguagePage());
       else if (page === "home") wrapper.append(renderHomePage(summary, tracks));
@@ -4925,7 +5285,7 @@ ${copy.textContent}`;
         const pageContent = node("div", "patient-page-content patient-page-profile");
         pageContent.append(renderProfilePage(summary)); wrapper.append(pageContent);
       } else if (page === "updates") wrapper.append(renderNotificationsPage());
-      else if (page === "contact") { if (!state.playbackReadOnly) wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); const urgent = urgentSection(); wrapper.append(urgent, healthCentreSection(), contactSection(urgent)); }
+      else if (page === "contact") { wrapper.append(assistantEntryCard()); const messages = renderContactMessages(); if (messages) wrapper.append(messages); const urgent = urgentSection(); wrapper.append(urgent, healthCentreSection(), contactSection(urgent)); }
       else if (page === "assistant") wrapper.append(renderAssistantPage());
       const askCard = askAboutPageCard(page); if (askCard) wrapper.append(askCard);
       // “本页为自动翻译”放在页面最下面、一行小字：以前在每页最上面占一大块，还排在“返回”前面。
@@ -5597,6 +5957,13 @@ ${copy.textContent}`;
   // 设计稿首页：有医护发来的未读消息时显示 “You have an unread message” 和这条消息的卡片。
   function unreadMessageEvent() {
     const messages = (publishedPatientEvents() || []).filter((event) => event.kind === "message");
+    // 回看里没有已读记录：消息从送达起、到当天结束前都按“未读”显示（芬兰当地日期），之后不再提示。
+    if (state.playbackReadOnly) {
+      const day = (value) => textValue(value).slice(0, 10);
+      const today = day(state.view?.as_of);
+      return [...messages].reverse().find((event) => today
+        && day(event.occurred_time?.value || event.recorded_at) === today) || null;
+    }
     const unread = patientNotifications().filter((item) => notificationIsUnread(item) && item.kind === "message");
     for (const item of unread.reverse()) {
       const target = notificationIdentity(item);
@@ -5637,7 +6004,17 @@ ${copy.textContent}`;
   // 智能助手：讲解已发布病历、回答一般健康问题；不给医疗建议。聊天只存在本标签页，不传到服务器保存。
   // 一段对话按“话题”自动分段：从哪张卡片、哪个词点进来就是一个话题；换话题、闲置 30 分钟或病历更新后自动开新话题，
   // 发给模型的只有当前话题。总量最多保留最近 3 个话题、30 条消息。
-  const assistantStorageKey = () => `pathway-assistant:${state.patientId}`;
+  // 就诊流程回顾里也能问助手：助手只依据回看当前这一步的内容回答；每一步各自一段对话，和正式页面的对话分开保存，
+  // 免得后面才收到的结果混进前面步骤的对话。
+  function assistantPlayback() {
+    if (!state.playbackReadOnly) return null;
+    return {mode:state.playbackKind || "source", step:Number(state.playbackStep || 0), playback_id:state.playbackManifest?.playback_id || null};
+  }
+  function assistantScope() {
+    const playback = assistantPlayback();
+    return playback ? `${state.patientId}:review:${playback.mode}:${playback.playback_id || ""}:${playback.step}` : state.patientId;
+  }
+  const assistantStorageKey = () => `pathway-assistant:${assistantScope()}`;
   const ASSISTANT_IDLE_MS = 30 * 60 * 1000;
   function assistantStore() {
     try {
@@ -5711,9 +6088,11 @@ ${copy.textContent}`;
   let assistantInputFocused = false;
   let assistantFeedbackFocus = null;
   function loadAssistantSuggestions() {
-    if (assistantSuggestionsPatient === state.patientId || state.playbackReadOnly || !state.patientId) return;
-    assistantSuggestionsPatient = state.patientId;
-    api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/suggestions`)
+    if (assistantSuggestionsPatient === assistantScope() || !state.patientId) return;
+    assistantSuggestionsPatient = assistantScope();
+    const playback = assistantPlayback();
+    const query = playback ? `?${new URLSearchParams({step:String(playback.step), mode:playback.mode, ...(playback.playback_id ? {playback_id:playback.playback_id} : {})})}` : "";
+    api(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/suggestions${query}`)
       .then((result) => { assistantSuggestions = list(result?.suggestions); if (currentPatientPage() === "assistant") render(); })
       .catch(() => { assistantSuggestions = []; });
   }
@@ -5772,7 +6151,7 @@ ${copy.textContent}`;
       } else {
         // 回答后也继续给还没问过的推荐问题，患者不用自己想下一句。
         loadAssistantSuggestions();
-        const ready = assistantSuggestionsPatient === state.patientId && Array.isArray(assistantSuggestions) && assistantSuggestions.length;
+        const ready = assistantSuggestionsPatient === assistantScope() && Array.isArray(assistantSuggestions) && assistantSuggestions.length;
         const asked = new Set(messages.filter((item) => item.role === "user").map((item) => String(item.content).trim()));
         next = (ready ? assistantSuggestions : ["What happens next in my care?"])
           .filter((text) => !asked.has(text) && !asked.has(t(text).trim())).slice(0, messages.length ? 2 : 3);
@@ -5913,7 +6292,7 @@ ${copy.textContent}`;
   let assistantSheetFull = false;
   let assistantSheetOpener = null;
   function openAssistantSheet(context, question = "") {
-    if (state.playbackReadOnly || !state.patientId) return;
+    if (!state.patientId) return;
     assistantSheetOpener = document.activeElement;
     assistantSheetContext = context || assistantContextForPage();
     if (!assistantSheet) {
@@ -5966,7 +6345,7 @@ ${copy.textContent}`;
   function rerenderAssistant() { render(); refreshAssistantSheet(); }
   // 就这一页提问的入口放在页面内容末尾（设计稿页头没有按钮）：只在步骤、详情这类有明确主题的页面出现。
   function askAboutPageCard(page) {
-    if (state.playbackReadOnly || !state.patientId || !["step", "detail", "update-detail", "assessment"].includes(page)) return null;
+    if (!state.patientId || !["step", "detail", "update-detail", "assessment"].includes(page)) return null;
     const card = node("section", "patient-ask-page");
     const button = node("button", "patient-ask-page-button"); button.type = "button";
     const copy = node("span", "patient-ask-page-copy");
@@ -6117,6 +6496,11 @@ ${copy.textContent}`;
     const route = list(contactData?.routes)[0];
     const sendButton = node("button", "patient-primary", "Send to my care team"); sendButton.type = "button";
     sendButton.disabled = !route || state.playbackReadOnly;
+    // 回看是演示：可以看到助手起草的消息，但不会发给医护，也不会产生回电请求。
+    if (state.playbackReadOnly) {
+      box.append(input, sendButton, node("p", "patient-detail-note", "Journey review is a demonstration. This message is not sent to your care team."));
+      return box;
+    }
     const status = node("p", "patient-detail-note"); status.setAttribute("role", "status");
     sendButton.addEventListener("click", async () => {
       const text = input.value.trim();
@@ -6141,7 +6525,7 @@ ${copy.textContent}`;
   async function sendAssistantMessage(raw, context = null) {
     const text = String(raw || "").trim();
     const preview = typeof previewRequested !== "undefined" && previewRequested;
-    if (!text || assistantBusy || state.playbackReadOnly || preview) return;
+    if (!text || assistantBusy || preview) return;
     assistantDraft = "";
     // 从某张卡片、某个词点进来的提问，带上“问的是哪一部分”，助手先围绕这部分回答。
     const about = context ? {title:context.title || "", step_id:context.step_id || "", kind:context.kind || "", term:context.term || ""} : null;
@@ -6157,7 +6541,8 @@ ${copy.textContent}`;
       // 边生成边显示：服务器每行送一个事件；draft 是还没核对的文字，final 是核对后的结果。
       const response = await fetch(`/api/patients/${encodeURIComponent(state.patientId)}/assistant/stream`, {method:"POST",
         headers:{"Content-Type":"application/json", Accept:"application/x-ndjson"},
-        body:JSON.stringify({lang, messages:topicMessages.slice(-10).map(({role, content}) => ({role, content})), context:about})});
+        body:JSON.stringify({lang, messages:topicMessages.slice(-10).map(({role, content}) => ({role, content})), context:about,
+          ...(assistantPlayback() ? {playback:assistantPlayback()} : {})})});
       if (!response.ok || !response.body) throw new Error("assistant_unavailable");
       const reader = response.body.getReader();
       const decoder = new TextDecoder();

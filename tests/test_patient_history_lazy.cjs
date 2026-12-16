@@ -168,10 +168,10 @@ test("患者就诊记录卡片和详情都不显示被过滤的同住和职业�
   const card = cardFor(r, "foot-triage");
   assert.match(card.textContent, /Foot assessment/);
   assert.doesNotMatch(card.textContent, /lives with her spouse|school catering/i);
+  // 默认从首页打开：带护理要点的一步按 “Home care instructions” 排；没有概述时开头仍是记录句，内容不丢。
   const page = openStep(r, "foot-triage");
-  assert.match(page.textContent, /Overview/);
-  assert.match(page.textContent, /A new foot wound was reported/);
-  assert.match(page.textContent, /What you need to do/);
+  assert.equal(page.querySelector("h1").textContent, "Home care instructions");
+  assert.match(page.querySelector(".patient-step-care").textContent, /^A new foot wound was reported\./);
   assert.match(page.textContent, /Attend the urgent foot assessment today/);
   assert.match(page.textContent, /Bring your medicine list and glucose meter/);
   assert.doesNotMatch(page.textContent, /lives with her spouse|school catering/i);

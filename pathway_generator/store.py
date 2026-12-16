@@ -385,7 +385,7 @@ def _notification_text(detail: dict, activity: dict, kind: str) -> tuple[str, st
     # 生成的名称偶尔把同一个词写两遍（“Doctor's appointment appointment”）。
     title_base = re.sub(r"\b(\w+)(?:\s+\1\b)+", r"\1", str(title_base), flags=re.I)
     from .appointment_phrases import generic_name
-    # 还没有正式预约记录时名称只是通用的 “Appointment details”，标题只说 “New appointment”。
+    # 还没有正式预约记录时名称只是通用的 “Booked appointment”，标题只说 “New appointment”。
     title = prefix if kind == "appointment" and str(title_base).strip() == generic_name() else f"{prefix}: {title_base}"
     return title, str(body)
 
@@ -443,6 +443,74 @@ def _appointment_moved(old: dict | None, new: dict | None) -> tuple[str, str] | 
                 f"Your {name[0].lower() + name[1:]} on {day(new_at)} has moved from {old_at:%H:%M} to {new_at:%H:%M}.")
     return ("Appointment date changed",
             f"Your {name[0].lower() + name[1:]} has moved from {day(old_at)} at {old_at:%H:%M} to {day(new_at)} at {new_at:%H:%M}.")
+
+
+_SENTENCE_SPLIT = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+def _sentences(text: object) -> list[str]:
+    return [" ".join(part.split()) for part in _SENTENCE_SPLIT.split(str(text or "")) if part.strip()]
+
+
+def _revision_rows(source_refs, source_rows) -> list[tuple[dict, dict | None]]:
+    """修订或更正类来源记录，和它所修订的前一版（同一记录身份、前一版编号）。"""
+    rows = list(source_rows or [])
+    result = []
+    for key in source_refs:
+        row = next((item for item in rows if item.get("key") == key), None)
+        if not row or row.get("operation") not in {"amend", "correct"}:
+            continue
+        predecessor = next((item for item in rows if item.get("identity") == row.get("identity")
+                            and item.get("revisionId") == row.get("predecessorRevisionId")
+                            and item.get("key") != key), None)
+        result.append((row, predecessor))
+    return result
+
+
+def _revision_is_wording_only(source_refs, old_facts, new_facts, source_rows, previous_view) -> bool:
+    """修订只是把原记录写得更清楚，患者能依靠的内容没有变：不必通知患者。
+
+    比较修订前后来源原文的句子（不比较模型每次重新提取的事实，同一句话每次的分类和措辞都可能不同）。
+    改动句子里提取出的事实只要都属于“过程说明”（谁和谁讨论过）或复述已发布报告的结果，就算措辞补充；
+    其余任何类型（说明、用药、预约、诊断、病情、症状等），或者找不到前一版原文，都按真正的更正通知患者。
+    """
+    revisions = _revision_rows(source_refs, source_rows)
+    if not revisions or len(revisions) != len(source_refs):
+        return False
+    known_reports = set(((previous_view or {}).get("source_documents") or {}).keys())
+    changed_old, changed_new = set(), set()
+    for row, predecessor in revisions:
+        new_content = (row.get("sourcePayload") or {}).get("content")
+        old_content = ((predecessor or {}).get("sourcePayload") or {}).get("content")
+        if not new_content or not old_content:
+            return False
+        before, after = set(_sentences(old_content)), set(_sentences(new_content))
+        changed_old |= before - after
+        changed_new |= after - before
+
+    def in_changed(fact, changed, kept):
+        quotes = [" ".join(str(quote).split()) for quote in fact.get("evidence_quotes") or [] if str(quote).strip()]
+        return any(any(quote in sentence for sentence in changed) and not any(quote in sentence for sentence in kept)
+                   for quote in quotes)
+
+    def restatement(fact):
+        if fact.get("fact_type") == "communication":
+            return True
+        events = fact.get("report_events") or []
+        return (fact.get("fact_type") == "result" and bool(events)
+                and all(event.get("report_reference") in known_reports for event in events))
+
+    old_kept = set().union(*[set(_sentences(((p or {}).get("sourcePayload") or {}).get("content"))) for _, p in revisions]) - changed_old
+    new_kept = set().union(*[set(_sentences((r.get("sourcePayload") or {}).get("content"))) for r, _ in revisions]) - changed_new
+    touched = [fact for fact in new_facts or [] if in_changed(fact, changed_new, new_kept)]
+    touched += [fact for fact in old_facts or [] if in_changed(fact, changed_old, old_kept)]
+    return all(restatement(fact) for fact in touched)
+
+
+def _revision_time(source_refs, source_rows) -> str | None:
+    """修订实际发生的时间（修订生效或写成的时间），不是原记录里提到的日期。"""
+    times = [row.get("revisionEffectiveAt") or row.get("authoredAt") for row, _ in _revision_rows(source_refs, source_rows)]
+    return max((time for time in times if time), default=None)
 
 
 def _notification_requires_patient_action(group: dict) -> bool:
@@ -688,9 +756,15 @@ def _notification_candidates(previous: dict | None, current: dict, source_operat
         else:
             # 更正类，或者来源记录自己写明是在更新／取代先前记录（如医生更新诊断）。
             patient_update = kind == "correction" or (kind != "message" and bool(set(source_refs) & revising_keys))
+            if patient_update and kind == "correction" and detail["type"] == "updated" and _revision_is_wording_only(
+                    source_refs, (old or {}).get("facts"), (new or {}).get("facts"), source_rows, previous):
+                # 修订只补清楚了措辞或引用（如写明讨论的是哪份报告），患者能看到和依靠的内容没变：只留记录，不进 Updates。
+                patient_update = False
         occurred_at = next((fact.get(key) for fact in facts for key in
                             ("occurred_at", "clinical_time", "scheduled_start", "performed_start")
                             if fact.get(key)), None)
+        if kind == "correction":
+            occurred_at = _revision_time(source_refs, source_rows) or occurred_at
         event_id = "source-update:" + _digest(token)[:24]
         content = {"event_id": event_id, "kind": kind, "title": title, "body": body,
                    "facts": residual_fingerprint(group), "removed": new is None}

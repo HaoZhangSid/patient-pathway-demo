@@ -3,11 +3,11 @@
   "caseId": "type1-diabetes",
   "patientId": "syn-patient-t1d-foot-001",
   "baseFixturePath": "../case-b-type1-diabetes-foot-debridement-v0.1.json",
-  "baseFixtureSha256": "f69c9e2f245a2c2b9f4ce7337e5bbffbb96977834cda9eba24379059ed09d690",
+  "baseFixtureSha256": "2ab2953f9a8f4e554de2b33f51318fc32941b24f4eca568e0c22eb6af54e993d",
   "baseCoverageLedgerPath": "../coverage/case-b-type1-diabetes-foot-debridement-v0.1.coverage.json",
   "factCoverageLedgerPath": "type1-diabetes.coverage.json",
   "providerDirectoryPath": "provider-directory.json",
-  "providerDirectorySha256": "bc7fc033bbbcad222cbfc0614ec874e577995836ca4fa54f64d5fa5594a405f3",
+  "providerDirectorySha256": "50a933a03e902a7c79cd80b8c0282cb6885bf8bbe84a37da458e08c5b87b0909",
   "patientBindings": [
     {
       "systemId": "system-north-health-centre",
@@ -41,75 +41,6 @@
     }
   ],
   "records": [
-    {
-      "key": "doc-t1d-001-baseline",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-001"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2025-03-04T09:00:00+02:00",
-      "clinicalTime": "2025-03-04T09:00:00+02:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-001-baseline",
-        "contentHash": "b99c5b0e85beb83e02ab4fdab98328cad0c84e3d1b5bf898df048fbc28be3b0b"
-      },
-      "payloadHash": "b2fbcf40b7a150b336f76e6bfda75b2a2618c4d0bcb3ce5290daa76c90263500"
-    },
-    {
-      "key": "doc-t1d-002-labs-2025-03",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-002"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Clinical laboratory",
-      "authoredAt": "2025-03-04T10:10:00+02:00",
-      "clinicalTime": "2025-03-04T09:50:00+02:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-002-labs-2025-03",
-        "contentHash": "f5c7071c107c883692c56fd5d2df52a764ed804f9d511db6edd38772a2a057a3"
-      },
-      "payloadHash": "5350c849bf3a92974592ab4294b7f3ac468a53ef9ff9ebaef07fd49c0cd9637b"
-    },
-    {
-      "key": "doc-t1d-003-nurse-2025-06",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-003"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes nurse",
-      "authoredAt": "2025-06-18T14:00:00+03:00",
-      "clinicalTime": "2025-06-18T14:00:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-003-nurse-2025-06",
-        "contentHash": "26f4276dad1df3017664a45cf7d7d4594bf3054f1e2b6d264da0a84a1b86568c"
-      },
-      "payloadHash": "7749e7919407ae6e0fa001a56e595ba03659eed675999b84e5324c6fa7757e2d"
-    },
     {
       "key": "doc-t1d-004-patient-call",
       "identity": {
@@ -180,32 +111,9 @@
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-006-emergency-assessment",
-        "contentHash": "1db05bdf50cea703580758bad55a9676e852c9c17f94beb9c833111cc7fc321c"
+        "contentHash": "ee88ad294ed4e8e9f1e468d2dca5614b0a71e1687675c97824cbe5580acfc603"
       },
-      "payloadHash": "3ccfef7bbc5a1fbb77892d19f7f214882106f2ab2192cf922df28368f330324d"
-    },
-    {
-      "key": "doc-t1d-007-labs-2025-10",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-007"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Clinical laboratory",
-      "authoredAt": "2025-10-05T14:05:00+03:00",
-      "clinicalTime": "2025-10-05T14:05:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-007-labs-2025-10",
-        "contentHash": "906d0b64a0898884a444b2a4ac7e6078d643a3b2cdabea2c5d50075c1f5239d2"
-      },
-      "payloadHash": "e764def9a93535106e6c6ac2f67e508226ad487703ece9b75944ca9c144a1e2c"
+      "payloadHash": "4b9b81581163f21a3bbb7809d4fd8e2308a8304bc5f6133117e5c01af6fbfbeb"
     },
     {
       "key": "doc-t1d-008-foot-radiograph",
@@ -231,52 +139,6 @@
       "payloadHash": "864c7e19244d4038aee3fa407c82a315b0e0117e14b7ce8dc2e6907525a87694"
     },
     {
-      "key": "doc-t1d-009-ultrasound",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-009"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Radiologist",
-      "authoredAt": "2025-10-05T15:10:00+03:00",
-      "clinicalTime": "2025-10-05T15:10:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-009-ultrasound",
-        "contentHash": "75d11b705f2154c256a8ad63ef65409e5d3adea5ed0dc64b81c3512d53dca739"
-      },
-      "payloadHash": "dc47f5b0a3d3928570343512eb18a2ca0028d9eb98946f4c50087c2993120210"
-    },
-    {
-      "key": "doc-t1d-010-vascular-assessment",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-010"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Vascular surgeon",
-      "authoredAt": "2025-10-05T15:00:00+03:00",
-      "clinicalTime": "2025-10-05T15:00:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-010-vascular-assessment",
-        "contentHash": "9ddf4b48c1751129c04487f142c94c0a9eab087dfe85cfa0d818bb7b17c8693c"
-      },
-      "payloadHash": "908adcd9b6c865359527ea33d24180b56bd9f77c889ed813149fc69ba47686d4"
-    },
-    {
       "key": "doc-t1d-011-surgical-consult",
       "identity": {
         "systemId": "system-regional-public-hospital",
@@ -300,29 +162,6 @@
       "payloadHash": "d5325f8bc4bff44aedf4b4aeb4402e5d21c66baf1850675458bbc7c95f4fbdfa"
     },
     {
-      "key": "doc-t1d-012-preoperative-assessment",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-012"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Anaesthetist",
-      "authoredAt": "2025-10-05T18:30:00+03:00",
-      "clinicalTime": "2025-10-05T18:30:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-012-preoperative-assessment",
-        "contentHash": "c7670eac9d2edf05cc5c0afa649b1708175d98fa2c2b125fff7abfa3d1470728"
-      },
-      "payloadHash": "aa019f2b37cef4d3ec7fb87e3c33849483fb3a42accbc29930ef0b8215b03be0"
-    },
-    {
       "key": "doc-t1d-013-operative-note",
       "identity": {
         "systemId": "system-regional-public-hospital",
@@ -341,10 +180,6 @@
         {
           "relation": "fulfills-order",
           "recordKey": "arr-t1d-surgery-original"
-        },
-        {
-          "relation": "advances-beyond-preparation-context",
-          "recordKey": "arr-t1d-theatre-transfer-original"
         }
       ],
       "coverage": [],
@@ -406,29 +241,6 @@
       "payloadHash": "2619a96bf5f8fc3f835ebafc81d94ca23adebe407462d231623a3907306db5d7"
     },
     {
-      "key": "doc-t1d-016-postoperative-review",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-016"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Surgical ward physician",
-      "authoredAt": "2025-10-08T12:00:00+03:00",
-      "clinicalTime": "2025-10-08T12:00:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-016-postoperative-review",
-        "contentHash": "8c7b8efc2a7d20f18d47253149bb29e226551907165d1f697f0a246a73a5080c"
-      },
-      "payloadHash": "0e57aa71c2528f322f53d79432887312d183362a00092ea16cf64f3f1683dc6a"
-    },
-    {
       "key": "doc-t1d-017-discharge-summary",
       "identity": {
         "systemId": "system-regional-public-hospital",
@@ -466,12 +278,7 @@
       "authorRole": "Discharging physician",
       "authoredAt": "2025-10-08T12:40:00+03:00",
       "clinicalTime": "2025-10-08T12:40:00+03:00",
-      "links": [
-        {
-          "relation": "replaces-order",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        }
-      ],
+      "links": [],
       "coverage": [],
       "sourceRef": {
         "sourceRecordId": "doc-t1d-018-antibiotic-order",
@@ -555,176 +362,6 @@
       "payloadHash": "ffb785b9eff31fbd72d8f9eb423b105a5a0b57e65432c8c7a9b6b60df1ea5863"
     },
     {
-      "key": "doc-t1d-022-annual-review-2026",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-022"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2026-03-05T09:00:00+02:00",
-      "clinicalTime": "2026-03-05T09:00:00+02:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-022-annual-review-2026",
-        "contentHash": "12c69cf72b39b95a9e037c6f8a6aed9b6eeb2d274fa256370fba93ffeadc2113"
-      },
-      "payloadHash": "784050dcfbd6bfb2906215a1850bf6e5f123cc6208f63c1c79ae79dc0b1da74b"
-    },
-    {
-      "key": "doc-t1d-023-labs-2026-03",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-023"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Clinical laboratory",
-      "authoredAt": "2026-03-05T07:30:00+02:00",
-      "clinicalTime": "2026-03-05T07:30:00+02:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-023-labs-2026-03",
-        "contentHash": "30b58591ba6caa23d380d2276474bfee026793961e788371e3cec81d40196d04"
-      },
-      "payloadHash": "6468cb966367e501f3d82911e3cc9448be972495b98aca60daa888a200258d61"
-    },
-    {
-      "key": "doc-t1d-024-insulin-device-plan",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-024"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician and diabetes nurse",
-      "authoredAt": "2025-03-04T09:20:00+02:00",
-      "clinicalTime": "2025-03-04T09:20:00+02:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-024-insulin-device-plan",
-        "contentHash": "372b54ca69579794f233a2615eb777b1544cc8935dfa75c7309bdea4690fe899"
-      },
-      "payloadHash": "dd9bb40675fc6cd84f323ff79ca6f8c4b1c898aabdda3c6500434f0852031324"
-    },
-    {
-      "key": "doc-t1d-025-perioperative-diabetes-order",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-025"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Anaesthetist and diabetes physician",
-      "authoredAt": "2025-10-06T08:15:00+03:00",
-      "clinicalTime": "2025-10-06T08:15:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-025-perioperative-diabetes-order",
-        "contentHash": "2a7b16421d09acd7af137518c4cbdef759a2e778e3c7007a81ba77fec71cea0a"
-      },
-      "payloadHash": "b00ce57d96fee8f475a913bd8667cc6e120b7508d9580005ddce57d5aff03042"
-    },
-    {
-      "key": "doc-t1d-026-anaesthesia-glucose-chart",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-026"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Anaesthesia nurse and ward nurse",
-      "authoredAt": "2025-10-06T12:20:00+03:00",
-      "clinicalTime": "2025-10-06T12:20:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-026-anaesthesia-glucose-chart",
-        "contentHash": "53de2712affa91a3720c61f69b57df61929f8e9c870804cf0ecca7ae7b440c98"
-      },
-      "payloadHash": "7bb1a7969e3a6d87700dbab5f3291a69da3e33a610b2a66809557da0b6951374"
-    },
-    {
-      "key": "doc-t1d-027-iv-antibiotic-order",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-027"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Surgical ward physician",
-      "authoredAt": "2025-10-05T17:30:00+03:00",
-      "clinicalTime": "2025-10-05T17:30:00+03:00",
-      "links": [],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-027-iv-antibiotic-order",
-        "contentHash": "824402031cb912300ccfb43043fac51e11e469496e0d0d23ce707042b3bd0572"
-      },
-      "payloadHash": "79ed2523ce1d8126bab0c322b7d44f6e3719604c6ff179cbd09a0342423ffead"
-    },
-    {
-      "key": "doc-t1d-028-iv-administration-chart",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-028"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Ward nurses; stop order by surgical ward physician",
-      "authoredAt": "2025-10-08T12:10:00+03:00",
-      "clinicalTime": "2025-10-08T12:10:00+03:00",
-      "links": [
-        {
-          "relation": "stops-order",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        },
-        {
-          "relation": "administrations-of",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        }
-      ],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-028-iv-administration-chart",
-        "contentHash": "16c0261f1c5a6b35ac04da3d60075f31589f0a67b24edb1d0d8533012af6a616"
-      },
-      "payloadHash": "c077a2b5f03acca48f4a1ab45f41c3ff377c7ec61875ca29249618941702fbf4"
-    },
-    {
       "key": "doc-t1d-029-discharge-care-instructions",
       "identity": {
         "systemId": "system-regional-public-hospital",
@@ -746,34 +383,6 @@
         "contentHash": "5c1fa4c5554c817019e643a8a042dbf8ccba91ca52f0cd3cf8e25aae3ac1bf7d"
       },
       "payloadHash": "66f590c76894259bff12e3688d691150975f4d9a5f229b74a9e2988af2003b6d"
-    },
-    {
-      "key": "doc-t1d-030-ward-diabetes-chart",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "SYN-T1D-FOOT-SRC-030"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Ward nurses and diabetes physician",
-      "authoredAt": "2025-10-08T12:25:00+03:00",
-      "clinicalTime": "2025-10-08T12:25:00+03:00",
-      "links": [
-        {
-          "relation": "fulfills-monitoring-order",
-          "recordKey": "arr-t1d-postmeal-recheck-original"
-        }
-      ],
-      "coverage": [],
-      "sourceRef": {
-        "sourceRecordId": "doc-t1d-030-ward-diabetes-chart",
-        "contentHash": "626ec183713b444228f7f3ade206e3082663a7814c269cb366796dd0a326d19b"
-      },
-      "payloadHash": "4beba6c1a1b59926c5ac37ee2e49891255f204a5c4c2b3d8d31ee394d1b961db"
     },
     {
       "key": "doc-t1d-031-interim-phone-review",
@@ -880,885 +489,6 @@
         "contentHash": "2864bf5b3523e2f863f1aeea80641a97a009fe0d1023574f4e2ca26c2177d490"
       },
       "payloadHash": "197e748ace38b04a14d3b35b8f768e93cf96bb2f5fcc240031de2a47269ad11a"
-    },
-    {
-      "key": "arr-t1d-labs-2025-original",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-labs-2025"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2025-03-04T09:00:00+02:00",
-      "clinicalTime": "2025-03-04T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-001-baseline"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-labs-2025",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "booked",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-03-04T09:50:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2025-03-04T09:40:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-001-baseline",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-labs-2025",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "booked",
-        "scheduledStart": "2025-03-04T09:50:00+02:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2025-03-04T09:40:00+02:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "content": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "originDocumentId": "doc-t1d-001-baseline",
-        "originQuote": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "4163cb7724c3f5d9e8b3beb9d13b4b1b6cd07d5b8f3ef7e5f700f0189c89a9a8"
-    },
-    {
-      "key": "arr-t1d-labs-2025-fulfilled",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-labs-2025"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Clinical laboratory",
-      "authoredAt": "2025-03-04T10:10:00+02:00",
-      "clinicalTime": "2025-03-04T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-001-baseline"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-labs-2025",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-03-04T09:50:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2025-03-04T09:40:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.\nCompletion record: Results: HbA1c: 58 mmol/mol.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-001-baseline",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-t1d-002-labs-2025-03",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2025-03-04T09:50:00+02:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Results: HbA1c: 58 mmol/mol.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-t1d-labs-2025-03"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-labs-2025",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "fulfilled",
-        "scheduledStart": "2025-03-04T09:50:00+02:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2025-03-04T09:40:00+02:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "content": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.\nCompletion record: Results: HbA1c: 58 mmol/mol.",
-        "originDocumentId": "doc-t1d-001-baseline",
-        "originQuote": "Laboratory booking: The requested blood and spot-urine collection was booked for 4 March at 09:50 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. The patient was told to check in at 09:40, bring identification and her glucose meter, and that no fasting was requested for these ordered tests.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-t1d-002-labs-2025-03",
-        "completionEvidenceClinicalTime": "2025-03-04T09:50:00+02:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Results: HbA1c: 58 mmol/mol."
-      },
-      "payloadHash": "70ceea9c06b43a7a1e156191f3b9e5c305c53f6e4bebb99fed8ffe4553e9a188",
-      "revisionEffectiveAt": "2025-03-04T10:10:00+02:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-nurse-june-original",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-nurse-june"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2025-03-04T09:00:00+02:00",
-      "clinicalTime": "2025-03-04T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-001-baseline"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-nurse-june",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "booked",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-06-18T14:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2025-06-18T13:50:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-001-baseline",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-nurse-june",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "booked",
-        "scheduledStart": "2025-06-18T14:00:00+03:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2025-06-18T13:50:00+03:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-        "preparation": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        "content": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        "originDocumentId": "doc-t1d-001-baseline",
-        "originQuote": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "64e8ca97cc18bb7640a60c22ecf1016f7edb617454402d72c77d3435439c9497"
-    },
-    {
-      "key": "arr-t1d-nurse-june-fulfilled",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-nurse-june"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes nurse",
-      "authoredAt": "2025-06-18T14:00:00+03:00",
-      "clinicalTime": "2025-03-04T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-001-baseline"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-nurse-june",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-06-18T14:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2025-06-18T13:50:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.\nCompletion record: Review: The nurse reviewed the available pump and glucose-monitor reports with the patient.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-001-baseline",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-t1d-003-nurse-2025-06",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2025-06-18T14:00:00+03:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Review: The nurse reviewed the available pump and glucose-monitor reports with the patient.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-diabetes-nurse-june"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-nurse-june",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "fulfilled",
-        "scheduledStart": "2025-06-18T14:00:00+03:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2025-06-18T13:50:00+03:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-        "preparation": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        "content": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.\nCompletion record: Review: The nurse reviewed the available pump and glucose-monitor reports with the patient.",
-        "originDocumentId": "doc-t1d-001-baseline",
-        "originQuote": "Nurse-review booking: The diabetes nurse review was booked for 18 June 2025 at 14:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3. The patient was asked to arrive ten minutes early and bring the pump, sensor reader or phone, glucose meter and current medication list.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-t1d-003-nurse-2025-06",
-        "completionEvidenceClinicalTime": "2025-06-18T14:00:00+03:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Review: The nurse reviewed the available pump and glucose-monitor reports with the patient."
-      },
-      "payloadHash": "1b70987817572ed2892db1172a5fb5155ff407575614d8b34234d0460084c532",
-      "revisionEffectiveAt": "2025-06-18T14:00:00+03:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-foot-recall-original",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-foot-recall"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes nurse",
-      "authoredAt": "2025-06-18T14:00:00+03:00",
-      "clinicalTime": "2025-06-18T14:00:00+03:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-003-nurse-2025-06"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-foot-recall",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "recall_plan",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "planned",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "recall_target_or_unknown_date_not_confirmed_booking",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Diabetes clinic",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Continuing follow-up: The nurse told the patient that preventive foot-risk review would be included in the next diabetes-clinic follow-up, and that the clinic would send the next booking rather than expecting the patient to choose a date herself.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-003-nurse-2025-06",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Continuing follow-up: The nurse told the patient that preventive foot-risk review would be included in the next diabetes-clinic follow-up, and that the clinic would send the next booking rather than expecting the patient to choose a date herself.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-foot-risk-follow-up"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-foot-recall",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "recall_plan",
-        "status": "planned",
-        "scheduledStart": null,
-        "scheduledEnd": null,
-        "arrivalTime": null,
-        "periodMeaning": "recall_target_or_unknown_date_not_confirmed_booking",
-        "location": "Diabetes clinic",
-        "preparation": null,
-        "content": "Continuing follow-up: The nurse told the patient that preventive foot-risk review would be included in the next diabetes-clinic follow-up, and that the clinic would send the next booking rather than expecting the patient to choose a date herself.",
-        "originDocumentId": "doc-t1d-003-nurse-2025-06",
-        "originQuote": "Continuing follow-up: The nurse told the patient that preventive foot-risk review would be included in the next diabetes-clinic follow-up, and that the clinic would send the next booking rather than expecting the patient to choose a date herself.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "48c2754a779d6bbb2336737f92eed7e9f49d9375b14c74506b358ccbd14867e7"
     },
     {
       "key": "arr-t1d-urgent-assessment-original",
@@ -2521,8 +1251,7 @@
           "value": "procedure_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2530,8 +1259,7 @@
           "value": "planned",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2539,8 +1267,7 @@
           "value": "2025-10-06",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2548,8 +1275,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2557,8 +1283,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2566,8 +1291,7 @@
           "value": "date_only_no_clock_time",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2575,8 +1299,7 @@
           "value": "Hospital theatre; exact location unknown",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2584,8 +1307,7 @@
           "value": "Preparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2593,8 +1315,7 @@
           "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2608,8 +1329,7 @@
           "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2617,8 +1337,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2695,8 +1414,7 @@
           "value": "procedure_order",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2704,8 +1422,7 @@
           "value": "fulfilled",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2713,8 +1430,7 @@
           "value": "2025-10-06",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2722,8 +1438,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2731,8 +1446,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2740,8 +1454,7 @@
           "value": "date_only_no_clock_time",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2749,8 +1462,7 @@
           "value": "Hospital theatre; exact location unknown",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2758,8 +1470,7 @@
           "value": "Preparation: For the planned procedure tomorrow morning, no solid food is allowed from midnight and clear water is allowed until 07:30 under the anaesthetist's instructions.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2767,8 +1478,7 @@
           "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.\nCompletion record: Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2782,8 +1492,7 @@
           "value": "Decision: The surgeon planned operative incision, drainage and debridement for the following morning because of the abscess and wound depth.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2791,8 +1500,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         },
         {
@@ -2824,8 +1532,7 @@
           "value": "Procedure: On 6 October, the surgeon performed incision, drainage and surgical debridement of the left plantar forefoot ulcer and abscess under regional anaesthesia with monitored sedation.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-operative-debridement",
-            "n-preoperative-preparation"
+            "n-operative-debridement"
           ]
         }
       ],
@@ -2856,169 +1563,6 @@
       "payloadHash": "b3647049afefa51a9032a0377944298124ee7f672ce8f39196a07063fd8d7649",
       "revisionEffectiveAt": "2025-10-06T10:35:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-theatre-transfer-original",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-theatre-transfer"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Anaesthetist",
-      "authoredAt": "2025-10-05T18:30:00+03:00",
-      "clinicalTime": "2025-10-05T18:30:00+03:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-012-preoperative-assessment"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-theatre-transfer",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "inpatient_transfer_plan",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "planned",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-10-06",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "date_only_no_clock_time",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Ward to theatre",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Communication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Transfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-012-preoperative-assessment",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Transfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-theatre-transfer",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "inpatient_transfer_plan",
-        "status": "planned",
-        "scheduledStart": "2025-10-06",
-        "scheduledEnd": null,
-        "arrivalTime": null,
-        "periodMeaning": "date_only_no_clock_time",
-        "location": "Ward to theatre",
-        "preparation": "Communication: The ward nurse reviewed the fasting times and the plan for staff to manage insulin and glucose monitoring with the patient that evening. The patient was told to ask the ward nurse about unclear instructions; the exact theatre transfer time was not yet recorded.",
-        "content": "Transfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
-        "originDocumentId": "doc-t1d-012-preoperative-assessment",
-        "originQuote": "Transfer instructions: The ward nurse told the patient to remain on the ward for theatre transfer; staff would escort her when the theatre was ready and confirm the fasting and diabetes arrangements before leaving. No independent travel or self-check-in was required.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "ba8e3b000e08ceb64de96285fd9aa6b9e7a4d08346b92bd89ef2ce21b297239c"
     },
     {
       "key": "arr-t1d-mri-request-original",
@@ -3956,387 +2500,6 @@
       },
       "payloadHash": "556e21ba3df4be6a0cc161ad7de2783d9a3ab6ed06c272733ed28a1984c5e08a",
       "revisionEffectiveAt": "2025-10-07T13:50:00+03:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-postmeal-recheck-original",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-postmeal-recheck"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Anaesthesia nurse and ward nurse",
-      "authoredAt": "2025-10-06T12:20:00+03:00",
-      "clinicalTime": "2025-10-06T12:20:00+03:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-026-anaesthesia-glucose-chart"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-postmeal-recheck",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "monitoring_order",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "ordered",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-10-06T14:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Ward",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-026-anaesthesia-glucose-chart",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-preoperative-preparation",
-            "n-postoperative-recovery"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-postmeal-recheck",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "monitoring_order",
-        "status": "ordered",
-        "scheduledStart": "2025-10-06T14:00:00+03:00",
-        "scheduledEnd": null,
-        "arrivalTime": null,
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Ward",
-        "preparation": null,
-        "content": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-        "originDocumentId": "doc-t1d-026-anaesthesia-glucose-chart",
-        "originQuote": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "97df89de34b372506db4ef8978b621f185a6c5dc6c12fead9710a65e3b8b7415"
-    },
-    {
-      "key": "arr-t1d-postmeal-recheck-fulfilled",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-postmeal-recheck"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Ward nurses and diabetes physician",
-      "authoredAt": "2025-10-08T12:25:00+03:00",
-      "clinicalTime": "2025-10-06T12:20:00+03:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-026-anaesthesia-glucose-chart"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-postmeal-recheck",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "monitoring_order",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2025-10-06T14:00:00+03:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Ward",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.\nCompletion record: Glucose chart: Outside the theatre chart, measured capillary glucose was 10.6 mmol/L at 22:00 on 5 October; 9.6 at 02:30 and 8.8 at 06:30 on 6 October, 9.4 before lunch, 10.0 at the requested 14:00 post-meal check, 8.7 before the evening meal and 9.1 at bedtime on 6 October; 8.4, 9.1, 8.8 and 8.6 before meals and at bedtime on 7 October; and 8.2 before breakfast and 8.8 before lunch on 8 October.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-026-anaesthesia-glucose-chart",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-t1d-030-ward-diabetes-chart",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2025-10-08T12:25:00+03:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Glucose chart: Outside the theatre chart, measured capillary glucose was 10.6 mmol/L at 22:00 on 5 October; 9.6 at 02:30 and 8.8 at 06:30 on 6 October, 9.4 before lunch, 10.0 at the requested 14:00 post-meal check, 8.7 before the evening meal and 9.1 at bedtime on 6 October; 8.4, 9.1, 8.8 and 8.6 before meals and at bedtime on 7 October; and 8.2 before breakfast and 8.8 before lunch on 8 October.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-postoperative-recovery",
-            "n-preoperative-preparation"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-postmeal-recheck",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "monitoring_order",
-        "status": "fulfilled",
-        "scheduledStart": "2025-10-06T14:00:00+03:00",
-        "scheduledEnd": null,
-        "arrivalTime": null,
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Ward",
-        "preparation": null,
-        "content": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.\nCompletion record: Glucose chart: Outside the theatre chart, measured capillary glucose was 10.6 mmol/L at 22:00 on 5 October; 9.6 at 02:30 and 8.8 at 06:30 on 6 October, 9.4 before lunch, 10.0 at the requested 14:00 post-meal check, 8.7 before the evening meal and 9.1 at bedtime on 6 October; 8.4, 9.1, 8.8 and 8.6 before meals and at bedtime on 7 October; and 8.2 before breakfast and 8.8 before lunch on 8 October.",
-        "originDocumentId": "doc-t1d-026-anaesthesia-glucose-chart",
-        "originQuote": "Follow-up measurement: The anaesthetist requested a capillary glucose recheck by the ward nurse at 14:00 after lunch; that result is not yet available in this recovery chart.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-t1d-030-ward-diabetes-chart",
-        "completionEvidenceClinicalTime": "2025-10-08T12:25:00+03:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Glucose chart: Outside the theatre chart, measured capillary glucose was 10.6 mmol/L at 22:00 on 5 October; 9.6 at 02:30 and 8.8 at 06:30 on 6 October, 9.4 before lunch, 10.0 at the requested 14:00 post-meal check, 8.7 before the evening meal and 9.1 at bedtime on 6 October; 8.4, 9.1, 8.8 and 8.6 before meals and at bedtime on 7 October; and 8.2 before breakfast and 8.8 before lunch on 8 October."
-      },
-      "payloadHash": "493a2e3e3d9271f331baa167d3445757d15164cf9d51ad26e7c505b17fa5317e",
-      "revisionEffectiveAt": "2025-10-08T12:25:00+03:00",
       "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
     {
@@ -6491,7 +4654,7 @@
           "value": "appointment",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6499,7 +4662,7 @@
           "value": "booked",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6507,7 +4670,7 @@
           "value": "2026-03-05T07:30:00+02:00",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6515,7 +4678,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6523,7 +4686,7 @@
           "value": "2026-03-05T07:20:00+02:00",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6531,7 +4694,7 @@
           "value": "planned_start_only_end_unknown",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6539,7 +4702,7 @@
           "value": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6547,7 +4710,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6555,7 +4718,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6569,7 +4732,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6577,7 +4740,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-t1d-labs-2026-03"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6608,201 +4771,6 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
       "payloadHash": "6b0cee6406ada74bf1d63d27a886183ba422e512dbe4c858578e822159cf7363"
-    },
-    {
-      "key": "arr-t1d-annual-labs-fulfilled",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-annual-labs"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Clinical laboratory",
-      "authoredAt": "2026-03-05T07:30:00+02:00",
-      "clinicalTime": "2025-11-14T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-021-wound-healed"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-annual-labs",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2026-03-05T07:30:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2026-03-05T07:20:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.\nCompletion record: Results: HbA1c: 60 mmol/mol.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-021-wound-healed",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-t1d-023-labs-2026-03",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2026-03-05T07:30:00+02:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Results: HbA1c: 60 mmol/mol.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-t1d-labs-2026-03"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-annual-labs",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "fulfilled",
-        "scheduledStart": "2026-03-05T07:30:00+02:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2026-03-05T07:20:00+02:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, ground-floor sampling reception",
-        "preparation": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-        "content": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.\nCompletion record: Results: HbA1c: 60 mmol/mol.",
-        "originDocumentId": "doc-t1d-021-wound-healed",
-        "originQuote": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-t1d-023-labs-2026-03",
-        "completionEvidenceClinicalTime": "2026-03-05T07:30:00+02:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Results: HbA1c: 60 mmol/mol."
-      },
-      "payloadHash": "f66b1e5d62a7a417d8bed8cd9d0818839242467b67e22214519855627104423a",
-      "revisionEffectiveAt": "2026-03-05T07:30:00+02:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
     },
     {
       "key": "arr-t1d-annual-review-original",
@@ -6849,7 +4817,7 @@
           "value": "appointment",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6857,7 +4825,7 @@
           "value": "booked",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6865,7 +4833,7 @@
           "value": "2026-03-05T09:00:00+02:00",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6873,7 +4841,7 @@
           "value": null,
           "disposition": "documented_unknown",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6881,7 +4849,7 @@
           "value": "2026-03-05T08:50:00+02:00",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6889,7 +4857,7 @@
           "value": "planned_start_only_end_unknown",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6897,7 +4865,7 @@
           "value": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6905,7 +4873,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6913,7 +4881,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "source_text_in_fact_ledger",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6927,7 +4895,7 @@
           "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
           "disposition": "historical_context",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6935,7 +4903,7 @@
           "value": "The activity end is not documented.",
           "disposition": "pathway_fact",
           "pathwayTargets": [
-            "n-diabetes-review-2026"
+            "n-foot-risk-follow-up"
           ]
         },
         {
@@ -6966,364 +4934,6 @@
         "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
       },
       "payloadHash": "1663c574e97bd82c2343769cffdbc0143392fa6ab228fc1975ffb1a9912dd3e0"
-    },
-    {
-      "key": "arr-t1d-annual-review-fulfilled",
-      "identity": {
-        "systemId": "system-regional-public-hospital",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-annual-review"
-      },
-      "revisionId": "fulfilled",
-      "predecessorRevisionId": "original",
-      "operation": "amend",
-      "organizationId": "org-demo-regional-public-hospital",
-      "unitId": "unit-regional-public-hospital",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2026-03-05T09:00:00+02:00",
-      "clinicalTime": "2025-11-14T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-021-wound-healed"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-annual-review",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "appointment",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "fulfilled",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2026-03-05T09:00:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": "2026-03-05T08:50:00+02:00",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "planned_start_only_end_unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.\nCompletion record: Assessment: Type 1 diabetes remains an active condition under specialist follow-up.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-021-wound-healed",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionSourceId",
-          "value": "doc-t1d-022-annual-review-2026",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionEvidenceClinicalTime",
-          "value": "2026-03-05T09:00:00+02:00",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionTimeMeaning",
-          "value": "source_clinical_time_not_inferred_start_or_end",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/completionQuote",
-          "value": "Assessment: Type 1 diabetes remains an active condition under specialist follow-up.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-diabetes-review-2026"
-          ]
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-annual-review",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "appointment",
-        "status": "fulfilled",
-        "scheduledStart": "2026-03-05T09:00:00+02:00",
-        "scheduledEnd": null,
-        "arrivalTime": "2026-03-05T08:50:00+02:00",
-        "periodMeaning": "planned_start_only_end_unknown",
-        "location": "Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3",
-        "preparation": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-        "content": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.\nCompletion record: Assessment: Type 1 diabetes remains an active condition under specialist follow-up.",
-        "originDocumentId": "doc-t1d-021-wound-healed",
-        "originQuote": "Continuing-care booking: The diabetes clinic accepted continuing preventive foot-risk follow-up. The annual diabetes physician review was booked for 5 March 2026 at 09:00 at Specialist Outpatient Centre, entrance B, level 2, Diabetes Clinic reception 3, with blood and spot-urine collection at 07:30 at Specialist Outpatient Centre, entrance B, ground-floor sampling reception. Arrive ten minutes before each appointment with identification, the medication list and meter; no fasting was requested for these ordered tests.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-        "completionSourceId": "doc-t1d-022-annual-review-2026",
-        "completionEvidenceClinicalTime": "2026-03-05T09:00:00+02:00",
-        "completionTimeMeaning": "source_clinical_time_not_inferred_start_or_end",
-        "completionQuote": "Assessment: Type 1 diabetes remains an active condition under specialist follow-up."
-      },
-      "payloadHash": "f3819686e225eda7abd1fd5c11e9cdec96c1bc7eeaea4120e3441cbb815726e2",
-      "revisionEffectiveAt": "2026-03-05T09:00:00+02:00",
-      "clinicalTimeMeaning": "original_record_clinical_context; authoredAt and revisionEffectiveAt identify this update"
-    },
-    {
-      "key": "arr-t1d-september-recall-original",
-      "identity": {
-        "systemId": "system-specialist-outpatient-centre",
-        "sourcePatientId": "type1-diabetes-local-001",
-        "recordId": "ARR-t1d-september-recall"
-      },
-      "revisionId": "original",
-      "predecessorRevisionId": null,
-      "operation": "create",
-      "organizationId": "org-demo-specialist-outpatient-centre",
-      "unitId": "unit-specialist-outpatient-centre",
-      "authorRole": "Diabetes physician",
-      "authoredAt": "2026-03-05T09:00:00+02:00",
-      "clinicalTime": "2026-03-05T09:00:00+02:00",
-      "links": [
-        {
-          "relation": "corroborates-same-arrangement",
-          "recordKey": "doc-t1d-022-annual-review-2026"
-        }
-      ],
-      "coverage": [
-        {
-          "pointer": "/recordType",
-          "value": "HospitalArrangement",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/arrangementId",
-          "value": "t1d-september-recall",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/patientIdAtSource",
-          "value": "type1-diabetes-local-001",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/kind",
-          "value": "recall_plan",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/status",
-          "value": "proposed",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/scheduledStart",
-          "value": "2026-09",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/scheduledEnd",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/arrivalTime",
-          "value": null,
-          "disposition": "documented_unknown",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/periodMeaning",
-          "value": "recall_target_or_unknown_date_not_confirmed_booking",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/location",
-          "value": "Diabetes clinic; modality unknown",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/preparation",
-          "value": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/content",
-          "value": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-          "disposition": "source_text_in_fact_ledger",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/originDocumentId",
-          "value": "doc-t1d-022-annual-review-2026",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        },
-        {
-          "pointer": "/originQuote",
-          "value": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-          "disposition": "historical_context",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/unknowns/0",
-          "value": "The activity end is not documented.",
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "n-next-diabetes-review"
-          ]
-        },
-        {
-          "pointer": "/authoringOrigin",
-          "value": "new_fictional_structured_scheduling_message_consistent_with_case_source",
-          "disposition": "identity_or_audit",
-          "pathwayTargets": []
-        }
-      ],
-      "sourcePayload": {
-        "recordType": "HospitalArrangement",
-        "arrangementId": "t1d-september-recall",
-        "patientIdAtSource": "type1-diabetes-local-001",
-        "kind": "recall_plan",
-        "status": "proposed",
-        "scheduledStart": "2026-09",
-        "scheduledEnd": null,
-        "arrivalTime": null,
-        "periodMeaning": "recall_target_or_unknown_date_not_confirmed_booking",
-        "location": "Diabetes clinic; modality unknown",
-        "preparation": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-        "content": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-        "originDocumentId": "doc-t1d-022-annual-review-2026",
-        "originQuote": "Recall responsibility: The diabetes clinic placed the patient on the September 2026 nurse-review recall list. The clinic will contact her by 15 August to agree the booking; if she has not heard by then, she is to request a diabetes-nurse callback through this care record. A day and time have not yet been agreed.",
-        "unknowns": [
-          "The activity end is not documented."
-        ],
-        "authoringOrigin": "new_fictional_structured_scheduling_message_consistent_with_case_source"
-      },
-      "payloadHash": "45546ab33e46fbdc634716cb433d2b1b32d7d39bcaff874410f13b2b512f2447"
     },
     {
       "key": "arr-t1d-mri-request-fulfilled",
@@ -10404,12 +8014,7 @@
       "authorRole": "Discharging physician",
       "authoredAt": "2025-10-08T13:30:00+03:00",
       "clinicalTime": "2025-10-08T12:40:00+03:00",
-      "links": [
-        {
-          "relation": "replaces-order",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        }
-      ],
+      "links": [],
       "coverage": [
         {
           "pointer": "/recordType",
@@ -10470,12 +8075,7 @@
       "authorRole": "Discharging physician",
       "authoredAt": "2025-10-08T13:35:00+03:00",
       "clinicalTime": "2025-10-08T12:40:00+03:00",
-      "links": [
-        {
-          "relation": "replaces-order",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        }
-      ],
+      "links": [],
       "coverage": [
         {
           "pointer": "/recordType",
@@ -10546,12 +8146,7 @@
       "authorRole": "Wound-clinic physician",
       "authoredAt": "2025-10-18T23:05:00+03:00",
       "clinicalTime": "2025-10-08T12:40:00+03:00",
-      "links": [
-        {
-          "relation": "replaces-order",
-          "recordKey": "doc-t1d-027-iv-antibiotic-order"
-        }
-      ],
+      "links": [],
       "coverage": [
         {
           "pointer": "/recordType",
@@ -10610,47 +8205,6 @@
   ],
   "baselineDeliveries": [
     {
-      "deliveryId": "t1d-run-001",
-      "receivedAt": "2025-03-04T09:07:00+02:00",
-      "recordKeys": [
-        "doc-t1d-001-baseline",
-        "arr-t1d-labs-2025-original",
-        "arr-t1d-nurse-june-original"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-002",
-      "receivedAt": "2025-03-04T09:30:00+02:00",
-      "recordKeys": [
-        "doc-t1d-024-insulin-device-plan"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-003",
-      "receivedAt": "2025-03-04T10:18:00+02:00",
-      "recordKeys": [
-        "doc-t1d-002-labs-2025-03",
-        "arr-t1d-labs-2025-fulfilled"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-004",
-      "receivedAt": "2025-06-18T14:05:00+03:00",
-      "recordKeys": [
-        "doc-t1d-003-nurse-2025-06",
-        "arr-t1d-nurse-june-fulfilled",
-        "arr-t1d-foot-recall-original"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
       "deliveryId": "t1d-run-005",
       "receivedAt": "2025-10-05T09:17:00+03:00",
       "recordKeys": [
@@ -10682,37 +8236,10 @@
       "historyCompleteness": "full"
     },
     {
-      "deliveryId": "t1d-run-008",
-      "receivedAt": "2025-10-05T14:30:00+03:00",
-      "recordKeys": [
-        "doc-t1d-007-labs-2025-10"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
       "deliveryId": "t1d-run-009",
       "receivedAt": "2025-10-05T15:05:00+03:00",
       "recordKeys": [
         "doc-t1d-008-foot-radiograph"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-010",
-      "receivedAt": "2025-10-05T15:20:00+03:00",
-      "recordKeys": [
-        "doc-t1d-009-ultrasound"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-011",
-      "receivedAt": "2025-10-05T15:25:00+03:00",
-      "recordKeys": [
-        "doc-t1d-010-vascular-assessment"
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
@@ -10738,49 +8265,11 @@
       "historyCompleteness": "full"
     },
     {
-      "deliveryId": "t1d-run-013",
-      "receivedAt": "2025-10-05T17:40:00+03:00",
-      "recordKeys": [
-        "doc-t1d-027-iv-antibiotic-order"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-014",
-      "receivedAt": "2025-10-05T18:40:00+03:00",
-      "recordKeys": [
-        "doc-t1d-012-preoperative-assessment",
-        "arr-t1d-theatre-transfer-original"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-015",
-      "receivedAt": "2025-10-06T08:25:00+03:00",
-      "recordKeys": [
-        "doc-t1d-025-perioperative-diabetes-order"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
       "deliveryId": "t1d-run-016",
       "receivedAt": "2025-10-06T10:45:00+03:00",
       "recordKeys": [
         "doc-t1d-013-operative-note",
         "arr-t1d-surgery-fulfilled"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-017",
-      "receivedAt": "2025-10-06T12:30:00+03:00",
-      "recordKeys": [
-        "doc-t1d-026-anaesthesia-glucose-chart",
-        "arr-t1d-postmeal-recheck-original"
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
@@ -10822,34 +8311,6 @@
       "receivedAt": "2025-10-08T11:15:00+03:00",
       "recordKeys": [
         "doc-t1d-015-tissue-culture"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-020",
-      "receivedAt": "2025-10-08T12:15:00+03:00",
-      "recordKeys": [
-        "doc-t1d-016-postoperative-review"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-021",
-      "receivedAt": "2025-10-08T12:20:00+03:00",
-      "recordKeys": [
-        "doc-t1d-028-iv-administration-chart"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-022",
-      "receivedAt": "2025-10-08T12:35:00+03:00",
-      "recordKeys": [
-        "doc-t1d-030-ward-diabetes-chart",
-        "arr-t1d-postmeal-recheck-fulfilled"
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
@@ -10961,34 +8422,13 @@
       ],
       "mode": "incremental",
       "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-031",
-      "receivedAt": "2026-03-05T08:00:00+02:00",
-      "recordKeys": [
-        "doc-t1d-023-labs-2026-03",
-        "arr-t1d-annual-labs-fulfilled"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
-    },
-    {
-      "deliveryId": "t1d-run-032",
-      "receivedAt": "2026-03-05T09:10:00+02:00",
-      "recordKeys": [
-        "doc-t1d-022-annual-review-2026",
-        "arr-t1d-annual-review-fulfilled",
-        "arr-t1d-september-recall-original"
-      ],
-      "mode": "incremental",
-      "historyCompleteness": "full"
     }
   ],
   "scenarios": [
     {
       "scenarioId": "type1-diabetes-sequential",
       "kind": "first_contact_and_incremental",
-      "baselinePrefix": 37,
+      "baselinePrefix": 21,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": "type1-diabetes-full-history"
@@ -11001,17 +8441,8 @@
       "deliveries": [
         {
           "deliveryId": "type1-diabetes-bulk",
-          "receivedAt": "2026-03-05T09:15:00+02:00",
+          "receivedAt": "2025-11-14T09:30:00+02:00",
           "recordKeys": [
-            "doc-t1d-001-baseline",
-            "arr-t1d-labs-2025-original",
-            "arr-t1d-nurse-june-original",
-            "doc-t1d-024-insulin-device-plan",
-            "doc-t1d-002-labs-2025-03",
-            "arr-t1d-labs-2025-fulfilled",
-            "doc-t1d-003-nurse-2025-06",
-            "arr-t1d-nurse-june-fulfilled",
-            "arr-t1d-foot-recall-original",
             "doc-t1d-004-patient-call",
             "arr-t1d-urgent-assessment-original",
             "doc-t1d-005-health-centre",
@@ -11019,22 +8450,13 @@
             "arr-t1d-ed-referral-original",
             "doc-t1d-006-emergency-assessment",
             "arr-t1d-ed-referral-fulfilled",
-            "doc-t1d-007-labs-2025-10",
             "doc-t1d-008-foot-radiograph",
-            "doc-t1d-009-ultrasound",
-            "doc-t1d-010-vascular-assessment",
             "doc-t1d-011-surgical-consult",
             "arr-t1d-surgery-original",
             "arr-t1d-mri-request-original",
             "t1d-mri-scheduling-responsibility",
-            "doc-t1d-027-iv-antibiotic-order",
-            "doc-t1d-012-preoperative-assessment",
-            "arr-t1d-theatre-transfer-original",
-            "doc-t1d-025-perioperative-diabetes-order",
             "doc-t1d-013-operative-note",
             "arr-t1d-surgery-fulfilled",
-            "doc-t1d-026-anaesthesia-glucose-chart",
-            "arr-t1d-postmeal-recheck-original",
             "doc-t1d-033-mri-appointment-device-plan",
             "arr-t1d-mri-original",
             "arr-t1d-mri-device-original",
@@ -11044,10 +8466,6 @@
             "arr-t1d-mri-request-fulfilled",
             "doc-t1d-014-mri-report",
             "doc-t1d-015-tissue-culture",
-            "doc-t1d-016-postoperative-review",
-            "doc-t1d-028-iv-administration-chart",
-            "doc-t1d-030-ward-diabetes-chart",
-            "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
@@ -11075,12 +8493,7 @@
             "arr-t1d-wound-nov14-fulfilled",
             "arr-t1d-annual-labs-original",
             "arr-t1d-annual-review-original",
-            "t1d-community-care-closed",
-            "doc-t1d-023-labs-2026-03",
-            "arr-t1d-annual-labs-fulfilled",
-            "doc-t1d-022-annual-review-2026",
-            "arr-t1d-annual-review-fulfilled",
-            "arr-t1d-september-recall-original"
+            "t1d-community-care-closed"
           ],
           "mode": "historical_import",
           "historyCompleteness": "full"
@@ -11096,60 +8509,38 @@
       "deliveries": [
         {
           "deliveryId": "type1-diabetes-latest",
-          "receivedAt": "2026-03-05T09:15:00+02:00",
+          "receivedAt": "2025-11-14T09:30:00+02:00",
           "recordKeys": [
-            "arr-t1d-annual-labs-fulfilled",
-            "arr-t1d-annual-review-fulfilled",
+            "arr-t1d-annual-labs-original",
+            "arr-t1d-annual-review-original",
             "arr-t1d-daily-continued-implementation",
             "arr-t1d-daily-initial-implementation",
             "arr-t1d-ed-referral-fulfilled",
-            "arr-t1d-foot-recall-original",
-            "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
             "arr-t1d-mri-request-fulfilled",
             "arr-t1d-mwf-dressings-implementation",
-            "arr-t1d-nurse-june-fulfilled",
-            "arr-t1d-postmeal-recheck-fulfilled",
-            "arr-t1d-september-recall-original",
             "arr-t1d-surgery-fulfilled",
-            "arr-t1d-theatre-transfer-original",
             "arr-t1d-urgent-assessment-fulfilled",
             "arr-t1d-weekly-conditional-implementation",
             "arr-t1d-work-call-fulfilled",
             "arr-t1d-wound-nov14-fulfilled",
             "arr-t1d-wound-oct10-fulfilled",
             "arr-t1d-wound-oct17-fulfilled",
-            "doc-t1d-001-baseline",
-            "doc-t1d-002-labs-2025-03",
-            "doc-t1d-003-nurse-2025-06",
             "doc-t1d-004-patient-call",
             "doc-t1d-005-health-centre",
             "doc-t1d-006-emergency-assessment",
-            "doc-t1d-007-labs-2025-10",
             "doc-t1d-008-foot-radiograph",
-            "doc-t1d-009-ultrasound",
-            "doc-t1d-010-vascular-assessment",
             "doc-t1d-011-surgical-consult",
-            "doc-t1d-012-preoperative-assessment",
             "doc-t1d-013-operative-note",
             "doc-t1d-014-mri-report",
             "doc-t1d-015-tissue-culture",
-            "doc-t1d-016-postoperative-review",
             "doc-t1d-017-discharge-summary",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-019-wound-review-48h",
             "doc-t1d-020-wound-review-week",
             "doc-t1d-021-wound-healed",
-            "doc-t1d-022-annual-review-2026",
-            "doc-t1d-023-labs-2026-03",
-            "doc-t1d-024-insulin-device-plan",
-            "doc-t1d-025-perioperative-diabetes-order",
-            "doc-t1d-026-anaesthesia-glucose-chart",
-            "doc-t1d-027-iv-antibiotic-order",
-            "doc-t1d-028-iv-administration-chart",
             "doc-t1d-029-discharge-care-instructions",
-            "doc-t1d-030-ward-diabetes-chart",
             "doc-t1d-031-interim-phone-review",
             "doc-t1d-032-community-wound-summary",
             "doc-t1d-033-mri-appointment-device-plan",
@@ -11167,7 +8558,7 @@
     {
       "scenarioId": "type1-diabetes-booking-correction",
       "kind": "record_correction",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11185,7 +8576,7 @@
     {
       "scenarioId": "type1-diabetes-booking-reschedule",
       "kind": "care_arrangement_change",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11203,7 +8594,7 @@
     {
       "scenarioId": "type1-diabetes-booking-cancel",
       "kind": "appointment_cancellation",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11228,15 +8619,6 @@
           "deliveryId": "import-existing",
           "receivedAt": "2025-10-08T13:05:00+03:00",
           "recordKeys": [
-            "doc-t1d-001-baseline",
-            "arr-t1d-labs-2025-original",
-            "arr-t1d-nurse-june-original",
-            "doc-t1d-024-insulin-device-plan",
-            "doc-t1d-002-labs-2025-03",
-            "arr-t1d-labs-2025-fulfilled",
-            "doc-t1d-003-nurse-2025-06",
-            "arr-t1d-nurse-june-fulfilled",
-            "arr-t1d-foot-recall-original",
             "doc-t1d-004-patient-call",
             "arr-t1d-urgent-assessment-original",
             "doc-t1d-005-health-centre",
@@ -11244,22 +8626,13 @@
             "arr-t1d-ed-referral-original",
             "doc-t1d-006-emergency-assessment",
             "arr-t1d-ed-referral-fulfilled",
-            "doc-t1d-007-labs-2025-10",
             "doc-t1d-008-foot-radiograph",
-            "doc-t1d-009-ultrasound",
-            "doc-t1d-010-vascular-assessment",
             "doc-t1d-011-surgical-consult",
             "arr-t1d-surgery-original",
             "arr-t1d-mri-request-original",
             "t1d-mri-scheduling-responsibility",
-            "doc-t1d-027-iv-antibiotic-order",
-            "doc-t1d-012-preoperative-assessment",
-            "arr-t1d-theatre-transfer-original",
-            "doc-t1d-025-perioperative-diabetes-order",
             "doc-t1d-013-operative-note",
             "arr-t1d-surgery-fulfilled",
-            "doc-t1d-026-anaesthesia-glucose-chart",
-            "arr-t1d-postmeal-recheck-original",
             "doc-t1d-033-mri-appointment-device-plan",
             "arr-t1d-mri-original",
             "arr-t1d-mri-device-original",
@@ -11269,10 +8642,6 @@
             "arr-t1d-mri-request-fulfilled",
             "doc-t1d-014-mri-report",
             "doc-t1d-015-tissue-culture",
-            "doc-t1d-016-postoperative-review",
-            "doc-t1d-028-iv-administration-chart",
-            "doc-t1d-030-ward-diabetes-chart",
-            "arr-t1d-postmeal-recheck-fulfilled",
             "doc-t1d-018-antibiotic-order",
             "doc-t1d-029-discharge-care-instructions",
             "arr-t1d-wound-oct10-original",
@@ -11305,7 +8674,7 @@
     {
       "scenarioId": "type1-diabetes-duplicate",
       "kind": "same_revision_duplicate",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11323,7 +8692,7 @@
     {
       "scenarioId": "type1-diabetes-late-old",
       "kind": "late_predecessor",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11377,7 +8746,7 @@
     {
       "scenarioId": "type1-diabetes-revision-collision",
       "kind": "same_revision_incompatible_payload",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11395,7 +8764,7 @@
     {
       "scenarioId": "type1-diabetes-identity-unlinked",
       "kind": "unmapped_patient",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11413,7 +8782,7 @@
     {
       "scenarioId": "type1-diabetes-namespace-collision",
       "kind": "different_system_equal_local_identifiers_and_content",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11431,7 +8800,7 @@
     {
       "scenarioId": "type1-diabetes-report-amendment",
       "kind": "amended_report",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11449,7 +8818,7 @@
     {
       "scenarioId": "type1-diabetes-report-result-correction",
       "kind": "material_result_correction",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11467,7 +8836,7 @@
     {
       "scenarioId": "type1-diabetes-report-retraction",
       "kind": "report_withdrawn",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11485,7 +8854,7 @@
     {
       "scenarioId": "type1-diabetes-wrong-patient",
       "kind": "wrong_patient_record_withdrawn",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11503,7 +8872,7 @@
     {
       "scenarioId": "type1-diabetes-forwarded-report",
       "kind": "forwarded_copy",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11521,7 +8890,7 @@
     {
       "scenarioId": "type1-diabetes-cross-provider-disagreement",
       "kind": "unresolved_cross_provider_conflict",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11584,7 +8953,7 @@
     {
       "scenarioId": "type1-diabetes-stale-generation",
       "kind": "older_processing_finishes_after_newer",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11604,42 +8973,23 @@
           "sourceRevisionKeys": [
             "arr-t1d-daily-initial-original",
             "arr-t1d-ed-referral-fulfilled",
-            "arr-t1d-foot-recall-original",
-            "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
             "arr-t1d-mri-request-fulfilled",
-            "arr-t1d-nurse-june-fulfilled",
-            "arr-t1d-postmeal-recheck-fulfilled",
             "arr-t1d-surgery-fulfilled",
-            "arr-t1d-theatre-transfer-original",
             "arr-t1d-urgent-assessment-fulfilled",
             "arr-t1d-wound-oct10-original",
-            "doc-t1d-001-baseline",
-            "doc-t1d-002-labs-2025-03",
-            "doc-t1d-003-nurse-2025-06",
             "doc-t1d-004-patient-call",
             "doc-t1d-005-health-centre",
             "doc-t1d-006-emergency-assessment",
-            "doc-t1d-007-labs-2025-10",
             "doc-t1d-008-foot-radiograph",
-            "doc-t1d-009-ultrasound",
-            "doc-t1d-010-vascular-assessment",
             "doc-t1d-011-surgical-consult",
-            "doc-t1d-012-preoperative-assessment",
             "doc-t1d-013-operative-note",
             "doc-t1d-014-mri-report",
             "doc-t1d-015-tissue-culture",
-            "doc-t1d-016-postoperative-review",
             "doc-t1d-017-discharge-summary",
             "doc-t1d-018-antibiotic-order",
-            "doc-t1d-024-insulin-device-plan",
-            "doc-t1d-025-perioperative-diabetes-order",
-            "doc-t1d-026-anaesthesia-glucose-chart",
-            "doc-t1d-027-iv-antibiotic-order",
-            "doc-t1d-028-iv-administration-chart",
             "doc-t1d-029-discharge-care-instructions",
-            "doc-t1d-030-ward-diabetes-chart",
             "doc-t1d-033-mri-appointment-device-plan",
             "doc-t1d-034-mri-device-completion",
             "t1d-mri-scheduling-responsibility"
@@ -11651,41 +9001,22 @@
           "sourceRevisionKeys": [
             "arr-t1d-daily-initial-original",
             "arr-t1d-ed-referral-fulfilled",
-            "arr-t1d-foot-recall-original",
-            "arr-t1d-labs-2025-fulfilled",
             "arr-t1d-mri-device-fulfilled",
             "arr-t1d-mri-fulfilled",
             "arr-t1d-mri-request-fulfilled",
-            "arr-t1d-nurse-june-fulfilled",
-            "arr-t1d-postmeal-recheck-fulfilled",
             "arr-t1d-surgery-fulfilled",
-            "arr-t1d-theatre-transfer-original",
             "arr-t1d-urgent-assessment-fulfilled",
-            "doc-t1d-001-baseline",
-            "doc-t1d-002-labs-2025-03",
-            "doc-t1d-003-nurse-2025-06",
             "doc-t1d-004-patient-call",
             "doc-t1d-005-health-centre",
             "doc-t1d-006-emergency-assessment",
-            "doc-t1d-007-labs-2025-10",
             "doc-t1d-008-foot-radiograph",
-            "doc-t1d-009-ultrasound",
-            "doc-t1d-010-vascular-assessment",
             "doc-t1d-011-surgical-consult",
-            "doc-t1d-012-preoperative-assessment",
             "doc-t1d-013-operative-note",
             "doc-t1d-014-mri-report",
             "doc-t1d-015-tissue-culture",
-            "doc-t1d-016-postoperative-review",
             "doc-t1d-017-discharge-summary",
             "doc-t1d-018-antibiotic-order",
-            "doc-t1d-024-insulin-device-plan",
-            "doc-t1d-025-perioperative-diabetes-order",
-            "doc-t1d-026-anaesthesia-glucose-chart",
-            "doc-t1d-027-iv-antibiotic-order",
-            "doc-t1d-028-iv-administration-chart",
             "doc-t1d-029-discharge-care-instructions",
-            "doc-t1d-030-ward-diabetes-chart",
             "doc-t1d-033-mri-appointment-device-plan",
             "doc-t1d-034-mri-device-completion",
             "t1d-mri-scheduling-responsibility",
@@ -11698,7 +9029,7 @@
     {
       "scenarioId": "type1-diabetes-prescription-correction",
       "kind": "prescription_record_correction",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11725,7 +9056,7 @@
     {
       "scenarioId": "type1-diabetes-prescription-closure",
       "kind": "order_status_change_not_record_correction",
-      "baselinePrefix": 31,
+      "baselinePrefix": 17,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11743,7 +9074,7 @@
     {
       "scenarioId": "type1-diabetes-dispensing",
       "kind": "prescription_then_actual_supply",
-      "baselinePrefix": 28,
+      "baselinePrefix": 14,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11759,17 +9090,9 @@
       "equivalenceGroup": null
     },
     {
-      "scenarioId": "type1-diabetes-iv-to-oral",
-      "kind": "stop_old_order_and_start_different_order",
-      "baselinePrefix": 28,
-      "excludeRemainingBaseline": true,
-      "deliveries": [],
-      "equivalenceGroup": null
-    },
-    {
       "scenarioId": "type1-diabetes-nursing-frequency",
       "kind": "implemented_nursing_plan_transitions",
-      "baselinePrefix": 33,
+      "baselinePrefix": 19,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null
@@ -11777,7 +9100,7 @@
     {
       "scenarioId": "type1-diabetes-nursing-closure",
       "kind": "temporary_service_closed_chronic_care_continues",
-      "baselinePrefix": 34,
+      "baselinePrefix": 20,
       "excludeRemainingBaseline": true,
       "deliveries": [
         {
@@ -11795,7 +9118,7 @@
     {
       "scenarioId": "type1-diabetes-mri-before-report",
       "kind": "performed_test_before_diagnostic_report",
-      "baselinePrefix": 20,
+      "baselinePrefix": 9,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null
@@ -11803,7 +9126,7 @@
     {
       "scenarioId": "type1-diabetes-mri-report-arrival",
       "kind": "diagnostic_report_after_performance",
-      "baselinePrefix": 21,
+      "baselinePrefix": 10,
       "excludeRemainingBaseline": true,
       "deliveries": [],
       "equivalenceGroup": null

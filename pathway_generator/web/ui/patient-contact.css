@@ -160,6 +160,8 @@ body.patient-sheet-open { overflow: hidden; }
 .patient-assistant-earlier-toggle[open] > summary { margin-bottom: .5rem; }
 .patient-assistant-dock { position: sticky; bottom: 0; z-index: 1; display: grid; gap: .5rem; padding: .5rem 0 .75rem; background: var(--color-canvas, #f4f7fa); }
 .patient-assistant-page .patient-assistant-dock { bottom: 4.5rem; }
+/* 就诊流程回顾里底部还压着回看工具栏：输入区再往上让出工具栏的高度，不被挡住。 */
+body.has-playback-review .patient-assistant-page .patient-assistant-dock { bottom: calc(4.5rem + var(--playback-review-height, 0px)); }
 /* 推荐问题换行显示，不横向滚动（横向滚动时后面的问题被截断，病人看不出还能滑）。 */
 .patient-assistant-dock .patient-assistant-suggestions { flex-wrap: wrap; }
 .patient-assistant-dock .patient-assistant-suggestions::-webkit-scrollbar { display: none; }

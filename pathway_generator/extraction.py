@@ -22,7 +22,9 @@ from .preparation_review import (
     preparation_review_messages, validate_preparation_review,
 )
 
-PROMPT_VERSION = "source-facts-3.4"
+PROMPT_VERSION = "source-facts-3.5"
+# 3.5 只新增“明确写出的护理场所/阶段计划”的分类规则；3.4 的结果在没有这类句子的来源上不变，直接复用。
+PREVIOUS_CARE_SETTING_PROMPT_VERSION = "source-facts-3.4"
 PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION = "source-facts-2.7"
 PREVIOUS_GENERAL_PROMPT_VERSION = "source-facts-2.8"
 # 3.4 只收紧引文抄写说明；3.3 已通过同样校验的结果仍然有效，可以复用。
@@ -139,6 +141,14 @@ not a test result. If no test was performed or its result is not recorded here,
 preserve the symptom, measurement, diagnosis or assessment as that fact type.
 Do not invent a screening test from a symptom questionnaire. A negative test
 result may use is_negated=true; a patient's denial remains fact_type=symptom.
+Use fact_type=care_transition when a clinician explicitly states the care
+setting or level of care for the rest of the episode, such as "Care plan: home
+care until recovery", admission to a ward, discharge home or transfer to another
+unit. activity_name names that setting in everyday words (for example "Home
+care"); status is planned or active for a current plan and completed for a move
+that has already happened. A specific self-care instruction such as rest, fluids
+or medicine stays fact_type=instruction, and a booked contact stays
+fact_type=appointment, even when they appear in the same plan.
 care_track groups the recorded problem using a short stable lowercase key, not
 a treatment template. Keep respiratory for acute respiratory care, diabetes for
 continuing diabetes/device/glucose care and foot for a foot wound as compatible
@@ -1550,6 +1560,7 @@ class Extractor:
 
     def _cached_entry(self, source):
         versions = [(PROMPT_VERSION, SCHEMA_VERSION),
+                    (PREVIOUS_CARE_SETTING_PROMPT_VERSION, SCHEMA_VERSION),
                     (PREVIOUS_QUOTE_RULE_PROMPT_VERSION, SCHEMA_VERSION),
                     *((prompt, SCHEMA_VERSION) for prompt in PREVIOUS_APPOINTMENT_GRANULARITY_PROMPT_VERSIONS),
                     (PREVIOUS_FACT_CLASSIFICATION_PROMPT_VERSION, SCHEMA_VERSION),
@@ -1754,7 +1765,8 @@ class Extractor:
         # 新上下文合同不重新生成旧医疗事实。旧范围只有显式补充并审核后
         # 才具有新含义；不能仅因读取新版本便把旧condition当独立医嘱。
         compatible_keys = {self.cache_key(source, prompt_version=prompt, schema_version=schema)
-                           for prompt, schema in ((PREVIOUS_GENERAL_PROMPT_VERSION, SCHEMA_VERSION),
+                           for prompt, schema in ((PREVIOUS_CARE_SETTING_PROMPT_VERSION, SCHEMA_VERSION),
+                                                  (PREVIOUS_GENERAL_PROMPT_VERSION, SCHEMA_VERSION),
                                                   (PREVIOUS_ROLE_CONTRACT_PROMPT_VERSION, SCHEMA_VERSION),
                                                   ("source-facts-2.6", "facts-2.2"),
                                                   ("source-facts-2.5", "facts-2.1"))}

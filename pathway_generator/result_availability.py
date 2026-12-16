@@ -342,9 +342,32 @@ def _ambiguous_activity(fact, tests, documents, owners):
     return any(len(group) > 1 for group in (anchors, explicit, orders, specimens, requests))
 
 
+# 检测方法和组合本身的概念，不是组合里的检测项目。
+_METHOD_CONCEPTS = {"pcr", "panel", "culture", "antigen", "rapid_test", "laboratory_test", "sample_collection",
+                    "nasopharyngeal_specimen", "nasopharyngeal_secretion", "respiratory_virus_pcr_panel"}
+
+
+def _member_concepts(fact):
+    """申请明确标出的组合成员（抽取只标原文写到的概念）。名称没逐项列出时靠它对照报告。"""
+    return {key for key in fact.get("concept_keys") or [] if key not in _METHOD_CONCEPTS}
+
+
+def _concept_panel(fact):
+    return fact.get("fact_type") == "order" and len(_member_concepts(fact)) >= 2
+
+
+def _recorded_concepts(rows):
+    return {re.sub(r"_(?:rna|dna|antigen|antibody)$", "", key)
+            for _, result, _ in rows for key in result.get("concept_keys") or []}
+
+
 def _report_matches_subject(fact, rows):
     subject = _subject(fact)
     if any(_same_subject(subject, _subject(result)) for _, result, _ in rows):
+        return True
+    # 名称写成“PCR 组合”而没逐项列出时，用申请标出的成员概念对照报告逐项结果；
+    # 必须完全一致，少一项都不算结果已到。
+    if _concept_panel(fact) and _member_concepts(fact) == _recorded_concepts(rows):
         return True
     # 多项目检查的名称可以列出每个项目；只有该报告已收到的项目覆盖整组
     # 时才匹配，不能用其中一个阳性结果盖过其它未到达项目。
@@ -360,6 +383,9 @@ def _named_panel(fact):
 
 
 def _panel_partial(fact, rows):
+    if _concept_panel(fact) and not _named_panel(fact):
+        recorded = _recorded_concepts(rows)
+        return bool(recorded and recorded < _member_concepts(fact))
     required = _subject(fact) - {"panel", "rna"}
     recorded = set().union(*(_subject(result) - {"rna"} for _, result, _ in rows)) if rows else set()
     return bool(_named_panel(fact) and recorded and recorded < required)
@@ -457,8 +483,11 @@ def _explicit_result(fact, rows, documents, as_of, all_tests, activity_id, owner
         same_activity = activity_id in (report.get("activity_ids") or [report.get("activity_id")])
         same_activity = same_activity and not _ambiguous_activity(fact, all_tests, documents, owners)
         source_actions = [other for other in all_tests if other.get("source_key") == fact.get("source_key")]
+        # 组合检测的报告逐项列出成员，名称不会和申请相同；下面另由“报告是否覆盖整个组合”核对。
+        panel = _named_panel(fact) or _concept_panel(fact)
         precise_link = links and (len(source_actions) == 1 or len([
-            other for other in source_actions if _same_subject(_subject(other), a)]) == 1 and _same_subject(a, b))
+            other for other in source_actions if _same_subject(_subject(other), a)]) == 1
+            and (_same_subject(a, b) or panel))
         report_subject = _subject({"activity_name": meta.get("documentType")}) - {"final", "panel"}
         same_record = (fact.get("source_key") == result.get("source_key")
                        and report.get("source_kind") == "formal_report"
@@ -469,7 +498,7 @@ def _explicit_result(fact, rows, documents, as_of, all_tests, activity_id, owner
         if precise_link or same_order or same_event or same_activity and _same_subject(a, b) or same_record:
             members = [row for row in rows if row[0].get("report_id") == report.get("report_id")
                        and row[1].get("source_key") == result.get("source_key")]
-            if _named_panel(fact) and not same_record:
+            if panel and not same_record:
                 if partial:
                     return _panel_partial(fact, members)
                 if not _report_matches_subject(fact, members):
@@ -513,6 +542,30 @@ def _performance_of_arrangement(performed, completed, documents, tests):
     candidates = [other for other in tests if other.get("source_key") == performed.get("source_key")
                   and same_test_request_subject(other, completed)]
     return bool(links and len(candidates) == 1)
+
+
+def _collection_for_order(appointment, order, documents, tests):
+    """已证明有结果的申请 → 履行它的采样记录 → 以该采样记录为完成依据的采样预约。
+
+    每一环都是来源里写明的关系（预约完成记录的 completionSourceId、采样记录的
+    fulfills-order 引用），不靠时间或名称接近。申请所在来源只能有一项申请，
+    否则不知道采样履行的是哪一项。
+    """
+    if appointment.get("fact_type") != "appointment" or order.get("fact_type") != "order":
+        return False
+    if appointment.get("status") not in _ENDED or not _same_patient(appointment, order):
+        return False
+    notice = documents.get(appointment.get("source_key"), {})
+    completion = notice.get("completionSourceId")
+    if not completion or notice.get("status") not in _ENDED:
+        return False
+    collection = documents.get(completion, {})
+    if not any(link.get("relation") == "fulfills-order" and _reference_matches(link, order, documents)
+               for link in collection.get("links", [])):
+        return False
+    orders = [other for other in tests if other.get("source_key") == order.get("source_key")
+              and other.get("fact_type") == "order"]
+    return len(orders) == 1
 
 
 def _collection_request_result(order, completed, documents, tests, rows, as_of):
@@ -626,6 +679,7 @@ class ResultAvailability:
                     _same_arrangement(fact, completed, self.documents, self.tests)
                     or _same_order(fact, completed, self.documents, self.tests, self.rows, self.owners)
                     or _performance_of_arrangement(fact, completed, self.documents, self.tests)
+                    or _collection_for_order(fact, completed, self.documents, self.tests)
                     or (completed.get("fact_id") or id(completed)) in self.completion_proven and _collection_request_result(
                         fact, completed, self.documents, self.tests, self.rows, self.as_of)
                     for completed in self.proven)]

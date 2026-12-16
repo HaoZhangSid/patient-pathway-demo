@@ -236,6 +236,10 @@ def build_case(path, name, audit, directory):
     if name == "influenza":
         index["doc-flu-003-specimen-collection"]["links"].append({
             "relation": "fulfills-order", "recordKey": "doc-flu-002-physician-assessment"})
+        # 检验报告写明它是哪次申请的结果（真实检验系统的报告都带申请号）；
+        # 申请在医生评估记录里。没有这条引用，系统无法确认结果已到。
+        index["doc-flu-004-pcr-report"]["links"].append({
+            "relation": "result-of", "recordKey": "doc-flu-002-physician-assessment"})
     if name == "type1-diabetes":
         index["doc-t1d-021-wound-healed"]["links"].append({
             "relation": "ends-instruction", "recordKey": "doc-t1d-029-discharge-care-instructions",
@@ -252,6 +256,8 @@ def build_case(path, name, audit, directory):
                    # 服务类型和联系方式对应 FHIR Appointment.serviceType 与是否远程；是否需要空腹是预约附带的
                    # 准备要求（not_required / required）。作者没写就不出现（未知）。
                    **{field: norm[field] for field in ("serviceType", "contactMode", "fasting") if norm.get(field)},
+                   # 预约系统的短条目（要带的东西、准备事项）和负责的医护人员；作者没写就不出现。
+                   **{field: norm[field] for field in ("bringItems", "preparationItems", "clinician") if norm.get(field)},
                    "preparation": norm["preparation"], "content": arrangement["quote"],
                    "originDocumentId": sid, "originQuote": arrangement["quote"],
                    "unknowns": arrangement_unknowns(norm),
@@ -417,30 +423,31 @@ def build_case(path, name, audit, directory):
         }]
         baseline.append({"deliveryId": "flu-medication-clarification-delivery", "receivedAt": "2026-02-04T12:57:00+02:00",
                          "recordKeys": [key], "mode": "incremental", "historyCompleteness": "full"})
-        # 补充的是同次随访的讨论对象，不伪造一次新的通话或更早的解释。
-        follow_up = sources["doc-flu-007-follow-up"]
-        old_sentence = ("The nurse reviewed the result and prior plan with the patient "
-                        "and discussed the recovery with the physician.")
-        assert follow_up["content"].count(old_sentence) == 1
-        clarification = ("The nurse discussed the 4 February 2026 final respiratory-virus PCR report "
-                         "(source doc-flu-004-pcr-report, revision original) with the patient: "
-                         "influenza A RNA was detected; influenza B RNA and SARS-CoV-2 RNA were not detected. "
-                         "The nurse reviewed the prior plan with the patient and discussed the recovery with the physician.")
-        amended = follow_up["content"].replace(old_sentence, clarification)
-        key = revise("doc-flu-007-follow-up", "flu-follow-up-report-clarification",
-            "2026-02-10T10:25:00+02:00", "amend", {
-                "encounterId": follow_up["encounterId"],
-                "conditionEpisodeId": follow_up["conditionEpisodeId"],
-                "patientId": follow_up["patientId"], "language": follow_up["language"],
-                "organizationContext": follow_up["organizationContext"], "dataOrigin": "synthetic",
-                "originalSourceRecordKey": follow_up["id"],
-                "amendmentReason": "Clarify the exact report and three results discussed during the original follow-up call; the call, recovery assessment and plan are unchanged.",
-                "authoringOrigin": "new_fictional_amendment_not_recovered_hospital_data_or_model_output",
-            }, content=amended, revision="report-clarification",
-            links=[*copy.deepcopy(next(r for r in records if r["key"] == "doc-flu-007-follow-up")["links"]),
-                   {"relation": "discusses-report", "recordKey": "doc-flu-004-pcr-report", "revisionId": "original"}])
-        baseline.append({"deliveryId": "flu-follow-up-report-clarification-delivery",
-                         "receivedAt": "2026-02-10T10:27:00+02:00", "recordKeys": [key],
+        # 2026-12-10 用户要求：原来的“随访记录补充修订”对患者页面没有可见变化，改为一次预约时间变更。
+        # 护士回访电话在 2 月 9 日改约：10 日 10:00–11:00 → 10 日 09:30–10:30；实际通话 10:15 仍在新时段内。
+        # 完成记录（fulfilled）接在改约后的版本上，时间同步为新时段。
+        moved_quote = ("Rescheduling notice: The nurse follow-up call on 10 February has been moved from 10:00-11:00 "
+                       "to 09:30-10:30 because of a change in the nurses' schedule; the patient agreed to the new time by phone. "
+                       "No travel or fasting is needed. If no call arrives by 10:30, request a health-centre nurse callback through this care record.")
+        moved_key = revise("arr-flu-follow-up-original", "arr-flu-follow-up-moved", "2026-02-09T14:00:00+02:00", "reschedule",
+            {"scheduledStart": "2026-02-10T09:30:00+02:00", "scheduledEnd": "2026-02-10T10:30:00+02:00",
+             "periodMeaning": "arrival_or_contact_window_not_actual_activity_duration",
+             "changeReason": "The nurses' schedule changed; the patient agreed to the new call window by phone.",
+             "preparation": moved_quote,
+             "authoringOrigin": "new_fictional_reschedule_not_recovered_hospital_data_or_model_output"},
+            content=moved_quote, revision="moved")
+        records[-1]["authorRole"] = "Scheduling nurse"
+        moved = records[-1]
+        fulfilled = next(r for r in records if r["key"] == "arr-flu-follow-up-fulfilled")
+        fulfilled["predecessorRevisionId"] = moved["revisionId"]
+        fp = fulfilled["sourcePayload"]
+        fp.update({"scheduledStart": "2026-02-10T09:30:00+02:00", "scheduledEnd": "2026-02-10T10:30:00+02:00",
+                   "preparation": moved_quote})
+        fp["content"] = moved_quote + "\nCompletion record: Planned nurse follow-up call completed on 10 February 2026."
+        fulfilled["coverage"] = field_coverage(fp, sorted({t for row in fulfilled["coverage"] for t in row["pathwayTargets"]}) or ["source-history"])
+        fulfilled["payloadHash"] = digest(fp)
+        baseline.append({"deliveryId": "flu-follow-up-moved-delivery",
+                         "receivedAt": "2026-02-09T14:02:00+02:00", "recordKeys": [moved_key],
                          "mode": "incremental", "historyCompleteness": "full"})
         baseline.sort(key=lambda d: datetime.fromisoformat(d["receivedAt"]))
     if name == "type1-diabetes":

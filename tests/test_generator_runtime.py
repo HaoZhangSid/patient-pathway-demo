@@ -598,6 +598,31 @@ class ExtractorConcurrencyTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(arrival_fact.fact_id, copy.required_slots["arrival_time"].fact_ids)
         self.assertEqual(set(event.fact_ids), {fact.fact_id for fact in bound} - {urgent_fact.fact_id})
 
+    async def test_previous_prompt_cache_is_reused_after_the_care_setting_rule(self):
+        # 3.5 只新增护理场所分类规则：3.4 的结果直接复用，不再调用模型。
+        from pathway_generator.extraction import SYSTEM_PROMPT
+        self.assertIn("fact_type=care_transition when a clinician explicitly states the care", SYSTEM_PROMPT)
+        text = "Rest and drink enough fluids."
+        src = source(content=text)
+        fact = Fact(fact_type="instruction", activity_type="care", activity_name="Home care instructions",
+            care_track="respiratory", phase="recovery", status="active", text=text,
+            evidence_quotes=[text], patient_action=True, responsible_party="patient", responsibility_text=text)
+        old_key = self.extractor.cache_key(src, prompt_version="source-facts-3.4", schema_version="facts-2.3")
+        self.store.put_cached(old_key, Extraction(document_kind="Care plan", title="Home care", facts=[fact]).model_dump(),
+                              {"status": "completed"})
+        calls = []
+
+        async def parse(**kwargs):
+            calls.append(kwargs)
+            raise AssertionError("the compatible cache should be reused")
+
+        self.fake_client(parse)
+        extraction, metrics = await self.extractor.extract(src, "patient-1")
+        self.assertEqual(calls, [])
+        self.assertTrue(metrics["cache_hit"])
+        self.assertTrue(metrics["legacy_cache_hit"])
+        self.assertEqual([item.text for item in extraction.facts], [text])
+
     async def test_role_conflict_in_older_generic_cache_is_reextracted(self):
         text = "The nurse booked the assessment and told the patient to arrive at 09:50."
         src = source(content=text)

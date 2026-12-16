@@ -103,6 +103,14 @@ def _is_message_source(source: SourceEnvelope | None) -> bool:
     return bool(re.search(r"\b(?:message|letter)\b", str(heading), re.I))
 
 
+def _is_assessment_source(source: SourceEnvelope | None) -> bool:
+    """医生或护士当面诊察的记录（文档类型写明 assessment / examination / consultation）。"""
+    if not source or _is_arrangement_source(source):
+        return False
+    heading = (source.sourcePayload or {}).get("documentType") or ""
+    return bool(re.search(r"\b(?:assessment|examination|consultation)\b", str(heading), re.I))
+
+
 def _preparation_appointment_matches(fact: BoundFact, group: list[BoundFact]) -> bool:
     """Match an encounter-scoped preparation clause to one named appointment."""
     appointments = [item for item in group if item.fact_type == "appointment"]
@@ -893,11 +901,18 @@ def build_patient_content_draft(patient_id: str, facts: Iterable[BoundFact],
             kind = "medication"
         if all(_is_message_source(source_map.get(fact.source_key)) for fact in group):
             kind = "message"
+        # 诊察记录里有诊断或症状时就是“诊察”一步：不因 AI 把“看完报告会发消息给你”这类句子
+        # 归成“沟通”就整步变成“联系”（2026-12-10 重跑时出现过）。按来源文档类型判断，不依赖 AI 的分类。
+        elif kind == "contact" and any(fact.fact_type in {"diagnosis", "symptom"} for fact in group) \
+                and any(_is_assessment_source(source_map.get(fact.source_key)) for fact in group):
+            kind = "assessment"
         # 症状开始、既往情况的时间不是这次接触发生的时间；这类事实不决定事件时间，
         # 没有其它实际发生时间时用记录本身的临床时间（如分诊电话的时刻）。
         # 同理，随访记录里复述的旧检查结果（“2 月 4 日的报告显示……”）是那次检查的时间，不是这次接触的时间。
+        # 患者口述的经过（“发烧 2 月 6 日退了”）也是之前发生的事，不是这次接触的时间。
         occurred, occurred_ids = _first_time(
             [fact for fact in group if fact.fact_type not in {"symptom", "context"}
+             and not (fact.fact_type == "outcome" and fact.status == "reported")
              and (kind == "result" or fact.fact_type != "result")], "occurred_at")
         planned, planned_ids = _planned_time(group)
         clinical, clinical_ids = _first_time(group, "clinical_time")

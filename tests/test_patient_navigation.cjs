@@ -573,52 +573,49 @@ test("了解里的病情专页显示路径上全部说明文章，讲病情本�
     "专页不能只截前三篇；标题是“关于流感”，流感说明排第一");
 });
 
-test("医生评估详情使用已审核患者文案和知识库内容，不复制Figma示例", async (t) => {
-  const patientLibrary = [{
-    explanationId:"library-flu-general", title:"Flu information from the Library", version:"1.0.0",
-    audiences:["patient"], sourceIds:[],
-    contentBlocks:[{blockId:"library-flu-text",type:"text",text:"Only this Library text appears as general health information.",displayOrder:1,audiences:["patient"]}],
-  }];
-  const r = await runtime({page:"history",sourceView:assessmentView(),patientLibrary}); t.after(r.close);
-  const card = r.document.querySelector(".patient-pathway-card[data-patient-page='assessment']")
-    || r.document.querySelector(".patient-story-disclosure");
+test("Pathway 的医生评估打开标准步骤页：已审核文案在前，测量和检查收进 Clinical Notes", async (t) => {
+  const r = await runtime({page:"history",sourceView:assessmentView()}); t.after(r.close);
+  const card = [...r.document.querySelectorAll(".patient-pathway-card")].find((item) => /Doctor assessment/.test(item.textContent));
   assert.ok(card, "Pathway 页显示医生评估入口");
-  assert.match(card.textContent, /Doctor(?:'s)? assessment/i);
+  // 设计稿每个步骤页同一结构（Petra 意见）：有已发布步骤内容时不再改走单独的评估页。
+  assert.equal(card.dataset.patientPage, "step");
   card.click(); await r.settle();
-
-  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
-  assert.equal(new URL(r.window.location.href).searchParams.get("event_id"), "doctor-assessment-event");
-  assert.equal(r.document.getElementById("detail-dialog").open, false, "评估详情作为普通页面显示，不打开模态层");
-  assert.equal(r.navigation().querySelectorAll("nav a").length, 5, "底部导航继续保留");
+  assert.equal(r.window.location.pathname, "/patient/navigation-patient/step");
+  assert.equal(new URL(r.window.location.href).searchParams.get("event_id"), "assessment-copy-event");
+  assert.equal(r.document.getElementById("detail-dialog").open, false);
   assert.equal(r.link("history").getAttribute("aria-current"), "location", "医生评估位于 Pathway 栏目");
-  assert.equal(r.link("my-profile").hasAttribute("aria-current"), false);
-  const page = r.document.querySelector(".patient-assessment-page");
+  const page = r.document.querySelector(".patient-step-page");
   assert.ok(page);
-  assert.ok(page.classList.contains("patient-page-content"), "评估详情复用患者页的共同布局基础");
-  assert.match(page.textContent, /Doctor's assessment/);
-  assert.match(page.textContent, /4 February 2026 · 9:20/);
-  assert.match(page.textContent, /Care recorded/);
-  assert.deepEqual([...page.querySelectorAll(".patient-assessment-measurement .patient-info-value")].map((item) => item.textContent),
-    ["37.8 °C", "92/min", "18/min", "138/82 mmHg", "97% on room air"]);
+  assert.equal(page.querySelector("h1").textContent, "Doctor assessment");
+  assert.ok(page.querySelector(".patient-step-badge"), "状态用胶囊标签");
   assert.match(page.textContent, /Influenza A was suspected but not yet confirmed/);
-  assert.match(page.textContent, /No focal finding suggesting pneumonia was recorded/);
-  assert.match(page.textContent, /A nose sample test was ordered to check for influenza A, influenza B and COVID-19/);
-  assert.match(page.textContent, /stable enough to wait at home/);
-  // 全局“首要待办”不属于这次评估，不能贴到这一步的“接下来”里（验收发现的过期内容问题）。
-  assert.doesNotMatch(page.textContent, /The sample was collected and sent to the laboratory/);
-  assert.match(page.textContent, /secure message/);
-  assert.match(page.querySelector(".patient-knowledge").textContent, /Only this Library text appears as general health information/);
+  assert.match(page.textContent, /What happens next\?[\s\S]*secure message/);
+  const notes = page.querySelector("details.patient-clinical-notes");
+  assert.ok(notes, "有 Clinical Notes 折叠区");
+  assert.match(notes.textContent, /Five measurements were recorded/);
+  assert.match(notes.textContent, /A nose sample test was ordered/);
   assert.doesNotMatch(page.textContent, /RAW SOURCE TEXT MUST NOT APPEAR/);
-  assert.doesNotMatch(page.textContent, /The doctor ordered a PCR test using a sample from your nose|The test checks for:/i);
-  assert.doesNotMatch(page.textContent, /Illustration showing six steps|nasopharyngeal-swab-steps/);
-  assert.equal([...page.querySelectorAll(".patient-assessment-section")].filter((section) => /No focal finding suggesting pneumonia/.test(section.textContent)).length, 1);
-  assert.equal([...page.querySelectorAll(".patient-assessment-section")].filter((section) => /sample test was ordered/.test(section.textContent)).length, 1);
-  assert.equal(page.querySelector("img"), null, "评估页不复用Figma示例医疗图片");
-
+  assert.equal(page.querySelector("img"), null, "不复用Figma示例医疗图片");
   page.querySelector(".patient-step-back").click(); await r.settle();
   assert.equal(r.window.location.pathname, "/patient/navigation-patient/history");
-  assert.equal(r.document.getElementById("detail-dialog").open, false);
   assert.ok(r.document.querySelector(".patient-page-history"));
+});
+
+test("已完成的评估步骤没有“在等什么”时，用本步骤开出的检查说明接下来的事", async (t) => {
+  const sourceView = assessmentView();
+  const event = sourceView.patient_content.events[0];
+  Object.assign(event, {kind:"assessment", status:"completed", waiting:[]});
+  const r = await runtime({page:"step", sourceView, patientEventId:"assessment-copy-event"}); t.after(r.close);
+  const page = r.document.querySelector(".patient-step-page");
+  const next = [...page.querySelectorAll("section.patient-event-copy")].find((section) => /What happens next\?/.test(section.textContent));
+  assert.ok(next);
+  assert.match(next.textContent, /A nose sample test was ordered/);
+  assert.doesNotMatch(next.textContent, /Five measurements/, "只取由开检查事实支撑的句子");
+  assert.doesNotMatch(page.querySelector("details.patient-clinical-notes").textContent, /A nose sample test was ordered/, "不在 Clinical Notes 里重复");
+  // 取样等非评估步骤里的“已开检查”发生在这一步之前，不当作“接下来”。
+  event.kind = "procedure";
+  const other = await runtime({page:"step", sourceView, patientEventId:"assessment-copy-event"}); t.after(other.close);
+  assert.doesNotMatch(other.document.querySelector(".patient-step-page").textContent, /What happens next\?/);
 });
 
 test("评估页没有知识库匹配时不补写通用医学说明", async (t) => {
@@ -640,28 +637,16 @@ test("评估页标题和正文沿用共享设计令牌", async (t) => {
   assert.equal(r.document.querySelector(".patient-assessment-page")?.classList.contains("patient-page-content"), true);
 });
 
-test("历史中的医生评估从独立页面返回同一历史页", async (t) => {
-  const r = await runtime({page:"history",sourceView:assessmentView()}); t.after(r.close);
-  const detail = r.document.querySelector(".patient-pathway-card[data-patient-page='assessment']");
-  assert.ok(detail, "评估事项在 Pathway 页有独立详情入口");
-  detail.click(); await r.settle();
-  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
-  assert.equal(new URL(r.window.location.href).searchParams.get("return_to"), "history");
-  // 从 Pathway 打开的详情仍属于 Pathway 栏目，不能标成 Home。
-  assert.equal(r.link("history").getAttribute("aria-current"), "location");
-  assert.equal(r.link("home").hasAttribute("aria-current"), false);
-  r.document.querySelector(".patient-step-back").click(); await r.settle();
-  assert.equal(r.window.location.pathname, "/patient/navigation-patient/history");
-  assert.equal(r.document.querySelector(".patient-page-history" ) !== null, true);
-});
-
-test("按已发布记录查看时，两张医生评估记录卡都能打开完整评估", async (t) => {
+test("按已发布记录查看时，诊断卡与测量卡各自打开自己的步骤页", async (t) => {
   const r = await runtime({page:"history",sourceView:assessmentPatientContentView()}); t.after(r.close);
-  const cards = [...r.document.querySelectorAll(".patient-pathway-card[data-patient-page='assessment']")];
-  assert.equal(cards.length, 2, "诊断卡与测量卡都跳到同一次医生评估页面");
-  cards[1].click(); await r.settle();
-  assert.equal(r.window.location.pathname, "/patient/navigation-patient/assessment");
-  assert.equal(r.document.querySelectorAll(".patient-assessment-measurement").length, 5);
+  const cards = [...r.document.querySelectorAll(".patient-pathway-card")];
+  for (const [title, eventId] of [["Assessment for acute respiratory illness", "content-assessment"], ["Respiratory rate 18/min", "content-measurements"]]) {
+    const card = cards.find((item) => item.textContent.includes(title));
+    assert.equal(card?.dataset.patientPage, "step", `已发布历史事件打开自己的步骤页：${title}`);
+    assert.equal(new URL(card.href).searchParams.get("event_id"), eventId);
+  }
+  const sample = cards.find((item) => item.textContent.includes("Nose sample collected"));
+  assert.equal(sample.dataset.patientPage, "step");
 });
 
 test("Pathway 的已完成步骤和结束安排与记录评估一样打开全屏详情", async (t) => {
@@ -701,6 +686,48 @@ test("Pathway 的已完成步骤和结束安排与记录评估一样打开全屏
     assert.equal(r.window.location.pathname,"/patient/navigation-patient/history");
     assert.ok(r.document.querySelector(".patient-pathway-card"));
   }
+});
+
+test("路径已结束时，最后一步的步骤页标 Completed，不标 Current", async (t) => {
+  const sourceView = assessmentPatientContentView();
+  sourceView.patient_summary.home = {kind:"complete", headline:"Your care pathway has ended", description:"No further steps are planned."};
+  const r = await runtime({page:"history", sourceView}); t.after(r.close);
+  const pathwayCards = [...r.document.querySelectorAll(".patient-pathway-card")];
+  assert.equal(r.document.querySelector(".patient-pathway-current"), null, "Pathway 页也没有当前一步");
+  pathwayCards.find((card) => card.textContent.includes("Nose sample collected")).click(); await r.settle();
+  const badge = r.document.querySelector(".patient-step-page .patient-step-badge");
+  assert.ok(badge);
+  assert.match(badge.textContent, /Completed/);
+  assert.equal(badge.classList.contains("patient-step-badge-current"), false);
+});
+
+function upcomingCallView() {
+  const sourceView = assessmentPatientContentView();
+  sourceView.tracks[0].activities.push({id:"nurse-call",track_id:"respiratory",activity_type:"contact",title:"Nurse follow-up call",status:"booked",
+    facts:[{fact_id:"call-fact",fact_type:"appointment",status:"booked",scheduled_start:"2026-02-10T10:00:00+02:00",text:"A nurse follow-up call is booked."}]});
+  sourceView.patient_content.events.push({event_id:"content-call",event_revision:1,kind:"appointment",title:"Nurse follow-up call",status:"planned",
+    planned_time:{value:"2026-02-10T10:00:00+02:00",precision:"instant"},source_keys:["doc-call"],fact_ids:["call-fact"],
+    claims:[{text:"A nurse will call you to check how you are recovering.",fact_ids:["call-fact"]}]});
+  return sourceView;
+}
+
+test("从 Pathway 打开即将到来的预约是步骤页；从首页打开仍是预约详情", async (t) => {
+  const r = await runtime({page:"history", sourceView:upcomingCallView()}); t.after(r.close);
+  const card = [...r.document.querySelectorAll(".patient-pathway-card")].find((item) => item.textContent.includes("Nurse follow-up call"));
+  assert.ok(card);
+  card.click(); await r.settle();
+  const page = r.document.querySelector(".patient-step-page");
+  assert.ok(page.querySelector(".patient-step-back"), "保留返回 Pathway 的链接");
+  assert.equal(page.querySelector(".patient-detail-close"), null, "不用首页弹窗样式的右上角关闭");
+  assert.match(page.querySelector(".patient-step-badge").textContent, /Current/);
+  const overview = [...page.querySelectorAll("section.patient-event-copy")].find((section) => /Overview/.test(section.textContent));
+  assert.ok(overview, "Overview 在页面上，不收进 Clinical Notes");
+  assert.match(overview.textContent, /A nurse will call you/);
+  assert.equal(overview.closest("details"), null);
+
+  const home = await runtime({page:"step", sourceView:upcomingCallView(), patientEventId:"content-call"}); t.after(home.close);
+  assert.ok(home.document.querySelector(".patient-step-page .patient-detail-close"), "从首页打开仍是预约详情样式");
+  assert.equal(home.document.querySelector(".patient-step-page .patient-step-back"), null);
 });
 
 test("首页当前情况的View details按唯一已发布事项打开全屏详情", async (t) => {
@@ -763,19 +790,6 @@ test("普通路径详情可以通过独立地址直接打开", async (t) => {
   assert.equal(r.document.querySelector(".patient-step-page h1").textContent,"Nose sample collected");
   assert.equal(r.link("home").getAttribute("aria-current"),"location");
   assert.equal(new URL(r.window.location.href).searchParams.get("event_id"),"content-sample");
-});
-
-test("FHIR历史中的分开的评估摘要和测量记录都链接到同一评估详情", async (t) => {
-  const r = await runtime({page:"history",sourceView:assessmentPatientContentView()}); t.after(r.close);
-  const cards = [...r.document.querySelectorAll(".patient-pathway-card")];
-  assert.equal(cards.length, 3);
-  for (const title of ["Assessment for acute respiratory illness", "Respiratory rate 18/min"]) {
-    const card = cards.find((item) => item.textContent.includes(title));
-    assert.equal(card?.dataset.patientPage, "assessment", `已发布历史事件应链接到整次评估：${title}`);
-    assert.equal(new URL(card.href).searchParams.get("event_id"), "doctor-assessment-event");
-  }
-  const sample = cards.find((item) => item.textContent.includes("Nose sample collected"));
-  assert.equal(sample.dataset.patientPage, "step", "仅共享同一来源的鼻拭子事项不应误连到医生评估");
 });
 
 test("回看各入口和品牌保持步号、模式、历史身份、会话；换步后使用新上下文", async (t) => {

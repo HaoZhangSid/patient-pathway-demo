@@ -546,10 +546,16 @@ class OnDemandTranslationRetryTests(unittest.TestCase):
     def test_only_failed_model_calls_are_marked_for_retry(self):
         from unittest import mock
         from pathway_generator import content_translation
-        response = self.client.post('/api/ingest', json=request([source()]).model_dump())
+        # 两份记录，页面上才有两句需要模型翻译的句子（步骤名自带固定译文，不算）。
+        xray = source(key="xray", content="X-ray performed. No fracture seen.").model_copy(
+            update={"identity": {"systemId": "hospital", "sourcePatientId": "local", "recordId": "XR-1"}})
+        response = self.client.post('/api/ingest', json=request([source(), xray]).model_dump())
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
         self.confirm_pending('p')
-        texts = content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+        from pathway_generator.appointment_phrases import fixed_translation
+        # 步骤名等固定说法自带译文，不经模型；这里只看需要模型翻译的句子。
+        texts = [text for text in content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+                 if not fixed_translation(text, 'zh')]
         self.assertGreaterEqual(len(texts), 2)
         rejected, failed = texts[0], texts[1]
         self.service.store.put_cached(content_translation.cache_key(rejected, 'zh', self.settings.model),
@@ -594,7 +600,10 @@ class OnDemandTranslationRetryTests(unittest.TestCase):
         response = self.client.post('/api/ingest', json=request([source()]).model_dump())
         self.assertEqual(self.wait_job(response.json()['job_id'])['status'], 'completed')
         self.confirm_pending('p')
-        texts = content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+        from pathway_generator.appointment_phrases import fixed_translation
+        # 步骤名等固定说法自带译文，不经模型；这里只看需要模型翻译的句子。
+        texts = [text for text in content_translation.collect_texts(self.client.get('/api/patients/p/pathway?audience=patient').json())
+                 if not fixed_translation(text, 'zh')]
 
         async def outage(*args, **kwargs):
             raise openai.APIConnectionError(request=httpx.Request('POST', 'https://model.invalid/v1'))

@@ -50,6 +50,14 @@ def _sender(role: Any) -> dict:
     return table["senders"].get(str(role or "").strip().casefold()) or table["unknown_sender"]
 
 
+def sender_titles(roles: list[Any]) -> dict[str, str]:
+    """消息步骤的中英文标题：取第一个在发信人表里的作者角色；都不在表里时是“你的医护团队”。"""
+    table = phrase_table()
+    sender = next((table["senders"][key] for role in roles
+                   if (key := str(role or "").strip().casefold()) in table["senders"]), table["unknown_sender"])
+    return {lang: sender["title_" + lang] for lang in LANGS}
+
+
 def _when(value: Any, lang: str) -> str | None:
     day = _day(value)
     if not day:
@@ -73,4 +81,26 @@ def phrase_lines(message: dict) -> dict[str, str] | None:
                           "title": sender["title_" + lang]}
     for part in ("summary", "title"):
         register_fixed(rendered["en"][part], {lang: rendered[lang][part] for lang in LANGS if lang != "en"})
+    return rendered["en"]
+
+
+def record_update_line(document: dict | None) -> str | None:
+    """来源记录是修订或更正版时，“谁在什么时候更新了这份记录”的英文句（同时登记中文）；不是修订版或没有时间时 None。
+
+    只说事实：哪个角色、什么时候；不说改了什么，改动后的内容就是这一步现在显示的内容。
+    预约系统的记录（HospitalArrangement）以修订方式标记“已完成”、改期或取消，这些由预约状态和改期黄框说明，
+    不算修订记录内容，这里不写。
+    """
+    if (not document or document.get("operation") not in {"amend", "correct"}
+            or document.get("recordType") == "HospitalArrangement"):
+        return None
+    sender = _sender(document.get("author_role"))
+    rendered = {}
+    for lang in LANGS:
+        when = _when(document.get("authored_at"), lang)
+        if not when:
+            return None
+        text = phrase_table()["sentences"]["record_updated"][lang].format(when=when, sender=sender[lang])
+        rendered[lang] = text[0].upper() + text[1:] if lang == "en" else text
+    register_fixed(rendered["en"], {lang: rendered[lang] for lang in LANGS if lang != "en"})
     return rendered["en"]

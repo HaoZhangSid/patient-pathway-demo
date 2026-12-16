@@ -380,6 +380,8 @@ test("上下一步真实推进 URL，正文相同时明确说明无可见变化"
   await r.waitFor(() => r.state().step === 1 && !r.state().transitioning);
   assert.equal(new URL(r.window.location.href).searchParams.get("step"), "1");
   assert.match(r.document.querySelector(".playback-review-change").textContent, /no visible change.*saved page 1/i);
+  // 当前页没变时要说明：是其它页面变了，还是这份记录只重复了已显示的信息。
+  assert.match(r.document.querySelector(".playback-review-change").textContent, /repeats information|other pages changed/i);
   button(r, "Next").click();
   await r.waitFor(() => r.state().step === 2 && !r.state().transitioning);
   assert.match(r.document.querySelector(".playback-review-change").textContent, /changed.*saved page 2/i);
@@ -932,4 +934,58 @@ test("等待期间Tab转到退出或使用说明链接，加载完成后仍保�
       assert.equal(r.document.activeElement.href, destination);
     });
   }
+});
+
+// 回看里“现在”取这一步的时间：结束记录到达那一步是“刚结束”，即使今天距结束已超过 30 天。
+test("回看按这一步的时间判断路径刚结束还是没有进行中的路径", async (t) => {
+  const ended = (asOf) => (payload) => {
+    const pathway = payload.pathway;
+    pathway.as_of = asOf;
+    pathway.patient_summary = {home:{kind:"complete", headline:"This care episode is complete",
+      description:"Your records show no further appointments for this care episode.", ended_at:"2026-02-10T10:15:00+02:00"},
+      today:[], arrangements:[], results:[], sections:{}, recent_completed:[]};
+    pathway.patient_content = {schema_version:"playback-check", possible_next:null, events:[
+      {event_id:"call", event_revision:"v1", kind:"contact", title:"Nurse follow-up call", status:"completed", status_label:"Completed",
+        occurred_time:{value:"2026-02-10T10:15:00+02:00", precision:"instant"}, summary:{text:"The nurse called you."}}]};
+    return payload;
+  };
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=0", {responseChanges:[
+    {kind:"step", mode:"source", step:0, transform:ended("2026-02-10T10:20:00+02:00")},
+    {kind:"step", mode:"source", step:1, transform:ended("2026-03-13T10:20:00+02:00")}]});
+  t.after(r.close);
+  await r.waitFor(() => r.document.querySelector(".patient-now-no-pathway"));
+  assert.equal(r.document.querySelector(".patient-now-no-pathway h2").textContent, "Your care pathway has ended");
+  button(r, "Next").click();
+  await r.waitFor(() => r.state().step === 1 && !r.state().transitioning);
+  assert.equal(r.document.querySelector(".patient-now-no-pathway h2").textContent, "You have no active care pathways");
+});
+
+// 回看里没有已读记录：消息从送达起到当天结束都按未读显示原文入口，第二天不再提示；消息不当作首页的“当前步骤”。
+test("回看中当天送达的消息显示为未读，且不顶替首页当前步骤", async (t) => {
+  const withMessage = (asOf) => (payload) => {
+    const pathway = payload.pathway;
+    pathway.as_of = asOf;
+    pathway.patient_summary.home = {kind:"care", headline:"Care", description:"", track_id:"general"};
+    delete pathway.patient_summary.overview;
+    pathway.patient_content = {schema_version:"playback-check", possible_next:null, events:[
+      {event_id:"care", event_revision:"v1", kind:"care", title:"Doctor reviewed your test result", status:"recorded", status_label:"Recorded",
+        occurred_time:{value:"2026-02-04T12:25:00+02:00", precision:"instant"}, summary:{text:"The doctor reviewed your result."},
+        actions:[{text:"Rest."}, {text:"Drink enough fluids."}]},
+      {event_id:"message", event_revision:"v1", kind:"message", title:"Message from your nurse", status:"recorded", status_label:"Recorded",
+        occurred_time:{value:"2026-02-04T12:42:00+02:00", precision:"instant"}, summary:{text:"Your nurse sent you the message below."},
+        source_keys:["message-source"], message:{sender_name:"Nurse", subject:"Your result", body:"Hello."}},
+      {event_id:"call", event_revision:"v1", kind:"appointment", title:"Nurse follow-up call", status:"planned", status_label:"Planned",
+        planned_time:{value:"2026-02-10T10:00:00+02:00", precision:"instant"}}]};
+    return payload;
+  };
+  const r = await runtime("/patient/review-patient/playback?mode=source&step=0", {responseChanges:[
+    {kind:"step", mode:"source", step:0, transform:withMessage("2026-02-04T12:57:00+02:00")},
+    {kind:"step", mode:"source", step:1, transform:withMessage("2026-02-05T09:00:00+02:00")}]});
+  t.after(r.close);
+  await r.waitFor(() => r.document.querySelector(".patient-now-step"));
+  assert.equal(r.document.querySelector(".patient-now-step h2").textContent, "Doctor reviewed your test result");
+  assert.ok(r.document.querySelector(".patient-home-unread-message"), "当天送达的消息显示为未读");
+  button(r, "Next").click();
+  await r.waitFor(() => r.state().step === 1 && !r.state().transitioning);
+  assert.equal(r.document.querySelector(".patient-home-unread-message"), null, "第二天不再显示为未读");
 });

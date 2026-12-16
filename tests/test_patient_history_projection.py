@@ -635,7 +635,8 @@ class PatientHistoryProjectionTests(unittest.TestCase):
 
         event = build_patient_history_projection({"patient_content":content})["events"][0]
 
-        self.assertEqual(event["title"], "Your foot scan result")
+        # 没有经医护亲手改过的标题按固定清单起名（检查结果一律叫 Test result），不沿用生成的名字。
+        self.assertEqual(event["title"], "Test result")
         self.assertEqual(event["summary"]["text"], "The scan did not show a bone infection.")
         self.assertEqual(event["claims"], [])
         self.assertEqual(event["summary"]["fact_ids"], [row.fact_id])

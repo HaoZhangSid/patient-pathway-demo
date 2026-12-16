@@ -127,6 +127,13 @@ def collect_texts(view: dict[str, Any]) -> list[str]:
             for item in event.get(field) or []:
                 if isinstance(item, dict) and item.get("text"):
                     texts.append(item["text"])
+        if isinstance(event.get("care_summary"), str):
+            texts.append(event["care_summary"])
+        for item in event.get("record_updates") or []:
+            if isinstance(item, dict) and item.get("text"):
+                texts.append(item["text"])
+        from .clinical_notes import note_texts
+        texts += note_texts(event)
     seen, unique = set(), []
     for text in texts:
         text = text.strip()
@@ -426,7 +433,7 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
     def needs_work(text: str) -> bool:
         # 没译过的句子要译；没通过检查的句子再给一次机会（模型偶尔把回译写成目标语言，
         # 或批量里漏掉一句），重试后仍不通过才长期保留为“显示英文”。
-        cached = store.get_cached(cache_key(text, lang, settings.model))
+        cached = store.get_cached(cache_key(text, lang, settings.translation_model))
         return cached is None or bool(current_issues(text, cached["extraction"])) and not cached["extraction"].get("retried")
 
     from .appointment_phrases import fixed_translation
@@ -434,9 +441,9 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
     unique = [text for text in dict.fromkeys(texts) if not fixed_translation(text, lang)]
     many = getattr(store, "get_cached_many", None)
     if many:
-        rows = many(cache_key(text, lang, settings.model) for text in unique)
+        rows = many(cache_key(text, lang, settings.translation_model) for text in unique)
         def needs_work(text: str) -> bool:  # noqa: F811 - 批量读取后的同一判断
-            cached = rows.get(cache_key(text, lang, settings.model))
+            cached = rows.get(cache_key(text, lang, settings.translation_model))
             return cached is None or bool(current_issues(text, cached["extraction"])) and not cached["extraction"].get("retried")
     todo = [text for text in unique if needs_work(text)]
     client = AsyncOpenAI(api_key=settings.api_key, base_url=settings.api_base_url,
@@ -451,14 +458,14 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
         payload = {"sentences": [{"index": index, "text": text} for index, text in enumerate(batch)]}
         async with limit:
             response = await client.chat.completions.parse(
-                model=settings.model,
+                model=settings.translation_model,
                 messages=[{"role": "system", "content": system_prompt(lang)},
                           {"role": "user", "content": json.dumps(payload, ensure_ascii=False)}],
                 response_format=TranslationBatch, max_completion_tokens=12000, reasoning_effort="low")
         parsed = response.choices[0].message.parsed
         by_index = {item.index: item for item in (parsed.items if parsed else [])}
         store.add_call(patient_id=patient_id, metrics={
-            "mode": "content_translation", "model": settings.model, "language": lang,
+            "mode": "content_translation", "model": settings.translation_model, "language": lang,
             "prompt_version": TRANSLATION_PROMPT_VERSION, "sentences": len(batch), "model_calls": 1,
             **(response.usage.model_dump() if response.usage else {})})
         # 用药、剂量和带先后条件的句子：把译文单独交给模型译回英文（不给它看原文），
@@ -470,7 +477,7 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
             try:
                 async with limit:
                     blind_response = await client.chat.completions.parse(
-                        model=settings.model,
+                        model=settings.translation_model,
                         messages=[{"role": "system", "content": BLIND_PROMPT.format(language=LANGUAGES[lang])},
                                   {"role": "user", "content": json.dumps(blind_payload, ensure_ascii=False)}],
                         response_format=BlindBatch, max_completion_tokens=8000, reasoning_effort="low")
@@ -495,7 +502,7 @@ async def translate_missing(store, settings, texts: list[str], lang: str, patien
             if issues and not retry:
                 failed.append(text)
                 continue
-            store.replace_failed_translation(cache_key(text, lang, settings.model),
+            store.replace_failed_translation(cache_key(text, lang, settings.translation_model),
                              {"translation": item.translation, "back_translation": item.back_translation,
                               "blind_back_translation": blind.get(index), "issues": issues, "retried": bool(issues)},
                              {"mode": "content_translation", "language": lang, "issues": issues})

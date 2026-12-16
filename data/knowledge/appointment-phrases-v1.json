@@ -7,8 +7,8 @@
     "drafted": "2026-12-06"
   },
   "generic_name": {
-    "en": "Appointment details",
-    "zh": "预约信息",
+    "en": "Booked appointment",
+    "zh": "已约好的预约",
     "note": "记录里提到了预约，但还没有带服务类型和联系方式的预约记录时用这个名字，不用 AI 起的名字，也不按 AI 拆出的条数说“几个预约”。"
   },
   "services": {

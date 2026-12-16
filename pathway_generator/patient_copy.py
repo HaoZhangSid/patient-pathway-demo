@@ -468,6 +468,39 @@ def _voice(value: str, original: str) -> str:
 
 
 @lru_cache(maxsize=8192)
+@lru_cache(maxsize=1)
+def fixed_display_names() -> frozenset[str]:
+    """名称表里写好的英文名：步骤名、一般流程里的步骤名、Clinical Notes 的标签和取值。"""
+    import json
+    from .config import ROOT
+    names: set[str] = set()
+
+    def collect(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("en"), str):
+                names.add(value["en"])
+            for child in value.values():
+                collect(child)
+        elif isinstance(value, list):
+            for child in value:
+                collect(child)
+    for name in ("step-names-v1.json", "clinical-notes-v1.json"):
+        collect(json.loads((ROOT / "data" / "knowledge" / name).read_text(encoding="utf-8")))
+    pathways = json.loads((ROOT / "data" / "knowledge" / "typical-pathways-v1.json").read_text(encoding="utf-8"))
+
+    def titles(value):
+        if isinstance(value, dict):
+            if isinstance(value.get("title"), str) and "title_zh" in value:
+                names.add(value["title"])
+            for child in value.values():
+                titles(child)
+        elif isinstance(value, list):
+            for child in value:
+                titles(child)
+    titles(pathways)
+    return frozenset(names)
+
+
 def patient_voice(value: str) -> str:
     """任何患者能看到的句子最后都经过这里：同一句话在哪里显示都一样。
 
@@ -475,6 +508,10 @@ def patient_voice(value: str) -> str:
     数字、条件词或检测结果的有/无一旦变化就退回原句（仅去掉内部编号）。
     """
     if not isinstance(value, str) or not value.strip() or not re.search(r"[A-Za-z]", value):
+        return value
+    # 固定名称表里已经定好的步骤名和 Clinical Notes 名称（如设计稿的 “PCR test results”）原样显示，
+    # 不再按词库把 PCR 换成通俗说法；专业词由页面上的术语解释说明。
+    if value in fixed_display_names():
         return value
     # 句子之间单独出现的系统编号（如报告编号 “flu-respiratory-virus-pcr”）不是给患者看的。
     value = _MACHINE_ID.sub("", value).strip() or value

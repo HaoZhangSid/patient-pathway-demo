@@ -36,6 +36,12 @@ class Settings:
     demo_access_password: str = ""
     # 第二个模型：独立复核第一个模型对每条事实的类别、时间状态、否定和是否以前的情况；空值表示不复核。
     second_model: str = ""
+    # 患者页内容翻译单独用的模型；空值表示和主模型相同。译文缓存按这个模型名区分。
+    translation_model: str = ""
+
+    def __post_init__(self):
+        if not self.translation_model:
+            object.__setattr__(self, "translation_model", self.model)
 
     @classmethod
     def load(cls, path: Path | None = None):
@@ -49,7 +55,8 @@ class Settings:
                    float(values.get("PATHWAY_API_TIMEOUT", "300")),
                    values.get("PATHWAY_DEMO_ACCESS_USERNAME", ""),
                    values.get("PATHWAY_DEMO_ACCESS_PASSWORD", ""),
-                   values.get("PATHWAY_SECOND_MODEL", ""))
+                   values.get("PATHWAY_SECOND_MODEL", ""),
+                   values.get("PATHWAY_TRANSLATION_MODEL", ""))
 
     def redact(self, value: str) -> str:
         return value.replace(self.api_key, "[redacted]") if self.api_key else value

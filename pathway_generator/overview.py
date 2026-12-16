@@ -11,7 +11,7 @@ import re
 from .patient_copy import patient_text, patient_title
 from .instruction_applicability import item_has_current_patient_task, is_patient_action_fact
 from .patient_organization import arrangement_key
-from .episode_state import annotate_episode_state, item_care_is_current, refresh_episode_state
+from .episode_state import annotate_episode_state, episode_recorded_complete, item_care_is_current, refresh_episode_state
 from .scheduling_responsibility import resolve_scheduling_responsibility, scoped_scheduling_source
 from .result_availability import ResultAvailability, same_test_request_subject
 
@@ -292,6 +292,9 @@ def _test_subject(activity):
         # state in a sentence, so use the test name as its subject only.
         if not re.search(r"\b(?:not|never)\b", name, re.I):
             name = re.sub(r"\s+(?:(?:has|have)\s+been\s+|(?:was|were|is|are)\s+)?(?:requested|ordered)\.?$",
+                          "", name, flags=re.I).strip()
+            # 完成状态同理（“A sample from the back of the nose collected”）：句子另说 “has been collected”。
+            name = re.sub(r"\s+(?:(?:has|have)\s+been\s+|(?:was|were|is|are)\s+)?(?:collected|taken|completed|performed|done)\.?$",
                           "", name, flags=re.I).strip()
         if name.casefold() not in {"your test", "test", "your", "the", "result", "report", "recorded care"}:
             return name
@@ -628,7 +631,9 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
             states[activity["track_id"]] = (transition, activity, fact)
             if transition == "closed":
                 closures[activity["track_id"]] = _time(fact)
-    closed_tracks = {key for key, t in tracks.items() if t.get("status") == "completed"}
+    # 病程已明确结束、只剩独立适用的个人说明的分类，首页也按已结束处理；那些说明仍逐条可用。
+    closed_tracks = {key for key, t in tracks.items() if t.get("status") == "completed" or episode_recorded_complete(
+        [activity for activity in activities.values() if activity["track_id"] == key])}
     # 没有病程元数据的旧显示仍兼容本分类明确结束；新数据不能让
     # 一个病程的结束封掉整类里的其它病程或独立持续护理。
     if not view.get("source_documents"):
@@ -897,7 +902,7 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
         planned_headline = "Your next appointment is planned" if re.fullmatch(r"\d{4}-\d{2}", scheduled) else "Your next appointment"
         result = home("arranged", planned_headline,
                       _text(next_arrangement), next_arrangement, "recorded_patient_arrangement")
-    elif focus:
+    elif focus and focus not in closed_tracks:
         current_care = [activity for activity in focus_activities if _has_current_care_context(activity)]
         if current_care:
             item = max(current_care, key=_time)
@@ -912,6 +917,12 @@ def build_overview(view: dict, summary: dict, *, result_availability=None) -> di
         state = max((s for s in states.values() if s[0] == "closed"), key=lambda s: _time(s[2]), default=None)
         item = {**state[2], "activity_id": state[1]["id"], "track_id": state[1]["track_id"]} if state else {}
         result = home("complete", "This care episode is complete", "Your records show no further appointments for this care episode.", item, "recorded_episode_completion")
+        # 结束时间取记录里写明结束的那条事实的时间；首页据此区分“刚结束”（30 天内）和“没有进行中的路径”。
+        ended = (state[2].get("occurred_at") or state[2].get("clinical_time") or state[2].get("authored_at")) if state else None
+        result["ended_at"] = ended or None
+    elif not activities:
+        # 一条护理记录都没有：患者从来没有过就诊路径（设计稿“没有进行中的路径”）。
+        result = home("none", "You have no active care pathways", "", {}, "no_care_pathway_recorded")
     else:
         result = home("assessment", "Your care record has started", "Your next steps have not been recorded yet.", {}, "no_current_plan_recorded")
 

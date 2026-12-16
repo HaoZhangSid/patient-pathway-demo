@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "eef53a4e00b7e02520ebc457170410603648b02109594e90e30a72f0a9e0dd7f",
+  "inputsSha256": "73089118677c99672727211fde151844a415c6c362ea9dabfbadb72ea18fdaba",
   "reviewType": "AI_reviewed_source_fact_inventory_with_exact_field_and_text_evidence",
   "coverageMeaning": "Field and text-span accounting; automated matching alone does not prove clinical completeness. Existing source documents retain their original detailed case ledgers.",
   "records": [
@@ -189,6 +189,72 @@
         },
         {
           "evidence": {
+            "pointer": "/bringItems/0",
+            "value": "Identification"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/1",
+            "value": "A list of your current medicines"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Use the respiratory entrance signs."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-016"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Tell reception about your fever and cough when you arrive."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-017"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/2",
+            "value": "You do not need to fast."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-018"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Dr Matti Korhonen, general practitioner"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-original-fact-019"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested."
           },
@@ -196,7 +262,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-original-fact-014"
+          "factId": "arr-flu-physician-original-fact-020"
         },
         {
           "evidence": {
@@ -209,7 +275,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-original-fact-015"
+          "factId": "arr-flu-physician-original-fact-021"
         },
         {
           "evidence": {
@@ -218,7 +284,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-original-fact-016"
+          "factId": "arr-flu-physician-original-fact-022"
         },
         {
           "evidence": {
@@ -229,7 +295,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-original-fact-017"
+          "factId": "arr-flu-physician-original-fact-023"
         },
         {
           "evidence": {
@@ -240,7 +306,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-original-fact-018"
+          "factId": "arr-flu-physician-original-fact-024"
         },
         {
           "evidence": {
@@ -249,51 +315,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-original-fact-019"
-        },
-        {
-          "evidence": {
-            "pointer": "/bringItems/0",
-            "value": "Your identification"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-original-fact-020"
-        },
-        {
-          "evidence": {
-            "pointer": "/bringItems/1",
-            "value": "List of medication"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-original-fact-021"
-        },
-        {
-          "evidence": {
-            "pointer": "/preparationItems/0",
-            "value": "You do not need to fast"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-original-fact-022"
-        },
-        {
-          "evidence": {
-            "pointer": "/clinician",
-            "value": "Doctor Matti Korhonen"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-original-fact-023"
+          "factId": "arr-flu-physician-original-fact-025"
         }
       ]
     },
@@ -440,6 +462,72 @@
         },
         {
           "evidence": {
+            "pointer": "/bringItems/0",
+            "value": "Identification"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/bringItems/1",
+            "value": "A list of your current medicines"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Use the respiratory entrance signs."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-016"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Tell reception about your fever and cough when you arrive."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-017"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/2",
+            "value": "You do not need to fast."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-018"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Dr Matti Korhonen, general practitioner"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-assessment-001"
+          ],
+          "factId": "arr-flu-physician-fulfilled-fact-019"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Preparation: The nurse asked the patient to bring identification and a list of medicines, use the respiratory entrance signs and tell reception about fever and cough on arrival; no fasting was requested."
           },
@@ -447,7 +535,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-014"
+          "factId": "arr-flu-physician-fulfilled-fact-020"
         },
         {
           "evidence": {
@@ -460,7 +548,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-015"
+          "factId": "arr-flu-physician-fulfilled-fact-021"
         },
         {
           "evidence": {
@@ -473,7 +561,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-016"
+          "factId": "arr-flu-physician-fulfilled-fact-022"
         },
         {
           "evidence": {
@@ -482,7 +570,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-fulfilled-fact-017"
+          "factId": "arr-flu-physician-fulfilled-fact-023"
         },
         {
           "evidence": {
@@ -493,7 +581,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-018"
+          "factId": "arr-flu-physician-fulfilled-fact-024"
         },
         {
           "evidence": {
@@ -504,7 +592,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-019"
+          "factId": "arr-flu-physician-fulfilled-fact-025"
         },
         {
           "evidence": {
@@ -513,7 +601,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-fulfilled-fact-020"
+          "factId": "arr-flu-physician-fulfilled-fact-026"
         },
         {
           "evidence": {
@@ -522,7 +610,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-fulfilled-fact-021"
+          "factId": "arr-flu-physician-fulfilled-fact-027"
         },
         {
           "evidence": {
@@ -531,7 +619,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-fulfilled-fact-022"
+          "factId": "arr-flu-physician-fulfilled-fact-028"
         },
         {
           "evidence": {
@@ -540,7 +628,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-physician-fulfilled-fact-023"
+          "factId": "arr-flu-physician-fulfilled-fact-029"
         },
         {
           "evidence": {
@@ -551,51 +639,7 @@
           "pathwayTargets": [
             "pathnode-flu-assessment-001"
           ],
-          "factId": "arr-flu-physician-fulfilled-fact-024"
-        },
-        {
-          "evidence": {
-            "pointer": "/bringItems/0",
-            "value": "Your identification"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-fulfilled-fact-025"
-        },
-        {
-          "evidence": {
-            "pointer": "/bringItems/1",
-            "value": "List of medication"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-fulfilled-fact-026"
-        },
-        {
-          "evidence": {
-            "pointer": "/preparationItems/0",
-            "value": "You do not need to fast"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-fulfilled-fact-027"
-        },
-        {
-          "evidence": {
-            "pointer": "/clinician",
-            "value": "Doctor Matti Korhonen"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-assessment-001"
-          ],
-          "factId": "arr-flu-physician-fulfilled-fact-028"
+          "factId": "arr-flu-physician-fulfilled-fact-030"
         }
       ]
     },
@@ -1207,6 +1251,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-original-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-original-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-original-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
           },
@@ -1214,7 +1291,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-014"
+          "factId": "arr-flu-follow-up-original-fact-017"
         },
         {
           "evidence": {
@@ -1227,7 +1304,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-015"
+          "factId": "arr-flu-follow-up-original-fact-018"
         },
         {
           "evidence": {
@@ -1240,7 +1317,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-016"
+          "factId": "arr-flu-follow-up-original-fact-019"
         },
         {
           "evidence": {
@@ -1253,7 +1330,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-017"
+          "factId": "arr-flu-follow-up-original-fact-020"
         },
         {
           "evidence": {
@@ -1262,7 +1339,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-original-fact-018"
+          "factId": "arr-flu-follow-up-original-fact-021"
         },
         {
           "evidence": {
@@ -1273,7 +1350,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-019"
+          "factId": "arr-flu-follow-up-original-fact-022"
         },
         {
           "evidence": {
@@ -1284,7 +1361,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-original-fact-020"
+          "factId": "arr-flu-follow-up-original-fact-023"
         },
         {
           "evidence": {
@@ -1293,7 +1370,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-original-fact-021"
+          "factId": "arr-flu-follow-up-original-fact-024"
         }
       ]
     },
@@ -1353,7 +1430,7 @@
         {
           "evidence": {
             "pointer": "/scheduledStart",
-            "value": "2026-02-10T10:00:00+02:00"
+            "value": "2026-02-10T09:30:00+02:00"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1364,7 +1441,7 @@
         {
           "evidence": {
             "pointer": "/scheduledEnd",
-            "value": "2026-02-10T11:00:00+02:00"
+            "value": "2026-02-10T10:30:00+02:00"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1440,8 +1517,8 @@
         },
         {
           "evidence": {
-            "pointer": "/preparation",
-            "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1451,10 +1528,8 @@
         },
         {
           "evidence": {
-            "pointer": "/content",
-            "start": 0,
-            "end": 156,
-            "quote": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. "
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1464,10 +1539,8 @@
         },
         {
           "evidence": {
-            "pointer": "/content",
-            "start": 156,
-            "end": 188,
-            "quote": "No travel or fasting is needed. "
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1477,10 +1550,8 @@
         },
         {
           "evidence": {
-            "pointer": "/content",
-            "start": 188,
-            "end": 282,
-            "quote": "If no call arrives by 11:00, request a health-centre nurse callback through this care record.\n"
+            "pointer": "/preparation",
+            "value": "Rescheduling notice: The nurse follow-up call on 10 February has been moved from 10:00-11:00 to 09:30-10:30 because of a change in the nurses' schedule; the patient agreed to the new time by phone. No travel or fasting is needed. If no call arrives by 10:30, request a health-centre nurse callback through this care record."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1491,9 +1562,9 @@
         {
           "evidence": {
             "pointer": "/content",
-            "start": 282,
-            "end": 360,
-            "quote": "Completion record: Planned nurse follow-up call completed on 10 February 2026."
+            "start": 0,
+            "end": 198,
+            "quote": "Rescheduling notice: The nurse follow-up call on 10 February has been moved from 10:00-11:00 to 09:30-10:30 because of a change in the nurses' schedule; the patient agreed to the new time by phone. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
@@ -1503,12 +1574,51 @@
         },
         {
           "evidence": {
+            "pointer": "/content",
+            "start": 198,
+            "end": 230,
+            "quote": "No travel or fasting is needed. "
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-fulfilled-fact-019"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 230,
+            "end": 324,
+            "quote": "If no call arrives by 10:30, request a health-centre nurse callback through this care record.\n"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-fulfilled-fact-020"
+        },
+        {
+          "evidence": {
+            "pointer": "/content",
+            "start": 324,
+            "end": 402,
+            "quote": "Completion record: Planned nurse follow-up call completed on 10 February 2026."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-fulfilled-fact-021"
+        },
+        {
+          "evidence": {
             "pointer": "/originDocumentId",
             "value": "doc-flu-005-physician-result-note"
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-fulfilled-fact-019"
+          "factId": "arr-flu-follow-up-fulfilled-fact-022"
         },
         {
           "evidence": {
@@ -1519,7 +1629,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-fulfilled-fact-020"
+          "factId": "arr-flu-follow-up-fulfilled-fact-023"
         },
         {
           "evidence": {
@@ -1530,7 +1640,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-fulfilled-fact-021"
+          "factId": "arr-flu-follow-up-fulfilled-fact-024"
         },
         {
           "evidence": {
@@ -1539,7 +1649,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-fulfilled-fact-022"
+          "factId": "arr-flu-follow-up-fulfilled-fact-025"
         },
         {
           "evidence": {
@@ -1548,7 +1658,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-fulfilled-fact-023"
+          "factId": "arr-flu-follow-up-fulfilled-fact-026"
         },
         {
           "evidence": {
@@ -1557,7 +1667,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-fulfilled-fact-024"
+          "factId": "arr-flu-follow-up-fulfilled-fact-027"
         },
         {
           "evidence": {
@@ -1566,7 +1676,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "arr-flu-follow-up-fulfilled-fact-025"
+          "factId": "arr-flu-follow-up-fulfilled-fact-028"
         },
         {
           "evidence": {
@@ -1577,7 +1687,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "arr-flu-follow-up-fulfilled-fact-026"
+          "factId": "arr-flu-follow-up-fulfilled-fact-029"
         }
       ]
     },
@@ -2004,227 +2114,279 @@
       ]
     },
     {
-      "recordKey": "flu-follow-up-report-clarification",
+      "recordKey": "arr-flu-follow-up-moved",
       "basis": "inline_source",
       "facts": [
         {
           "evidence": {
             "pointer": "/recordType",
-            "value": "ClinicalDocument"
+            "value": "HospitalArrangement"
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "flu-follow-up-report-clarification-fact-001"
+          "factId": "arr-flu-follow-up-moved-fact-001"
         },
         {
           "evidence": {
-            "pointer": "/documentType",
-            "value": "Nurse follow-up telephone note"
+            "pointer": "/arrangementId",
+            "value": "flu-follow-up"
+          },
+          "disposition": "identity_or_audit",
+          "pathwayTargets": [],
+          "factId": "arr-flu-follow-up-moved-fact-002"
+        },
+        {
+          "evidence": {
+            "pointer": "/patientIdAtSource",
+            "value": "influenza-local-001"
+          },
+          "disposition": "identity_or_audit",
+          "pathwayTargets": [],
+          "factId": "arr-flu-follow-up-moved-fact-003"
+        },
+        {
+          "evidence": {
+            "pointer": "/kind",
+            "value": "appointment"
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "flu-follow-up-report-clarification-fact-002"
+          "factId": "arr-flu-follow-up-moved-fact-004"
+        },
+        {
+          "evidence": {
+            "pointer": "/status",
+            "value": "booked"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-005"
+        },
+        {
+          "evidence": {
+            "pointer": "/scheduledStart",
+            "value": "2026-02-10T09:30:00+02:00"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-006"
+        },
+        {
+          "evidence": {
+            "pointer": "/scheduledEnd",
+            "value": "2026-02-10T10:30:00+02:00"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-007"
+        },
+        {
+          "evidence": {
+            "pointer": "/arrivalTime",
+            "value": null
+          },
+          "disposition": "documented_unknown",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-008"
+        },
+        {
+          "evidence": {
+            "pointer": "/periodMeaning",
+            "value": "arrival_or_contact_window_not_actual_activity_duration"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-009"
+        },
+        {
+          "evidence": {
+            "pointer": "/location",
+            "value": "Telephone"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-010"
+        },
+        {
+          "evidence": {
+            "pointer": "/serviceType",
+            "value": "nurse_follow_up"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-011"
+        },
+        {
+          "evidence": {
+            "pointer": "/contactMode",
+            "value": "phone"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-012"
+        },
+        {
+          "evidence": {
+            "pointer": "/fasting",
+            "value": "not_required"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-013"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-016"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparation",
+            "value": "Rescheduling notice: The nurse follow-up call on 10 February has been moved from 10:00-11:00 to 09:30-10:30 because of a change in the nurses' schedule; the patient agreed to the new time by phone. No travel or fasting is needed. If no call arrives by 10:30, request a health-centre nurse callback through this care record."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-017"
         },
         {
           "evidence": {
             "pointer": "/content",
             "start": 0,
-            "end": 60,
-            "quote": "Planned nurse follow-up call completed on 10 February 2026.\n"
+            "end": 198,
+            "quote": "Rescheduling notice: The nurse follow-up call on 10 February has been moved from 10:00-11:00 to 09:30-10:30 because of a change in the nurses' schedule; the patient agreed to the new time by phone. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "flu-follow-up-report-clarification-fact-003"
+          "factId": "arr-flu-follow-up-moved-fact-018"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 60,
-            "end": 115,
-            "quote": "The patient reports that fever resolved on 6 February. "
+            "start": 198,
+            "end": 230,
+            "quote": "No travel or fasting is needed. "
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "flu-follow-up-report-clarification-fact-004"
+          "factId": "arr-flu-follow-up-moved-fact-019"
         },
         {
           "evidence": {
             "pointer": "/content",
-            "start": 115,
-            "end": 183,
-            "quote": "Her energy is returning; a mild dry cough remains but is improving.\n"
+            "start": 230,
+            "end": 323,
+            "quote": "If no call arrives by 10:30, request a health-centre nurse callback through this care record."
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "flu-follow-up-report-clarification-fact-005"
+          "factId": "arr-flu-follow-up-moved-fact-020"
         },
         {
           "evidence": {
-            "pointer": "/content",
-            "start": 183,
-            "end": 281,
-            "quote": "She denies fever recurrence, shortness of breath, chest pain, confusion, and difficulty drinking.\n"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-006"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 281,
-            "end": 509,
-            "quote": "The nurse discussed the 4 February 2026 final respiratory-virus PCR report (source doc-flu-004-pcr-report, revision original) with the patient: influenza A RNA was detected; influenza B RNA and SARS-CoV-2 RNA were not detected. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-007"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 509,
-            "end": 607,
-            "quote": "The nurse reviewed the prior plan with the patient and discussed the recovery with the physician. "
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-008"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 607,
-            "end": 706,
-            "quote": "The physician records the acute influenza episode as resolved; no further appointment is arranged.\n"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-009"
-        },
-        {
-          "evidence": {
-            "pointer": "/content",
-            "start": 706,
-            "end": 788,
-            "quote": "The patient is reminded to contact the health centre if symptoms worsen or return."
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-010"
-        },
-        {
-          "evidence": {
-            "pointer": "/encounterId",
-            "value": "enc-flu-follow-up-001"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-011"
-        },
-        {
-          "evidence": {
-            "pointer": "/conditionEpisodeId",
-            "value": "episode-syn-flu-001"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-012"
-        },
-        {
-          "evidence": {
-            "pointer": "/patientId",
-            "value": "syn-patient-flu-001"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-013"
-        },
-        {
-          "evidence": {
-            "pointer": "/language",
-            "value": "en"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-014"
-        },
-        {
-          "evidence": {
-            "pointer": "/organizationContext",
-            "value": "Finnish public health centre"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-015"
-        },
-        {
-          "evidence": {
-            "pointer": "/dataOrigin",
-            "value": "synthetic"
-          },
-          "disposition": "pathway_fact",
-          "pathwayTargets": [
-            "pathnode-flu-follow-up-001"
-          ],
-          "factId": "flu-follow-up-report-clarification-fact-016"
-        },
-        {
-          "evidence": {
-            "pointer": "/originalSourceRecordKey",
-            "value": "doc-flu-007-follow-up"
+            "pointer": "/originDocumentId",
+            "value": "doc-flu-005-physician-result-note"
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "flu-follow-up-report-clarification-fact-017"
+          "factId": "arr-flu-follow-up-moved-fact-021"
         },
         {
           "evidence": {
-            "pointer": "/amendmentReason",
-            "value": "Clarify the exact report and three results discussed during the original follow-up call; the call, recovery assessment and plan are unchanged."
+            "pointer": "/originQuote",
+            "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
+          },
+          "disposition": "historical_context",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-022"
+        },
+        {
+          "evidence": {
+            "pointer": "/unknowns",
+            "value": []
           },
           "disposition": "pathway_fact",
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "flu-follow-up-report-clarification-fact-018"
+          "factId": "arr-flu-follow-up-moved-fact-023"
         },
         {
           "evidence": {
             "pointer": "/authoringOrigin",
-            "value": "new_fictional_amendment_not_recovered_hospital_data_or_model_output"
+            "value": "new_fictional_reschedule_not_recovered_hospital_data_or_model_output"
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "flu-follow-up-report-clarification-fact-019"
+          "factId": "arr-flu-follow-up-moved-fact-024"
+        },
+        {
+          "evidence": {
+            "pointer": "/changeReason",
+            "value": "The nurses' schedule changed; the patient agreed to the new call window by phone."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "arr-flu-follow-up-moved-fact-025"
         }
       ]
     },
@@ -2371,6 +2533,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-corrected-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-corrected-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-corrected-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "No travel or fasting is needed; use the existing callback route if the agreed call is missed."
           },
@@ -2378,7 +2573,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-014"
+          "factId": "influenza-booking-corrected-fact-017"
         },
         {
           "evidence": {
@@ -2391,7 +2586,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-015"
+          "factId": "influenza-booking-corrected-fact-018"
         },
         {
           "evidence": {
@@ -2404,7 +2599,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-016"
+          "factId": "influenza-booking-corrected-fact-019"
         },
         {
           "evidence": {
@@ -2417,7 +2612,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-017"
+          "factId": "influenza-booking-corrected-fact-020"
         },
         {
           "evidence": {
@@ -2430,7 +2625,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-018"
+          "factId": "influenza-booking-corrected-fact-021"
         },
         {
           "evidence": {
@@ -2439,7 +2634,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-corrected-fact-019"
+          "factId": "influenza-booking-corrected-fact-022"
         },
         {
           "evidence": {
@@ -2450,7 +2645,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-020"
+          "factId": "influenza-booking-corrected-fact-023"
         },
         {
           "evidence": {
@@ -2461,7 +2656,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-021"
+          "factId": "influenza-booking-corrected-fact-024"
         },
         {
           "evidence": {
@@ -2470,7 +2665,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-corrected-fact-022"
+          "factId": "influenza-booking-corrected-fact-025"
         },
         {
           "evidence": {
@@ -2481,7 +2676,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-corrected-fact-023"
+          "factId": "influenza-booking-corrected-fact-026"
         }
       ]
     },
@@ -2628,6 +2823,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-moved-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-moved-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-moved-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "No travel or fasting is needed; the existing nurse callback remains available."
           },
@@ -2635,7 +2863,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-014"
+          "factId": "influenza-booking-moved-fact-017"
         },
         {
           "evidence": {
@@ -2648,7 +2876,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-015"
+          "factId": "influenza-booking-moved-fact-018"
         },
         {
           "evidence": {
@@ -2661,7 +2889,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-016"
+          "factId": "influenza-booking-moved-fact-019"
         },
         {
           "evidence": {
@@ -2674,7 +2902,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-017"
+          "factId": "influenza-booking-moved-fact-020"
         },
         {
           "evidence": {
@@ -2683,7 +2911,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-moved-fact-018"
+          "factId": "influenza-booking-moved-fact-021"
         },
         {
           "evidence": {
@@ -2694,7 +2922,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-019"
+          "factId": "influenza-booking-moved-fact-022"
         },
         {
           "evidence": {
@@ -2705,7 +2933,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-020"
+          "factId": "influenza-booking-moved-fact-023"
         },
         {
           "evidence": {
@@ -2714,7 +2942,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-moved-fact-021"
+          "factId": "influenza-booking-moved-fact-024"
         },
         {
           "evidence": {
@@ -2725,7 +2953,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-moved-fact-022"
+          "factId": "influenza-booking-moved-fact-025"
         }
       ]
     },
@@ -2872,6 +3100,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-cancelled-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-cancelled-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-booking-cancelled-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": null
           },
@@ -2879,7 +3140,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-014"
+          "factId": "influenza-booking-cancelled-fact-017"
         },
         {
           "evidence": {
@@ -2892,7 +3153,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-015"
+          "factId": "influenza-booking-cancelled-fact-018"
         },
         {
           "evidence": {
@@ -2905,7 +3166,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-016"
+          "factId": "influenza-booking-cancelled-fact-019"
         },
         {
           "evidence": {
@@ -2918,7 +3179,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-017"
+          "factId": "influenza-booking-cancelled-fact-020"
         },
         {
           "evidence": {
@@ -2931,7 +3192,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-018"
+          "factId": "influenza-booking-cancelled-fact-021"
         },
         {
           "evidence": {
@@ -2940,7 +3201,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-cancelled-fact-019"
+          "factId": "influenza-booking-cancelled-fact-022"
         },
         {
           "evidence": {
@@ -2951,7 +3212,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-020"
+          "factId": "influenza-booking-cancelled-fact-023"
         },
         {
           "evidence": {
@@ -2962,7 +3223,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-021"
+          "factId": "influenza-booking-cancelled-fact-024"
         },
         {
           "evidence": {
@@ -2971,7 +3232,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-booking-cancelled-fact-022"
+          "factId": "influenza-booking-cancelled-fact-025"
         },
         {
           "evidence": {
@@ -2982,7 +3243,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-023"
+          "factId": "influenza-booking-cancelled-fact-026"
         },
         {
           "evidence": {
@@ -2993,7 +3254,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-booking-cancelled-fact-024"
+          "factId": "influenza-booking-cancelled-fact-027"
         }
       ]
     },
@@ -3140,6 +3401,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-duplicate-booking-alias-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-duplicate-booking-alias-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-duplicate-booking-alias-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
           },
@@ -3147,7 +3441,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-014"
+          "factId": "influenza-duplicate-booking-alias-fact-017"
         },
         {
           "evidence": {
@@ -3160,7 +3454,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-015"
+          "factId": "influenza-duplicate-booking-alias-fact-018"
         },
         {
           "evidence": {
@@ -3173,7 +3467,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-016"
+          "factId": "influenza-duplicate-booking-alias-fact-019"
         },
         {
           "evidence": {
@@ -3186,7 +3480,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-017"
+          "factId": "influenza-duplicate-booking-alias-fact-020"
         },
         {
           "evidence": {
@@ -3195,7 +3489,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-duplicate-booking-alias-fact-018"
+          "factId": "influenza-duplicate-booking-alias-fact-021"
         },
         {
           "evidence": {
@@ -3206,7 +3500,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-019"
+          "factId": "influenza-duplicate-booking-alias-fact-022"
         },
         {
           "evidence": {
@@ -3217,7 +3511,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-duplicate-booking-alias-fact-020"
+          "factId": "influenza-duplicate-booking-alias-fact-023"
         },
         {
           "evidence": {
@@ -3226,7 +3520,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-duplicate-booking-alias-fact-021"
+          "factId": "influenza-duplicate-booking-alias-fact-024"
         }
       ]
     },
@@ -3373,6 +3667,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ],
+          "factId": "influenza-same-revision-different-payload-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ],
+          "factId": "influenza-same-revision-different-payload-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "flu-follow-up"
+          ],
+          "factId": "influenza-same-revision-different-payload-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
           },
@@ -3380,7 +3707,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-014"
+          "factId": "influenza-same-revision-different-payload-fact-017"
         },
         {
           "evidence": {
@@ -3393,7 +3720,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-015"
+          "factId": "influenza-same-revision-different-payload-fact-018"
         },
         {
           "evidence": {
@@ -3406,7 +3733,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-016"
+          "factId": "influenza-same-revision-different-payload-fact-019"
         },
         {
           "evidence": {
@@ -3419,7 +3746,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-017"
+          "factId": "influenza-same-revision-different-payload-fact-020"
         },
         {
           "evidence": {
@@ -3432,7 +3759,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-018"
+          "factId": "influenza-same-revision-different-payload-fact-021"
         },
         {
           "evidence": {
@@ -3441,7 +3768,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-same-revision-different-payload-fact-019"
+          "factId": "influenza-same-revision-different-payload-fact-022"
         },
         {
           "evidence": {
@@ -3452,7 +3779,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-020"
+          "factId": "influenza-same-revision-different-payload-fact-023"
         },
         {
           "evidence": {
@@ -3463,7 +3790,7 @@
           "pathwayTargets": [
             "flu-follow-up"
           ],
-          "factId": "influenza-same-revision-different-payload-fact-021"
+          "factId": "influenza-same-revision-different-payload-fact-024"
         },
         {
           "evidence": {
@@ -3472,7 +3799,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-same-revision-different-payload-fact-022"
+          "factId": "influenza-same-revision-different-payload-fact-025"
         }
       ]
     },
@@ -3619,6 +3946,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-unlinked-patient-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-unlinked-patient-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-unlinked-patient-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
           },
@@ -3626,7 +3986,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-014"
+          "factId": "influenza-unlinked-patient-fact-017"
         },
         {
           "evidence": {
@@ -3639,7 +3999,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-015"
+          "factId": "influenza-unlinked-patient-fact-018"
         },
         {
           "evidence": {
@@ -3652,7 +4012,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-016"
+          "factId": "influenza-unlinked-patient-fact-019"
         },
         {
           "evidence": {
@@ -3665,7 +4025,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-017"
+          "factId": "influenza-unlinked-patient-fact-020"
         },
         {
           "evidence": {
@@ -3674,7 +4034,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-unlinked-patient-fact-018"
+          "factId": "influenza-unlinked-patient-fact-021"
         },
         {
           "evidence": {
@@ -3685,7 +4045,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-019"
+          "factId": "influenza-unlinked-patient-fact-022"
         },
         {
           "evidence": {
@@ -3696,7 +4056,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-unlinked-patient-fact-020"
+          "factId": "influenza-unlinked-patient-fact-023"
         },
         {
           "evidence": {
@@ -3705,7 +4065,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-unlinked-patient-fact-021"
+          "factId": "influenza-unlinked-patient-fact-024"
         }
       ]
     },
@@ -3852,6 +4212,39 @@
         },
         {
           "evidence": {
+            "pointer": "/preparationItems/0",
+            "value": "Keep your phone with you and make sure you can answer it."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-different-system-same-local-ids-fact-014"
+        },
+        {
+          "evidence": {
+            "pointer": "/preparationItems/1",
+            "value": "Find a quiet place where you can talk."
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-different-system-same-local-ids-fact-015"
+        },
+        {
+          "evidence": {
+            "pointer": "/clinician",
+            "value": "Laura Korhonen, registered nurse"
+          },
+          "disposition": "pathway_fact",
+          "pathwayTargets": [
+            "pathnode-flu-follow-up-001"
+          ],
+          "factId": "influenza-different-system-same-local-ids-fact-016"
+        },
+        {
+          "evidence": {
             "pointer": "/preparation",
             "value": "Follow-up instructions: The nurse follow-up call was booked for 10 February between 10:00 and 11:00; the patient confirmed her preferred telephone contact. No travel or fasting is needed. If no call arrives by 11:00, request a health-centre nurse callback through this care record."
           },
@@ -3859,7 +4252,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-014"
+          "factId": "influenza-different-system-same-local-ids-fact-017"
         },
         {
           "evidence": {
@@ -3872,7 +4265,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-015"
+          "factId": "influenza-different-system-same-local-ids-fact-018"
         },
         {
           "evidence": {
@@ -3885,7 +4278,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-016"
+          "factId": "influenza-different-system-same-local-ids-fact-019"
         },
         {
           "evidence": {
@@ -3898,7 +4291,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-017"
+          "factId": "influenza-different-system-same-local-ids-fact-020"
         },
         {
           "evidence": {
@@ -3907,7 +4300,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-different-system-same-local-ids-fact-018"
+          "factId": "influenza-different-system-same-local-ids-fact-021"
         },
         {
           "evidence": {
@@ -3918,7 +4311,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-019"
+          "factId": "influenza-different-system-same-local-ids-fact-022"
         },
         {
           "evidence": {
@@ -3929,7 +4322,7 @@
           "pathwayTargets": [
             "pathnode-flu-follow-up-001"
           ],
-          "factId": "influenza-different-system-same-local-ids-fact-020"
+          "factId": "influenza-different-system-same-local-ids-fact-023"
         },
         {
           "evidence": {
@@ -3938,7 +4331,7 @@
           },
           "disposition": "identity_or_audit",
           "pathwayTargets": [],
-          "factId": "influenza-different-system-same-local-ids-fact-021"
+          "factId": "influenza-different-system-same-local-ids-fact-024"
         }
       ]
     },

@@ -26,7 +26,20 @@ class EventWordingTests(unittest.TestCase):
         content = build_patient_content_draft("patient-1", rows, [src])
         event = next(event for event in content.events_by_id.values() if "reported" in event.fact_ids)
         copy = build_patient_copy_draft(event, rows, content.fact_uses)
-        self.assertEqual(copy.title, "Reported symptoms")
+        self.assertNotEqual(copy.title, "Denied symptoms")
+        # 联系这一步按“谁、为什么联系”命名（护士记录），不拿症状名当标题。
+        self.assertEqual(copy.title, "Nurse contact about your symptoms")
+
+    def test_fallback_contact_title_names_who_and_why_not_a_symptom(self):
+        src = source("triage")
+        rows = [fact(src, name, fact_type="symptom", activity_type="contact", activity_name=label,
+                     text=f"The patient reports {label.lower()}.")
+                for name, label in (("aches", "Muscle aches"), ("fever", "Fever"))]
+        content = build_patient_content_draft("patient-1", rows, [src])
+        event = next(iter(content.events_by_id.values()))
+        title = build_patient_copy_draft(event, rows, content.fact_uses).title
+        self.assertNotIn(title, {"Muscle aches", "Fever"})
+        self.assertEqual(title, "Nurse contact about your symptoms")
 
     def test_fallback_assessment_title_names_the_visit_not_the_illness(self):
         src = source("assessment").model_copy(update={"authorRole": "General practitioner"})

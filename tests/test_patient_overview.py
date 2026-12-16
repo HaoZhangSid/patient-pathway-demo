@@ -383,6 +383,13 @@ class PatientOverviewTests(unittest.TestCase):
         self.assertEqual(result["waiting"]["text"],
                          "Skin biopsy sample has been collected. The result has not been recorded yet.")
 
+    def test_waiting_does_not_repeat_a_completion_word_already_in_the_sample_name(self):
+        sample = activity("nose", "procedure", status="performed",
+                          patient_display={"patient_title": "A sample from the back of the nose collected"})
+        result = build_overview(view_for(sample), {})
+        self.assertEqual(result["waiting"]["text"],
+                         "A sample from the back of the nose has been collected. The result has not been recorded yet.")
+
     def test_explicit_sample_wait_keeps_its_explanation_not_a_completed_waiting_status(self):
         sample = activity("sample", "procedure", status="performed",
                           patient_display={"patient_title": "Nose or throat sample"})

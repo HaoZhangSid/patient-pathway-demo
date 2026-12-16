@@ -113,7 +113,8 @@ class AppointmentPhraseTests(unittest.TestCase):
         self.assertEqual([item["text"] for item in message["claims"]], [
             "Nurse follow-up call, Tuesday 10 February 2026, 10:00–11:00: completed.", "You do not need antibiotics."])
         self.assertEqual(message["title"], "Message")
-        self.assertEqual(call["title"], "Nurse follow-up call")
+        # 步骤名由 apply_step_names 按名称表统一起（见 test_step_names），句式这里不改标题。
+        self.assertEqual(call["title"], "Influenza recovery follow-up")
         self.assertEqual([item["text"] for item in call["detail_sections"]],
                          ["Nurse follow-up call, Tuesday 10 February 2026, 10:00–11:00: completed."])
 

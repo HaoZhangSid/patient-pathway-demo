@@ -1,6 +1,6 @@
 {
   "formatVersion": "1.0",
-  "inputsSha256": "eef53a4e00b7e02520ebc457170410603648b02109594e90e30a72f0a9e0dd7f",
+  "inputsSha256": "73089118677c99672727211fde151844a415c6c362ea9dabfbadb72ea18fdaba",
   "reviewType": "authored_evaluation_expectations_not_generator_output",
   "scenarios": [
     {
@@ -15,11 +15,12 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "flu-follow-up-report-clarification",
+        "doc-flu-007-follow-up",
         "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
+        "arr-flu-follow-up-moved",
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
@@ -32,7 +33,6 @@
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
         "doc-flu-007-follow-up",
-        "flu-follow-up-report-clarification",
         "flu-medication-clarification"
       ],
       "expectedIssueCodes": [],
@@ -53,9 +53,9 @@
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
             "flu-medication-clarification",
+            "arr-flu-follow-up-moved",
             "doc-flu-007-follow-up",
-            "arr-flu-follow-up-fulfilled",
-            "flu-follow-up-report-clarification"
+            "arr-flu-follow-up-fulfilled"
           ],
           "expected": "At every delivery show only then-available facts. Compare the original per-event patient-view expectations for the original clinical records; supplementary source records must not add duplicate care actions.",
           "preserveKeys": []
@@ -74,11 +74,12 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "flu-follow-up-report-clarification",
+        "doc-flu-007-follow-up",
         "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
         "arr-flu-follow-up-fulfilled",
+        "arr-flu-follow-up-moved",
         "arr-flu-follow-up-original",
         "arr-flu-physician-fulfilled",
         "arr-flu-physician-original",
@@ -91,7 +92,6 @@
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
         "doc-flu-007-follow-up",
-        "flu-follow-up-report-clarification",
         "flu-medication-clarification"
       ],
       "expectedIssueCodes": [],
@@ -112,9 +112,9 @@
             "arr-flu-follow-up-original",
             "doc-flu-006-patient-message",
             "flu-medication-clarification",
+            "arr-flu-follow-up-moved",
             "doc-flu-007-follow-up",
-            "arr-flu-follow-up-fulfilled",
-            "flu-follow-up-report-clarification"
+            "arr-flu-follow-up-fulfilled"
           ],
           "expected": "Use only these delivered source revisions; missing later records remain unavailable.",
           "preserveKeys": []
@@ -133,7 +133,7 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "flu-follow-up-report-clarification",
+        "doc-flu-007-follow-up",
         "flu-medication-clarification"
       ],
       "expectedRetainedKeys": [
@@ -146,7 +146,7 @@
         "doc-flu-004-pcr-report",
         "doc-flu-005-physician-result-note",
         "doc-flu-006-patient-message",
-        "flu-follow-up-report-clarification",
+        "doc-flu-007-follow-up",
         "flu-medication-clarification"
       ],
       "expectedIssueCodes": [
@@ -166,7 +166,7 @@
             "doc-flu-004-pcr-report",
             "doc-flu-005-physician-result-note",
             "doc-flu-006-patient-message",
-            "flu-follow-up-report-clarification",
+            "doc-flu-007-follow-up",
             "flu-medication-clarification"
           ],
           "expected": "Show documented care dates. A missing predecessor in a latest-only import is unavailable revision history, not proof the appointment never existed.",

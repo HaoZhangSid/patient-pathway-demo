@@ -97,6 +97,17 @@ class InstructionReplacementTests(unittest.TestCase):
         self.assertEqual([item["facts"] for item in activities], [item["facts"] for item in before])
         self.assertEqual([item["status"] for item in activities], ["active", "active"])
 
+    def test_replacement_fact_with_extra_recorded_sentences_still_replaces(self):
+        # 新说明的事实原文里还带着“不要同时吃别的含同一成分的药”等句子：只要逐字包含记录指明的替换句就算替换来源。
+        activities, docs, _ = self.scenario()
+        extra = NEW + " Do not take another product containing paracetamol at the same time."
+        replacement = activities[1]["facts"][0]
+        replacement["text"] = extra
+        replacement["instruction_scope"]["text"] = extra
+        annotate_applicability(activities, AS_OF, docs)
+        self.assertEqual(state(activities)["reason"], "recorded_instruction_replaced")
+        self.assertEqual(state(activities)["replacement_fact_ids"], ["replacement"])
+
     def test_expired_or_not_yet_started_new_dosing_scope_does_not_revive_old_note(self):
         for cutoff, expected in [("2026-02-04T13:00:00+02:00", "current"),
                                  ("2026-02-07T12:00:00+02:00", "ended")]:

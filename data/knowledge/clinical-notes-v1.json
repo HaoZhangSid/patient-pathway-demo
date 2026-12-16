@@ -1,0 +1,61 @@
+{
+  "version": "clinical-notes-1.0",
+  "purpose": "步骤详情页 Clinical Notes 分节用的固定名称表（按团队 Figma 的 influenza-more details 设计稿）。代码只读结构化事实（测量项目和数值、开出的检查项目、采样明细、结构化检验报告、治疗决定），按这里的名称排成表格、结果标签和决定列表；不经 AI，不补记录里没有的数值。表里没有的项目整项不显示为表格，原句仍留在普通列表里。",
+  "review": {
+    "status": "drafted_not_externally_reviewed",
+    "note": "由开发者起草。中英文都未经医护人员和专业译者审核，正式使用前需要一并审核（审核一次，所有病例通用）。",
+    "drafted": "2026-12-10"
+  },
+  "measurements": {
+    "temperature": {"en": "Temperature at the clinic", "zh": "就诊时体温"},
+    "pulse": {"en": "Pulse", "zh": "脉搏"},
+    "respiratory_rate": {"en": "Respiratory rate", "zh": "呼吸频率"},
+    "blood_pressure": {"en": "Blood pressure", "zh": "血压"},
+    "oxygen_saturation": {"en": "Oxygen saturation", "zh": "血氧饱和度"}
+  },
+  "measurement_order": ["temperature", "pulse", "respiratory_rate", "blood_pressure", "oxygen_saturation"],
+  "units": {
+    " C": {"en": " °C", "zh": " °C"},
+    "/min": {"en": " /min", "zh": " 次/分"},
+    " on room air": {"en": " on room air", "zh": "（未吸氧）"}
+  },
+  "targets": {
+    "influenza_a": {"en": "Influenza A", "zh": "甲型流感"},
+    "influenza_b": {"en": "Influenza B", "zh": "乙型流感"},
+    "sars_cov_2": {"en": "COVID-19 (SARS-CoV-2)", "zh": "新冠病毒（SARS-CoV-2）"}
+  },
+  "result_tests": {
+    "influenza_a_rna": {"en": "Influenza A", "zh": "甲型流感"},
+    "influenza_b_rna": {"en": "Influenza B", "zh": "乙型流感"},
+    "sars_cov_2_rna": {"en": "SARS-CoV-2", "zh": "新冠病毒（SARS-CoV-2）"}
+  },
+  "result_values": {
+    "detected": {"en": "Detected", "zh": "检出", "tone": "positive"},
+    "not_detected": {"en": "Not detected", "zh": "未检出", "tone": "neutral"}
+  },
+  "panels": {
+    "pcr": {
+      "test": {"en": "Respiratory virus PCR", "zh": "呼吸道病毒 PCR 检测"},
+      "why": {"en": "The test helps find out whether influenza A, influenza B or COVID-19 is present in the sample.", "zh": "这项检测帮助查明样本里是否有甲型流感、乙型流感或新冠病毒。"},
+      "intro": {"en": "The laboratory was asked to check for:", "zh": "实验室要检查的是："},
+      "explain": {"en": "A PCR test looks for genetic material from a virus in the sample.", "zh": "PCR 检测是在样本里查找病毒的遗传物质。"}
+    }
+  },
+  "specimens": {
+    "nasopharyngeal secretion": {"en": "Nasopharyngeal secretion", "zh": "鼻咽分泌物"}
+  },
+  "decisions": {
+    "home_care": {"en": "Home care: you can recover at home", "zh": "居家护理：可以在家康复", "tone": "yes"},
+    "antiviral": {"en": "No antiviral medicine prescribed", "zh": "没有开抗病毒药", "tone": "no"},
+    "antibiotic": {"en": "No antibiotics prescribed", "zh": "没有开抗生素", "tone": "no"}
+  },
+  "labels": {
+    "sample_type": {"en": "Sample type", "zh": "样本类型"},
+    "collection_date": {"en": "Collection date", "zh": "采样日期"},
+    "collection_time": {"en": "Collection time", "zh": "采样时间"},
+    "test": {"en": "Test", "zh": "检测项目"}
+  },
+  "media": {
+    "pcr": {"url": "/knowledge-media/respiratory-sample-flow.svg", "alt": {"en": "A simple diagram showing a sample going to a laboratory and a report returning to the care team.", "zh": "示意图：样本送到实验室，报告再回到医护团队。"}}
+  }
+}

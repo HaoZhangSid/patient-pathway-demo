@@ -326,13 +326,28 @@ def _sort_time(activity):
                 if not f.get("is_historical")), default=float("-inf"))
 
 
+def _episode_care_values(activities, *, outlived_instructions=True):
+    return [value for a in activities for f in a.get("facts", [])
+            if (value := a.get("episode_care", {}).get("facts", {}).get(f.get("fact_id")))
+            and value["state"] != "historical"
+            and (outlived_instructions or value.get("reason") != "independently_applicable_instruction")
+            and (value["state"] == "completed" or f.get("status") not in _TERMINAL | {"performed", "final"})]
+
+
+def episode_recorded_complete(activities) -> bool:
+    """这类护理里有明确病程的记录都已结束，剩下的只是病程结束后仍独立适用的个人说明（如休息、按说明用药）。
+
+    病程分类本身仍算进行中（那些说明照样有效、照样显示）；首页据此说这次就诊过程已结束，
+    而不是把早已出结果的取样当成还在等。"""
+    values = _episode_care_values(activities, outlived_instructions=False)
+    return bool(values and any(value.get("episode_id") for value in values)
+                and all(value["state"] == "completed" for value in values))
+
+
 def track_state(activities, as_of):
     live = [a for a in activities if a.get("status") not in _TERMINAL
             and any(not f.get("is_historical") for f in a.get("facts", []))]
-    derived = [value for a in activities for f in a.get("facts", [])
-               if (value := a.get("episode_care", {}).get("facts", {}).get(f.get("fact_id")))
-               and value["state"] != "historical"
-               and (value["state"] == "completed" or f.get("status") not in _TERMINAL | {"performed", "final"})]
+    derived = _episode_care_values(activities)
     explicit_episodes = any(value.get("episode_id") for value in derived)
     if explicit_episodes:
         complete = bool(derived and all(value["state"] == "completed" for value in derived))

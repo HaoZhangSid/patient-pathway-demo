@@ -126,8 +126,14 @@ def _pairs(pool, documents, as_of):
                        and list(fact.get("source_identity") or []) == identity
                        and fact.get("source_revision") == revision
                        and _matches_own_object(fact, target_object, target_text)]
+            # 新说明这一方只需认出“哪条事实给出了替换句”：事实原文逐字包含记录指明的替换句时，
+            # 它就是替换来源，即使同一条事实还写了“不要同时服用其他含同成分的药”等附带句。
+            # 被替换的旧说明一方仍按下面的严格规则核对，避免整条关掉其它独立行动。
             replacements = [fact for fact in owner
-                            if _matches_own_object(fact, replacement_object, replacement_quote)]
+                            if _matches_own_object(fact, replacement_object, replacement_quote)
+                            or (fact.get("fact_type") in _INSTRUCTIONS and fact.get("activity_type") in _TYPES
+                                and replacement_quote in str(fact.get("text") or "")
+                                and _object_words(replacement_object).issubset(_words(fact.get("text"))))]
             if len(targets) != 1 or len(replacements) != 1:
                 continue
             target, replacement = targets[0], replacements[0]

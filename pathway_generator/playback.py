@@ -88,6 +88,7 @@ def _source_order(case, published: dict, history: list[dict]) -> list[dict]:
                 "received_at": _received_at(row),
                 "clinical_time": row.get("clinicalTime"),
                 "authored_at": row.get("authoredAt"),
+                "revision": row.get("operation") in {"amend", "correct"},
                 "delivery_id": delivery.get("deliveryId"),
             })
 
@@ -106,14 +107,53 @@ def _source_order(case, published: dict, history: list[dict]) -> list[dict]:
             "received_at": _received_at(row),
             "clinical_time": row.get("clinicalTime"),
             "authored_at": row.get("authoredAt"),
+            "revision": row.get("operation") in {"amend", "correct"},
             "delivery_id": None,
         })
     return steps
 
 
+def _step_keys(step: dict) -> list[str]:
+    keys = step.get("source_keys")
+    return list(keys) if keys is not None else [step["source_key"]]
+
+
+# 回看第一步：任何记录都还没到。患者此时没有就诊路径，首页是设计稿“没有进行中的路径”那一屏。
+BEFORE_RECORDS_TITLE = "Before any records arrived"
+
+
+def _same_moment_groups(records: list[dict]) -> list[dict]:
+    """同一时刻到达的几份记录，病人是同时看到的：回看里算一步。
+
+    例如护士的分诊记录和预约系统的预约记录同一分钟到达，医生记录和它写到的两条预约记录同时到达。
+    拆开会出现“只到了一半”的中间状态，病人实际上从来看不到。
+    """
+    groups: list[dict] = []
+    for record in records:
+        last = groups[-1] if groups else None
+        if last and record.get("received_at") and record.get("received_at") == last.get("received_at"):
+            keys = [*_step_keys(last), record["source_key"]]
+            titles = list(dict.fromkeys([*last["record_titles"], record.get("record_title") or "Care record"]))
+            moments = [value for value in (last.get("authored_at"), record.get("authored_at")) if value]
+            groups[-1] = {**record, "source_keys": keys, "record_titles": titles,
+                          "record_title": " + ".join(titles), "authored_at": max(moments) if moments else None,
+                          "revision": bool(last.get("revision") or record.get("revision"))}
+        else:
+            groups.append({**record, "source_keys": [record["source_key"]],
+                           "record_titles": [record.get("record_title") or "Care record"]})
+    return groups
+
+
 def source_playback_steps(case, published: dict, history: list[dict]) -> list[dict]:
     """Return manifest metadata for source-record playback."""
     steps = _source_order(case, published, history)
+    # 历史导入是一整批同时到达的记录，为了演示特意逐份拆开；其余情况同一时刻到达的记录算一步。
+    if (published.get("demo_context") or {}).get("kind") != "historical_import":
+        steps = _same_moment_groups(steps)
+    if steps:
+        steps.insert(0, {"source_key": None, "source_keys": [], "record_titles": [], "record_title": BEFORE_RECORDS_TITLE,
+                         "received_at": None, "clinical_time": None, "authored_at": None, "delivery_id": None,
+                         "before_records": True})
     for index, step in enumerate(steps):
         step["step"] = index
         step["playback_status"] = "reconstructed_from_approved_facts"
@@ -136,18 +176,60 @@ def _reconstructed_patient_content(patient_id: str, facts: list[BoundFact], sour
     return value
 
 
-def build_source_playback_view(patient_id: str, published: dict, history: list[dict], steps: list[dict], step: int, knowledge_snapshot: dict | None = None, *, relation_facts=()) -> dict:
-    """Rebuild one cumulative, patient-safe source playback view."""
+def _record_identity(row: dict) -> tuple:
+    identity = row.get("identity") or {}
+    return identity.get("systemId"), identity.get("sourcePatientId"), identity.get("recordId") or row.get("key")
+
+
+def _approved_facts_for_step(published: dict, earlier_views, source_rows: list[dict], visible_steps: list[dict]) -> list[dict]:
+    """这一步能看到的已批准事实。
+
+    最终版本只保留每份记录的最新版本。某份记录后来被新版本取代（预约原始版 → 完成版、
+    记录初稿 → 更正版）时，最终版本里已经没有它的事实；回看停在新版本到达之前，就用它
+    当时发布过的已批准事实，否则这一步看起来什么都没变。同一份记录的新版本也到了，就只用新版本。
+    """
+    source_keys = {key for item in visible_steps for key in _step_keys(item)}
+    final_facts = _all_facts(published)
+    rows = [fact for fact in final_facts if fact.get("source_key") in source_keys]
+    final_keys = {fact["source_key"] for fact in final_facts}
+    by_key = {row.get("key"): row for row in source_rows}
+    latest: dict[tuple, str] = {}
+    ordered = [key for item in visible_steps for key in _step_keys(item)]
+    for key in ordered:
+        row = by_key.get(key)
+        if row:
+            latest[_record_identity(row)] = key
+    for key in ordered:
+        row = by_key.get(key)
+        if key in final_keys or not row or latest.get(_record_identity(row)) != key:
+            continue
+        for view in reversed(list(earlier_views)):
+            approved = [fact for fact in _all_facts(view) if fact.get("source_key") == key]
+            if approved:
+                rows.extend(approved)
+                break
+    return rows
+
+
+def build_source_playback_view(patient_id: str, published: dict, history: list[dict], steps: list[dict], step: int, knowledge_snapshot: dict | None = None, *, relation_facts=(), earlier_views=()) -> dict:
+    """Rebuild one cumulative, patient-safe source playback view.
+
+    earlier_views：按发布先后排列的已发布版本，用来找回后来被同一记录新版本取代的记录当时批准的事实。
+    """
     if step < 0 or step >= len(steps):
         raise IndexError(step)
     visible_steps = steps[: step + 1]
-    source_keys = {item["source_key"] for item in visible_steps}
+    order = {key: index for index, key in enumerate(key for item in visible_steps for key in _step_keys(item))}
+    source_keys = set(order)
     source_rows = [row for row in history if row.get("key") in source_keys]
-    source_rows.sort(key=lambda row: (visible_steps.index(next(item for item in visible_steps if item["source_key"] == row.get("key"))), row.get("key") or ""))
+    source_rows.sort(key=lambda row: (order[row.get("key")], row.get("key") or ""))
     source_map = {row.get("key"): row for row in source_rows}
-    all_facts = _all_facts(published)
-    fact_rows = [fact for fact in all_facts if fact.get("source_key") in source_keys]
+    fact_rows = _approved_facts_for_step(published, earlier_views, source_rows, visible_steps)
     cutoff = visible_steps[-1].get("authored_at") or visible_steps[-1].get("clinical_time") or published.get("as_of")
+    if visible_steps[-1].get("before_records"):
+        # 还没有记录时“现在”取第一份记录到达之前；没有事实，所以不会显示任何病历内容。
+        first = steps[1] if len(steps) > 1 else {}
+        cutoff = first.get("received_at") or first.get("authored_at") or published.get("as_of")
     if not cutoff:
         cutoff = published.get("as_of")
     # The formal demo queue may deliver a complete fixture in one historical
@@ -182,8 +264,8 @@ def build_source_playback_view(patient_id: str, published: dict, history: list[d
     rebuilt["patient_name"] = published.get("patient_name")
     rebuilt["source_state"] = {
         "current_keys": sorted(source_keys),
-        "received_keys": [item["source_key"] for item in visible_steps],
-        "received_count": len(visible_steps),
+        "received_keys": list(order),
+        "received_count": len(order),
         "history_completeness": "full",
     }
     current = visible_steps[-1]
@@ -191,14 +273,14 @@ def build_source_playback_view(patient_id: str, published: dict, history: list[d
         "delivery_id": current.get("delivery_id"),
         "received_at": current.get("received_at"),
         "mode": "source_playback",
-        "source_keys": [current["source_key"]],
-        "documents": [{"key": current["source_key"], "title": current.get("record_title"),
-                       "received_at": current.get("received_at"), "mode": "source_playback"}],
+        "source_keys": _step_keys(current),
+        "documents": [{"key": key, "title": current.get("record_title"), "received_at": current.get("received_at"),
+                       "mode": "source_playback"} for key in _step_keys(current)],
     }
     rebuilt["playback_context"] = {
         "kind": "source_record",
         "status": "reconstructed_from_approved_facts",
-        "source_key": current["source_key"],
+        "source_key": current.get("source_key"),
         "step": step,
         "total": len(steps),
     }

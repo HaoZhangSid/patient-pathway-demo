@@ -117,3 +117,14 @@
 .patient-now-alert-mark { font: var(--font-weight-bold) 1.25rem/var(--line-height-patient-body) var(--font-body); text-align: center; }
 .patient-now-step .patient-next-details { width: 100%; margin-top: .25rem; border-color: transparent; background: var(--color-on-dark-button); color: var(--color-action-deep); }
 .patient-now-step .patient-next-details:hover { background: var(--color-info-surface); }
+/* 已取消的安排：与现在的情况在同一深色区域内，用细线隔开。 */
+.patient-now-secondary { border-top: 1px solid var(--color-on-dark-muted); padding-top: 1rem; }
+/* 设计稿 2026-12-09 “NEXT STEP”：深色卡下面单独一张白卡，细边框，按钮整宽浅色。 */
+.patient-home-next-step { display: grid; gap: .5rem; padding: 1rem; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: var(--color-surface); color: var(--color-ink); }
+.patient-home-next-step-label { margin: 0; color: var(--color-brand); font: var(--font-weight-semibold) 14px/16px var(--font-body); text-transform: uppercase; letter-spacing: .6px; }
+.patient-home-next-step h2 { margin: 0 0 .25rem; font: var(--type-patient-feature); font-weight: var(--font-weight-semibold); color: inherit; }
+.patient-home-next-step-line, .patient-home-next-step .patient-now-description { margin: 0; font-size: var(--font-size-patient-body); line-height: var(--line-height-patient-body); overflow-wrap: anywhere; }
+.patient-home-next-step .patient-next-details { width: 100%; margin-top: .75rem; border-color: transparent; background: var(--color-info-surface); color: var(--color-action-deep); text-decoration: none; }
+.patient-home-next-step .patient-next-details:hover { background: var(--color-line); }
+/* 首页深色卡里的“用药说明已更新”黄框：链接用黄框的文字色，不继承深色卡的白色链接。 */
+.patient-now .patient-change-box .patient-change-link { color: var(--color-warning-ink); font-weight: var(--font-weight-semibold); text-decoration: underline; display: inline-flex; align-items: center; gap: .25rem; }
