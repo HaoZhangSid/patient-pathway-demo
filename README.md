@@ -10,6 +10,17 @@ It is a concept prototype for Finland. All records are synthetic, it is not conn
 - **Pitch video:** <https://youtu.be/XHbnkt-NPlw> (click the image above)
 - **User guide:** [English](https://pathmate.129-151-208-3.nip.io/help?lang=en) · [中文](https://pathmate.129-151-208-3.nip.io/help?lang=zh)
 
+## Team
+
+Built as a Demola project (*Visual Pathway for Patients*) by:
+
+| Name | University |
+|---|---|
+| Hao Zhang | Häme University of Applied Sciences |
+| Petra Soininen | LAB University of Applied Sciences |
+| Xuan Yin | University of Jyväskylä |
+| Shankar Barua | |
+
 ## What it does
 
 - **Patient app** (`/patient/syn-patient-flu-001`): Home, Pathway, Learn, Contact and Profile pages for one synthetic patient, Marja, during a flu episode.
